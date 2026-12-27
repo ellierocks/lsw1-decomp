@@ -8,14 +8,14 @@
 <text x="544" y="53" text-anchor="end" class="head">Progress</text>
 <path d="M0 62.5H560" class="rule"/>
 <text x="16" y="81" text-anchor="start" class="cell">Code bytes</text>
-<text x="330" y="81" text-anchor="end" class="cell">934,084</text>
+<text x="330" y="81" text-anchor="end" class="cell">939,600</text>
 <text x="440" y="81" text-anchor="end" class="cell">1,612,280</text>
-<text x="544" y="81" text-anchor="end" class="cell">57.94%</text>
+<text x="544" y="81" text-anchor="end" class="cell">58.28%</text>
 <path d="M0 90.5H560" class="rule"/>
 <text x="16" y="109" text-anchor="start" class="cell">Functions</text>
-<text x="330" y="109" text-anchor="end" class="cell">3,825</text>
+<text x="330" y="109" text-anchor="end" class="cell">3,826</text>
 <text x="440" y="109" text-anchor="end" class="cell">4,318</text>
-<text x="544" y="109" text-anchor="end" class="cell">88.58%</text>
+<text x="544" y="109" text-anchor="end" class="cell">88.61%</text>
 <path d="M0 118.5H560" class="rule"/>
 <text x="16" y="143" text-anchor="start" class="head">Symbol naming (config/GL5E4F/symbols.txt)</text>
 <text x="16" y="171" text-anchor="start" class="head">Section</text>
