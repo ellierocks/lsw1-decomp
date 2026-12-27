@@ -1,95 +1,42 @@
-# LSW1 decomp agent guide
+# LSW1 decomp
 
-Matching decompilation of LEGO Star Wars: The Video Game (2005), GameCube
-`GL5E4F`. Game/Nu2 code uses **SN Systems ProDG 3.9.3 (GCC)** via
-`tools/prodg_cc.py`; the Dolphin SDK uses Nintendo CodeWarrior **GC/1.2.5n**
-from doldecomp/dolsdk2004. CrashWOC's CodeWarrior game code generation does not transfer.
+Matching decompilation of LEGO Star Wars: The Video Game (2005), GameCube `GL5E4F`. Game and Nu2 code
+uses **SN Systems ProDG 3.9.3 (GCC)** through `tools/prodg_cc.py`; the Dolphin SDK uses CodeWarrior
+**GC/1.2.5n**. CrashWOC's CodeWarrior code generation doesn't transfer.
 
-## Commands
+## Starting
 
-- Retail build and progress report: `tools/build-quiet`. Use the printed log path for full output.
-- Fast Python syntax check: `python3 -m compileall -q configure.py tools tests`. Check patch whitespace with `git diff --check`.
-- One test file: `python3 -m unittest discover -s tests -p test_dol_compare.py`.
-- Function questions (unit, asm, callers, data refs, status, facts, twins): `python3 tools/lsw1_session.py lookup NAME`,
-  or `serve`/`mcp` for a resident session; see [agent session](docs/agent_session.md).
-- Game sources live in `src/`, matching tools in `tools/`, tests in `tests/` and retail splits and symbols in `config/GL5E4F/`.
-- For scoped checks and CI requirements see [development workflow](docs/development_workflow.md#checks).
-
-## Task routing
-
-- Run `python3 tools/kickoff.py` first: it reports checkout, sweep and sibling-worktree state
-  (`worktree_cleanup.py --audit` has the detail) and names the plan's next unclaimed item;
-  `--start --item ID` claims it and records the baseline.
-- Check [strict-only promotion](docs/strict_only_promotion.md) before hand-matching.
-  Use the yield plan for the choice between promotion, data and tool work. A parked
-  strict-only unit needs the evidence named in its park before it is ready.
-- **Work the plan's next item** ([strategy](docs/strategy.md), [`config/plan.toml`](config/plan.toml)).
-  Go off plan only when Ellie asks, when a tooling fix unlocks more plan bytes than the item,
-  or when Dolphin runtime evidence is asked for or needed to settle an ambiguity; state the
-  off-plan choice and its reason in the PR. Revise the plan file when `tools/plan.py` says so.
-  [Workflow gaps](docs/workflow_gaps.md) ranks the known tooling and process gaps.
-- **Improve the workflow as you go.** Fix drafting, m2c, sweep and search tools when that unlocks
-  matches more effectively than hand-editing each function, then rerun the fix on the functions it
-  affects. See [workflow improvement](docs/sprint_workflow.md#improve-the-workflow-as-you-go).
-- Matching: follow the [quickstart](docs/matching_quickstart.md) for bootstrap, target selection,
-  scoring and handoff, and [C matching](docs/code_matching_workflow.md) for strict verification and
-  promotion. Children follow the [matching brief](docs/sprint_workflow.md#matching-brief).
-  SDK work uses [SDK import](docs/sdk_import.md#importing-a-unit-quickly).
-- Game/Nu2 donor review: follow the [OpenSaga workflow](docs/symbol_donors/opensaga_matching.md#end-to-end-workflow)
-  and keep its accepted facts, rejected transfers or lookup limit in the PR or plateau handoff.
-- Binary evidence: [Ghidra and REA](docs/research.md#ghidra-and-rea) for decompiles, callers and
-  cross-references, and the Japanese PC 1.0 exe for readable x86 bodies of paired functions
-  ([PC builds](docs/research.md#pc-builds)). Donor output and generated C are evidence, not the
-  acceptance oracle: confirm types and names against target assembly.
-- Runtime evidence: when a layout, caller or value stays ambiguous statically, use
-  [`tools/dolphin.py`](docs/dolphin_runtime.md) on the running game, or launch one on the desktop.
-  Drive the game (`dolphin.py warp`) only once Ellie allows it this session; otherwise ask for the
-  state or Gecko code [this way](docs/dolphin_runtime.md#asking-the-user). Dumps and traces stay local.
-- Gameplay context: Ellie has speedrun LSW1 for 8 years and is the game's leading expert. Before
-  guessing how something works in game (level flow, characters, abilities, objects, triggers,
-  menus, glitches), ask her a short, self-contained question. Engine internals nobody plays around
-  are for static and runtime evidence instead. Her answers guide names and types; target assembly
-  still decides them. Keep generic names where the evidence is incomplete.
-- Naming and research: [research](docs/research.md); check rejected renames first.
-  [Nu2](docs/nu2_engine_reference.md), [menus](docs/menu_system.md) and
-  [scripts](docs/scripts.md) hold subsystem evidence.
-- Configuration/splits: [build configuration](docs/build_config.md).
-  Setup and the documentation index: [README](README.md).
-- Checks and completion: [development workflow](docs/development_workflow.md#checks).
-  Run `tools/build-quiet` for splits, configuration, compiler wiring, candidate sources
-  or reports. Docs-only work needs link,
-  content-preservation and `git diff --check` validation; required current-head CI
-  still gates merge. Retain the [matching evidence](docs/development_workflow.md#matching-evidence) in PRs.
+- `python3 tools/kickoff.py` reports the checkout and names the plan's next free item;
+  `--start --item ID` claims it. Work the [plan](docs/strategy.md) unless Ellie asks for something
+  else or a tooling fix would unlock more bytes than the item. If you go off plan, say why in the PR.
+- Check [strict-only promotion](docs/strict_only_promotion.md) before hand-matching. A parked unit
+  needs the evidence its park names.
+- [Matching quickstart](docs/matching_quickstart.md) covers bootstrap, scoring and handoff;
+  [C matching](docs/code_matching_workflow.md) covers strict verification, promotion and conventions.
+  Children follow the [matching brief](docs/sprint_workflow.md#matching-brief).
+- `python3 tools/lsw1_session.py lookup NAME` answers questions about one function.
+- `tools/build-quiet` runs the retail build and prints the log's path. Which checks a change needs is
+  in the [development workflow](docs/development_workflow.md#checks).
+- If a tool is what's slowing matching down, fix the tool. [Workflow gaps](docs/workflow_gaps.md)
+  ranks the known ones. The [README](README.md) indexes the other docs.
 
 ## Invariants
 
-A strict function match is **VERIFIED**, not **PROMOTED**. Promotion also needs
-unit sections, relocations and linked retail ranges to match without regression.
-Never weaken the oracle, change pins or split boundaries to improve a score.
-Do not report renamed symbols as matching progress.
-
-Current source, headers, `config/GL5E4F/symbols.txt` and target assembly take
-precedence over names in generated reports or historical task packs.
-Keep raw experiment logs and proprietary artifacts local.
+- A strict function match is **VERIFIED**, not **PROMOTED**. Promotion also needs the unit's sections,
+  relocations and linked retail ranges to match without regression.
+- Never weaken the oracle, change pins or move split boundaries to improve a score. Renamed symbols
+  aren't matching progress.
+- Target assembly, current source and `config/GL5E4F/symbols.txt` beat names in reports, donor code or
+  decompiler output.
+- Keep proprietary artifacts, dumps and raw experiment logs local.
 
 ## Working with Ellie
 
-- When she names a batch of children, finish that batch, verify and report, then propose
-  the next items; launch more only on a later go-ahead. Leave parked or tapped-out items
-  parked and pick items with fresh functions.
-- Decide technical matching policy yourself from evidence and record why; ask her about
-  gameplay, destructive actions, long permuter runs and driving Dolphin.
-- Before stopping or relaunching the game, ask whether she already tested it; her own
-  test result stands.
-- Permuter: bursts of about 180 s (`timeout 180`) are fine; queue long runs
-  (`tools/permute_long.sh`, a systemd unit with a sleep inhibitor, never `setsid`/`nohup`)
-  only when she asks in the current thread. Otherwise record "permuter run" as the next
-  hypothesis.
-- SDK and middleware: search other GameCube decomps for a Matching source with the same
-  compiler first ([donors](docs/symbol_donors/README.md)) and record repo, commit and licence.
-- Worktrees: don't delete merged worktrees or branches after a PR; she batches cleanup.
-  At handoff, list each worktree you created with its state (merged, open PR, parked with
-  local-only results) so the cleanup day can use `tools/worktree_cleanup.py --audit`.
-
-Coding conventions live in [C matching](docs/code_matching_workflow.md#coding-conventions).
-`CLAUDE.md` imports this file.
+- She has speedrun this game for 8 years. Ask her short questions about how things work in game before
+  guessing. Settle matching and engine questions yourself from evidence.
+- Launching, stopping or driving Dolphin (`dolphin.py warp`) needs her go-ahead this session, since she
+  may be playing. [How to ask for a state](docs/dolphin_runtime.md#asking-the-user).
+- Permuter bursts of about 180 s are fine. Queue long runs (`tools/permute_long.sh`) only when she asks,
+  because they tie up the machine; otherwise note one as the next idea.
+- Leave merged worktrees and branches in place: their ignored `work/` holds parked research. She clears
+  them in batches with `tools/worktree_cleanup.py`.
