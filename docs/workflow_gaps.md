@@ -74,7 +74,7 @@ fix. Replay against their union and count each resulting function once.
 | 27 | [Declaration search permuted assignments](#27-declaration-search-permuted-assignments) | compile-error rate | fixed: same NuMtlRender seed, 96/279 errors (34.4%) → 0/183; no additional match |
 | 28 | [Pointer-array cursors retained byte displacements](#28-pointer-array-cursors-retained-byte-displacements) | exact-instruction gain (draft replay) | fixed: two captured aisys drafts 240 → 248 exact, compile errors 0 → 0; no strict match |
 | 29 | [Automatic ordering crossed dependencies](#29-automatic-ordering-crossed-dependencies) | usable search candidates | direct scalar/call/repeated-lvalue barriers added; native fixture wrong results 12/24 → 0/2; aliases still require review |
-| 30 | [Parallel worktrees oversubscribed the cores](#30-parallel-worktrees-oversubscribed-the-cores) | score and build latency | fixed: `tools/jobs.py` divides cores across active worktrees (floor 2); 17-worktree sweep fan-out 272 → 34 jobs |
+| 30 | [Parallel worktrees oversubscribed the cores](#30-parallel-worktrees-oversubscribed-the-cores) | score and build latency | fixed: `tools/jobs.py` shares allowed CPUs across active worktrees (minimum one worker) |
 | 31 | [Finished claims blocked the next item in local sweeps](#31-finished-claims-blocked-the-next-item-in-local-sweeps) | candidates routed to the active sweep | fixed: `socksys-2` candidates 0 → 8 in the same worktree |
 | 32 | [Plateaued farm targets get no structural suggestions](#32-plateaued-farm-targets-get-no-structural-suggestions) | park recovery | first live rounds 2026-12-01: `suggest` lines 0 → 3, score gains 0, `permuter-wins` 0; function-scoped prompts 2026-12-01: 56 KB sources now fit the default bound, `suggest` lines 3 → 6, score gains 0 |
 | 33 | [Table and frame sweep classes are tags, not causes](#33-table-and-frame-sweep-classes-are-tags-not-causes) | new strict matches (sweep) | measured 2026-12-01: 78 + 117 functions, best 88% exact; `frame_gap_buffer` repair +8 drafts, 0 matches; type synthesis not built |
@@ -1117,12 +1117,12 @@ compiles and searches, and some added their own `work/local-bin/ninja -j 4` wrap
 before building.
 
 Every one of those defaults now comes from `tools/jobs.py`. `LSW1_JOBS` takes
-priority. Otherwise the cores are divided by the number of worktrees whose
-`.ninja_log` changed in the last 30 minutes, with a floor of 2. Explicit flags
+priority. Otherwise the CPUs allowed by process affinity are divided by the number of worktrees whose
+`.ninja_log` changed in the last 30 minutes, with a floor of 1. Explicit flags
 still override.
 
 Before → after, for the same 17 active worktrees: the default sweep fan-out falls
-from 16 jobs per checkout (272 in all) to 2 per checkout (34). A lone checkout
+from 16 jobs per checkout (272 in all) to 1 per checkout (17). A lone checkout
 still gets all 16. Tests: `tests/test_jobs.py`.
 
 ## 31. Finished claims blocked the next item in local sweeps

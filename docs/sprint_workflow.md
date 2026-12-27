@@ -16,8 +16,8 @@ orchestration and continuation. [Strategy](strategy.md) describes current opport
 - **Parallel checkouts share the cores.** `build.sh`, `sweep.py`, `sweep_permute.py`,
   `sweep_report.py`, `pattern_library.py`, the `ninja` calls in `match.py`, `verify_fn.py` and
   `sdk_import_unit.py`, and Ghidra `--max-cpu` default to `tools/jobs.py`: `LSW1_JOBS` when set,
-  else the cores divided by the worktrees whose `.ninja_log` changed in the last 30 minutes
-  (floor 2). Explicit `-j`/`--jobs` flags still win; do not wrap `ninja` by hand.
+  else the CPUs allowed by process affinity divided by the worktrees whose `.ninja_log` changed in the last 30 minutes
+  (minimum one worker). Explicit `-j`/`--jobs` flags still win; do not wrap `ninja` by hand.
 - **Automatic matches.** `sweep.py --apply` drafts and strict-scores ready targets;
   `sweep_permute.py --apply` searches near-misses. Use fresh results or rerun affected
   targets when sources or tools change. `work/sweep/results.json` ranks opportunities;
@@ -356,7 +356,7 @@ Do not project whole-project completion from one easy-function run.
 |---|---|
 | `score_fn.py NAME src/UNIT.c --body try.c --diff-json --apply` | scores `try.c` in place of NAME's definition, prints the strict first `!!` row and the compact objdiff ranges on a mismatch, writes the unit only on a strict MATCH |
 | `hillclimb.py try` | ledger of recorded candidates; configurable `--patience`, `--max-attempts` and verifier `--timeout` ([defaults](code_matching_workflow.md#measure-and-iterate)) |
-| `variant_search.py NAME src/UNIT.c -j 8` | searches source rewrites; over `--limit` it tries the fewest-change variants first; refuses a seed that does not compile and stops after `--max-error-run` (64) ERRORs in a row |
+| `variant_search.py NAME src/UNIT.c` | searches source rewrites; over `--limit` it tries the fewest-change variants first; refuses a seed that does not compile and stops after `--max-error-run` (64) ERRORs in a row |
 | `order_search.py` | `--auto` marks assignment runs with call/dependency barriers and writes only the definition; exhaustive statement-order search defaults to `--limit 5040` (7!); `--climb` handles larger spaces with a configurable `--budget` (default 2000 scored variants); same seed check and `--max-error-run` |
 | Permuter | searches candidate rewrites; `/* permute: begin */` focuses mutations. Choose runtime and parallelism for the target and available resources |
 

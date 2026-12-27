@@ -16,7 +16,7 @@ candidate C file, then let this tool try every ordering:
         /* order: end */
     }
 
-    python3 tools/order_search.py fn_800127D8 scratch.c --const-locals -j 8
+    python3 tools/order_search.py fn_800127D8 scratch.c --const-locals
 
 With `--body try.c`, the markers sit in a single draft definition that is spliced
 into the unit source (as `score_fn.py --body` does), so no scratch copy of the
@@ -52,7 +52,7 @@ take the best strict improvement and repeat; at a plateau, kick from the best
 order with a few random moves and climb again. It stops at a strict MATCH or
 after `--budget` scored variants (default 2000), and never rescores an order:
 
-    python3 tools/order_search.py fn_800262BC scratch.c --climb -j 8 --budget 1500
+    python3 tools/order_search.py fn_800262BC scratch.c --climb --budget 1500
 
 The source order is scored first, and a search whose unmodified source does not
 compile is refused: every variant would fail the same way. `--max-error-run`

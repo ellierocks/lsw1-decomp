@@ -284,7 +284,7 @@ void fn_800127D8(struct fn_800127D8_outer* o)
 ```
 
 ```sh
-python3 tools/order_search.py fn_800127D8 work/fn_800127D8/order.c --const-locals -j 8
+python3 tools/order_search.py fn_800127D8 work/fn_800127D8/order.c --const-locals
 ```
 
 Each `begin`/`end` block is split into top-level statements (a braced statement
@@ -312,13 +312,13 @@ source-to-instruction mapping, and `--climb` searches them all. With `--body` or
 `score_fn.py NAME src/UNIT.c --body best.c --apply` applies it:
 
 ```sh
-python3 tools/order_search.py NAME src/UNIT.c --body work/NAME/try.c --auto -j 8
+python3 tools/order_search.py NAME src/UNIT.c --body work/NAME/try.c --auto
 ```
 
 Blocks over 7 statements use `--climb` instead (`--const-locals` is exhaustive-only):
 
 ```sh
-python3 tools/order_search.py fn_800262BC work/fn_800262BC/climb.c --climb -j 8 --budget 1500
+python3 tools/order_search.py fn_800262BC work/fn_800262BC/climb.c --climb --budget 1500
 ```
 
 It starts from the source order and scores every single-statement move (n·(n−1) per
@@ -340,7 +340,7 @@ The wrap adds loop notes that move GCC's register choice and load placement; it 
 before the declaration permutations. It varies only the named function in the unit source:
 
 ```sh
-python3 tools/variant_search.py NAME src/UNIT.c -j 8 [--dry-run] [--max-changes 2]
+python3 tools/variant_search.py NAME src/UNIT.c [--dry-run] [--max-changes 2]
 ```
 
 Variants are tried fewest-changes first and the search stops at the first strict `MATCH`.
@@ -484,7 +484,7 @@ fetches it (`tools/fetch_permuter.sh`; `DECOMP_PERMUTER` overrides the checkout)
 
 ```sh
 python3 tools/permute_setup.py fn_8000A64C                 # writes work/permute/fn_8000A64C/
-python3 tools/permute_setup.py fn_8000A64C --run -- -j 8 --stop-on-zero --best-only
+python3 tools/permute_setup.py fn_8000A64C --run -- --stop-on-zero --best-only
 ```
 
 `permute_setup.py` writes `base.c`, the best scored `hillclimb.py` snapshot of the

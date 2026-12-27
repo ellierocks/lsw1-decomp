@@ -3,12 +3,13 @@
 
 Parallel child worktrees each defaulted to every core (sweep -j 16, uncapped
 ninja, Ghidra at half the cores), so a dozen children drove a 16-core host to a
-load of 30+ and every build and search slowed down. Every tool now takes its
+load of 30+ and every build and search slowed down. These tools take their
 default from `default_jobs()`:
 
 1. `LSW1_JOBS`, when set to a positive integer, wins.
-2. Otherwise the cores are split across the worktrees that ran ninja in the
-   last `ACTIVE_WINDOW` seconds (this checkout counts as active), floor 2.
+2. Otherwise the cores this process may use are split across the worktrees that
+   ran ninja in the last `ACTIVE_WINDOW` seconds (this checkout counts as active).
+   Each checkout gets at least one worker.
 
 Explicit `-j`/`--jobs`/`--max-cpu` flags still override the default.
 
@@ -24,7 +25,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ACTIVE_WINDOW = 30 * 60
-FLOOR = 2
 
 
 def _worktrees(root: Path) -> list[Path]:
@@ -53,6 +53,15 @@ def active_worktrees(root: Path = ROOT, now: float | None = None, window: float 
     return count
 
 
+def usable_cpus() -> int:
+    """Cores this process may run on. `os.cpu_count()` also counts the ones an affinity mask or
+    cgroup cpuset withholds, such as cores reserved for a VM."""
+    try:
+        return len(os.sched_getaffinity(0))
+    except (AttributeError, OSError):
+        return os.cpu_count() or 4
+
+
 def default_jobs(root: Path = ROOT, cpus: int | None = None) -> int:
     env = os.environ.get("LSW1_JOBS", "").strip()
     if env:
@@ -63,8 +72,8 @@ def default_jobs(root: Path = ROOT, cpus: int | None = None) -> int:
         if value > 0:
             return value
         print(f"warning: ignoring LSW1_JOBS={env!r}; expected a positive integer", file=sys.stderr)
-    cpus = cpus or os.cpu_count() or 4
-    return max(FLOOR, cpus // active_worktrees(root))
+    cpus = cpus or usable_cpus()
+    return max(1, cpus // active_worktrees(root))
 
 
 def ninja(*args: str) -> list[str]:
