@@ -2153,3 +2153,334 @@ static const char unk_801ABDEC[] = "sfxremove_start";
 static const char unk_801ABDFC[] = "sfxremove_end";
 static const char unk_801ABE0C[] = "COINTOTAL";
 static const u32 unk_801ABE18[4] = { 0x4C455645, 0x4C000000, 0x4E4F534F, 0x554E4400 };
+
+extern char lbl_801AB4D8[];
+extern char lbl_801AB4E8[];
+extern char lbl_801AB500[];
+extern char lbl_801AB514[];
+extern char lbl_801AB52C[];
+extern char lbl_801AB544[];
+extern char lbl_801AB560[];
+extern char lbl_801AB568[];
+extern char lbl_801AB570[];
+extern char lbl_801AB57C[];
+extern char lbl_801AB58C[];
+extern char lbl_801AB594[];
+extern char lbl_801AB59C[];
+extern char lbl_801AB5A4[];
+extern char lbl_801AB5AC[];
+extern char lbl_801AB5B4[];
+extern char lbl_801AB5BC[];
+extern char lbl_801AB5CC[];
+extern char lbl_801AB5DC[];
+extern char lbl_801AB5F4[];
+extern char lbl_801AB60C[];
+extern char lbl_801AB618[];
+extern char lbl_801AB620[];
+extern char lbl_801AB628[];
+extern char lbl_801AB63C[];
+extern char lbl_801AB64C[];
+extern char lbl_801AB65C[];
+extern char lbl_801AB670[];
+extern char lbl_801AB680[];
+extern char lbl_801AB694[];
+extern char lbl_801AB6A8[];
+extern char lbl_801AB6BC[];
+extern char lbl_801AB6D0[];
+extern char lbl_801AB6DC[];
+extern char lbl_801AB6E8[];
+extern char lbl_801AB6F8[];
+extern char lbl_801AB708[];
+extern char lbl_801AB718[];
+extern char lbl_801AB72C[];
+extern char lbl_801AB738[];
+extern s32 lbl_80408F74;
+extern u16 lbl_8040B1B4;
+
+struct anim_effect_info_s {
+    u8 pad0[4];
+    u16 unk4;
+};
+
+struct anim_effect_entry_s {
+    s16 animIdx;
+    s16 debris;
+    u16 unk4;
+    u8 bitsOn;
+    u8 bitsOff;
+    f32 frame;
+    f32 frame2;
+    f32 particleRate;
+    u32 flags;
+    u16 locators;
+    u8 random;
+    u8 numParticles;
+    f32 rumble;
+    f32 buzz;
+    f32 judder;
+    s16 sfx;
+    u16 surfaces;
+    f32 minVal;
+    f32 maxVal;
+};
+
+extern const f32 lbl_801AB744[];
+extern const f32 lbl_801AB748[];
+extern const f32 lbl_801AB74C[];
+
+
+
+void ExtractAnimEffectEntries(char *text, struct anim_effect_info_s *info, s16 animIdx, struct anim_effect_entry_s *entries, s32 *entryCount)
+{
+    char startTag[32];
+    char endTag[32];
+    char nameBuf[32];
+    char keyBuf[32];
+    s32 ints[32];
+    s32 intVal;
+    f32 floatVal;
+    s32 found;
+
+    NuStrCpy(startTag, lbl_801AB4D8);
+    NuStrCpy(endTag, lbl_801AB4E8);
+    found = 0;
+
+loop:
+    text = NuStrIStr(text, startTag);
+    if (text != NULL && *entryCount < 32) {
+        char *block = text + NuStrLen(startTag);
+        char *nextStart = NuStrIStr(block, startTag);
+        char *end = NuStrIStr(block, endTag);
+        if (end != NULL && (nextStart == NULL || nextStart >= end)) {
+            char saved = *end;
+            struct anim_effect_entry_s *entry;
+            char *p;
+
+            *end = 0;
+            entry = &entries[*entryCount];
+            entry->animIdx = animIdx;
+            entry->debris = -1;
+            entry->unk4 = info->unk4;
+            entry->frame = lbl_801AB744[0];
+            entry->frame2 = lbl_801AB744[0];
+            entry->flags = 0;
+            entry->locators = 0;
+            entry->random = 0;
+            entry->numParticles = 0;
+            entry->rumble = lbl_801AB748[0];
+            entry->buzz = lbl_801AB748[0];
+            entry->judder = lbl_801AB748[0];
+            entry->sfx = -1;
+            entry->surfaces = 0xFFFF;
+            entry->minVal = lbl_801AB748[0];
+            entry->maxVal = lbl_801AB748[0];
+            entry->bitsOn = 0;
+            entry->bitsOff = 0;
+
+            NuStrCpy(keyBuf, lbl_801AB4F4);
+            p = NuStrIStr(block, keyBuf);
+            if (p != NULL) {
+                intVal = cfg_parse_ident_space(p + NuStrLen(keyBuf), nameBuf, 16);
+                if (intVal > 0) {
+                    if (lbl_80408F74 != 0) {
+                        entry->debris = FindGameDebris(lbl_80408F74, nameBuf);
+                    } else {
+                        entry->debris = -1;
+                    }
+                }
+            }
+
+            if (NuStrIStr(block, lbl_801AB500) != NULL) {
+                entry->flags |= 0x10;
+            }
+            if (NuStrIStr(block, lbl_801AB514) != NULL) {
+                entry->flags |= 0x20;
+            } else if (NuStrIStr(block, lbl_801AB52C) != NULL) {
+                entry->flags |= 0x40;
+            } else if (NuStrIStr(block, lbl_801AB544) != NULL) {
+                entry->flags |= 0x80;
+            }
+
+            if (NuStrIStr(block, lbl_801AB560) != NULL) {
+                entry->flags |= 0x100;
+            } else if (NuStrIStr(block, lbl_801AB568) != NULL) {
+                entry->flags |= 0x200;
+            }
+
+            if (NuStrIStr(block, lbl_801AB570) != NULL) {
+                entry->flags |= 0x400;
+            }
+
+            if (cfg_get_int(block, lbl_801AB57C, &intVal) && intVal > 0) {
+                entry->numParticles = intVal;
+                entry->flags |= 1;
+            }
+
+            if (cfg_get_float(block, lbl_801AB58C, &floatVal) && floatVal > lbl_801AB744[0]) {
+                entry->frame = floatVal;
+            }
+            if (cfg_get_float(block, lbl_801AB594, &floatVal) && floatVal > lbl_801AB744[0]) {
+                entry->frame2 = floatVal;
+            }
+            if (cfg_get_float(block, lbl_801AB59C, &floatVal)) {
+                f32 v = floatVal;
+                asm("" : "+f"(v));
+                if (v < lbl_801AB748[0]) {
+                    floatVal = lbl_801AB748[0];
+                } else if (v > lbl_801AB744[0]) {
+                    floatVal = lbl_801AB744[0];
+                }
+                entry->random = (s32)(floatVal * lbl_801AB74C[0]);
+            }
+            if (cfg_get_float(block, lbl_801AB5A4, &floatVal)) {
+                if (floatVal != lbl_801AB748[0]) {
+                    entry->rumble = fn_8000ED40(floatVal);
+                    if (entry->rumble > lbl_801AB744[0]) {
+                        entry->rumble = lbl_801AB744[0];
+                    }
+                }
+            }
+            if (cfg_get_float(block, lbl_801AB5AC, &floatVal)) {
+                if (floatVal != lbl_801AB748[0]) {
+                    entry->buzz = fn_8000ED40(floatVal);
+                }
+            }
+            if (cfg_get_float(block, lbl_801AB5B4, &floatVal)) {
+                if (floatVal != lbl_801AB748[0]) {
+                    entry->judder = floatVal;
+                }
+            }
+
+            if (NuStrIStr(block, lbl_801AB5BC) != NULL) {
+                entry->flags |= 4;
+            } else if (NuStrIStr(block, lbl_801AB5CC) != NULL) {
+                entry->flags |= 8;
+            }
+
+            if (cfg_get_float(block, lbl_801AB5DC, &floatVal)) {
+                if (floatVal > lbl_801AB748[0]) {
+                    entry->particleRate = floatVal;
+                    entry->flags |= 1;
+                }
+            }
+            if (cfg_get_float(block, lbl_801AB5F4, &floatVal)) {
+                if (floatVal > lbl_801AB748[0]) {
+                    entry->particleRate = floatVal;
+                    entry->flags |= 0x800001;
+                }
+            }
+
+            NuStrCpy(keyBuf, lbl_801AB60C);
+            p = NuStrIStr(block, keyBuf);
+            if (p != NULL) {
+                s32 count = cfg_parse_ints(p + NuStrLen(keyBuf), ints, 32);
+                for (intVal = 0; intVal < count; intVal++) {
+                    if (ints[intVal] >= 0 && ints[intVal] < 16) {
+                        entry->locators |= 1 << ints[intVal];
+                    }
+                }
+            }
+
+            NuStrCpy(keyBuf, lbl_801AAABC);
+            p = NuStrIStr(block, keyBuf);
+            if (p != NULL) {
+                intVal = cfg_parse_ident_space(p + NuStrLen(keyBuf), nameBuf, 32);
+                if (intVal > 0) {
+                    entry->sfx = PauseMenu_HandleEntry1(nameBuf);
+                    if (entry->sfx != -1) {
+                        if (NuStrIStr(block, lbl_801AB618) == NULL) {
+                            entry->flags |= 0x8000;
+                        }
+                        if (cfg_get_float(block, lbl_801AB620, &floatVal)) {
+                            if (floatVal > lbl_801AB748[0]) {
+                                entry->minVal = floatVal;
+                                entry->flags |= 0x10000;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (NuStrIStr(block, lbl_801AB628) != NULL) {
+                entry->surfaces = ~lbl_8040B1B4;
+            }
+
+            if (NuStrIStr(block, lbl_801AB63C) != NULL) {
+                entry->flags |= 0x2000;
+            } else if (NuStrIStr(block, lbl_801AB64C) != NULL) {
+                entry->flags |= 0x1000;
+            } else if (NuStrIStr(block, lbl_801AB65C) != NULL) {
+                entry->flags |= 0x800;
+            } else if (NuStrIStr(block, lbl_801AB670) != NULL) {
+                entry->flags |= 0x4000;
+            }
+
+            if (NuStrIStr(block, lbl_801AB680) != NULL) {
+                entry->flags |= 0x40000;
+            } else if (NuStrIStr(block, lbl_801AB694) != NULL) {
+                entry->flags |= 0x100000;
+            }
+
+            if (NuStrIStr(block, lbl_801AB6A8) != NULL) {
+                entry->flags |= 0x80000;
+            } else if (NuStrIStr(block, lbl_801AB6BC) != NULL) {
+                entry->flags |= 0x200000;
+            }
+
+            if (cfg_get_float(block, lbl_801AB6D0, &floatVal)) {
+                entry->minVal = floatVal;
+            }
+            if (cfg_get_float(block, lbl_801AB6DC, &floatVal)) {
+                entry->maxVal = floatVal;
+            }
+
+            if (NuStrIStr(block, lbl_801AB6E8) != NULL) {
+                entry->flags |= 0x400000;
+            }
+
+            if (NuStrIStr(block, lbl_801AB6F8) != NULL) {
+                entry->flags |= 0x1000000;
+            } else if (NuStrIStr(block, lbl_801AB708) != NULL) {
+                entry->flags |= 0x2000000;
+            }
+
+            if (NuStrIStr(block, lbl_801AB718) != NULL) {
+                entry->flags |= 0x4000000;
+            }
+
+            NuStrCpy(keyBuf, lbl_801AB72C);
+            p = NuStrIStr(block, keyBuf);
+            if (p != NULL) {
+                s32 count = cfg_parse_ints(p + NuStrLen(keyBuf), ints, 8);
+                for (intVal = 0; intVal < count; intVal++) {
+                    if (ints[intVal] >= 0 && ints[intVal] < 8) {
+                        entry->bitsOn |= 1 << ints[intVal];
+                    }
+                }
+            }
+
+            NuStrCpy(keyBuf, lbl_801AB738);
+            p = NuStrIStr(block, keyBuf);
+            if (p != NULL) {
+                s32 count = cfg_parse_ints(p + NuStrLen(keyBuf), ints, 8);
+                for (intVal = 0; intVal < count; intVal++) {
+                    if (ints[intVal] >= 0 && ints[intVal] < 8) {
+                        entry->bitsOff |= 1 << ints[intVal];
+                    }
+                }
+            }
+
+            *end = saved;
+            found++;
+            (*entryCount)++;
+            text = end + NuStrLen(endTag);
+        } else {
+            text += NuStrLen(startTag);
+        }
+        goto loop;
+    }
+
+    if (found > 0) {
+        startTag[0] = endTag[0];
+    }
+}
