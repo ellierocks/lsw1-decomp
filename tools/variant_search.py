@@ -17,7 +17,7 @@ only the named function. `--body FILE` searches a draft that is not in the unit 
     fn_8000A64C and fn_800FEBEC (first MAX_DO_WHILE `if` statements).
   - `volatile` on each address-taken local (its stack slot moves to declaration order).
 
-    python3 tools/variant_search.py NuAnimCurve2SetApplyToMatrix src/nu3dx/nuanim.c -j 8
+    python3 tools/variant_search.py NuAnimCurve2SetApplyToMatrix src/nu3dx/nuanim.c
 
 The unmodified function is scored first; if it does not compile the search refuses to start,
 since every variant would fail the same way. Variants are tried fewest-changes first, so the

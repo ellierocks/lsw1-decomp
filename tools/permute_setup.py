@@ -2,7 +2,7 @@
 """Write a decomp-permuter directory for one function, scored by the strict verifier.
 
     python3 tools/permute_setup.py fn_8000A64C            # writes work/permute/fn_8000A64C/
-    python3 tools/permute_setup.py fn_8000A64C --run -- -j 8 --stop-on-zero   # reuses the directory
+    python3 tools/permute_setup.py fn_8000A64C --run -- --stop-on-zero   # reuses the directory
 
 The directory holds:
 
@@ -596,7 +596,7 @@ def main(argv=None) -> int:
             print(f"warning: {w}")
     if args.run:
         return run_permuter(out, extra)
-    print(f"next: python3 tools/permute_setup.py {args.name} --run -- -j 8 --stop-on-zero")
+    print(f"next: python3 tools/permute_setup.py {args.name} --run -- --stop-on-zero")
     return 0
 
 

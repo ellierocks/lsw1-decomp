@@ -170,7 +170,7 @@ When the draft is close, try the known cheap rewrites in one run (declaration or
 locals, ternary against if/else, `s32`/`u32` for each integer, at most two changes at once):
 
 ```sh
-python3 tools/variant_search.py NAME src/UNIT.c -j 8
+python3 tools/variant_search.py NAME src/UNIT.c
 ```
 
 If only the order of independent stores or loads differs, search every ordering
@@ -180,15 +180,15 @@ finds the runs of plain statements in your draft itself; mark a range with
 different one:
 
 ```sh
-python3 tools/order_search.py NAME src/UNIT.c --body work/NAME/try.c --auto -j 8
-python3 tools/order_search.py NAME work/NAME/order.c --const-locals -j 8
+python3 tools/order_search.py NAME src/UNIT.c --body work/NAME/try.c --auto
+python3 tools/order_search.py NAME work/NAME/order.c --const-locals
 ```
 
 For any other close plateau, run decomp-permuter scored by the strict verifier
 ([details](code_matching_workflow.md#decomp-permuter)):
 
 ```sh
-python3 tools/permute_setup.py NAME --run -- -j 8 --stop-on-zero --best-only
+python3 tools/permute_setup.py NAME --run -- --stop-on-zero --best-only
 ```
 
 ## 5. Record and accept
