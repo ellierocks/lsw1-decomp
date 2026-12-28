@@ -292,6 +292,15 @@ class StartTests(unittest.TestCase):
         self.assertIn("--model ID", err.getvalue())
         self.assertFalse((self.root / "work" / "sprint_bench.jsonl").exists())
 
+    def test_new_run_does_not_inherit_the_last_runs_time(self):
+        timing = self.root / "work" / "sprint_timing.json"
+        timing.parent.mkdir(exist_ok=True)
+        timing.write_text(json.dumps({"seconds": {"matching": 900}, "active": "paused"}))
+        code, out = self.run_main("--start", "src/auto/u.c", "--off-plan", "test")
+        self.assertEqual(code, 0, out)
+        state = json.loads(timing.read_text())
+        self.assertEqual((state["active"], sum(state["seconds"].values())), ("matching", 0))
+
     def test_start_is_idempotent(self):
         code, out = self.run_main("--start", "src/auto/u.c", "--off-plan", "test")
         self.assertEqual(code, 0, out)
@@ -301,7 +310,10 @@ class StartTests(unittest.TestCase):
         self.assertEqual([e["kind"] for e in self.events()], ["start"])
         self.assertEqual((self.events()[0]["lane"], self.events()[0]["unit"]), ("unit", "auto/u"))
         self.assertTrue((self.root / "work" / "sprint_timing.json").exists())
+        timing = self.root / "work" / "sprint_timing.json"
+        timing.write_text(json.dumps({"seconds": {"matching": 900}, "active": "paused"}))
         code, out = self.run_main("--start", "auto/u", "t9", "--off-plan", "test")
+        self.assertEqual(json.loads(timing.read_text())["seconds"]["matching"], 900)  # same run resumes
         self.assertEqual(code, 0, out)
         self.assertIn("baseline: kept", out)
         self.assertIn("already open", out)

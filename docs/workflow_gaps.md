@@ -81,6 +81,7 @@ fix. Replay against their union and count each resulting function once.
 | 34 | [Short runs took items they could not finish](#34-short-runs-took-items-they-could-not-finish) | matched bytes per child-hour (short runs) | fixed: unfit 15-minute picks on the 2026-12-02 plan 3/3 → 0/3 |
 | 35 | [Agents re-derived function context per question](#35-agents-re-derived-function-context-per-question) | start to first compiling score | fixed 2026-12-08: commands for a function's unit, status, callers, data and park 5 → 1; lookup 108 ms → 3.9 ms in session |
 | 36 | [The plan sent short runs to a lane that had dried up](#36-the-plan-sent-short-runs-to-a-lane-that-had-dried-up) | counted bytes per hour; compile-error bytes | partly fixed 2026-12-23: plan's next item `rodata` → `compile`; compile errors 193,804 → 184,056 B; no new strict match from the repairs |
+| 37 | [Weak parks took functions off the plan](#37-weak-parks-took-functions-off-the-plan) | functions on offer; park recovery | fixed 2026-12-28: plan targets 58 / 103,536 B → 262 / 376,696 B |
 
 ## 1. Stale task packs change scores
 
@@ -1515,6 +1516,48 @@ Full sweep on `54903b0a`, over the 447 functions listed both times:
 | Strict matches | 0 | 0 |
 
 Some of the `undeclared` drafts now stop at a later error. The ten that compile start at
-22% to 64% exact, so they still need hand matching. Judge this change by the counted bytes
-per hour of the next `compile` runs. If they fall below the `rodata` rate, correct the
-plan's rate again.
+22% to 64% exact, so they still need hand matching.
+
+**Measured 2026-12-28.** The two `compile` runs after the change (both `grok-4.7`) counted
+0 B in 0.54 active hours and parked 11 functions. The plan's rate is now 4,300 B/h, from the last
+four runs, and `frame` (12,000 B/h measured) ranks first. The repairs stay: they made drafts
+compile and no draft scored worse.
+
+## 37. Weak parks took functions off the plan
+
+A park removed its function from its plan item for good unless it scored at least 85%, which
+the `parked-retry` lane picks up. On `124f0340` that left 58 functions (103,536 B) on offer
+and held back 421, 70 of them in that lane. 274 had been parked under the 25-candidate
+floor. Three of the item
+`frame`'s 76 functions were still free, and on 2026-12-23 `--short-park` let two runs park
+11 `compile` functions, some after one candidate.
+
+The bench logs say those parks were not plateaus. Attempts with at least 5 new candidates:
+
+| Prior candidates | Attempts | Matched |
+| --- | ---: | ---: |
+| none | 586 | 49% |
+| 1–24 | 104 | 44% |
+| 25–99 | 38 | 34% |
+| 100+ | 13 | 23% |
+
+Of the parks under both 25 candidates and 85%, only four ever got another attempt that
+size, and three matched. `AddBolt` is a fifth case: `grok-4.7` parked it at 499/695, and `gemini-4-neon`
+matched it (2,780 B) eight hours later, because the park had not merged yet.
+
+- `plan.py --park` records `candidates`, and existing rows were backfilled from the logs and
+  their own text. A park under 25 stays a target of its item for one more attempt, listed as
+  `reopened`. Parking it again closes it.
+- 43 parks of functions that already count were removed.
+- `kickoff.py` restarts the sprint timer for a new run. A second item in the same checkout
+  kept the first one's time: the 2026-12-24 `frame` run recorded 113 s for 23 minutes.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Functions on offer | 58 | 262 |
+| Bytes on offer | 103,536 | 376,696 |
+| `frame` functions on offer | 3 | 36 |
+
+This offers work; it matches nothing itself. Judge it by how many `reopened` functions the
+next runs match. If fewer than one in five do after 20 attempts, lower the floor in
+`plan.reopened_parks`.

@@ -355,6 +355,37 @@ class ClaimTests(unittest.TestCase):
 
 
 
+class ReopenedParksTest(unittest.TestCase):
+    def item(self, **row):
+        p = dict(PLAN, parked=[dict({"function": "b2", "reason": "best 1/2"}, **row)])
+        state = state_with(plan_=p)
+        return plan.find_item(state, "core"), state
+
+    def test_a_park_under_the_floor_stays_a_target(self):
+        core, state = self.item(candidates=24)
+        self.assertEqual((core["functions"], core["parked"], core["reopened"]), (["a2", "b1", "b2"], [], ["b2"]))
+        self.assertIn("b2", state["parked"])  # its note still shows
+
+    def test_other_parks_stay_closed(self):
+        for row in ({}, {"candidates": 25}, {"candidates": 3, "reason": "retried: best 1/2"},
+                    {"candidates": 3, "reason": "best 9/10"}):  # the last is the retry lane's
+            with self.subTest(row):
+                core, _ = self.item(**row)
+                self.assertEqual((core["functions"], core["parked"], core["reopened"]), (["a2", "b1"], ["b2"], []))
+
+    def test_park_records_the_count_and_a_second_park_closes_it(self):
+        import tomllib
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "plan.toml"
+            path.write_text("")
+            plan.park_functions(["b2=best 1/2", "b1=does not compile"], path, counts={"b2": 7, "b1": None})
+            rows = tomllib.loads(path.read_text())
+            self.assertEqual([p["candidates"] for p in rows["parked"]], [7, 0])
+            self.assertEqual(plan.reopened_parks(rows), {"b1", "b2"})
+            plan.park_functions(["b2=best 1/2"], path, counts={"b2": 9})
+            self.assertEqual(plan.reopened_parks(tomllib.loads(path.read_text())), {"b1"})
+
+
 class ParkFunctionsTest(unittest.TestCase):
     def test_appends_new_and_replaces_existing(self):
         with tempfile.TemporaryDirectory() as d:

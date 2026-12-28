@@ -289,7 +289,9 @@ every function you tried with its best score, mismatch and next hypothesis in
 `config/plan.toml` (`python3 tools/plan.py --park "FN=best 45/81: mismatch; next: idea"`),
 commit that, and start the next item: `plan.py` offers quick items (data, or a function under
 0x180 bytes) in any stage first, then the `parked-retry` lane of near misses, then large work.
-Parking a function that is already parked replaces its reason and marks it `retried:`. An
+`--park` records the distinct compiled candidates so far. A park under 25 stays in its item for one
+more attempt, listed as `reopened`: start from its next idea. Parking a function that is already
+parked replaces its reason and marks it `retried:`, which closes it. An
 unattended run keeps going this way for about an hour; ending after one plateau wastes the
 slot. A run that matches nothing still ships the plateau notes
 as a small `config/plan.toml` PR, so the next run starts from them instead of retrying the same

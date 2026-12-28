@@ -26,7 +26,8 @@ The [sweep breakdown](sweep_blockers.md) retains all secondary tags and first co
 The three `outside-sweep` entries cover 36 B of named .text/.init padding. They need retail
 entry and ownership evidence before changing a split. Retry and farm lists are views of the
 same bytes. A park closes an attempt. Its bytes remain
-in the inventory until objdiff counts them.
+in the inventory until objdiff counts them, and a park under 25 distinct candidates is offered
+once more ([gap 37](workflow_gaps.md#37-weak-parks-took-functions-off-the-plan)).
 
 Objdiff credits data by fully matched sections. Partially matching sections contribute their
 full size to the remainder. The three `.bss` regions follow the retail link script at
@@ -39,9 +40,9 @@ full size to the remainder. The three `.bss` regions follow the retail link scri
 | COMMON allocation and attribution | — | 1,014,716 | 19,300 | Pilot estimate: prove one thirty-second of 618,186 single-reference-owner bytes in one hour. Prove defining object, SHN_COMMON allocation order, size and alignment through the pinned linker and objdiff. |
 | Sweep ports and near misses | 1 | 76 | 13,000 | Measured near-miss repair at 13,121 B/h. Apply the same prior to a sweep port until timed. Recompile the best draft in its full unit, then pass strict and report gates. |
 | Literal pools and read-only objects | — | 110,160 | 3,600 | Measured: 2,784 B in 0.77 active hours over the last two runs (#451, #452); the easy sections are counted. Prove pool order, addends and stripped words at retail TU boundaries. |
-| m2c type context and compile errors | 83 | 205,340 | 7,700 | Measured: 20,116 B in 2.62 active hours over three runs, including the #441 promotion of their strict-only output. Recover the first real type/prototype error, replay the error class, then strictly verify the outputs. |
+| m2c type context and compile errors | 83 | 205,340 | 4,300 | Measured: 5,616 B in 1.30 active hours over the last four runs (#453 to #457); the last three counted nothing. Recover the first real type/prototype error, replay the error class, then strictly verify the outputs. |
 | SDK zero-data residue | — | 1,496 | 5,272 | Pilot estimate: 2,636 B with a matching licensed donor in half an hour. Confirm SDK version, owner and MWCC layout at the retail addresses. |
-| Stack frames with unchanged saved registers | 90 | 148,516 | 5,000 | Pilot estimate: one 5 KB counted function per hour if a typed-local rewrite recurs. Disambiguate missing aggregates and arrays from spill and scheduling changes using retail stack accesses. |
+| Stack frames with unchanged saved registers | 90 | 148,516 | 12,000 | Measured: 21,604 B in 1.80 active hours over five runs (#460 to #471). Disambiguate missing aggregates and arrays from spill and scheduling changes using retail stack accesses. |
 | Base symbol and displacement | 54 | 69,612 | 4,000 | Pilot estimate: one 4 KB counted function per hour using a shared base type. Recover table extent, stride and relocation target from retail operands and callers. |
 | Remaining code shapes and unswept targets | 292 | 292,292 | 3,000 | Measured hand-matching baseline, used until a repeatable repair beats it. Compare the first divergence with target assembly, the best saved body and the donor evidence. Ask Ellie if gameplay semantics decide the next hypothesis. |
 | Writable data and table relocations | — | 290,936 | 2,500 | Pilot estimate: one 2.5 KB relocated table per hour. Recover elements, relocations and original object ownership, then prove the complete section. |

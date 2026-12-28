@@ -82,8 +82,8 @@ note = "Prove pool order, addends and stripped words at retail TU boundaries."
 [[stage]]
 id = "compile"
 title = "m2c type context and compile errors"
-bytes_per_hour = 7700
-basis = "Measured: 20,116 B in 2.62 active hours over three runs, including the #441 promotion of their strict-only output."
+bytes_per_hour = 4300
+basis = "Measured: 5,616 B in 1.30 active hours over the last four runs (#453 to #457); the last three counted nothing."
 gate = "Recover the first real type/prototype error, replay the error class, then strictly verify the outputs."
 exit = "All assigned functions reach 100% in the retail report."
 reorder = "Use the bytes of promoted outputs per engineering hour after restoring compilation."
@@ -131,8 +131,8 @@ note = "Closed: GXDisplayList owns .bss 0x8030EB90..0x8030F164 (DisplayListFifo 
 [[stage]]
 id = "frames"
 title = "Stack frames with unchanged saved registers"
-bytes_per_hour = 5000
-basis = "Pilot estimate: one 5 KB counted function per hour if a typed-local rewrite recurs."
+bytes_per_hour = 12000
+basis = "Measured: 21,604 B in 1.80 active hours over five runs (#460 to #471)."
 gate = "Disambiguate missing aggregates and arrays from spill and scheduling changes using retail stack accesses."
 exit = "All assigned functions reach 100% in the retail report."
 reorder = "Re-rank by promoted output on the full class after a bounded sample."
@@ -369,78 +369,93 @@ note = "Prove SDA base, object size and link order per section."
 [[parked]]
 function = "fn_80028DAC"
 reason = "Retried at 166/169 with 26 distinct compiled candidates. Typed count/name records, moving the NuVtxSetStride inline boundary, and splitting load lifetimes kept the strings-base and serialized name-offset loads out of retail order. Next: inspect ProDG RTL for the pre-increment address combine, then test a cursor field accessor that delays the cursor writeback past the strings-base read."
+candidates = 267
 
 [[parked]]
 function = "NuMtlRender"
 reason = "Best 81/93 (nugscn, candidate in source), up from 80/93 through shared variptr_u end-address typing; 351 distinct compiled candidates. Corrected declaration search (183 variants, no errors), statement-order search and a 180 s permuter burst leave the outer index/texture-base/palette-result allocation different. Inline fixup helpers, separate palette locals and pointer/union descriptor views rejected. Next: recover the common self-relative fixup inline boundary and separate level-loop and palette-result lifetimes; GC descriptor is 0x3c bytes, nlevels at +0xa, levels +0xc, palette +0x38."
+candidates = 376
 
 [[parked]]
 function = "fn_8002C644"
 reason = "Best 122/232 (nustream, NONMATCHING candidate in source), up from the archived 107/232. A for(;;) loop that exits with return (not break/while) stops GCC's loop rotation and hoists the constants like retail. Remaining: retail keeps mode != 0 in cr4 (mr. r27,r5 / mcrf), recompares c == ' ' where mine reuses cr7, reloads 16.0f into f9 inside the loop, and FPR numbering differs. variant_search (6.5k variants), digit-first/local-flag/c-0x30<10/re-read-space variants and a 180 s permuter burst (best: hoisted z local, 86/232 strict) found nothing better. Next: give mode a lifetime that spans the calls (e.g. a copy used after the draw calls) so GCC keeps the test in a CR field; split the y*16 terms so one 16.0f load sits inside the loop."
+candidates = 6500
 
 [[parked]]
 function = "NuSpecialFind"
 reason = "retried: Best 100/101 (score [1, 2, 0, -100, 0], candidate in source, 115 distinct compiled bodies logged in this retry). Display-miss stores emit 4,8,0 instead of retail 8,0,4. Writing scene, special, display in both tails gives two separate 8,0,4 sequences in the ProDG sched2 dump, but final assembly shares the miss path (87 instructions, 82/101 exact). Aggregate clears, typed zero locals, volatile stores and empty barriers did not improve it. Next: trace the post-sched2 jump pass to identify the first shared suffix, then test an inline handle-clear helper with a distinct return-value lifetime at one call site."
+candidates = 119
 
 [[parked]]
 function = "NuAnimCurveCalcVal2"
 reason = "Best 85/105 (nuanim, PR 166, 29 distinct candidates); first 79 instructions match. Next: compare Hermite value/time live ranges and FMA scheduling."
+candidates = 29
 
 [[parked]]
 function = "NuAnimCurve2CalcVal"
 reason = "Best 340/449 (nuanim, PR 166, 54 distinct candidates). Extra f31 save gives a 0x30 rather than 0x28 frame; diagnostic tails merge. Next: isolate polynomial temporaries from the shared return lifetime."
+candidates = 54
 
 [[parked]]
 function = "NuAnimCurve2SetApplyBlendToJoint2TransLoc"
 reason = "Best 441/605 (nuanim, PR 166, 579 distinct candidates), correct 0x130 frame. A speculative volatile inverse reached 449/605 and was rejected. Next: compare indexed second-output addressing and result/next-type load lifetime before saved-register tuning."
+candidates = 579
 
 [[parked]]
 function = "NuAnimCurve2SetApplyToJointTransLoc"
 reason = "Best 350/430 (nuanim, PR 166, 107 distinct candidates), correct 0xA0 frame and 430 instructions. Flags/joint saved registers differ. Next: recover the next-type load across the previous result store and the zero-store order."
+candidates = 107
 
-[[parked]]
-function = "fn_80023628"
-reason = "Strict VERIFIED and its .rodata pool now matches; objdiff stays at 99.96% only because the farclip read relocates as lbl_80313268+0x4c where the retail split names the same address lbl_803132B4 (struct nucam_s spans the 0x20-byte lbl_80313268 symbol). The linked address is identical. Next: settle the .bss symbol boundary at 0x80313268 with runtime or caller evidence, never by faking a separate extern."
 
 [[parked]]
 function = "fn_80026710"
 reason = "Best 398/511 (nurndr, local typed draft, 114 distinct compiled candidates recorded this run). Retail saves f22 and r14, uses a cast temporary at sp+0x68, and schedules the sample position and rotation stores differently. Next: trace ProDG RTL for the velocity and rotation vector lifetimes before the wrap call and the zero-weight constant address across iterations."
+candidates = 203
 
 [[parked]]
 function = "fn_8007E97C"
 reason = "Best 128/149 exact instructions (145 emitted, 63 distinct compiled candidates in this run). In both script loops the draft emits two instructions to form and pass each state and condition list address. Retail uses addi via r0 and copies it into r3 and a saved register. Next: use ProDG RTL to recover the first/next list accessor boundary that retains separate call-argument and loop lifetimes."
+candidates = 66
 
 [[parked]]
 function = "fn_80092F94"
 reason = "Best 217/293. The layer-list entry guard and loop compare differ, and the draft emits extra animation availability checks. Recover the layer-count comparison and the inline helper that reuses the blend flag and table pointers."
+candidates = 107
 
 [[parked]]
 function = "fn_80093654"
 reason = "Best 308/460. The packet update spills an extra floating-point value and omits the saved condition field despite the recovered timer argument types. Recover the step value's live range across the timer calls and the packet null-test condition reused by later branches."
+candidates = 32
 
 [[parked]]
 function = "fn_80093F68"
 reason = "Best 322/345. The root-history copy and the zero and Y-coordinate stores interleave differently in the first two branches. Recover the temporary that carries either zero or the input Y coordinate while the saved position is updated."
+candidates = 80
 
 [[parked]]
 function = "fn_800944CC"
 reason = "Best 302/689. The draft allocates 0x128 bytes of stack against the retail 0x168 and passes different root-motion callback arguments. Map stack addresses through the root-motion and locator calls to recover the matrix and callback context declarations."
+candidates = 41
 
 [[parked]]
 function = "fn_80095BA0"
 reason = "Best 298/453. The 32-rail parser emits a 0x148-byte frame against the retail 0x140 and orders the buffer cursor check differently. Recover the lifetimes of the name buffer and the inlined corner-spline bounds helpers, then start with the cursor allocation block."
+candidates = 62
 
 [[parked]]
 function = "fn_800962B4"
 reason = "Best 190/348. The three samples and pitch and yaw arrays land at the expected offsets, but the draft saves an extra register and schedules a different endpoint block. Recover the shared first-and-last endpoint block and compare the vector-copy form after the spline null test."
+candidates = 30
 
 [[parked]]
 function = "fn_80096824"
 reason = "Best 578/858. The segment generator allocates 0x58 bytes of stack against the retail 0x60, and the rail rotation cursor and plane calculations differ. Map the temporary vector passed to the plane helpers and type the buffer cursor and 0x80-byte segment record."
+candidates = 66
 
 [[parked]]
 function = "fn_80097948"
 reason = "Best 266/530. The result rail byte is initialized too early, and the segment-search and projection blocks differ. Type the position and rail bounds at entry, then recover the signed bidirectional search indices."
+candidates = 37
 
 [[parked]]
 function = "pad_00_80003328_init"
@@ -453,347 +468,401 @@ reason = "Score N/A (0 executable instructions): 20 zero alignment bytes after _
 [[parked]]
 function = "NuDatFileOpen"
 reason = "Best 125/157; register allocation and a retained index copy instead of retail byte offset. Tried typed table, retry-loop shape, byte-offset accessor and 180 variants. Next: use an inline handle allocator with the byte-offset lifetime spanning seek."
+candidates = 180
 
 [[parked]]
 function = "NuDatFileLoadBufferLsn"
 reason = "Best 64/98; rounded read sizes live across diagnostics in retail; candidate uses one fewer saved register. Tried typed draft, shared overflow tail and arithmetic shape, 180 variants. Next: recover the platform LSN stub inline and argument evaluation."
+candidates = 180
 
 [[parked]]
 function = "NuFileOpen"
 reason = "Best 191/243; four instructions missing and different slot index allocation after lookup. Tried typed device lookup, archive-return lifetime/memorycard branch rewrite, 180 variants. Next: recover original slot initialization and inline asynchronous status helpers."
+candidates = 180
 
 [[parked]]
 function = "fn_80008E78"
 reason = "Best 151/204; compiler merges error blocks duplicated in retail; checksum/decrypt scheduling differs. Tried typed pak draft, checksum/decrypt helpers and 180 variants. Next: separate version-specific checksum validation helpers and error exits."
+candidates = 180
 
 [[parked]]
 function = "fn_80009E94"
 reason = "Best 142/245; two instructions missing and CR4/register allocation differs across cached and ARAM reads. Tried typed DVD draft, direct CR4 predicate and 180 variants. Next: recover the original asynchronous direct-read and ARAM-copy inline boundaries."
+candidates = 180
 
 [[parked]]
 function = "NuDatOpenEx"
 reason = "Best 235/358; one instruction missing; retail saves r19 and retains a stack name pointer and parsing cursor. Tried typed draft, allocator prototype and parse/store ordering fixes, pointer-walk parsing and 180 variants. Next: recover allocation/name and file-tree parsing inline helpers."
+candidates = 180
 
 [[parked]]
 function = "__cvt_fp2unsigned"
 reason = "Best 16/18 exact instructions (94.11% objdiff), strict MISMATCH: ProDG folds the constant low half into lfd, while retail uses lis/addi then lfd 0(r9). Explicit bound and volatile-load/pointer forms did not improve it. Next: recover the SN tealeaf conversion source/addressing convention or test its original compiler revision in a score-only experiment; current evidence does not establish an assembly origin."
+candidates = 1
 
 [[parked]]
 function = "NewRumble"
 reason = "best 13/21 (fn_80044F28(pad, (s32)(strength * k), c, c, strength)); retail has an extra fmr f12,f0 before fctiwz and takes r11 for the first lis; tried s32/f32/f64 locals, inline ftoi, clamp, early return, 180 s permuter (best 300 hoists a double); next: an unprototyped or K&R fn_80044F28 call (float promotion) or the GamePad inline from the donor"
+candidates = 1
 
 [[parked]]
 function = "fn_800769B4"
 reason = "best 113/120 (menu line draw, u32 alpha clamp, fn_8007BE44 with floats-first prototype from the JP PC push order, s = sx copy in both call blocks); left: the anchor fmadds register pair (x leg uses f13/f0 swapped) and li r0,0 scheduled before the lbl_8019B10C load; next: a nuvec anchor offset helper or the PC body's x/y temporaries, then a permuter burst focused on the tail"
+candidates = 4
 
 [[parked]]
 function = "fn_80052590"
 reason = "Retried from 446/455 to 451/455 with 133 distinct compiled candidates. Typed alternate-plane stores and an explicit fresh query read recovered the late reload. The two hit-kind defaults and both hit-result assignments still schedule too early. Next: compare RTL dependencies around both hit-result blocks with the adjacent terrain routines, then test a shared inline hit-record writer with the comparison and flag update in the caller."
+candidates = 185
 
 [[parked]]
 function = "fn_80052CAC"
 reason = "best 281/467: three vector locals recover the frame, but constant hoisting and condition layout differ; next: type the 16-byte endpoints and keep separately computed XZ distances around the normalizer"
+candidates = 52
 
 [[parked]]
 function = "fn_80050C5C"
 reason = "best 321/811: typed batch traversal and four local vector copies recover the frame, but branch duplication and constant lifetimes differ; next: recover the inlined signed edge tests and preserve their shared floor and ceiling record paths"
+candidates = 153
 
 [[parked]]
 function = "fn_80051908"
 reason = "best 346/583: typed vertex and vector accesses recover the divide and cross-product calls, but the extra saved FPR and branch targets differ; next: reconstruct the two inlined rotation blocks with matching temporary lifetimes"
+candidates = 67
 
 [[parked]]
 function = "fn_80062FF8"
 reason = "best 98/121: typed list walks and cleanup recover the instruction count, but the second loop hoists the float load and has different cursor and entry registers; next: keep separate cursor lifetimes and delay the threshold load until the guarded comparison."
+candidates = 41
 
 [[parked]]
 function = "fn_800621C8"
 reason = "best 55/74: typed slot walk and reset arithmetic match, but the byte-state switch collapses cases 0 and 1 into a range and schedules the marker stores differently; next: recover the case-label layout and one shared indexed state-table base."
+candidates = 64
 
 [[parked]]
 function = "fn_8005A470"
 reason = "best 51/60 (debris scan reset; extra leading f32 parameter, size in f2); retail keeps &v as addi r3,r1,8 at each use and loads v's words before the lbl_8040AE5C/lbl_8040A5BC stores, which needs a word-wise copy (struct assignment keeps &v in a register); left: lfs-store order of lbl_8038E590/lbl_80348078 and mr r29,r4 placement; next: type the argument as the real scan struct (not nuvec_s) or find the inlined reset helper the store groups suggest"
+candidates = 3
 
 [[parked]]
 function = "fn_8000606C"
 reason = "87/91 exact: typed inline refill, signed/unsigned and return variants, plus a 180 s focused permuter leave only r0/r3 operands in the two refill sums. Next: recover the refill helper return/local lifetime that keeps the read result live."
+candidates = 11
 
 [[parked]]
 function = "fn_80006398"
 reason = "270/294 exact (292 emitted): generated draft, typed shared byte helper and explicit next-line control flow leave refill r0/r3 operands and a shared line-increment block two instructions short. Next: recover the original inline character helper and separate newline/comment-loop lifetimes."
+candidates = 3
 
 
 [[parked]]
 function = "fn_80008A60"
 reason = "42/54 exact (53 emitted): typed initializer, direct/common returns, integer footer addresses and inline block initialization do not reproduce the duplicate high-bit constant and r29 save. Next: model separate in-use/size setter helpers with signed and unsigned enum values; GC header is 12 bytes plus a variable footer."
+candidates = 0
 
 [[parked]]
 function = "NuHeap"
 reason = "65/104 exact: typed allocator, signed request, early error/search loop and grouped split arithmetic retain different register lifetimes and alignment arithmetic. Next: reconstruct the split-block helper with size/allocated/remainder out parameters; OpenSaga NuHeapAllocAlignedNamed is a semantic lead only."
+candidates = 1
 
 [[parked]]
 function = "NuPPLoadBuffer"
 reason = "167/195 exact in local timing-register variant: typed header, JP-guided common return and grouped overlap placement still differ in byteswap scheduling and pointer/register association. Retail passes an undefined r21 timing value; retained defined scaffold is 158/195. Next: recover the timing macro and two inline swap/cursor helper lifetimes before retaining that variant."
+candidates = 2
 
 [[parked]]
 function = "NuPPUnpack"
 reason = "18/300 exact (284 emitted): raw m2c, a typed 0x84-byte scratch object and widened/volatile literal views do not reproduce the decoder source shape; best frame is 0x90. No decoder C body retained. Next: reconstruct register unions and explicit carry/refill labels from GC, preserving the observed load-then-shift literal behavior; donor and inferred JP pair are not acceptance evidence."
+candidates = 2
 
-[[parked]]
-function = "fn_800077E8"
-reason = "70/70 strict VERIFIED before and after this run; no new matching progress. Objdiff still reports it below 100%; nustring full-unit proof fails 78 relocation differences. Next: resolve nustring section-symbol/literal ownership and complete-unit relocation proof for promotion; preserve the unchanged C decimal parser. rodata_layout.py diff auto/nucore/nustring (2026-11-11): the unit emits only this function's pool because its strings are extern lbl_ references; the VuMath.h copy at 8018D840, inside numem's range, opens nustring.c; the __FILE__ path and NuHexStringToI message precede this function's pool although it is defined earlier. Make the strings literals, then correct the numem/nustring .rodata boundary with that evidence."
 
 [[parked]]
 function = "fn_8006ECF0"
 reason = "Best 140/243 (rtl, PR 136); Menu callback/control-flow registers and frame differ. Next: Type menu/item layouts and settle the existing wrapper's return/signature together from GC live `r3` evidence. Repaired spurious draft arguments without changing the accepted wrapper."
+candidates = 0
 
 [[parked]]
 function = "fn_8006F0BC"
 reason = "Best 39/71 (rtl, PR 136); SDA address formation, outer mode switch and shared failure block differ. Next: Recover the two address-taken small-data object types and reproduce the switch tree."
+candidates = 6
 
 [[parked]]
 function = "fn_8006FA14"
 reason = "Best 103/505 (rtl, PR 136); Version-specific byte/halfword swaps and frame differ. Next: Model the legacy record variants and GC-supported inline swap helpers."
+candidates = 1
 
 [[parked]]
 function = "fn_800701F8"
 reason = "Best 98/141 (rtl, PR 136); Migration pointer induction and UID-loop aliasing differ. Next: Typed draft improves on sweep's 68/141; next use legacy/current set views with independent source/destination induction."
+candidates = 12
 
 [[parked]]
 function = "fn_80070690"
 reason = "Best 90/351 (rtl, PR 136); Guessed light/data temporaries and frame differ. Next: Replace raw pointer strides with the verified layouts before scheduling work."
+candidates = 26
 
 [[parked]]
 function = "fn_80070C0C"
 reason = "Best 140/327 (rtl, PR 136); Dynamic/static traversal and branch flags differ. Next: Rebuild the inline get-next helper with stride `0x8c` and derive restriction flags from GC."
+candidates = 10
 
 [[parked]]
 function = "fn_800712E4"
 reason = "Best 133/225 (rtl, PR 136); Clamp CR7/CR0 comparisons, unordered paths and vector scheduling differ. Next: Expand the lower/upper clamp control flow before register search."
+candidates = 6
 
 [[parked]]
 function = "fn_80043050"
 reason = "Best 25/54 (nusound3, PR 137); record access widths, strides and call arguments still guessed. Next: type the 0x40-byte records and check the inner voice-release calls against GC."
+candidates = 6
 
 [[parked]]
 function = "fn_80043128"
 reason = "Best 80/128 (nusound3, PR 137); register allocation and scaled pointer induction differ. Next: replace m2c word-pointer walks with typed 0x40-byte records and compare the 8-entry request scan."
+candidates = 9
 
 [[parked]]
 function = "fn_80043328"
 reason = "Best 36/87 (nusound3, PR 137); helper control flow and record addressing differ. Next: recover the record fields and callback argument list from target loads."
+candidates = 1
 
 [[parked]]
 function = "fn_800434C8"
 reason = "Best 191/561 (nusound3, PR 137); two extra instructions plus float/control-flow differences. Next: type the vectors and stack temporaries before tuning attenuation branches."
+candidates = 15
 
 [[parked]]
 function = "fn_80043D8C"
 reason = "Best 48/100 (nusound3, PR 137); array walks retain guessed word strides. Next: reconstruct the 0x40-byte record loop and call prototypes."
+candidates = 8
 
 [[parked]]
 function = "NuSoundInitV"
 reason = "Best N/A (draft does not compile) (nusound3, PR 137); m2c misidentifies the variadic save area and invents a third logger argument. Next: reconstruct ProDG va_list from the register-save prologue."
+candidates = 3
 
 [[parked]]
 function = "NuRndrWaterRip"
 reason = "Best 89/154 (nusound3, PR 137); sound loader string/tree branches and allocation differ. Next: type the loaded header and tree nodes from target offsets, retaining the existing symbol name."
+candidates = 18
 
 [[parked]]
 function = "fn_80044668"
 reason = "Best 54/286 (nusound3, PR 137); large loader/request draft has guessed record and stack layouts. Next: identify data headers and recursive request arguments before scheduling."
+candidates = 2
 
 [[parked]]
 function = "fn_800450C0"
 reason = "Best 54/61 (nusound3, PR 137); clock-address load and unsigned-to-float literal relocation differ, with one extra instruction. Next: recover the SDK bus-clock access and exact constant pool reference."
+candidates = 0
 
 [[parked]]
 function = "fn_800460C4"
 reason = "Best 14/24 (nusound3, PR 137); two parallel loop induction values allocate differently. Next: model the moving record pointer and requested-field byte index separately."
+candidates = 1
 
 [[parked]]
 function = "fn_80046264"
 reason = "Best 41/167 in final context (49/167 before typed globals) (nusound3, PR 137); ARQ/frame-buffer layout and buffer-pointer addressing differ. Next: reconstruct the DMA request and stream header layouts."
+candidates = 5
 
 [[parked]]
 function = "fn_800466E4"
 reason = "Best N/A (draft does not compile) (nusound3, PR 137); generated nested switches contain duplicate case 7 and guessed scalar/array globals. Next: reconstruct the message dispatch directly from target branch labels."
+candidates = 0
 
 [[parked]]
 function = "fn_800476DC"
 reason = "Best 41/167 in final context (49/167 before typed globals) (nusound3, PR 137); paired stream ARQ/frame-buffer layout differs. Next: transfer the first stream helper layout once proven against both targets."
+candidates = 5
 
 [[parked]]
 function = "fn_80047978"
 reason = "Best N/A (draft does not compile) (nusound3, PR 137); duplicate case 7 and incompatible scalar/array assignments in generated message dispatch. Next: reconstruct the switch boundaries from GC rather than deleting a label."
+candidates = 0
 
 [[parked]]
 function = "fn_800456D8"
 reason = "retried: best 61/63: stack buf[0x100] at 0x8 and ARQ req[0x20] at 0x108, countdown zero from buf+0xFF, callback kept in a local; remaining addi r3 of req scheduled before the zero loop; next: delay the request pointer until after the flag store without hoisting it"
+candidates = 14
 
 [[parked]]
 function = "fn_800457D4"
 reason = "Best 163/285 (nusound3, PR 137); voice/sample setup retains guessed 0x58-byte records and parameter blocks. Next: type sample metadata and AX parameter structures."
+candidates = 9
 
 [[parked]]
 function = "fn_80045C48"
 reason = "Best 54/126 (nusound3, PR 137); call convention repaired but sample/control record addressing still differs. Next: recover widths and AX block boundaries from assembly."
+candidates = 20
 
 [[parked]]
 function = "fn_80045E40"
 reason = "Best 38/76 (nusound3, PR 137); free-voice scan and error callback allocation differ. Next: use typed sample records and correct AXAcquireVoice callback signature."
+candidates = 2
 
-[[parked]]
-function = "fn_800451BC"
-reason = "Strict VERIFIED (nusound3, PR 137); objdiff stays below 100% only on constant-pool placement in a unit that is not code-complete. Next: promote with the unit once the rest of NGCSound/NGCStreaming matches and its pools are literals (docs/workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout)."
-
-[[parked]]
-function = "NuGobjCalcDims"
-reason = "Strict VERIFIED (nusound3, PR 137); objdiff stays below 100% only on constant-pool placement in a unit that is not code-complete. Next: promote with the unit once the rest of NGCSound/NGCStreaming matches and its pools are literals (docs/workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout)."
-
-[[parked]]
-function = "fn_80047198"
-reason = "Strict VERIFIED (nusound3, PR 137); objdiff stays below 100% only on constant-pool placement in a unit that is not code-complete. Next: promote with the unit once the rest of NGCSound/NGCStreaming matches and its pools are literals (docs/workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout)."
 
 [[parked]]
 function = "fn_8000F2B8"
 reason = "Best 40/116 (nudlist, PR 141); Camera bounds tests and packed-map loads differ. Next: preserve unordered float comparisons and reconstruct byte-width buffer traversal."
+candidates = 2
 
 [[parked]]
 function = "fn_8000F65C"
 reason = "Best 64/121 (nudlist, PR 141); Scratch-frame size and two input-buffer walks differ. Next: recover the real scratch arrays instead of scalar stack placeholders."
+candidates = 6
 
 [[parked]]
 function = "fn_8000F9FC"
 reason = "retried: best 191/199: 10-arg signature keeps n24 in r10 and flag at stack 0x3c; info loop needs hoisted 1/0/-0x73 and a memory barrier for stb/stb/stw order; remaining mulli r12 vs addi r4 schedule and srawi/mr/cmpwi copies; next: keep n+7 live in r4 across the fill loop without stealing the info-loop registers"
+candidates = 62
 
 [[parked]]
 function = "fn_8000FD18"
 reason = "Best 61/130 (nudlist, PR 141); Stack temporaries and manager initialization loops differ. Next: use typed manager arrays and the corrected allocation-helper signature."
+candidates = 2
 
 [[parked]]
 function = "fn_8000FFF8"
 reason = "Best 30/74 (nudlist, PR 141); Cursor/alias loads differ despite equal instruction counts. Next: type the shared allocation cursor and aggregate copy at record offsets."
+candidates = 1
 
 [[parked]]
 function = "fn_80010120"
 reason = "Best 225/708 (nudlist, PR 141); Manager queue/list maintenance has substantial structure and length differences. Next: extend GC-confirmed manager fields and repair byte versus pointer increments."
+candidates = 8
 
 [[parked]]
 function = "fn_80010C30"
 reason = "Best 38/178 (nudlist, PR 141); After fixing the invalid output-count dereference, command flattening still differs substantially. Next: type linked records and correct 8-byte traversal/copy strides."
+candidates = 0
 
 [[parked]]
 function = "fn_80010EF8"
 reason = "Best 60/94 (nudlist, PR 141); Manager insertion/compaction has incorrect pointer arithmetic and loop shape. Next: type the scene array and its count before changing code order."
+candidates = 2
 
 [[parked]]
 function = "fn_80011070"
 reason = "Best 56/105 (nudlist, PR 141); Scene removal/search has extra instructions and compaction differences. Next: reconstruct the scene and material arrays with element-sized increments."
+candidates = 2
 
 [[parked]]
 function = "fn_80011214"
 reason = "Best N/A (draft does not compile) (nudlist, PR 141); Draft still does not compile because of conflicting math/callee prototypes and missing call arguments. Next: recover GC signatures and packed-buffer access widths before scoring."
+candidates = 14
 
 [[parked]]
 function = "fn_8001168C"
 reason = "Best 45/118 (nudlist, PR 141); Packed mask/copy loop has different counters and shifts. Next: reconstruct the source/destination map arrays and real buffer sizes."
+candidates = 6
 
 [[parked]]
 function = "fn_80011864"
 reason = "Best 60/89 (nudlist, PR 141); Temporary scene/frame layout and call setup differ. Next: replace the large opaque scratch frame with GC-supported fields."
+candidates = 4
 
 [[parked]]
 function = "fn_800119C8"
 reason = "Best 146/319 (nudlist, PR 141); Render dispatch/matrix/material calls and frame layout differ. Next: recover omitted call operands against GC and review branch-heavy JP evidence."
+candidates = 12
 
 [[parked]]
 function = "fn_80011EC4"
 reason = "Best 288/343 (nudlist, PR 141); Diagnostic command decoder uses the wrong scratch-frame shape (342 versus 343 instructions). Next: recover the sprintf buffer extent and switch-local lifetimes."
+candidates = 0
 
 [[parked]]
 function = "fn_80012514"
 reason = "Best 44/62, 59 vs 62 instructions (nudlist_mtlbuf_s typed loop, feedback-eval sprint; candidate in work/fn_80012514/best_44of62.c). Target keeps three extra copies (mr r4,r9; mr r5,r0; mr r6,r0) for the two mark pointers and the current byte. Next: index marks[page][i] with a separate pointer temp, or an inline bit-apply helper."
+candidates = 13
 
 [[parked]]
 function = "fn_8002B54C"
 reason = "Best 68/267 (nudlist, PR 141); Repaired float loads, colour word and byte-padding stores compile, but frame/vertex math remains structurally different. Next: use proper vertex and temporary vector structs."
+candidates = 0
 
 [[parked]]
 function = "fn_8002B978"
 reason = "Best 100/122 (nudlist, PR 141); Equal instruction count with register/cursor scheduling differences in both clone paths. Next: keep the +0x50 intermediate live and constrain the three-word aggregate copy order."
+candidates = 2
 
 [[parked]]
 function = "fn_80037E1C"
 reason = "Best 45/116 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated draft. Next: Recover typed GC state and call prototypes before scheduling search."
+candidates = 16
 
 [[parked]]
 function = "fn_80038058"
 reason = "Best 49/110 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated draft. Next: Recover typed GC state and call prototypes before scheduling search."
+candidates = 16
 
 [[parked]]
 function = "fn_80038210"
 reason = "Best 112/202 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated draft. Next: Recover typed GC state and call prototypes before scheduling search."
+candidates = 3
 
 [[parked]]
 function = "fn_80038628"
 reason = "Best N/A (m2c cannot handle the dispatcher) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); no compiling draft. Next: Type the GC initialization state/dispatcher first; the Android donor is not a substitute."
+candidates = 0
 
 [[parked]]
 function = "NuInitHardware"
 reason = "Best N/A (draft does not compile) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); the hardware draft has a noninteger switch expression. Next: Type the GC initialization state/dispatcher first; the Android donor is not a substitute."
+candidates = 0
 
 [[parked]]
 function = "fn_800395E8"
 reason = "Best 215/382 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated draft; the proposed JP pair was rejected. Next: Reconstruct GC render-state helper prototypes and typed state bits."
+candidates = 8
 
 [[parked]]
 function = "fn_80039D74"
 reason = "Best 3/16 (aggregate return) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); an explicit output/input-pointer variant reached 9/16 but regressed its caller to 34/56, so it was rejected; statement-order, union and u64-copy probes did not solve it. Next: Recover the original packet/cursor aggregate and template-copy helper while keeping the hidden-return ABI in callers."
+candidates = 1
 
 [[parked]]
 function = "fn_80039E78"
 reason = "Best 20/77 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); the repaired body; the generated aggregate/pointer expressions do not compile. Next: Model the 64-byte local DMA payload and update-address writes before permutation."
+candidates = 0
 
 [[parked]]
 function = "fn_80039FAC"
 reason = "Best N/A (draft does not compile) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated aggregate/pointer expressions do not compile. Next: Model the 64-byte local DMA payload and update-address writes before permutation."
+candidates = 0
 
 [[parked]]
 function = "fn_8004876C"
 reason = "Best 97/139 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated draft. Next: Replace integer player/buffer guesses with GC-confirmed API and ownership views."
+candidates = 0
 
 [[parked]]
 function = "fn_80048B04"
 reason = "Best 79/209 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated draft. Next: Replace integer player/buffer guesses with GC-confirmed API and ownership views."
+candidates = 8
 
 [[parked]]
 function = "fn_8004901C"
 reason = "Best 356/608 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated draft. Next: Replace integer player/buffer guesses with GC-confirmed API and ownership views."
+candidates = 20
 
 [[parked]]
 function = "fn_80048E48"
 reason = "Best N/A (draft does not compile) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); the generated draft references an undeclared stack temporary. Next: Reconstruct the movie descriptor and out-parameter call shape from GC."
+candidates = 0
 
 [[parked]]
 function = "fn_80071E9C"
 reason = "Best 95/99 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); 100 emitted after a focused 180-second search (retained source 92/99), two address-taken strings unverified. Next: Recover nested-loop induction scope (retail decrements the outer counter at the tail and branches on nonzero), then resolve string pools with the full unit gate."
+candidates = 35
 
-[[parked]]
-function = "fn_80039BE4"
-reason = "Strict VERIFIED 48/48 at baseline (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); objdiff stays below 100% only on pool placement. Next: complete the unit's missing functions and reproduce per-TU pools at current boundaries."
-
-[[parked]]
-function = "fn_80039CB0"
-reason = "Strict VERIFIED 30/30 at baseline (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); objdiff stays below 100% only on pool placement. Next: complete the unit's missing functions and reproduce per-TU pools at current boundaries."
-
-[[parked]]
-function = "fn_8003A134"
-reason = "Strict VERIFIED 56/56 at baseline (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); objdiff stays below 100% only on pool placement. Next: complete the unit's missing functions and reproduce per-TU pools at current boundaries."
 
 [[parked]]
 function = "DSIHandler"
 reason = "Best 146/157 (sn-tail; docs/sn_runtime.md#libsn-pc-file-server-and-dvd-emulation): logic and switch layout match; ours swaps ctx/offset between r28 and r29, and retail threads the CheckSeekOffset != 0 branch straight to ForceDvdDeIrq where ours reloads g_nDvdError first. Next: a 180 s permuter burst on the CheckSeekOffset block and the ctx/offset declarations; its .rodata/.data/.bss splits are in place, but sndvd.o's .bss is 0x52 bytes against the 0x60 split (dtk refuses a split end at 0x802F3552; 0x802F3552..0x802F3560 is the next object's alignment), so promotion also needs verify_unit to accept trailing linker alignment."
+candidates = 2
 
 [[parked]]
 function = "pad_01_8018CAFC_text"
@@ -802,1141 +871,1272 @@ reason = "Score N/A (0 executable instructions): 4 zero bytes of .text end paddi
 [[parked]]
 function = "fn_801563DC"
 reason = "retried: best 306/314 after 60 distinct candidates: union word order, bitfield views and decimal-index forms leave the entry copy, decimal insertion schedule and positive-Inf high-half relocation unmatched; next: reconstruct the positive-Inf and NaN paths as a shared word-assignment tail, then diff the address instructions"
+candidates = 60
 
 [[parked]]
 function = "strtod"
 reason = "Strict VERIFIED 204/204 (newlib; docs/sn_runtime.md); objdiff remains below 100% with literal-pool relocations, and unit proof rejects generated .rodata without an owned split range. Next: establish data ownership and reproduce the full unit pools without changing boundaries; keep NonMatching until complete section, relocation and linked-range gates pass."
 
-[[parked]]
-function = "_vfprintf_r"
-reason = "Strict VERIFIED 1297/1297 (newlib; docs/sn_runtime.md); objdiff remains below 100% with literal-pool relocations, and unit proof rejects generated .rodata without an owned split range. Next: establish data ownership and reproduce the full unit pools without changing boundaries; keep NonMatching until complete section, relocation and linked-range gates pass."
-
-[[parked]]
-function = "_vfiprintf_r"
-reason = "Strict VERIFIED 1213/1213 (newlib; docs/sn_runtime.md); objdiff remains below 100% with literal-pool relocations, and unit proof rejects generated .rodata without an owned split range. Next: establish data ownership and reproduce the full unit pools without changing boundaries; keep NonMatching until complete section, relocation and linked-range gates pass."
 
 [[parked]]
 function = "fn_80013B28"
 reason = "Best 90/109, score [1,24,2,-90,0] (glyph draw; NONMATCHING draft in src/auto/nu3d/nutexanm.c). The target loads colour word 0 of lbl_801B14D8 with lwz+clrlwi while the other three use lbz, and it keeps a copy of the font pointer in r27 across the call. A 180 s permuter burst (best 430) did not improve the exact count. Next: read the colour through a struct or an inline packer taking u32 fields, and try a font local declared before the NULL check."
+candidates = 0
 
 [[parked]]
 function = "fn_80014180"
 reason = "Best 9/37 clean draft (permuter 19/37 only with unnatural forms). This is the scale setter paired with fn_800140EC: GCC schedules the BD4/BD8 divides and the AD18-first store order differently. Next: apply fn_800140EC's fix (one product hoisted into a temp before the font store) to each scaled store in turn, then a permuter burst with a lineswap focus on the six stores."
+candidates = 0
 
 [[parked]]
 function = "fn_80013CDC"
 reason = "Not attempted beyond the sweep draft (95/260 exact). It is the 0x410 text print loop around the fn_80013B28 glyph draw and the fn_8001394C '#' code parser. Next: write it after fn_80013B28 matches, reusing the nutxtfont_s/nutxtglyph_s layout and the '#h/#d/digits#' parsing shape from fn_8001394C."
+candidates = 11
 
 [[parked]]
 function = "fn_80014EC0"
 reason = "Not attempted (ReadScript, 0x30C; the sweep draft fails to compile). Next: port CrashWOC NuTexAnimReadScript's parse loop with the LSW1 nufpar offsets (word 0x30A, line 0x50C) and the fn_80009948 error idiom used by the label handlers."
+candidates = 0
 
 [[parked]]
 function = "NuTexAnimEnvProc"
 reason = "Not attempted (the 0xA04 interpreter; sweep draft 243/641 exact). Next: write it from CrashWOC NuTexAnimEnvProc with the LSW1 opcode numbering recorded in fn_80014274 (AssembleEnd), keeping one switch label per opcode as AssembleEnd needed."
+candidates = 12
 
-[[parked]]
-function = "fn_8001448C"
-reason = "Strict VERIFIED 68/68; fuzzy 99.6% from the per-function .rodata float pool (0.016666668f, 4096.0f), which the unit cannot own while nutexanm stays NonMatching. Next: promote nutexanm once its remaining functions and string pools are reproduced."
-
-[[parked]]
-function = "fn_8001459C"
-reason = "Strict VERIFIED 68/68; fuzzy 99.6% from the per-function .rodata float pool (same as fn_8001448C). Next: unit promotion with owned pools."
-
-[[parked]]
-function = "fn_80015EFC"
-reason = "Strict VERIFIED 32/32; fuzzy 99.7% from the 0.016666668f .rodata literal pool. Next: unit promotion with owned pools."
 
 [[parked]]
 function = "fn_800303D8"
 reason = "Best 85/102 (ngc_mtl); frame indexing repaired; weight-base loads and register allocation still differ. Next: Recover the frame/weight record types and induction-variable scopes."
+candidates = 7
 
 [[parked]]
 function = "fn_80030210"
 reason = "Best 98/114 (ngc_mtl); frame-pointer indexing repaired; blend operands retain different registers. Next: Share GC-confirmed frame/weight views with fn_800303D8, then tune coefficient lifetimes."
+candidates = 8
 
 [[parked]]
 function = "fn_800306F8"
 reason = "Best 60/81 (ngc_mtl); sweep retains better scheduling than the readable typed draft. Next: Recover packed vertex/frame views and compare loop-carried pointers with Ghidra."
+candidates = 3
 
 [[parked]]
 function = "NuMtxInvRSS"
 reason = "Best 59/98 (ngc_mtl); misleading name: GC interpolates packed s16 vertex triples, not a matrix inverse. Next: Model four arguments and six-byte vertex records; confirm frame selection and scale2048 against GC."
+candidates = 11
 
 [[parked]]
 function = "fn_80031524"
 reason = "Best 103/108 (ngc_mtl); white GXColor union fixes aggregate codegen; call-argument and cache-store scheduling remain after 1200 order variants and bounded permuter work. Next: Inspect integer argument live ranges around GXSetZMode/GXSetBlendMode and byte cache stores."
+candidates = 1200
 
 [[parked]]
 function = "fn_8002D770"
 reason = "Best 120/158 (ngc_mtl); sweep-only draft still guesses state and helper argument types. Next: Trace fn_8002D1F4/fn_8002BEA0 and recover GC state/view fields before scheduling work."
+candidates = 3
 
 [[parked]]
 function = "fn_8003083C"
 reason = "Best 36/116 (ngc_mtl); sweep-only draft has guessed camera/math helper signatures. Next: Check each helper against GC and model the input geometry and wave/frame state."
+candidates = 13
 
 [[parked]]
 function = "fn_80032AB0"
 reason = "Best 56/129 (ngc_mtl); prototype repairs compile the texture draft, but texture/TLUT layouts remain raw offsets. Next: Use GXTexture.h and GC access widths to recover texture format, palette and LOD fields."
+candidates = 8
 
 [[parked]]
 function = "fn_80030B7C"
 reason = "Best 46/176 (ngc_mtl); sweep-only table initializer has unresolved record shapes and store grouping. Next: Derive descriptor strides and group adjacent stores from GC before order search."
+candidates = 3
 
 [[parked]]
 function = "fn_80030E3C"
 reason = "Best 28/208 (ngc_mtl); Ghidra confirms table construction; sweep guesses descriptor types and loops. Next: Recover TEV descriptor arrays and loop induction scopes from GC writes."
+candidates = 1
 
 [[parked]]
 function = "fn_8003117C"
 reason = "Best 105/234 (ngc_mtl); sweep-only renderer initializer retains guessed texture object and call shapes. Next: Apply matched GXTexture.h prototypes and typed GX objects; then reconstruct initialization order."
+candidates = 18
 
 [[parked]]
 function = "fn_8002FDEC"
 reason = "Best 110/265 (ngc_mtl); sweep-only skin/morph draft has raw vertex/weight arithmetic and one unverified reference. Next: Recover frame, vertex and weight records; resolve the reference against retail data before accepting."
+candidates = 6
 
 [[parked]]
 function = "fn_8002F220"
 reason = "Best 72/329 (ngc_mtl); sweep-only deformation loop has raw weight/vertex arithmetic and one unverified reference. Next: Confirm packed input strides, weights and referenced data from GC and helper callers."
+candidates = 6
 
 [[parked]]
 function = "fn_8002D1F4"
 reason = "Best 257/351 (ngc_mtl); sweep-only vector/state transform retains raw layout and branch guesses. Next: Recover the full state transform view around PSMTXMultVec and compare branch structure with Ghidra."
+candidates = 6
 
 [[parked]]
 function = "fn_8002EC3C"
 reason = "Best 295/377 (ngc_mtl); sweep-only display-list setup has raw material/vertex-array fields and three extra instructions. Next: Apply the light/color ABI views, then recover GXSetArray descriptors and state-cache branches."
+candidates = 1
 
 [[parked]]
 function = "fn_8002DE44"
 reason = "Best 157/421 (ngc_mtl); m2c emits invalid void FIFO stores; local typed volatile repair compiles but GX state/stack layout differs. Next: Recover actual FIFO write widths and typed GXColor/matrix locals; do not use Ghidra omitted stores as evidence."
+candidates = 0
 
 [[parked]]
 function = "fn_8002F744"
 reason = "Best 167/426 (ngc_mtl); sweep-only larger deformation loop still guesses frame, weights and vertex views. Next: Reuse GC-confirmed small morph-helper layouts, then reconstruct the multiweight loop."
+candidates = 11
 
 [[parked]]
 function = "fn_8002E53C"
 reason = "Best 223/448 (ngc_mtl); matrix-array repair compiles; matrix/temp layout and GX matrix IDs still differ. Next: Confirm 3x4 versus 4x4 matrix views and PSMTX/GX call signatures against GC."
+candidates = 16
 
 [[parked]]
 function = "fn_80032CB4"
 reason = "Best 479/835 (ngc_mtl); sweep-only texture loader improved with prototype repairs but palette/LOD branches and raw offsets remain. Next: Recover texture and palette records using GXTexture.h, then work branch cases independently."
+candidates = 8
 
 [[parked]]
 function = "fn_800316D4"
 reason = "Best 629/1061 (ngc_mtl); large sweep-only GX setup draft still misrepresents colors, material stages and stack locals. Next: Extend the matched color/stage views across TEV/indirect-texture branches using SDK prototypes."
+candidates = 6
 
 [[parked]]
 function = "NuCameraClipTestExtents"
 reason = "Best 79/157 (ngc_mtl); misleading name: GC submits a GX quad; generated C loses repeated FIFO writes. Next: Reconstruct all volatile FIFO stores and widths from assembly; reject donor bounding-box clipping and leave boundaries fixed."
+candidates = 6
 
-[[parked]]
-function = "fn_80032768"
-reason = "Strict VERIFIED 121/121, 484 B (ngc_mtl); objdiff remains below 100% because generated .rodata literals use pool relocations. Next: complete the unit and reproduce its owned literal range; keep NonMatching until section, relocation and linked-range checks pass."
 
 [[parked]]
 function = "fn_800340E0"
 reason = "Best 276/623 (ngc_video); repaired duplicate m2c case compiles, but nested controller branches retain guessed saved-register identities, integer views of float state and a GPR boolean instead of CR4. Next: reconstruct the controller state machine using PADStatus and float arrays, then replace the reused equality temporary with the original condition; keep gameplay names unassigned."
+candidates = 0
 
 [[parked]]
 function = "fn_80035C10"
 reason = "Best 189/630 (ngc_video); all 224 FIFO writes have assembly-confirmed widths and volatile scratch stores, but repeated color values, register lifetimes and the 0x80-byte frame still differ. Next: reconstruct the quad helper and typed color/matrix locals, retaining the exact FIFO write order and signed -0x8000 addressing."
+candidates = 0
 
 [[parked]]
 function = "fn_800369C0"
 reason = "Best 144/228 (ngc_video); repaired byte/halfword bitmap accesses compile, but language/image switches and the framebuffer copy loops retain raw pointer views and five extra instructions. Next: type the bitmap header and payload against GC accesses, then rewrite the switch/copy loops without speculative gameplay names."
+candidates = 0
 
 [[parked]]
 function = "fn_800374C8"
 reason = "Best 77/121 (ngc_video); unsigned primitive switch and byte dirty-bit repair compile, but allocator/cursor aliasing, owner offsets and an inlined helper argument move differ. Next: recover the owner/dirty-table and allocation-cursor views, then reconstruct the inline helper that moves arg2 into r4."
+candidates = 0
 
-[[parked]]
-function = "fn_80034C5C"
-reason = "Strict VERIFIED 42/42, 168 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
-
-[[parked]]
-function = "fn_80034D04"
-reason = "Strict VERIFIED 42/42, 168 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
-
-[[parked]]
-function = "fn_80034DAC"
-reason = "Strict VERIFIED 42/42, 168 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
-
-[[parked]]
-function = "fn_80034E54"
-reason = "Strict VERIFIED 42/42, 168 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
-
-[[parked]]
-function = "fn_80034EFC"
-reason = "Strict VERIFIED 27/27, 108 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
-
-[[parked]]
-function = "fn_80034F68"
-reason = "Strict VERIFIED 27/27, 108 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
 
 [[parked]]
 function = "fn_800350B8"
 reason = "Strict VERIFIED 238/238, 952 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
 
-[[parked]]
-function = "fn_800356FC"
-reason = "Strict VERIFIED 202/202, 808 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
-
-[[parked]]
-function = "fn_80035A24"
-reason = "Strict VERIFIED 123/123, 492 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
-
-[[parked]]
-function = "fn_800365E8"
-reason = "Strict VERIFIED 156/156, 624 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
-
-[[parked]]
-function = "fn_80036858"
-reason = "Strict VERIFIED 90/90, 360 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
-
-[[parked]]
-function = "fn_800376AC"
-reason = "Strict VERIFIED 48/48, 192 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
-
-[[parked]]
-function = "fn_800378F4"
-reason = "Strict VERIFIED 43/43, 172 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
-
-[[parked]]
-function = "fn_800379A0"
-reason = "Strict VERIFIED 43/43, 172 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
 
 [[parked]]
 function = "clipPortal"
 reason = "Best 141/172 (nuqfnt, candidate in source), 170 emitted instructions. Inline transformed extents and rectangle intersection confirmed; register allocation, explicit minimum-x store arms and shared rejection epilogue remain different. Variant search did not close it; keep the 32-bit room argument so roomRecursive stays strict. Next: model intersection inputs separately from output extents to preserve both minimum-x stores and the maximum-pointer lifetime."
+candidates = 0
 
 [[parked]]
 function = "fn_8001FD98"
 reason = "Best viable draft 122/387 (nuqfnt, local work/fd98-unit.c). OpenSaga NuQFntPrintJustifiedRSW confirms word fitting and spacing; repaired seven FPR arguments, f32 scale loads and UTF16 scratch storage. An earlier 152/387 draft had incorrect integer scale loads and is rejected. Next: replace raw font accesses with the existing GC font view and aligned u16 line[256]/space[2], then reproduce the target 0x2d8 frame and retain the matched forwarding wrapper."
+candidates = 0
 
 [[parked]]
 function = "NuAnimData2Init"
 reason = "Best viable draft 59/196 (nuqfnt, local work/nuqfnt-all-drafts.c); 193 emitted instructions. OpenSaga CalcValue1648 confirms four-quarter packed 12-bit decoding. The 62/196 unsigned variant changes signed differences and is rejected. Next: reproduce the signed integer-to-float temporaries and case-0/1 shared interpolation from GC RTL; preserve byte key stride and 4095.0f divisor."
+candidates = 0
 
 [[parked]]
 function = "NuAnimData2Clone"
 reason = "Best viable draft 94/272 (nuqfnt, local work/nuqfnt-all-drafts.c); 271 emitted instructions. Generic OpenSaga ANI3 sampler confirms packed types 6/7 and unsigned constant halfwords. A 102/272 unsigned whole-key variant removes target signed division and is not accepted. Next: inline the key-time mapping and decoder with target signed whole-key conversions; recover loop counter lifetimes before further permutation."
+candidates = 0
 
 [[parked]]
 function = "NuAnimData2Apply"
 reason = "Best 69/274 (nuqfnt, local work/variant_search/NuAnimData2Apply/best.c), same instruction count but 0x58 versus target 0x60 frame. OpenSaga Euler player informs masks/skip/decode order; GC uses scalar triples and reverse chained default stores. Next: reproduce packed decoder FPR lifetimes in the outer group loop and signed conversion temporaries; reject donor quaternion/four-float strides."
+candidates = 0
 
 [[parked]]
 function = "NuAnimData2CalcMatrix"
 reason = "Best 138/367 (nuqfnt, local work/variant_search/NuAnimData2CalcMatrix/best.c); 360 emitted instructions. GC is an ANI3 scalar blend player with root Z negation and 16-bit wrapped rotation delta, not the donor same-named matrix wrapper. Next: reproduce decoder signed/unsigned conversion temporaries and hoisted group constants to reach the 0xa0 frame; preserve key_count/frame_count mapping and 0.01f clamp."
+candidates = 0
 
-[[parked]]
-function = "createPortalFrustrum"
-reason = "Strict VERIFIED 189/189, 756 B (nuqfnt). Objdiff retains an equivalent .rodata literal-pool relocation to retail zero at 0x80190A44. Next: finish unit-owned data and all unmatched bodies, then compare sections, relocations and linked ranges before promotion."
-
-[[parked]]
-function = "fn_8001FBB0"
-reason = "Already strict VERIFIED in #151: 122/122, 488 B (nuqfnt), reconfirmed in pass 2; not new progress. Objdiff still differs on equivalent literal-pool references. Next: reproduce the complete unit-owned constant range and pass section/relocation/linked-range promotion gates."
-
-[[parked]]
-function = "fn_800203C8"
-reason = "Already strict VERIFIED in #151: 29/29, 116 B (nuqfnt), reconfirmed in pass 2; not new progress. Objdiff still differs on equivalent literal-pool references. Next: reproduce the complete unit-owned constant range and pass section/relocation/linked-range promotion gates."
 
 [[parked]]
 function = "fn_8002BB60"
 reason = "Best 120/137 (nuqfnt_ngc, candidate in source). Second pass tested geom-plus-trailing-word allocation records, member/array address forms and all six scalar-copy orders; no improvement. The +0x50/+4 address folding and r6/r7 swap in the 0x44 copy remain. Next: inspect ProDG RTL for the two aggregate-copy lifetimes, then try a separately inlined allocation helper; keep the 0x50 geometry size fixed."
+candidates = 1
 
 [[parked]]
 function = "fn_80090FB0"
 reason = "Best 103/136 (apiobject; OpenSaga APIObjectCollisions by body, donor shape with an extra do{}while(0) from variant_search). Instruction stream and reload pattern agree; the outer/inner loop pointers take different callee-saved registers. variant_search 2000 variants and order_search 6 orderings gave nothing better. Next: give the three outer cursors (objs, mins, maxs) one struct-of-arrays lifetime, or split the inner loop into a static inline helper."
+candidates = 2000
 
 [[parked]]
 function = "fn_800913BC"
 reason = "Short park, not attempted (0xC04 bytes, ~740 instructions). OpenSaga has an older, longer AddAnimEffects with the same body shape; matching it needs a long hand climb that did not fit this benchmark pass. Next: start from the donor AddAnimEffects control flow and the Ghidra decompile in work/fn_800913BC."
+candidates = 29
 
 [[parked]]
 function = "NuAnimData2Fixup"
 reason = "Best 334/367 (nuportal pass 2, 372 distinct compiled candidates). Object/scales saved-register lifetimes and parent-scale base addressing differ; next: inline vector operations and recover the scale-array/parent pointer scopes."
+candidates = 380
 
 [[parked]]
 function = "NuAnimData2Relocate"
 reason = "Best 216/336 (nuportal pass 2, 393 distinct compiled candidates). Temporary matrix pointer and parameter-spill lifetimes differ; next: split rotation from scale/translation helpers and recover the temporary matrix scope."
+candidates = 393
 
 [[parked]]
 function = "drawClippedPortal"
 reason = "retried: Best 133/137 (58 distinct compiled candidates): reading the first edge endpoint in Z, Y, X order matches that block; only the zero-literal base and hits Z-field base swap r20/r21. Next: trace both pseudos through ProDG global allocation and vary the lifetime of the clipping-distance zero across the plane loop."
+candidates = 242
 
 [[parked]]
 function = "fn_80074A1C"
 reason = "best 52/89 (apimenu): target keeps points in r23 and copies to r29 in the loop; mine uses another register, or hoists the copy when a base local is added. Next: copy points to a local inside the outer loop body; try a for loop over the point index"
+candidates = 1
 
 [[parked]]
 function = "fn_800746F8"
 reason = "best 45/81 (apimenu, byte-offset form): target does add then lha 0x10(r9) from a plain lbl_803D5680 base and stwx/stfsx off per-field addi bases; mine folds +0x10 into the symbol (lhax). m2c draft form scores 25/81. Next: read the type word through a PartType * local; keep field bases as separate &e->field pointers"
+candidates = 16
 
 [[parked]]
 function = "fn_80074D14"
 reason = "best 17/50 (apimenu): same lbl_803D5680+0x10 fold and lbl_803D8280+0x34 fold as fn_800746F8; target keeps type in r10 (mr r10,r3). Next: solve fn_800746F8 first, then reuse its base shape"
+candidates = 8
 
 [[parked]]
 function = "fn_8008ACD8"
 reason = "hand draft 155/331 exact insns (WithinConnection, 0x52C): frame 0x88 and u64 route-mask shift match; remaining diff is callee-saved allocation (target visited=r31,cnx=r30,other=r29,hit=r27,f31=clearance; mine visited=r30/cnx=r29). next: permuter run on near/visited liveness"
+candidates = 71
 
 [[parked]]
 function = "fn_8006C54C"
 reason = "best 40/68: constants r22/r23 hoist order and stores reordered; next: permuter burst, try storing count before chain"
+candidates = 8
 
 [[parked]]
 function = "Action_SetSide"
 reason = "retried: best 186/191 after 28 distinct compiled candidates and a 180 s permuter burst: a cached local retains the count but loses the r0-to-r3 copy after the guard; the retained 186/191 candidate reloads the count and uses a literal-pool reference; next: pass the count and zero literal address into an inline object-loop helper so the target loop preheader can form the two live values"
+candidates = 96
 
 [[parked]]
 function = "Action_EngageOpponent"
 reason = "retried: best 343/373 (prior 337/373; 29 distinct retry builds): literal parser zero restores the non-SDA reference, and keeping the movement-distance selection in one expression narrows the remaining divergence to range and visibility blocks; next: recover the full-width visibility lookup with base, index and shift temporaries, then compare the retreat and approach joins"
+candidates = 109
 
 [[parked]]
 function = "Condition_EitherPlayerUsingForce"
 reason = "best 53/83: duplicate checks and group-pointer load order differ; next: trace shared force predicates and recover the GC branch constants"
+candidates = 28
 
 [[parked]]
 function = "Action_SnapToSockPosition"
 reason = "retried: best 367/369 (prior 364/369; 54 distinct retry builds): recovered the farm seed and both remaining differences are isolated to the offset alias, with mr r24,r18 four instructions late in the loop preheader and RotateY reading r18 rather than the fresh stack address in r3; next: separate the stack vector call argument from the aggregate-copy source alias without losing the early r18 address lifetime"
+candidates = 112
 
 [[parked]]
 function = "Action_PlaceAheadOfPlayer"
 reason = "best 203/248: float live ranges, path-copy scheduling and loop register selection differ; next: isolate yaw conversion and the path-node copy before tuning the loop"
+candidates = 84
 
 [[parked]]
 function = "fn_8012741C"
 reason = "best 57/63: scan index and result count swap r27/r30; next: compare the loop induction variable and accumulator's allocation priorities in the ProDG RTL dumps"
+candidates = 43
 
 [[parked]]
 function = "AddDynamicCreature"
 reason = "best 345/431: early float zero uses a GPR and changes saved register allocation; next: reproduce the float lifetime and model default initialization before fn_800A3650"
+candidates = 122
 
 [[parked]]
 function = "edforLoadPage"
 reason = "best 279/531: loop condition registers and packed flag temporaries differ; next: separate the versioned record scan from its index offset calculations"
+candidates = 39
 
 [[parked]]
 function = "fn_8012BF24"
 reason = "retried: best 165/169 after 48 distinct candidates: typed active-list and alternate frame-mask control flow leave list and shift seed swapped in r28/r29; next: try a frame-bit inline helper that changes the relative allocator priorities while retaining the call and mask instruction stream"
+candidates = 134
 
 [[parked]]
 function = "fn_8012A8C8"
 reason = "retried: historical best 298/308; rebuilt typed seed reached 285/308 across 37 distinct compiled candidates. Retail joins the successful paths after their actor halfword loads. An explicit shared success label hoists or removes those loads, and reusing the tested state for the transition does not recover the immediate and float-load schedule. Next: reproduce the previous 298/308 seed, then trace the halfword load and result assignment separately through jump optimization"
+candidates = 298
 
 [[parked]]
 function = "fn_80098858"
 reason = "best 190/198: ProDG anchors the candidate induction pointer at rail_point (+8); next: inspect loop strength reduction and compare candidate pointer selection"
+candidates = 154
 
 [[parked]]
 function = "fn_8006E3E0"
 reason = "best 418/472 (472/472 insns, 0xe0 frame): loop-invariant @ha hoisting picks 0.015625f over 0.5f/lbl_80198758, shifting freqX f11->f10 and 0.0f f13->f11 across loops 2-5; next: match GCC loop-hoist priority for lbl_80198758/0.25f/0.5f over 0.015625f (e.g. avoid CSE collapsing 0.5f uses or permuter burst)"
+candidates = 149
 
 [[parked]]
 function = "fn_80098190"
 reason = "best 191/211: memset arg lbl_8019E17C (4-byte rodata ptr) target emits lis/addi/lwz 0 but ProDG folds to lwz @l, which shifts the prologue schedule and entry-pointer setup; next: find the declaration shape that keeps addi (only such access in the binary), then permuter"
+candidates = 1
 
 [[parked]]
 function = "fn_8007B0C4"
 reason = "best 74/117: fwd/back callee-saved regs swapped, hoisted pb[0] load gets extra clrlwi, found_* returns placed after else-branch; next: permuter"
+candidates = 8
 
 [[parked]]
 function = "fn_80075760"
 reason = "best 186/249: open-fail path not cross-jumped with version-fail li r3,-1; skip loop emits mr. instead of cmpwi/ble/mr; regalloc off by one in Entry6C loop; next: result-variable or nested-open structure, if(skip>0) do-while with current loop shape"
+candidates = 44
 
 [[parked]]
 function = "Menu_OpenFromRegistry"
 reason = "best 304/449: register allocation and branch layout diverge in the descriptor walk; next: cross-jump shared tails, persistent loop index outside the outer loop"
+candidates = 6
 
 [[parked]]
 function = "Menu_Open"
 reason = "best 145/205: branch layout and temp registers differ around the per-type dispatch; next: cross-jump identical calls per branch, statement reorder for temp regs"
+candidates = 3
 
 [[parked]]
 function = "fn_80072028"
 reason = "best 212/250: preamble reg alloc + mr r10,r9 copy of lbl_8040AE5C + addi form of lbl_80348074.y in nested check; next: permuter burst or different local/pointer shape"
+candidates = 25
 
 [[parked]]
 function = "NuGCutSceneSysPostBackgroundLoad"
 reason = "retried: best 18/19: exit stw B uses t (r9) not p (r10) - cprop of p=t into exit block; 2nd pass ~20 more shapes (rotated while, t=n at end, inline push/pop with &p, two-def p) + 180s permuter (only semantics-breaking p=t inside if(p) scored better); next: exit block with a second reaching def of p that is semantically equal, or asm-level evidence of a helper call order"
+candidates = 23
 
 [[parked]]
 function = "fn_8003A878"
 reason = "retried: best 133/135: li r10,0 + stb xdf after c4/c8 vs li r0; 2nd pass tried inline init helper, shared zero local across uses, bitfield/volatile/s8 xdf, xdf via result/base (all same codegen); next: r10 implies r0/r9/r11 conflict at alloc - try a different first-if shape that makes scene[0]/0x88 pseudos live earlier, or permuter with focus markers"
+candidates = 127
 
 [[parked]]
 function = "fn_8003BA5C"
 reason = "best 729/830 (work/fn_8003BA5C/best.c, short pass: time, 8 candidates): instruction count 825/830; remaining: f-reg alloc (t in f12/over f31), child vis-test branch polarity on 0x1000000 (target shares the lbl_801B0F08 else-block), anims[alt] at 0xbc should form base+lwzx, len-1 end compare copies len to f11, 0xde s8 arg reg; next: give instance a real struct (anims[2] at 0xbc, s8 at 0xde), try vis-test with ternary matrix arg / swapped if, then order_search on float temps"
+candidates = 12
 
 [[parked]]
 function = "fn_800533F8"
 reason = "best 256/282: 0 opcode/length diffs, only FPR cycles in pos/end_pos (f10/f12/f11/f9) and normal2 (f8/f9/f10) after order_search (720) and 60s permuter (2608 iters); next: test NuVecSub/NuVecAdd inline or local float temps for pos/end_pos and normal2"
+candidates = 856
 
 [[parked]]
 function = "fn_80053860"
 reason = "best 214/324: frame -0x48 vs -0x50 (stmw r24 vs r23, missing mr r31,r0 and mr r27,r30 preheader copies) and f28/f29 min_x/max_x swap after variant_search (2000); next: recover why wall->unk2 copies r30->r27 in inner loop preheader and swap min_x/max_x allocation"
+candidates = 206
 
-[[parked]]
-function = "fn_8005D9C0"
-reason = "best 40/43: 0 length diffs, only add r9,r6,r9 operand order and stw r8,0x27c vs sth r0,0x100 swap after 1271 candidates; next: test struct field typing or separate zero local for unk27c"
-
-[[parked]]
-function = "fn_8005CB34"
-reason = "best 170/176: 0 length diffs, only align/lbl_804083CC schedule at @40 and r10/r11 swap on lbl_8040AE78 after variant_search (2000) and 30s permuter (1430 iters); next: test variptr_u union or inline align macro for arg0"
 
 [[parked]]
 function = "fn_8005BE2C"
 reason = "best 249/284 (284 vs 284 insns, permuter 1530): f28/f29 swap in quadratic roots + r6/r7 swap + unk18 max_t scheduling; next: inspect SolveQuadratic inline / focused permuter on quadratic+cmd block"
+candidates = 14
 
 [[parked]]
 function = "fn_8009E310"
 reason = "best 155/196: exact 196 insns and -0x70 frame; 0.1f vs 43300000 lis order causes r8/r9/r10 regalloc shift in &3 and &0xC; next: check how 0x2814/0xE08 and 0.1f are derived"
+candidates = 15
 
 [[parked]]
 function = "fn_8009DCE8"
 reason = "best 232/291: exact -0x38 frame and subfic r5, r3, 0x2800 matched; 0.1f vs 43300000 lis order and f9/f11 regalloc shift (same quirk as fn_8009E310); next: check how sw/sh float cast and 0.1f are written"
+candidates = 6
 
 [[parked]]
 function = "fn_80059C44"
 reason = "best 101/152: matched frame, grouped switch and three-word copies, but allocation setup and copied-vector scheduling diverge; next: compare direct scratch-global lvalues with scoped local aliases before retuning field stores"
+candidates = 119
 
 [[parked]]
 function = "fn_80059EA4"
 reason = "best 106/175: initial capacity checks and 56-byte copy loop shape recovered; lookup register lifetimes, shared failure block, and destination copy registers differ; next: recover typed range-copy lvalue and use a single early-exit path with scoped search locals"
+candidates = 49
 
 [[parked]]
 function = "fn_80058BE0"
 reason = "best 177/201: frame, rotation, normalization and final flag copy agree; one move missing from the initial vector copy, with guard/switch registers and final X load differing; next: trace ProDG aggregate-copy temporaries to recover its separate stack and pointer bases"
+candidates = 57
 
 [[parked]]
 function = "fn_80056B88"
 reason = "best 97/192: sized the three vector backups and reproduced the stack frame; halfword update loads add truncations and broad scratch/vector scheduling still differs; next: model the packed halfword stream header and compare separate GCC reload lifetimes for both walks"
+candidates = 40
 
 [[parked]]
 function = "fn_80059300"
 reason = "best 369/593: typed motion and tracked records match the 0xa0 frame and counted lookup, but early-hit branch placement, initial store scheduling, and later loop control diverge; next: isolate the tracked lookup and per-iteration aggregate copy state before tracing the comparison after fn_80039D28"
+candidates = 97
 
 [[parked]]
 function = "fn_800581A8"
 reason = "best 370/654: scratch frame and halfword stream largely align, but return routing, loop setup and the saved vector length across NuFdiv differ; next: recover the address-taken vector and length lifetimes and separate the early return that leaves r3 unchanged"
+candidates = 50
 
 [[parked]]
 function = "fn_80055C64"
 reason = "best 436/885: mode dispatch and tracked-entry paths still emit 42 extra instructions with the output counter and vector copies recovered; next: isolate cases 2–4 and 17–20 and use typed 0x18 tracked entries to recover scan and writeback scheduling"
+candidates = 2
 
 [[parked]]
 function = "fn_80056E88"
 reason = "best 523/1224: scratch copies and triangle normal aggregate writebacks improve the seed but leave a 0xa8-byte frame versus retail 0xa0; next: recover the duplicated transform and triangle paths using three address-taken vectors at stack offsets 0x08, 0x18, and 0x28"
+candidates = 2
 
-[[parked]]
-function = "fn_8004BC1C"
-reason = "best 36/37: target enters loop at the DVDGetCommandBlockStatus call skipping the 'mr r3,r31' (extra b at +0x14); next: find loop shape that hoists the arg move above the loop head, permuter burst"
-
-[[parked]]
-function = "HVQM4BufvGetFree"
-reason = "best 40/44 without register asm (44/44 only with asm(\"r30\") on found, rejected as unnatural): found is CSE'd into cur in the unlink loads; next: different loop/found structure so found stays a separate pseudo, body in work/hc"
 
 [[parked]]
 function = "HVQM4PlayerExViRetrace"
 reason = "best 49/60: u64 nextTime<=elapsed tail reloads and early-return shape differ; next: goto-style/ret var, longer permuter"
+candidates = 3
 
 [[parked]]
 function = "fn_8004AF88"
 reason = "best 49/64: data-pointer reg alloc/scheduling in node loop; next: pointer-walk loop or longer permuter"
+candidates = 7
 
 [[parked]]
 function = "fn_8004B66C"
 reason = "best 44/76: target reloads nextOffset (0x60) repeatedly but caches endOffset; next: volatile/typedef variants"
+candidates = 4
 
 [[parked]]
 function = "fn_8004EFB4"
 reason = "best 101/108: r10/r11 swap on slot ptr + arg order of A570/A574 scheduling; next: permuter long run or different slot-ptr expression"
+candidates = 84
 
-[[parked]]
-function = "fn_8004B79C"
-reason = "best 78/85: struct+control flow match; store scheduling of the init stores (0x54..0x68 emitted late, li r11/r10 swap for result vs endOffset); next: permuter/ordering of comma stores"
 
 [[parked]]
 function = "fn_8004D4D0"
 reason = "best 54/76: struct-block copy and s16 list loop shape ok; mismatch first loop pretest vs bottom test and hdr reg choice (r9 vs r11), zero reg sharing; next: permuter"
+candidates = 13
 
 [[parked]]
 function = "fn_80049DC0"
 reason = "best 50/89: structs+switch layout right; mismatch is ProDG cr0 save (mfcr/slwi/mtcrf) vs cr4 for the shared type!=0x30 test; next: permuter or restructure test"
+candidates = 10
 
 [[parked]]
 function = "fn_8004B2B0"
 reason = "best 53/79: loop reg alloc (data r12 vs r10, walker r10 vs r11, zero in r0 vs r28); next: permuter, different node/walker split"
+candidates = 10
 
 [[parked]]
 function = "fn_8004B8F0"
 reason = "best 99/113: reg alloc in copy loop (end/ring/limit r10/r8/r11) and li r30 placement; next: permuter from work/hc/best_fn_8004B8F0.c"
+candidates = 15
 
 [[parked]]
 function = "fn_8013C8E8"
 reason = "retried: best 74/85: kind/pos copy match; left: target mr-copies both ready flags (s16 inline return reproduces them, 72/85) and keeps an unthreaded beq cr7 re-test of a on the b==0 path; an inline pickup_both(x,y) param copy reproduces the unthreaded test (76 exact) but materialises x&&y; next: combine s16 return with a test form whose first a-compare uses a different pseudo than the else-if (a)"
+candidates = 25
 
 [[parked]]
 function = "SetCreatureLights"
 reason = "best 178/294: six &dir/&col local addresses CSE'd into r20-r24 (target recomputes, only &amb kept in r25), 12 saved GPRs vs 7; next: find source form that stops gcse of local struct addresses; fn_8013F548 (inline loop/peel?), permuter"
+candidates = 6
 
 [[parked]]
 function = "fn_8013D7E0"
 reason = "retried: best 127/135: D8 lis scheduled before base beq, D4 via hoisted pmin addi instead of in-loop lis+lfs@l, stfs 0x20 before lfs E0; next: permuter burst on e8 form or restructure min loop so tbl hoists but D4 stays in-loop"
+candidates = 43
 
 [[parked]]
 function = "fn_8013EA90"
 reason = "retried: best 147/207: frame -0xb0 vs -0xb8, target uses r20..r31 (lbl_801E15E8+0x24 base shared by both special lookups, &ctx copied r21->r29, raw kind kept in r11 with extsb per use); next: steer second NuSpecialFindMultiWC lookup onto shared base and extra ctx pointer copy, then 180s permuter burst"
+candidates = 19
 
 [[parked]]
 function = "fn_8013DB18"
 reason = "draft 79/208 not hand-attempted (time limit spent on fn_8013EA90); next: typed PickupCollectDef loop (0x34 stride, f32 at 0x10/0x14/0x18/0x28/0x2C, ptr 0x24), u64 bitmask at effect1B4+0x50 via __ashldi3/__lshrdi3"
+candidates = 13
 
-[[parked]]
-function = "fn_8013C620"
-reason = "retried: best 51/51, with one unverified reference: strict match blocked by the address-taken anonymous zero at lbl_801AEC5C; the load through r30 keeps an unsized .rodata pool entry. A static const scalar folds back into the anonymous pool. A named const array and an unsized const extern reached 42/51: ProDG folded the low half of the address into lfs and reallocated the outer-loop index. An explicit pointer with an empty barrier keeps lis/addi but changes the frame and inner-loop schedule; separate loads and guarded loops also changed the instruction sequence. next: compare ProDG RTL for the literal and named array from expand through loop optimization and target the first pass that changes the materialized address to a low-half load; also test an explicit counts pointer with an outer do/while to keep counts in r4 and the zero address in r30."
 
 [[parked]]
 function = "fn_8004A6A4"
 reason = "best 235/290: arg regs r26/r24/r25/r28/r27 vs target r25/r27/r24/r26/r28, work/samples temps copy (mr r4,r3), arg-move scheduling around 0x3b8 store; next: permuter run with struct-field layout variants"
+candidates = 48
 
 [[parked]]
 function = "fn_8004F6B8"
 reason = "best 158/306: arg float reg order (f27/f26 swap) and li r0,1 placement after fcmpu in the 14 side tests; next: model as inline helper/macro per axis case or permuter run"
+candidates = 31
 
 [[parked]]
 function = "fn_8004D600"
 reason = "best 184/359 (sweep; raw draft 116/359): large m2c draft needs struct-typed rewrite of three float-bounds blocks and the remap loop, frame size 0x50 vs 0x40 mismatch; next: rewrite with terrainhdr_s/TerrainIndexedEntry fields, then permuter"
+candidates = 25
 
 [[parked]]
 function = "fn_80062DA0"
 reason = "best 69/150: reg alloc of hoisted global-base copies (r26-r29) and slot-field load/store interleave; next: inline slot-rebase helper taking dt, permuter from work/fn_80062DA0/try.c"
+candidates = 17
 
 [[parked]]
 function = "NuAnimCurveSetApplyToJointBasic"
 reason = "best 186/211 (work/NuAnimCurveSetApplyToJointBasic/v32.c): FP regalloc only (radius/rb f29/f28 swapped; hit-block frac-t0 and quotient f11/f12 swapped); next: longer permuter run from v32 or vary hit-block temp reuse (dx for numerator helped +10)"
+candidates = 75
 
 [[parked]]
 function = "fn_80108D2C"
 reason = "best 19/31: bit-set loop; signed i/32 temp lands r11 vs target r9 (target has extra mr r9,r11 + different slw/slwi order); next: permuter burst, two-pseudo variants"
+candidates = 6
 
 [[parked]]
 function = "fn_8010BB08"
 reason = "best 29/52: target keeps r6/r10 copies of list head across inner pop loop (mr r10,r6 each iteration) and no preheader merge; mine CSEs them; next: find source form that keeps the copy (inline w/ modified param, pointer-to-head) or permuter"
+candidates = 1
 
 [[parked]]
 function = "fn_80108EEC"
 reason = "best 66/80: arg0 copy-register structure (r28 vs r3) and loop reg assignment; next: try arg0 saved in local before null check, u8 loop counter"
+candidates = 51
 
 [[parked]]
 function = "fn_8010B7D8"
 reason = "best 75/90: constants not shared across stores, lwz r3/r30 order; next: two do-while wraps or macro-style init, permuter burst"
+candidates = 117
 
 [[parked]]
 function = "fn_8010B464"
 reason = "retried: best 96/99 (work/hc/b464_best.c): loads emit last-source-first, so source x,y,z in both branches gives target order z,x,y but y/z get f0/f12 swapped (93/99); 216 per-branch load x store orders, decl orders, ternaries, per-branch stores (cross-jumped) and a 180 s permuter burst all <=96; next: raise z's global-alloc priority (extra refs merged later, as fn_8010B35C's duplicated hit=1) or a vec3 helper/inline"
+candidates = 279
 
 [[parked]]
 function = "fn_8010A0D8"
 reason = "best 97/144 (work/hc/a/h7.c): clamp frac>1.0 folds 9C reuse (target reloads lbl_801AA09C after b stores), float reg alloc and a/b stack slots/f30-f31 swapped; next: decl-order search over a/b/c and f32 locals, then timeout 180 permuter burst"
+candidates = 16
 
 [[parked]]
 function = "fn_8011E1EC"
 reason = "best 47/71: path-table float reads fold into one record pointer and the reload/product schedule differs; next: expose independent float field bases through an inline helper, then tune the post-store reload separately"
+candidates = 83
 
 [[parked]]
 function = "fn_8011AC30"
 reason = "best 22/26: ProDG coalesces both loop-entry pointer copies or reloads globals and shifts the guard; next: type both owning global declarations and check whether ProDG retains the preheader copies"
+candidates = 46
 
 [[parked]]
 function = "fn_80040B4C"
 reason = "best 23/54 (hc-20261127-023020, PR #222): narrow stride changes allocation width; full-width 21/54 merges the two masks and shifts the node loop registers; in-tree source scores 15/54: target computes -align twice (no CSE) with size copied to r8; next: separate inline alignment helpers (blocks CSE of the two negs), inspect ProDG RTL before tuning the node loop, permuter burst"
+candidates = 32
 
 [[parked]]
 function = "fn_800A45BC"
 reason = "best 70/100: regalloc/loop-hoist only (count-indexed stbx operand order idx,base; n in r31; lbl_8040B03C/AFBC bases not fully hoisted); structure matches (u32 bitfield for 0x20C bit 24, direct bool store to B03C, if/else AFBC); best body work/fn_800A45BC/best_70.c; next: permuter burst or test index typing/array-of-struct forms"
+candidates = 1
 
 [[parked]]
 function = "InitPlayerShadow"
 reason = "best 99/104: stfs f1 0x220 sched after lis, FB2C lfs/li order in else, tail FB34 reload; next: permuter on best.c"
+candidates = 10
 
 [[parked]]
 function = "ResetAICreatures"
 reason = "best 118/126: loop-bound lwz order, 0x20c store vs lwz sched, 454/mulli order; next: permuter on best.c"
+candidates = 8
 
 [[parked]]
 function = "fn_800A5A3C"
 reason = "best 104/138: 0xFFFF const CSE'd/buf base kept in reg, cr save, extsh/lha on s16 compare, frame +8; next: restructure sel loop (goto loop form), permuter on best.c"
+candidates = 0
 
 [[parked]]
 function = "ProcessSpaceLevel"
 reason = "best 100/174: extra floating-point save and different fighter-slot traversal; next: isolate zero comparison load and keep indexed enabled-field and base-fighter cursors independent"
+candidates = 44
 
 [[parked]]
 function = "fn_80141E64"
 reason = "best 174/193: matrix copy and input arithmetic match; f31 save and SeekRot scheduling differ after 83 distinct compiler outputs; next: compare angle and damping lifetimes with sibling player-motion routines"
+candidates = 92
 
 [[parked]]
 function = "fn_80143A54"
 reason = "best 199/289: paired-single temporaries and rotation-tail control flow differ; next: recover stack operand lifetimes and the shared rotation tail"
+candidates = 13
 
 [[parked]]
 function = "fn_80142BA8"
 reason = "best 127/230: late parser branch and condition-register schedule differ; next: compare version checks and loop induction around the 0x530-byte spline records"
+candidates = 9
 
 [[parked]]
 function = "FlightSpline_Draw"
 reason = "best 131/288: sampling loops differ; next: recover the mode-3 condition lifetime across both sampling loops"
+candidates = 8
 
 [[parked]]
 function = "ProcessStarFighter"
 reason = "best 347/748: scalar stack placeholders obscure aim setup; next: recover the 64-byte aim matrix and four-component vectors from GC offsets"
+candidates = 1
 
 [[parked]]
 function = "fn_801451A4"
 reason = "best 136/163: threshold branches and fighter initialization schedule differ; next: recover scale constant lifetimes and isolate the indexed wing and counted inner loops"
+candidates = 80
 
 [[parked]]
 function = "fn_8014165C"
 reason = "best 71/97: the 12-byte position copy and byte progress increment still differ in scheduling; next: recover why both stack vectors stay addressable across construction and reproduce the indexed progress store as an 8-bit update"
+candidates = 70
 
 [[parked]]
 function = "fn_801417E0"
 reason = "best 90/94: both scale coefficients load directly into f4 instead of their separate retail temporaries; next: find the source expression or call argument lifetime that keeps each input coefficient separate from the computed scale"
+candidates = 51
 
 [[parked]]
 function = "fn_800A9794"
 reason = "best 542/633: f31 (1.0f) hoisted out of draw_pass loop + 3 minor switch/doMul schedule diffs; next: avoid f31 hoist in goto draw_pass and reorder reflModels[2]"
+candidates = 7
 
 [[parked]]
 function = "fn_800A8DAC"
 reason = "best 127/146: missing hoisted li r29, 0 (5 vs 4 callee-saved regs causes 8B stack alignment shift) + lbl_801DCB24 lhzx vs add/lhz; next: force r29=0 and struct ptr for lbl_801DCB24"
+candidates = 10
 
 [[parked]]
 function = "fn_800AB2B0"
 reason = "best 59/94: r4/r5 preferred for a/b instead of r7/r8 with mr r11 copies into inlined creatureHasCharacter; next: check inline param / reg-pressure pattern"
+candidates = 4
 
 [[parked]]
 function = "fn_800A76AC"
 reason = "best 0/1472: large 5888B function not attempted; next: split into sub-blocks after smaller creature.c functions"
+candidates = 0
 
 [[parked]]
 function = "MoveSubItemsRight"
 reason = "best 153/195 (was 104): lo/hi are rodata literals 0.0f/1.0f; clamp = MAX(0.0f, MIN(t, 1.0f)); lbl_802E9C1C is a 3-float struct; early-block store order [2],timer,C8,CC,[0],[1],scroll,C4 matched; post-loop temp reuses `one` (f31); remaining: t/hi f11<->f12 swap in loop and post-loop; next: different t/one variable roles or permuter burst on work/hc/MoveSubItemsRight.best.c, then mirror to Left"
+candidates = 112
 
 [[parked]]
 function = "MoveSubItemsLeft"
 reason = "retried: best 153/195: mirror of Right with literals, early block matches; final 4 lerps use clamp result f31 directly where target copies t=fmr f11,f31 and fmadds on f11 (6 insns short), loop clamp t/1.0 regs swapped; next: find clamp/lerp shape keeping t and clamp temp distinct (work/hc/MoveSubItemsLeft.best.c)"
+candidates = 84
 
 [[parked]]
 function = "CollideBoltStarFighter"
 reason = "best 187/199 (was 178): NuVecSubPS via static inline wrapper fixes first block; rodata labels are literals (0/4/2/1/2e6/4e4 floats, strings DogBits etc.); left: &step CSE-cached in r30 across NuVecScale (target rematerializes addi r1,0x28 at call and asm; tried inner-block/array/if-else-call), and dx/dy f12/f13 swap in dist-sq (all 18 decl/sum orders and an inline helper tried); next: NuVecAddPS as an inline function instead of macro, or permuter burst on work/hc/CollideBoltStarFighter.best.c"
+candidates = 42
 
 [[parked]]
 function = "DrawTopShelf"
 reason = "retried: best 312/340: 1.0f literal + static inline per-object helpers (DtsObjA/B, DtsSpecA/B, DtsSetup); left: scale-vector stfs/addi r3/li r4 scheduling around NuMtxSetIdentity..fn_8000E540, block 2 special address computed early, block 5 pos load reg swap; next: setup helper shape (sc as by-value/return, NuMtxScale arg form) (work/hc/DrawTopShelf.best.c)"
+candidates = 31
 
 [[parked]]
 function = "Shop_DrawCodes"
 reason = "retried: best 376/391: literals + char[7] sda buffer + static inline draw helpers (DcDraw/DcDrawAt) + pos=lbl_80401894 hoisted; left: target keeps clrlwi on the (u8)(c-0x30)<=9 test (gcc drops it in every spelling tried), base/t fsubs register order, scale-vector stfs/li r4 scheduling in the setup (same as DrawTopShelf); next: char test via inline helper/switch, setup helper shape (work/hc/Shop_DrawCodes.best.c)"
+candidates = 20
 
 [[parked]]
 function = "fn_8014C8B0"
 reason = "best 125/142: srwi+cmpwi r11 (target) vs srwi. record form, f11/f12 swap in neg-limit branch; next: permuter burst, helper-approach inline"
+candidates = 29
 
 [[parked]]
 function = "fn_8014BBE0"
 reason = "best 45/59: shared 'li r3,1; bne' tail with case0 cmp via lbz r11 (separate from lbl r0 tail); next: other switch/ret shapes, permuter w/ focus markers"
+candidates = 9
 
 [[parked]]
 function = "Shop_DrawSubMenuTitle"
 reason = "best 55/61: branch chain matches (if/else idx, a=(s32)..., y local); only fmr f6,f5 chain + li/lfs scheduling differ; 180s permuter no zero; next: struct-typed float args or long permuter"
+candidates = 9
 
 [[parked]]
 function = "fn_8014D0A8"
 reason = "best 46/84 (9 candidates): loop CFG matches via goto form but target hoists base, base+0x18, base+0x1c into r29/r27/r28 and keeps spl in r31/i in r30; next: variant_search on index/pointer expression forms, permuter"
+candidates = 10
 
 [[parked]]
 function = "fn_8014D5A0"
 reason = "best 90/138 (12 candidates): CFG/stack match; arg0->r31/i->r30/pp->r29 allocation and f30 vs reloaded CE4 for e->scale differ; next: permuter/variant_search on pointer-walk forms (work/hc/pod_d5a0_b.c)"
+candidates = 16
 
 [[parked]]
 function = "PodraceLoadSplineSettings"
 reason = "best 270/288: instruction scheduling of v8/v18 pointer regs (addi r4; mr r30,r4) and zero-store/arg order; best body work/hc/PodraceLoadSplineSettings_best.c needs fn_80146B8C(spl,out,t) 3-arg proto and fn_8014DB7C(act,sp28,0,f); next: permuter burst on pls_d.c"
+candidates = 21
 
 [[parked]]
 function = "Shop_DrawSubMenu3D"
 reason = "best 118/154: control flow matches, register rotation (items r28 vs r30), 152 vs 154 insns; next: permuter burst on items/locals order"
+candidates = 17
 
 [[parked]]
 function = "fn_8014D1F8"
 reason = "best 121/166 (3 variants): target uses lis base in r23 + addi 0x18 then lfsx with r29=i<<5, frame -0xa0 stmw r20; mine folds +0x18 into reloc, frame -0x98 stmw r19; next: permuter burst, restructure loop locals (work/hc/d1f8_b.c)"
+candidates = 17
 
 [[parked]]
 function = "fn_800B4834"
 reason = "best 64/80: the three-entry loop matches but initial material store scheduling, constant hoists and f0-to-f31 copy differ; next: expand a shared material initializer at both call sites and test whether it splits the first-store and loop opacity lifetimes"
+candidates = 65
 
 [[parked]]
 function = "SceneSelect_BuildOptions"
 reason = "best 66/100: float setup and flag stores match but menu versus row-offset register lifetimes and compare scheduling differ; next: split source-level row selection around the two copy calls so the default-name offset is rebuilt independently"
+candidates = 18
 
 [[parked]]
 function = "Menu_Unknown9_Enter"
 reason = "best 27/50: prefix table access matches structurally, but the first iteration loses its indexed short load and count and level registers differ; next: recover the short-scan loop with a shared count test and an explicitly retained table slot"
+candidates = 20
 
 [[parked]]
 function = "fn_800B4758"
 reason = "best 39/55: fallback scene and signed bounds are recovered, but the table-end setup, indexed output base and min-count reload differ; next: use the actual level output-array field and trace aliasing between it and the descriptor bounds"
+candidates = 15
 
 [[parked]]
 function = "fn_8011C168"
 reason = "best 137/144: lwzx r28,r24 operand order, 2 insn sched, subi r0,r30,0x10; next: permuter run"
+candidates = 15
 
 [[parked]]
 function = "fn_800BD100"
 reason = "best 43/61: frame/stack right via 12-byte struct assign for sp8 and member copies for sp18; reg alloc differs (target keeps &sp18 in r4, var_r5 in r5, lhz before stw); next: permuter longer run, sp18 as 6-byte packed struct"
+candidates = 45
 
 [[parked]]
 function = "fn_800BFF08"
 reason = "best 139/151 (work/fn_800BFF08/best3.c): fn_801268CC loop exit test ble base+0x14 vs blt base+0x18, lbl_803EAEC4@ha hoisted to entry and ptr/value reg swap in all-forces loop; next: loop count from an inline param or a permuter burst"
+candidates = 20
 
 [[parked]]
 function = "fn_80140ACC"
 reason = "best 161/235: integer colour interpolation uses different temporaries and the recycle path is three instructions shorter; next: split input colours from their promoted channel deltas and isolate the unlink branch"
+candidates = 2
 
 [[parked]]
 function = "fn_80144A88"
 reason = "best 131/183: transform copy and scaling have different register assignments with the same instruction count; next: isolate the two matrix-copy paths and match their temporary lifetimes"
+candidates = 15
 
 [[parked]]
 function = "fn_80144D64"
 reason = "best 119/157: the slot scan uses an object pointer where retail carries a byte offset; next: isolate the eight-slot scan with an explicit offset and preserve it through the selection branch"
+candidates = 14
 
 [[parked]]
 function = "fn_80145BCC"
 reason = "best 133/211: group loops and matrix setup keep an extra nonvolatile register live; next: isolate the group cursor and use the retail dual handle cursor for the final matrix loop"
+candidates = 5
 
 [[parked]]
 function = "UpdatePulses"
 reason = "best 186/230: target stores the 0x80/0x78 zeros through a GPR (mine uses an FPR) and else-branch loads schedule differently; 32 candidates; next: check the 180 s permuter output (score 1080, work/permute/UpdatePulses) for semantic validity, signature is void UpdatePulses(s32 *)"
+candidates = 38
 
 [[parked]]
 function = "fn_800CC284"
 reason = "best 21/30: compiler hoists lbl_801D63A4 lis and merges [0]/[1] access; target reloads lis for [0] and sets var=1/0 on separate paths; next: permuter on tbl access form"
+candidates = 9
 
 [[parked]]
 function = "fn_800CC628"
 reason = "best 33/39: insns identical, r31 vs r30 (target stmw r30 saves an extra unused r31); next: find second callee-saved pseudo"
+candidates = 5
 
 [[parked]]
 function = "fn_800CC31C"
 reason = "best 48/56: only reg alloc in first vec copy (r8/r7/r10/r6 vs r10/r8/r6/r7); next: permuter on copy form"
+candidates = 11
 
 [[parked]]
 function = "fn_800CC8BC"
 reason = "best 27/45: ctr loop with hoisted flag in cr7 and separate ids pointer vs count pointer; next: separate inline helper sharing fn_800CC764 shape, or longer permuter"
+candidates = 14
 
 [[parked]]
 function = "fn_800CE9DC"
 reason = "best 42/48: register allocation order (r26-r28 table pointers) differs; next: longer permuter run"
+candidates = 16
 
 [[parked]]
 function = "fn_800CA388"
 reason = "best 57/73: base+4 / base+0x10 table offset not folded into reloc in target; ~18 candidates; next: find source form leaving base+4 separate"
+candidates = 18
 
 [[parked]]
 function = "fn_800D04BC"
 reason = "best 52/73 (~28 cands, permuter 200s no zero): target do-while has no ctr/lwzu, mine does; next: loop form blocking doloop"
+candidates = 22
 
 [[parked]]
 function = "fn_800CFBFC"
 reason = "best 27/84 (~20 cands + 170s permuter, no zero): target needs 7 saved FPRs (frame 0x60 vs 0x58), sp locals loaded early; next: different expression grouping"
+candidates = 11
 
 [[parked]]
 function = "fn_800CC0F8"
 reason = "retried: best 86/99 this run (prior park 91/99 seed not recovered): early lbl_80409410 reloads match the first compares; gate-pointer copy is emitted after the alt-blob select instead of mr r11,r10 before cmpw; later block swaps r10/r11; next: recover the 91/99 seed, then keep the loaded gate pointer in r10 and a copy in r11 across the compare without coalescing"
+candidates = 33
 
 [[parked]]
 function = "fn_800D6968"
 reason = "not attempted (0 candidates): out of time in batch; next: recover structure from target asm, sweep best 85/186"
+candidates = 4
 
 
 [[parked]]
 function = "fn_800D6F58"
 reason = "best 186/199 (slot check as base+0x76C, +8 offset; inline special-draw helper as fn_800D9264): RA only, slot-check lwzx result r9 vs r11 so lbl_80409510@ha is not re-materialised and base/0.0f scheduling shifts; next: permuter burst from the 186 base (old 183 base reached 280 only via a dummy if(slots) around the lbl_80409518 store), or test the slot table as a typed struct array in lbl_80409410"
+candidates = 29
 
 [[parked]]
 function = "fn_800D756C"
 reason = "best 215/382: same stream as target but float reg order (target var_f26=f26,temp_f27=f27 vs mine swapped), extra f25 spill ranges, mtx ptr hoisted to r27 vs not; ~8 candidates; next: variant_search on do-while wrappers, per-use reload of lbl_801A53D4, address-of sp210 forms; best in work/hc/fn_800D756C_best.c"
+candidates = 8
 
 [[parked]]
 function = "fn_800E595C"
 reason = "best 133/174: cue offset and pair base change register allocation; next: isolate the indexed signed-halfword loads and make the pair base and offset live across the mode query"
+candidates = 9
 
 [[parked]]
 function = "fn_800E5C14"
 reason = "best 332/381: mode switch reaches the retail instruction count but player tests and audio calls share different tails; next: isolate the common tails for cases 0x42, 0x36 and 0x7B and retain the two player-test success blocks"
+candidates = 4
 
 [[parked]]
 function = "fn_800E1564"
 reason = "best 144/187: whole-struct position and transform copies align but base setup and indexed RNG stores differ; next: bind each table base and the preincrement index as separate locals to recover the retail loop schedule"
+candidates = 18
 
 [[parked]]
 function = "fn_800E5454"
 reason = "retried: Best 171/176 (26 distinct compiled candidates): separating the initial entry base and widening the saved signed key matches the entry block. The cue loop still hoists both halves of the table address instead of hoisting only HIGH into r8. Next: trace the cue lookup through ProDG loop invariant motion and keep the LO_SUM live only from the indexed key read to the selected cue load."
+candidates = 29
 
 [[parked]]
 function = "fn_800E1D0C"
 reason = "best 132/159: matrix copy and rotation call order align at exact length, but angle table bases and translation scheduling differ; next: isolate the Y component base and constant low-half loads so the three angle tables can stay live across the outer loop"
+candidates = 14
 
 [[parked]]
 function = "fn_800E1F88"
 reason = "best 99/166: typed call forwarding and the three loop strides align but the first loop hoists the special-table high part and folds the inverse flag to xori; next: isolate the first loop with distinct available and locked lifetimes and defer the special base to its conditional block"
+candidates = 2
 
 [[parked]]
 function = "fn_800E1850"
 reason = "best 242/303: fixed-stride minikit models and signed angle updates fit the retail length, but loop allocation and matrix-copy scheduling differ; next: separate the outer index, inner countdown and model byte offset live ranges and compare the resulting matrix-copy registers"
+candidates = 10
 
 [[parked]]
 function = "fn_800DCFC4"
 reason = "retried: Best 126/129 (268 distinct compiled candidates): two signed predicates on the same selection put the raw compare in CR4 and preserve IDs at stack 0x10, but emit an extra branch and schedule the ID cursor copy early; a single zero test instead spills the hoisted CC pseudo through mfcr/mtcrf. Next: trace why one use makes ProDG choose the GPR class and look for an equivalent source form whose second use disappears after allocation."
+candidates = 302
 
 [[parked]]
 function = "fn_800DF360"
 reason = "best 141/208: input scan uses one extra saved GPR and state stores are rescheduled; next: try a bounded pointer and index split for the two input flag loads before tuning the transition stores"
+candidates = 74
 
 [[parked]]
 function = "fn_800DFAB0"
 reason = "best 61/85: one missing init instruction and volatile-register scheduling around the indexed scan and shuffle; next: split the scanned halfword and postincrement output index into byte-offset locals, then vary the shuffled remainder and swap temporary lifetime"
+candidates = 50
 
 [[parked]]
 function = "fn_800DFC04"
 reason = "best 285/581: one extra saved FPR, byte-stride scheduler and switch branch layout differ; next: keep the old selection index across input wrap paths and reuse the first-loop frame delta and shared zero in the state cases"
+candidates = 102
 
 [[parked]]
 function = "fn_800DCB80"
 reason = "best 161/273: correct stack frame and Part template copy, but early vector-copy scheduling, volatile register choices and inner loop count differ; next: preserve the typed source-vector pointers through separate aggregate copy groups and force the incrementing inner loop counter"
+candidates = 125
 
 [[parked]]
 function = "fn_800E0518"
 reason = "best 150/158: the remaining eight instructions exchange the saved FPRs for the weight argument and unit constant; next: alter their lifetimes while preserving the proven load schedule"
+candidates = 455
 
 [[parked]]
 function = "fn_800DC454"
 reason = "best 376/459: recovered the 0x128 frame and output table stores, but loop registers and literal loads differ; next: derive the three output bases from the active-flag table and reproduce the per-iteration water-angle loads"
+candidates = 89
 
 [[parked]]
 function = "fn_800DBDE0"
 reason = "best 319/413: typed 0x68-byte rows recover the frame, but the copy to stack 0x68 and argument scheduling differ; next: recover the extra vector copy while keeping the typed row address and loop counter live"
+candidates = 92
 
 [[parked]]
 function = "fn_800E0790"
 reason = "best 315/730: recovered the three-arm text-ID switch, but the frame and list-render dispatch differ; next: keep the indexed output array bases live and rebuild the mixed-width list copy and reads from the GameCube accesses"
+candidates = 56
 
 [[parked]]
 function = "fn_800DD1C8"
 reason = "best 700/1986: recovered case 12 and the two formatting buffers, but the frame and overlay dispatch differ; next: reconstruct the overlay dispatch and shared tails from the GameCube control flow"
+candidates = 32
 
-[[parked]]
-function = "fn_800BA584"
-reason = "best 39/41: target schedules fmr f31/stw r9 before mr r31,r6 (struct copy v=*arg1 in do/for loop); k1.c (no pv pointer, loop uses &v) is 39/41 too; 180 s focused permuter burst (about 5k iterations) and 12 decl/copy variants no help; next: hand-expand copy fields via a separate pointer to v, inline the NuVecSub args"
 
 [[parked]]
 function = "fn_800BA2E8"
 reason = "best 24/42: u16 seed local + e=base;e+=i matches prologue; target keeps two separate zero regs (li r11/li r12) and mulli r9 before pos loads; next: permuter, type of unk0/unk4"
+candidates = 4
 
 [[parked]]
 function = "fn_800B9F38"
 reason = "best 42/55: target has mr r30,r11 copy of idx*16 (extra live pseudo) and r27-r31 arg regs shifted by one; next: permuter, inline helper for slot"
+candidates = 8
 
 [[parked]]
 function = "GunganAInit"
 reason = "retried: best 84/88: memset forms the dyn-state address with addi into r29 and schedules addi r30,r29,4 after the call; retail addi into r9, then mr r29,r9, mr r3,r9, and addi r30,r29,4 before memset. A struct-typed lbl_802DA27C reproduces 84/88. A 180s permuter (about 7000 iterations) stayed at diff score 275. next: keep that address temporary live in a caller-saved register across the memset argument and the saved base so the copy is mr from r9"
+candidates = 7000
 
 [[parked]]
 function = "fn_800B8BD4"
 reason = "best 53/127 (work/fn_800B8BD4/try.c): regalloc/scheduling of the rand+div prologue and float rand block differ (target uses r0-r11 only, mine r12/r28+); next: model the dead mr r7,r8 / mr r5,r8 param copies (more params), permuter burst"
+candidates = 5
 
 [[parked]]
 function = "fn_800BBAE4"
 reason = "best 164/203 (work/fn_800BBAE4/best.c): switch(state) with goto-shared set/zero blocks, ok-flag ctr loop, t0=lbl_803EAEC4 for lis hoist; remaining: r10 vs r11 base reg, second loop base (target lis; addi @l; addi 0x18 vs mine +0x18 folded) and the final f11/f12 float block copies; next: variant_search on tail block, permuter burst"
+candidates = 7
 
 [[parked]]
 function = "fn_800BC1A8"
 reason = "best 185/213 (struct DynSpawn at 802DA27C, s16 801D6400, u16 +0x108; ~8 candidates): loop i/off regs swapped, (d+4)+r base not formed, tail 0x84 reload; next: permuter on work/hc/fn_800BC1A8.try_best.c"
+candidates = 32
 
 [[parked]]
 function = "PartCollide"
 reason = "best 252/337 (~6 candidates; box as 2 nuvec locals, u32 /500, sp38 struct 0x40): frame 0xb8 vs 0xc0, 8 vs 7 saved gprs, lbl_801A1984 hi hoisted 3x vs 1x, arg0+0x30 hoisted; next: variant_search from work/hc/PartCollide.try_best.c"
+candidates = 19
 
 [[parked]]
 function = "DeflectPart"
 reason = "best 203/229 (~30 candidates): types/layout solved (m 0x40 copy, v, part; &m.w[12] as 2nd arg); remaining diff is scheduling of the two NuVecRotate arg computations (lhz 0x1068 should load before the second rand mulli, f31 double const shared) and prologue mr order; next: permuter burst / order_search on work/hc/DeflectPart.try_best.c"
+candidates = 30
 
 [[parked]]
 function = "fn_800B7F70"
 reason = "best 159/255 (~6 candidates): layout solved (mtx/scale vec/tmp at 8/0x48/0x58, switch order, slot 0x774/0x76C stride 0x10); target uses r23-r31 (next p, i+1, &mtx, &p->pos, a,b,ra,rb all live) while mine uses only r27-r31 plus mfcr; next: hold ra/rb as locals across both finds, pointer vars for mtx/pos, variant_search/permuter"
+candidates = 9
 
 [[parked]]
 function = "fn_800B87BC"
 reason = "best 199/262 (~8 candidates): layout/control flow recovered (lo/hi float boxes at 8/0x18, hoisted c1-c3 consts, u64 mask via ashldi3); mine 264 insns vs 262, loop entry compare (cmpw vs cmpwi) and a stray lbl_801A1930 constant load differ; next: try signed loop-count local, lbl_801A192C zero held in a local, order_search on work/hc/fn_800B87BC.try_best.c"
+candidates = 18
 
 [[parked]]
 function = "fn_800B594C"
 reason = "best 133/237: six color conversions and their stack slots differ; next: establish conversion lifetimes and reuse the retail stack slot"
+candidates = 9
 
 [[parked]]
 function = "Menu_Unknown9_BuildOptions"
 reason = "best 129/230: float layout setup and nested row/column lifetimes differ; next: recover live ranges from the first layout block"
+candidates = 16
 
 [[parked]]
 function = "Menu_InitDefinitions"
 reason = "best 210/410: nested descriptor scans and 0x60 stack frame differ; next: reconcile row/column lifetimes with the recovered 0x68-byte group layout and float-only audio setters"
+candidates = 15
 
 [[parked]]
 function = "BoltHitGameObjects"
 reason = "best 319/721 (sweep): draft splits vector and matrix stack slots into scalars; next: recover the GC vector at SP+0x58 and matrix at SP+0x18 in the ricochet paths"
+candidates = 59
 
 [[parked]]
 function = "CheckResetBits"
 reason = "best 605/635: gPlayer1Pointer high-half scheduling and indexed-load operands, two reset switch registers, and final level-pointer reload; next: compare player array induction and branch-local operand lifetimes"
+candidates = 36
 
-[[parked]]
-function = "fn_800B3980"
-reason = "Strict verified from the permuter farm port. Empty float barriers (asm \"\" : \"+f\") remain in LevelAdvanceClock's period wrap and the fade clamp. Next: replace those barriers with natural C."
 
 [[parked]]
 function = "fn_80142168"
 reason = "best 121/134 (work/fn_80142168/vQ.c): only callee-saved reg order differs; &step for NuVecScale is CSE'd with the NuVecAddPS operand pseudo (target recomputes addi r3,r1,0x28 and gives &step r24); next: find a form that keeps the call arg separate from the asm operand (different BB/expression), or longer permuter run. An earlier pass recorded best 103/134: loop setup allocates one extra GPR and addresses duration from the bolt base; next: share the checked bolt layout and model duration relative to the position cursor."
+candidates = 38
 
-[[parked]]
-function = "fn_80141158"
-reason = "best 117/128: lhz/lwz load scheduling of pool->free (r0+mr r10) and float store/lfs order; next: other struct-access forms for pool head"
-
-[[parked]]
-function = "QuickBolt_Add"
-reason = "best 137/148: p (search ptr) merged with bolt in mine vs separate r31/r29 in target, 16B pos copy load order, arg-move order; next: other forms keeping p live across memset"
 
 [[parked]]
 function = "fn_800ABE30"
 reason = "best 26/32: both 12-byte stack vectors and renderer arguments recovered; final size load and output address are scheduled too early; next: compare the ProDG argument RTL for explicit copies versus by-value parameter lowering"
+candidates = 21
 
 [[parked]]
 function = "Menu_Unknown5_BuildOptions"
 reason = "best 76/82: matches both initial stores, loop stride and bodies; conversion high word and opacity-base addresses use different invariant order/registers r24 through r26; next: compare loop-invariant RTL for integer-to-float conversion and the opacity selection"
+candidates = 37
 
 [[parked]]
 function = "NewRumbleAllPlayers"
 reason = "best 28/46 this pass (prior 38/46 in PR #231): the eight-slot loop, guard offsets and 255 scale are confirmed, but the scale load and call argument copies fold differently; next: rebuild the inlined pad helper with a prototype supported by the GameCube caller"
+candidates = 20
 
 [[parked]]
 function = "fn_800AFDC0"
 reason = "best 57/75: the two vectors and matrix fit the retail stack slots, but the candidate carries their addresses across calls and saves extra GPRs; next: recover the matrix call signatures and lifetime from adjacent callers"
+candidates = 36
 
 [[parked]]
 function = "fn_800AFF58"
 reason = "best 21/32: modeled the byte, halfword and floating fields and reproduced two -1 loads, but the byte stores use the wrong constant pseudos and the global reset stores schedule differently; next: recover the shared MenuHeader and level config field types from neighboring functions"
+candidates = 32
 
 [[parked]]
 function = "NuHGobjRndrMtxDwa"
 reason = "best 170/183: two 256-byte buffers and separate terminal draw calls recover the full instruction count, but f28 and f29 are swapped and the entry copies are late; next: use the pre-reload RTL to find why y is live 132 instructions and the line scale 133 and test source forms that move the y copy ahead of the multiply"
+candidates = 32
 
 [[parked]]
 function = "Menu_Unknown4_HandleSelection"
 reason = "best 165/195: byte option fields and the 12-byte saved-settings copy improve the body. Direct copy emits a 0x10 frame, while an intermediate MenuResetWords restores the 0x20 frame but creates spills; next: check a source-level aggregate temporary that collapses into the direct copy and reconstruct the empty case-3 control flow"
+candidates = 76
 
 [[parked]]
 function = "fn_800ACCC8"
 reason = "best 166/349: recovered four pairs of vectors, centroid expressions and cross/normalize order. The 0xe8 frame saves r15 onward versus 0xd8 and r19 in retail; next: check explicit component pointer lifetimes across the loop and six face blocks, especially which local addresses survive calls"
+candidates = 40
 
 [[parked]]
 function = "fn_800AD4C4"
 reason = "compile blocked: the sweep body uses void calls as values and omits live stack members. The 800AEDA4 call to fn_800CF3D8 puts the interpolation input in f1 and stack arguments in r4/r5; next: recover contiguous vector and probe records around spA8 and spC8 and validate call prototypes against GameCube blocks"
+candidates = 0
 
 [[parked]]
 function = "fn_800C910C"
 reason = "best 44/75: crclr fixed via asm alias for loop memset plus struct table access; remaining i-reg r7 vs r6, schedule; next: permuter burst on work/fn_800C910C/t3.c"
+candidates = 23
 
 [[parked]]
 function = "fn_800C9238"
 reason = "best 136/150: lha result r0 vs r8, zero and player-pointer regs swapped; next: permuter burst on work/fn_800C9238/try.c"
+candidates = 29
 
 [[parked]]
 function = "FindLock"
 reason = "best 127/163: stack shape and length agree but loop and lock register placement diverge; next: rearrange the loop-carried lock pointer and distance updates"
+candidates = 35
 
 [[parked]]
 function = "fn_800F99D4"
 reason = "best 525/603: nested state updates generate 11 fewer instructions and split a pointer live range; next: reconstruct the target blocks for the nested state transitions from the GC branch graph"
+candidates = 38
 
 [[parked]]
 function = "fn_800FB6B0"
 reason = "best 231/278: length agrees but paired scalar or vector temporaries still widen the stack frame and GPR save range; next: derive the lifetime of each vector scratch slot around external calls"
+candidates = 76
 
 [[parked]]
 function = "fn_800F7160"
 reason = "best 70/86: owner and signed locator registers differ, with a missing index copy; next: isolate the sentinel tests and reuse the signed indices through the single-matrix fallback"
+candidates = 37
 
 [[parked]]
 function = "JangoRocket_Move"
 reason = "best 213/245: spin-decay loads and position and velocity stores are scheduled differently; next: test a preloaded zero and a typed vector update for the post-rotation position block"
+candidates = 161
 
 [[parked]]
 function = "fn_800F87C4"
 reason = "best 324/503: wrong frame and saved CR plus loop-carried vector register differences; next: reconstruct the final-slot and mode comparisons as conditions reused across calls, then trace the three vector pointer lifetimes"
+candidates = 60
 
 [[parked]]
 function = "fn_800F6C98"
 reason = "best 149/306: vector copies improve frame and loop shape, but signed locator lifetimes still reduce saved GPRs; next: trace the locator pair and vector addresses through both fallback branches"
+candidates = 8
 
 [[parked]]
 function = "fn_800F72B8"
 reason = "best 196/315: 0x148 frame and instruction count recovered, but locator-copy branch schedule differs; next: trace the two locator vector lifetimes and particle table loop entry"
+candidates = 23
 
 [[parked]]
 function = "fn_800F7B44"
 reason = "best 335/564: 0x1500 frame and instruction count recovered, but vector scan pointer lifetimes differ; next: walk the three 128-entry arrays with incremented pointers and compare bounds-store scheduling"
+candidates = 18
 
 [[parked]]
 function = "fn_800F9374"
 reason = "best 248/408: 0x190 frame recovered, but the outer actor loop carries a different register set; next: derive the actor/index increments and shared matrix-copy branches from the retail CFG"
+candidates = 31
 
 [[parked]]
 function = "Move_DROIDEKA"
 reason = "Retried at 129/132 after 27 distinct compiled candidates. Retail ApplyGravity reads optional values through float pointers in r4 and r5, with scalars in f1/f2. Interleaving the typed arguments, splitting the timer preamble, and typing the motion record leave the motion pointer load after the first scalar load. Next: compare the post-ResetCode RTL schedule with another movement wrapper that sets byte 0x7B4, looking for why the two literal addresses stay live across the motion load."
+candidates = 65
 
 [[parked]]
 function = "fn_80100910"
 reason = "best 55/72 with correct four-byte table indexing (sweep 56/72 scales an already byte-scaled index): the compiler retains the frame table base across blocks instead of reloading it; next: recover the original array/slot aliasing and compare layout from other callers using both tables"
+candidates = 17
 
 [[parked]]
 function = "fn_800FE878"
 reason = "best 107/123: GCC merges the separate state 0x19 and 0x1B loads and hoists a result constant across the float comparison; next: compare the original branch grouping with other animation selectors using this timer tail"
+candidates = 35
 
 [[parked]]
 function = "fn_800FD538"
 reason = "best 264/314 with diagnostic reloads (251/314 without): motion and animation fields are reused where the target reloads, and the state selector merges duplicated branches; next: recover shared actor/model types and re-test aliases without volatile before tuning the switch"
+candidates = 20
 
 [[parked]]
 function = "fn_800FC98C"
 reason = "best 133/157: the two animation-index states merge at the same halfword load and GCC keeps the motion pointer in r9; next: reconstruct the selector with a typed motion record and distinct value scopes for the second state dispatch"
+candidates = 6
 
 [[parked]]
 function = "Move_YODA"
 reason = "best 179/245: the signed state gate and retail timer constants compile, but its predicate lives in a GPR instead of preserved CR4 and branch scheduling differs; next: recover the predicate lifetime across ResetCode and split the gravity and tail blocks before tuning masks; final batch time cap"
+candidates = 5
 
 [[parked]]
 function = "Move_POD"
 reason = "best 222/294: the gravity prologue and float clamp math now align, but held-input predicate and its CR7 lifetime diverge before the clamp; next: separate signed mode, held mask and target-rate selection into clean scopes, then recover the later transform types; final batch time cap"
+candidates = 11
 
 [[parked]]
 function = "fn_801271A0"
 reason = "best 31/43: GCC reassociates the +0xA0/+0x18C00 chain (target keeps each step); next: find source shape that stops the const folding, permuter"
+candidates = 5
 
-[[parked]]
-function = "fn_80126584"
-reason = "best 114/122: only reg numbers differ (farg0 gets f25, limits f26-f28; target farg0 f28, limits f25-f27); ~16 candidates; next: permuter burst"
 
 [[parked]]
 function = "fn_80125EA8"
 reason = "best 134/213: mine hoists &special/&sp18 and saves r16; target keeps mr r29,r20 copy of arg1 and r27=&position; ~16 candidates; next: why arg1 copied"
+candidates = 16
 
 [[parked]]
 function = "fn_80123B34"
 reason = "best 160/217: ha-reg hoists and f31 load differ, one extra saved reg; ~14 candidates; next: shrink live ranges"
+candidates = 19
 
 [[parked]]
 function = "fn_801237E4"
 reason = "best 188/212: 3 extra-insn gaps (target lwz r0/mr r11,r0 for slotIds[0]; srwi r11 + separate cmpwi instead of record srwi.); next: permuter run on work/hc/force_b.c"
+candidates = 74
 
 [[parked]]
 function = "SmashForce"
 reason = "best 247/299 (251 only with do-while wrap): saved regs r24-r31 vs target r26-r31 (target arg0=r30 hit=r29 src=r28; mine arg0=r29 hit=r28 src=r30), entry-find loop rotation differs (target keeps ok in r8/cr7 across loop); next: permuter run on SmashForce seed, try goto-style loop and reordering hit/ok decls"
+candidates = 30
 
 
 [[parked]]
 function = "fn_80105C74"
 reason = "best 78/94: call-live bitset address and chunk quotient allocate to the wrong registers, and byte copy loop folds the 0x98 offset after adding the index; next: use separate loop base temporaries and compare ProDG RTL for bitset address liveness across __ashldi3"
+candidates = 31
 
 [[parked]]
 function = "fn_80105A04"
 reason = "best 148/156: 64-bit save bitset and byte group state now compile; remaining base/index operand order and three load schedules; next: type the save state array at +0x98 and pass its base to the group-state restore"
+candidates = 31
 
 [[parked]]
 function = "OpenDoorObstacle"
 reason = "best 111/170: named float loads and scene lookup align; saved update/hold condition registers and part loop still differ; next: isolate the call-surviving comparisons, then reuse the CloseDoorObstacle part-base idiom"
+candidates = 17
 
 [[parked]]
 function = "fn_80105DEC"
 reason = "best 133/207: typed animation-time frame and matrix copy; next: reproduce the inlined name lookup join that moves the result through r3 before testing r27"
+candidates = 2
 
 [[parked]]
 function = "fn_801031E0"
 reason = "best 125/173: stack vector slots and loop-invariant speed threshold recovered; next: preserve the vector aggregate stores at +0x8 and +0x10 across the scalar calls"
+candidates = 17
 
 [[parked]]
 function = "CheckObstacles"
 reason = "best 107/293: corrected floor-test return and part float loads; next: recover the missing condition-register live ranges and early TriggerObstacle exit from the inner scan"
+candidates = 25
 
 [[parked]]
 function = "fn_80102BE0"
 reason = "best 313/384: typed vector copy restores the 0x68 frame; the target still saves r24 and tests its zero value after the actor scans; next: reconstruct the shared scan initializer and preserve the final conditional reset"
+candidates = 19
 
 [[parked]]
 function = "fn_801070BC"
 reason = "best 262/417: corrected obsolete CloseDoorObstacle declaration; typed door pointer table preserves the sweep score; next: recover the first 0x34-byte part scan using the target load and flag types, then preserve the named zero load"
+candidates = 14
 
 [[parked]]
 function = "fn_80107DA4"
 reason = "best 268/510: corrected player pointer stride and word-sized part lookup at +0xAC; outer record cursor still uses r28 rather than r29; next: recover the part scan live ranges from the four 0x34-byte cursors"
+candidates = 31
 
 [[parked]]
 function = "fn_8011FB44"
 reason = "Best 93/98 from a typed C draft and reset-store ordering search. Scratch candidate pins the initial group to r11 and the single-object params pointer to r9. The loop clears +0xB0 before the params loads finish, and the single-object path clears +0xB0/+0xBC early. Next: test a shared typed reset helper that keeps the params loads and zero stores in retail order, then retry without the pins."
+candidates = 39
 
 [[parked]]
 function = "fn_8008911C"
 reason = "best 84/201 exact (211 emitted, two compiled candidates): reused the current NuVec declarations to reproduce the sweep. Correcting pointer-list strides gives 81/201 (209 emitted); both use a 0x60 frame instead of 0x68 and bdnz instead of the retail GPR countdown in the first loop. Next: recover the address-taken vector stack slots and the first loop counter lifetime from GC assembly."
+candidates = 50
 
 [[parked]]
 function = "fn_80088AAC"
 reason = "best 89/139: scoped 144-pointer table and signed cleanup traversal recover the frame; prologue still saves a CR field and collection cursor lives in r3; next: split the two count tests and test shorter region cursor lifetimes without changing the table bounds"
+candidates = 88
 
 [[parked]]
 function = "fn_80088CD8"
 reason = "best 202/273 (prior aisys-2 pass; 154/273 this run): typed seed restores the fourth register argument to fn_80088AAC, but initial timer loop emits CTR and the pair loop bounds differ; next: start from the prior typed seed and preserve the first-loop countdown across the pair-loop setup"
+candidates = 103
 
 [[parked]]
 function = "fn_800875F8"
 reason = "best 175/213: reloads the region base, keeps connection vector copy before both adds and recovers 213-instruction length; frame remains 0xa8 vs 0x98 and endpoint cursor is live across the vector calls; next: shorten endpoint pointer lifetime while keeping the aggregate copy and retail interpolation order"
+candidates = 177
 
 [[parked]]
 function = "fn_80085A50"
 reason = "best 705/921 (prior pass; 657/921 this run): restored full-width file reader returns and byte store at the connection start, but the 0x170 frame retains an extra cursor-null spill at 0x114; next: carry the independent end-pointer predicate across the path loop as a single condition while retaining byte counts"
+candidates = 392
 
 [[parked]]
 function = "fn_80086A04"
 reason = "best 532/765: typed stack buffers, four-argument nested loader and distinct >5, >6, >12 version gates compile; the 0x2a0 frame still spills gate values at 0x244 and 0x248; next: shorten the lifetimes of the version predicates and check the two smallest record loops by stride"
+candidates = 279
 
 [[parked]]
 function = "AISysCharacterTestPathCnx"
 reason = "best 415/771: typed vector copies and shared-endpoint masking recover instruction runs, but only r20 onward are saved and the frame is 0xa8 versus 0xb0; next: recover the radius-clamp flag and geometry temporary lifetimes across the shared distance-test tails"
+candidates = 316
 
 
 [[parked]]
 function = "fn_8007AC80"
 reason = "best 204/273: text and glyph stack arrays now have the retail extents, but color setup and span loop scheduling still differ. Next: isolate the shared glyph conversion and reproduce the independent color and text span cursors."
+candidates = 5
 
 [[parked]]
 function = "fn_8007B298"
 reason = "best 246/631: Mac prototype order and GC buffer extents recover most of the frame, but glyph-loop and line-wrap control flow still diverge. Next: rebuild the repeated glyph conversion as a typed helper and verify the wrap loop against the GC branch targets."
+candidates = 34
 
 [[parked]]
 function = "fn_80128D58"
 reason = "best 706/989: 0x4a0 frame now agrees after restoring four 64-entry arrays and moving the distance load past NuVecDot, but one mask word spills at 0x434 where retail initializes r22; next: reconstruct the two mask words as one accumulator from their bit updates and final call"
+candidates = 61
 triage_range = "0x80129054–0x8012909C, 0x80129B80–0x80129B94"
 triage_question = "Which row cursors and counters advance on the three paths joining at 0x8012909C, and which registers advance unconditionally at the scan back edge?"
 triage_compile_if = "Save a predecessor-to-update table with registers and stack-row offsets. Compile if one seed cursor update disagrees on a named edge."
@@ -1944,6 +2144,7 @@ triage_compile_if = "Save a predecessor-to-update table with registers and stack
 [[parked]]
 function = "fn_8012AD98"
 reason = "best 457/993: explicit state-machine branches restore the middle block omitted by the draft, but the opening argument move uses r22 in place of r23 and 35 instructions are missing; next: trace distinct success and fallback returns at 0x8012B638 and 0x8012BC28 and rebuild their incoming branches"
+candidates = 57
 triage_range = "0x8012AE58–0x8012AF08"
 triage_question = "Which fields come from the current 0x58-byte node, the next node, and the connection record in the first vector calculation?"
 triage_compile_if = "Save a base-plus-offset table with load width and consuming call argument. Compile if one access in the seed can be corrected from that table."
@@ -1951,6 +2152,7 @@ triage_compile_if = "Save a base-plus-offset table with load width and consuming
 [[parked]]
 function = "fn_80127FF8"
 reason = "best 387/856: resolving the three CR7 tests and using a u64 stack argument produces a compiling draft, but frame is 0x98 versus 0x88; next: derive the high and low halves of each character mask from the target paired word loads and stores and express them as u64 operations"
+candidates = 39
 triage_range = "0x80128314–0x801283E0"
 triage_question = "Do the two loads of the indexed awareness entry feed one 64-bit value or two independently live words at the first mask test?"
 triage_compile_if = "Save an offset-to-register and use table for both words. Compile if the table identifies a particular incorrect seed load width, word order or value lifetime."
@@ -1958,279 +2160,340 @@ triage_compile_if = "Save an offset-to-register and use table for both words. Co
 [[parked]]
 function = "Action_CreateCreatures"
 reason = "best 264/439: typed arrays, vectors and parser ABI recover the 0x208 frame and emit 443 instructions versus 439 in retail, but function-wide register lifetimes differ from the first saved argument; next: trace the locator-list and offset-vector base pointers across parameter parsing and the per-spawn loop (112 distinct builds, work/Action_CreateCreatures/try-last-state-model.c)"
+candidates = 128
 
 [[parked]]
 function = "Action_CreateSockCreatures"
 reason = "best 394/561: correcting both fn_80098B70 calls and the 0x38 sock-position copy makes the draft compile; best frame is 0x138 vs retail 0x148; a default-script literal probe reaches 0x148 at 357/561, but prologue register/symbol choices still differ; next: recover the script and offset address temporaries and separate the two initialization lifetimes before the first-time guard (55 distinct builds, work/Action_CreateSockCreatures/try-last-bool-ring.c)"
+candidates = 55
 
 [[parked]]
 function = "fn_800A3650"
 reason = "best 193/214 (214/214 insns in work/hc/d1.c): straight-line bitfield/store scheduling in 0xF24/0xF28/0x440 blocks; next: permuter burst or bitfield-struct aliasing on 0xF28/0xF24/0xFFC"
+candidates = 27
 
 [[parked]]
 function = "fn_800A489C"
 reason = "best 235/247 (247/247 insns in work/hc/z3.c): only r21/r22 and r23/r24 LICM base-reg swaps (lbl_8040B02C/lbl_802DA028, lbl_8040B034/lbl_803E04D0) plus 2 single-slot sched diffs; next: 180s permuter burst or array/pointer declaration shapes"
+candidates = 22
 
 [[parked]]
 function = "InitMapAI"
 reason = "91/125 (125/125 insns, 72.8%): outer 5-iter loop keeps slwi i*4 instead of BIV reversal (subic. r28,r28,1) + mr r24,r3 before memset; second 4-iter loop and 8-iter zero loop match 100%; OpenSaga 7bb2402a no-name-hit, JP PC 0x0044FC30 inferred pair; next: investigate ProDG GCC loop.c BIV reversal on outer 5-iter loop or permuter run"
+candidates = 12
 
 [[parked]]
 function = "StartBlock"
 reason = "best 83/118: picker matches; 0x684 load hoisted above the random call; next: keep that pointer live across fn_800B9ED4"
+candidates = 8
 
 [[parked]]
 function = "fn_800EF000"
 reason = "best 486/573: character-id lhz gains a clrlwi and the second state byte is not kept in r30; next: shorten the id live range and hold the state in an s8"
+candidates = 165
 
 [[parked]]
 function = "fn_800F08B0"
 reason = "best 246/353 sweep: m2c draft; next: replace float literals with the pooled labels and rescore"
+candidates = 18
 
 [[parked]]
 function = "fn_800EC68C"
 reason = "best 106/203 sweep: m2c draft; next: type the 0xEEC state byte as s8 and rescore"
+candidates = 7
 
 [[parked]]
 function = "fn_800EC2F4"
 reason = "best 69/230 sweep: m2c draft; next: recover the loop structure from the asm before typing fields"
+candidates = 25
 
 [[parked]]
 function = "fn_800EBD40"
 reason = "best 41/123 sweep: m2c draft; next: match the 8-player zip-line draw using fn_80025FA0"
+candidates = 39
 
 [[parked]]
 function = "NuShaderSetLightConstants"
 reason = "best compile-error sweep: indirect-call types and undeclared sp8; next: fix the m2c prototypes then score"
+candidates = 0
 
 [[parked]]
 function = "fn_800ED648"
 reason = "best compile-error sweep: m2c draft does not compile; next: fix the type errors on the large body and rescore"
+candidates = 0
 
 [[parked]]
 function = "fn_800E8910"
 reason = "best 72/131: f31 reg reuse solved via double-read of c+0x28; remaining prologue sched/CSE of 80408E9C loads; next: permuter burst, ordering of top loads (work/hc/fn_800E8910_best.c)"
+candidates = 13
 
 [[parked]]
 function = "NuHGobjEvalAnimBlend"
 reason = "best 59/161: struct copy of sp8 OK; extra saved reg (lis r26 hoists lbl_801A8E74 hi); next: cut hoisted symbol uses, pointer-alias layout (work/hc/NuHGobjEvalAnimBlend_best.c)"
+candidates = 8
 
 [[parked]]
 function = "fn_800EB3B8"
 reason = "best 292/360 (92.3% objdiff): compiles, only reg/sched diffs: case2 f11/f1/f12 float reg assignment (target keeps var_f11 separate via fmr), case3 zero hoist, tail fn_8000ABDC fsubs operand order; next: permuter run, try separate float var for f8005A470 result"
+candidates = 26
 
 [[parked]]
 function = "MovePlayer_CIRCLE"
 reason = "best 147/231 (objdiff ~80%): compiles, 230 vs 231 insns; diffs: float reg numbering (kk f13 vs f12), CSE of one/zero consts, sth scheduling after SeekRot; donor opensaga move.cpp name-lead read (structure only, GC SeekRot args via f31=lbl_801A8FA4); next: permuter run, try k[] as address-taken local"
+candidates = 22
 
 [[parked]]
 function = "fn_800E83E4"
 reason = "best 230/331: mode u8 raw load differs (mr r11,r0/extsb order), frame 0x68 vs 0x70, f0 vs f13 temps in lbl_80409760 seek; next: permuter on seek block, split k[]/v[] locals"
+candidates = 17
 
 [[parked]]
 function = "fn_8009C2A4"
 reason = "354/516 exact (513 vs 516 insns, -0x260 exact frame): second half (seg%step, flags64&0x800 with 1.0f, if/else-if mode 1-5, *out_mtx=mtx[1]) matches structurally; only diff is loop 2 &idx[i] GIV (r19) vs lwzx without spilling position (r4) during spl04..spl10 setup; next: keep spl10->pts in caller-saved r10/r12 or permute loop 2"
+candidates = 8
 
 [[parked]]
 function = "fn_8006A6C8"
 reason = "best 339/401: exact -0x4b0 frame and ver thresholds (>6, >0x15, >0x21, >8, >11, >12, >14, >26) with varargs fn_8006F8A8; remaining diffs in ver<5||ver>0x22 branch layout, lbl_803B6DB8/lbl_8038E820 store order, and cr-spill/base-ptr regalloc; next: match shared return-(-1) block and slot narrowing before voiceCount loop"
+candidates = 46
 
 [[parked]]
 function = "SockSysCamera"
 reason = "best 587/1201 exact from a 267/1201 refreshed sweep seed; typed stack vectors and 12-byte player stride recover the 0x180 frame, but ProDG saves f21-f31 versus retail f23-f31; next: preserve the two NuVecDist results in stack locals across the second call, then measure float live ranges around the player loop"
+candidates = 23
 
 [[parked]]
 function = "fn_80098D48"
 reason = "best 954/2214 exact from an 821/2214 refreshed sweep seed; byte buffers and stack-resident parsed floats remove 18 spurious FPR saves, but the frame is 0x248 versus retail 0x238; next: model one float parse with an inline helper and an explicit output pointer, then compare the store/reload at 80098FFC before applying the shape to other fields"
+candidates = 7
 
 [[parked]]
 function = "edobjConvertPathToAnim"
 reason = "best 1154/1604 (1604/1604 insns, exact -0x58 frame): r26-r29 cyclic regalloc shift and stfsx/add swap on animkeys[i].time across 6 curve loops (ch2 z negates middle diff and key->d); next: match animkeys[i].time store-before-add pattern and r26/r27/r28 live range order at entry"
+candidates = 39
 
 [[parked]]
 function = "fn_8005DA6C"
 reason = "best 515/544 (98.75% objdiff): s32 return + indexed lbl_8038E6D8 matches frame/regs/Occ2+3; only Occ1 while loop lacks header duplication (5 insns) + r8/r11 swap in Occ2; next: duplicate Occ1 while test or permuter burst"
+candidates = 48
 
 [[parked]]
 function = "fn_8007373C"
 reason = "best 637/782: the timer rollover block addresses the emitter from its start instead of the retail +0x28 cursor; 36 distinct candidates tested typed stack aggregates, emitter fields and branch shapes. Next: test a typed cursor anchored at periodEnd and a shared rollover constant at 0x80073788."
+candidates = 71
 
 [[parked]]
 function = "fn_80072410"
 reason = "best 434/576: frame is 0x90 versus retail 0xa8 and lacks the CR save; 33 distinct candidates tested typed spawn arguments, vector/matrix copies and ring-buffer/RNG changes. Next: recover the mode comparison live in cr4 across the operations at 0x80072A10–0x80072A44."
+candidates = 43
 
 [[parked]]
 function = "fn_80072D10"
 reason = "best 380/651: frame is 0x1a0 versus retail 0x1b0 and lacks the CR save; 50 distinct candidates tested typed spawn aggregates, audio positions and IDs, loop shapes and RNG order. Next: recover the invariant comparison against 99 in cr4 at 0x80072D48 and its later use at 0x80072F9C."
+candidates = 97
 
 [[parked]]
 function = "fn_8010980C"
 reason = "best 148/273: the typed matrix aliases translation at +0x30, but the 0xe8 frame is 0x10 larger than retail and saves one extra FPR; 36 distinct candidates tested vector copies, translation alias and branch shape. Next: recover the signed RNG conversion scratch at stack +0x90 in the second spawn loop."
+candidates = 40
 
 [[parked]]
 function = "fn_80109C50"
 reason = "best 109/290: typed vector pairs and transform compile and match the 0x108 frame, but the candidate saves f28 additionally and uses three fewer saved GPRs; 29 distinct candidates tested vector layouts, call types and branching. Next: recover the object +0x9c and +0x6c vector pointers whose lifetimes span the first loop into NuVecSub."
+candidates = 29
 
 [[parked]]
 function = "fn_8010A318"
 reason = "best 287/542: fixed byte offsets and typed active/free list insertion, but the candidate frame is 0xe8 against retail 0xf0; 116 distinct candidates tested vector extents, stride correction, locals and list typing. Next: test whole-vector copies of both arg0 vectors into the new point at the initial 0x8010A3E0 load group."
+candidates = 130
 
 [[parked]]
 function = "fn_8010ACC0"
 reason = "best 76/288: recovered the 256 by 0x24 vertex buffer, but the 0x2470 frame is 0x18 smaller than retail and the candidate omits part of the alpha conversion; 27 distinct candidates tested vertex typing, paired writes and alpha branch shape. Next: preserve the two independent unsigned alpha conversions at 0x8010AD68 and 0x8010ADA8 in the clamp."
+candidates = 48
 
 [[parked]]
 function = "fn_80060120"
 reason = "best 288/496: typed transform copies and a shared slot base recover part of initialization, but the candidate is 20 instructions longer. 32 distinct candidates tested allocation shape, matrix copies, table indexing and loop variants. Next: recover the definition and slot base lifetimes shared across the initialization at 0x8006020C through 0x800603DC."
+candidates = 57
 
 [[parked]]
 function = "fn_80061454"
 reason = "best 427/861: the candidate omits the condition-register save and is 15 instructions longer. 26 distinct candidates tested the stack vector copy, integer types and removal-loop comparisons. Next: keep the original removal index comparison live across the chunk shift from 0x80061D78 to 0x80061F40."
+candidates = 49
 
 [[parked]]
 function = "fn_800622F0"
 reason = "best 242/530: repaired the indirect-call type, sound arguments and floating history stores, but the candidate saves r19 onward instead of r16 onward and is 23 instructions short. 45 distinct candidates tested callback, audio dispatch and history layouts. Next: keep the separate history axis bases live from 0x80062650 and recover the repeated signed-index loads around 0x800628BC."
+candidates = 45
 
 [[parked]]
 function = "fn_800A5DBC"
 reason = "best 164/236: mismatch (insn count equal 236; and-mask r7 hoist, i-- loop cmp order, 0.0f compare reg, cr7 flag); tried 175 s permuter burst (no gain; arg0 lands in r28 vs target r29, live set differs); next: reorder locals cur/f31/a/b and compute pkt after the first condition"
+candidates = 17
 
 [[parked]]
 function = "fn_800A55D4"
 reason = "best 185/282 insns (85%+): reg alloc/prologue order (stmw r20 vs r19, hoisted addi temps, sp8 addr in r23); tried for-loop+break (188 but 296 insns) and 170 s permuter burst (best adds bogus obj+0x33C store); next: drop one live temp (def/slot reuse or recompute obj+0x64) and match the bne-to-increment loop shape; needs unprototyped memset"
+candidates = 9
 
 [[parked]]
 function = "fn_800A647C"
 reason = "best 116/316: stack frame/reg alloc (needs r25-r31 saved, obj in r30), planes use vel ptr CSE; next: tune local layout, float temp ordering, permuter"
+candidates = 10
 
 [[parked]]
 function = "ResetAICreature"
 reason = "best 189/349 insns: frame 0x68 vs 0x48 and 3 extra saved regs (reduce locals; vec copy via regs, v/zero stack layout); next: restructure locals, permuter"
+candidates = 0
 
 [[parked]]
 function = "fn_800D05E0"
 reason = "best 103/116 in five ProDG candidates; the box scan coalesces the scene pointers and the final 64-slot scan uses CTR with an updating pointer; next: vary the lifetime of the slot index independently of the address induction and inspect pre-reload RTL for the two scene copies"
+candidates = 12
 
 [[parked]]
 function = "fn_800C9E44"
 reason = "best 67/117 in three ProDG candidates; first mismatch is a 0x2010 frame versus retail 0x2000, with different register allocation in the name-building loop; next: preserve separate table bases across NuStrLen and let the saved register count determine the scratch frame"
+candidates = 9
 
 [[parked]]
 function = "NewScanRot"
 reason = "best 604/1079 exact (objdiff 88.9%, 29 candidates): mismatch FPR priority for x0/z0/x1/z1 (target f24/f25=x0/z0, mine f26/f27) and nxform spilled at 0x48(r1) (frame 0xe8 vs 0xe0); next: permuter on typed body (terrain structs now in src)"
+candidates = 53
 
 [[parked]]
 function = "fn_8005CDF4"
 reason = "best 269/572 (frame 0x50 matches, 580 vs 572 insns): the allocator/memset/struct-copy skeleton matches but callee-saved priority differs (&sp8 and the lbl_804083FC/lbl_8038E6EC table address are hoisted into callee-saved regs where retail rematerializes), the first fill loop loads lbl_8040AE9C/AEA0 outside the i<n guard and the 6 DebMtl clone blocks load src, set constants, then store the previous result; 400 variant_search variants and 15 hand candidates; next: retype lbl_8040AE9C/AEA0 as pointers (strict aliasing) and use a static inline clone helper with lis/lwz@l table access, then permuter burst"
+candidates = 26
 
 [[parked]]
 function = "fn_8005F254"
 reason = "best 366/840 exact (m2c draft + do-while(0) in slot search, 460 variants): retail keeps spC on the stack at 0xc(r1) (mine uses a register), hoists lbl_801BB3D8/lbl_801BB40C addresses into r19/r18 before the slot loop and uses r14/r24/r25/r15 for args 4-7; mine allocates fewer callee-saved regs; next: type the slot struct (0x2EC debris fx) and hand-write the two 12/32-wide block-grow loops via shared inline helpers, then permuter burst"
+candidates = 460
 
 [[parked]]
 function = "fn_80065C14"
 reason = "best 212/398 (try5 + decl-order variant, 200-variant burst): callee-saved/CR allocation (ver r22/cr3,cr2,cr4), f31 zero hoist, spilled sp54 IV copy and mr r7,r6;stwx first-store form differ; next: permuter burst on slot/ver locals, or restructure the per-set fill as a static inline helper"
+candidates = 74
 
 [[parked]]
 function = "fn_80064E6C"
 reason = "best 267/621 (try2 + do-while@46 variant, 300-variant burst): float reg roles (farg0 f30/f29 hold/f28 step) and E840 base hoist (r16) differ, uninitialised spA8/AC/B0 NuVecDist args likely a different local shape; next: permuter burst, type the 0x5C/0x4C/0x50 special object as a struct"
+candidates = 44
 
 [[parked]]
 function = "TerrainInitEx"
 reason = "best 624/998 (try4, 400-variant burst best 618): callee-saved reg allocation (maxterlist r27/buf r28/cell r18/e1..e4 r22..r24,r29), float min/max var roles in bounds loops, first-section ctr loop forms; next: permuter burst or m2c-style variable splitting"
+candidates = 43
 
 [[parked]]
 function = "fnAudioSample"
 reason = "best 437/617 (try8 + do-while@30 variant; 600-variant burst, 9 typed drafts): callee-saved reg numbering (W r29/n r28/r26 table base), unfolded lbl_803B6E04+0x3C reloc base, float IV temps; next: permuter burst or reshape request-table loops"
+candidates = 42
 
 [[parked]]
 function = "PodraceUpdateMine"
 reason = "252/299 exact (84%) from a typed m2c draft: 6 params (ctx, ai r4, obj r5, -, -, init r8); locals sock{s32,s32,vec,pad 0x24} @0x8, target vec @0x40, d0 @0x50, d1 @0x60, hit @0x70, dir @0x80, from @0x90, mtx[16] @0xA0, 0xA4-byte particle def copied from lbl_801BB478 @0xE0 (fields +0x0 mtx,+0x8 pos,+0x14/+0x18 lbl_801AFF44,+0x1C lbl_80409CD8,+0x24 lbl_802E9C28,+0x28 0,+0x30 0x29B,+0x44 PartCollide,+0x8C lbl_80408E9C) passed to fn_80072410; closest-pod pick computes z delta before x. Remaining: after the timer test (ai+0x40 += lbl_80408E9C > lbl_80409D30, store after fcmpu) retail emits li r0,1; cmpwi r0,0 (a constant-true guard, likely an inlined helper or flag); stb ordering in the init block; particle-field store scheduling. Next: try an inlined static returning 1 or a do/while flag for the guard, then permuter run."
+candidates = 20
 
 [[parked]]
 function = "UpdateMapAI"
 reason = "best 177/220: typed mapai fields and declared s16/s32 stack arrays compile; copy loop still swaps scene/dest registers and sentinel stores use r1 offsets; locator search does not keep the state pointer in r8. next: keep dest pointer live through the -1 stores and copy r31 to r8 after NuRandInt"
+candidates = 123
 
 [[parked]]
 function = "fn_800C88E0"
 reason = "best 228/257: typed fade ramp and draw calls compile with matching length; first fn_8007B298 still schedules lbl_803DEE64/C8 loads differently; superkit block keeps colour SDA addresses in r26-r24 instead of r28-r26. next: hoist the first draw arguments into locals in retail evaluation order and keep B4/C8 bases in saved registers"
+candidates = 324
 
 [[parked]]
 function = "KillParts"
 reason = "best 277/281: single r12/r29 swap on fn_8013F1B0@ha vs fn_8013F1DC@ha in part setup (exact frame -0x41e8, all 3 xoris and struct copy match; OpenSaga game_obj.cpp 93.1% donor confirmed layout, no vehicle/minikit path in GL5E4F); tried 120 order_search, 80 variant_search, 1,483 permuter iters on part block and outer-loop shapes; next: permute whole function or test callback declaration/field types affecting r29 loop-counter death vs r12 allocation"
+candidates = 141
 
 [[parked]]
 function = "fn_80146588"
 reason = "best 383/385: NuVecScale(&sx,&dx,...) and NuVecScale(&sz,&dz,...) emit mr r3,r21/r22 instead of addi r3,r1,0x78/0x88, and 0.25f literal needed extern lbl_801AF6C4 to hoist lis r15 (exact -0x110 frame, 9 NuVec locals, empty 4-iter loop match; OpenSaga no-name-hit); tried 60 variant_search, volatile, array/nuvec, asm without volatile/memory; next: check how VuMath.h NuVecAdd/NuVecSub inline asm prevents CSE of &sx/&sz into NuVecScale r3"
+candidates = 65
 
 [[parked]]
 function = "SetupForceGlobalArray"
 reason = "best 471/474: single r9/r11 register choice on idx in Loop 4 (lwzx r11,r30,r9; cmpwi r11,-1; mulli r11,r11,0xd0 vs lwzx r9,r30,r9; cmpwi r9,-1; mulli r11,r9,0xd0; exact -0x180 frame, block-local _shadow/_decal helpers and prefix-copy loop match; OpenSaga no-name-hit); tried 1,156 permuter iters on idx block, inline GetSpecialName helper, pointer/struct defs; next: permute Loop 4 header/body together or check why idx does not coalesce with idx*0xd0"
+candidates = 29
 
 [[parked]]
 function = "fn_8012184C"
 reason = "best 298/535: typed NUFORCEOBJECT draft; saves r23-r31 not r22-r31, missing li r29,0, reverse-loop -1.0 reloaded; next: keep s32 one=1 live so GCC saves r22 without extra FPRs"
+candidates = 7
 
 [[parked]]
 function = "fn_800E2D08"
 reason = "best 315/348: compiling typed draft, struct 4x4 copy matches; index zero in r0 not r30, CR in r31 not r30, matrix ptr r26 not r27; next: keep index in a saved GPR through the store so mfcr reuses r30"
+candidates = 138
 
 [[parked]]
 function = "fn_800BF2CC"
 reason = "best 402/716: typed kaminoc_s draft matches 0x98 frame and stmw r16; ability checks still miss retail __ashldi3/crclr order and pick-loop reloads; next: write the unk31D switch with inlined ability tests that load unk0 before the shift call"
+candidates = 4
 
 [[parked]]
 function = "Menu_ResetAndReturn"
 reason = "best 288/557: compiling draft after sizing sp8[2]; frame 0x60 vs retail 0x68 and stmw r16 vs r14; next: keep input-flag, menu-stack and menu-state bases live across the player loop so r14-r17 are saved"
+candidates = 125
 
 [[parked]]
 function = "fn_800A39A8"
 reason = "best 372/524: compiling typed draft with integer vec copies; first mismatch is arg3 in r26 not r29; next: keep arg3 live so GCC reuses r29 for the later -1 halfword stores"
+candidates = 1590
 
 [[parked]]
 function = "fn_8011FCCC"
 reason = "best 213/568: compiling after declaring sp20C/sp210; saves f25-f31 vs retail f27-f31 and frame 0x290 vs 0x288; next: drop unused float temps so only five FPRs stay live"
+candidates = 1
 
 [[parked]]
 function = "fn_8011C4B8"
 reason = "best 510/917: compiling after fixing instNuGCutSceneUpdate args and sizing stack buffers; frame 0x4690 vs 0x46c8 and missing mfcr; next: recover the CR save and remaining 0x38 of stack from retail offsets"
+candidates = 1086
 
 [[parked]]
 function = "fn_800F13BC"
 reason = "best 390/708: compiling after typing spA8 as the s32 fn_800F10B4 writes; saves f21-f31 vs retail f26-f31, frame 0x108 vs 0x138, arg1==0 uses addze not mfcr; next: drop unused float temps so only six FPRs stay live and keep the arg1 compare as mfcr"
+candidates = 1
 
 [[parked]]
 function = "fn_800F22E4"
 reason = "best 741/1225: compiling typed draft after fixing AnimDuration/fn_800ECE68 GPR/FPR args and sizing sp8[0x10]; stwu -0x40 vs -0x38 and stmw r25 vs r26 because 0x7d2 stays in an extra saved GPR; next: stop caching 0x7df/0x7d2 across calls so only r26-r31 stay live"
+candidates = 4
 
 [[parked]]
 function = "fn_800DA478"
 reason = "compile failed: m2c closes switch 1 before case 6 (levels_7.c case label not within switch) and drops nodes 274-293; next: rebuild the outer switch from the retail jump table and restore the missing tail loop"
+candidates = 0
 
 [[parked]]
 function = "fn_800E8B1C"
 reason = "compile failed: m2c nested overlapping switches so case 26/31/32 appear twice; next: split those switches from the retail compare chains"
+candidates = 0
 
 [[parked]]
 function = "fn_80114AE8"
 reason = "compile failed: m2c treated the 0x8950 frame as extra args and left sp undeclared; next: restore the 8-arg prototype and declare stack buffers from retail offsets"
+candidates = 0
 
 [[parked]]
 function = "ConfigureLevelAfterLoad"
 reason = "compile failed: m2c left stack slots such as sp35B8 undeclared and passed extra memset args; next: declare the 0x3798 frame buffers from retail offsets and fix memset arity"
+candidates = 0
 
-[[parked]]
-function = "LoadWorldInfo"
-reason = "best 580/652: prologue/stack match after packed locals and void PART/Force loads; remain mr r0,r3 store, special-loop r28/r30 alloc, later arg order; next: prevent &nuhspecial hoist so index stays r30, then schedule the 0x1c0 store"
-
-[[parked]]
-function = "AddBolt"
-reason = "best 499/695: frame 0xc8 with sp54/sp58/sp5C; saved r22 not r21; stack 0x58/0x68/0x78 vs retail 0x54/0x60/0x70; next: packed local struct matching retail nuvec offsets"
 
 [[parked]]
 function = "fn_8013CBAC"
 reason = "best 446/466 exact (466/466 insns, work/fn_8013CBAC/w_swap_cnt_rem.c, K&R memset before pickups.c:529); remaining: r17 (arg2) vs r18 (&counts) swapped plus else-loop r0/r10/r11 permutation; next: compare w_award_local (which fixes r17/r18 at 442/466) RTL to keep r17/r18 priority without eliding the else-loop award reload"
+candidates = 51
 
 [[parked]]
 function = "ForceCode"
 reason = "best 930/1282: retail frame -0x1888 and saved r18-r31/f30-f31 recovered with vec[3]+pad+four 384-word arrays at 0x18/0x618/0xc18/0x1218, indexed stores, arg4 in cr3, 0.0/1.0/0.2 from lbl_801A92E4/E8/EC; remaining prologue still schedules li r25 before memset, keeps 0.0 in f31 vs f30 copy, and lis r19 not r21; pointer-table loops still need the r8 motion copy; next: keep motion pointer in r8 through the 0x6a8 block and copy f30 into f13 after the -1 init"
+candidates = 57

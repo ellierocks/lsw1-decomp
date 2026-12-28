@@ -989,6 +989,18 @@ def budget_lines(order: list[str], rows: list[dict] | None, minutes: float | Non
             f"defer the rest if the clock is short ({tail})."]
 
 
+def start_timer(resumed: bool) -> None:
+    """Run the sprint timer for a bench run. The last run's finish leaves the file paused: a new
+    run starts from zero, or it would report the last run's active time as its own."""
+    timing = ROOT / "work" / "sprint_timing.json"
+    if not timing.exists():
+        sf.phase(timing, "matching")
+    elif json.loads(timing.read_text()).get("active") in (None, "paused"):
+        if not resumed:
+            timing.unlink()
+        sf.phase(timing, "matching")
+
+
 def item_profile(rows: list[dict] | None, functions: list[str], sizes: dict[str, int],
                  minutes: float | None = None, per_min: float | None = None) -> list[str]:
     """Cheapest-first order for an item plus a "hard item" warning when nothing in it looks
@@ -1131,11 +1143,10 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
         print(f"claim: {plan.claim(item_id)}")
     if strict:
         print(f"claim: {plan.claim(strict['key'])}")
-    timing = ROOT / "work" / "sprint_timing.json"
-    if not timing.exists():
-        sf.phase(timing, "matching")
     current = sb.current_start()
-    if (current and all(current.get(k) == v for k, v in tag.items()) and not args.restart):
+    resumed = bool(current and all(current.get(k) == v for k, v in tag.items()) and not args.restart)
+    start_timer(resumed)
+    if resumed:
         print(f"bench: run {current.get('run_id')} already open")
     else:
         opened = sb.start(args.model, None, args.launched_at, lane=lane, unit=unit, item=item_id,
@@ -1411,9 +1422,7 @@ def unattended_locked(args, ranking) -> int:
         if code:
             return code
         base = json.loads(sf.BASELINE.read_text())
-        timing = ROOT / "work" / "sprint_timing.json"
-        if not timing.exists():
-            sf.phase(timing, "matching")
+        start_timer(resumed=False)
         sb.start(args.model, None, launch, lane="plan", item=item)
     elif name not in base["queue"]:
         base["queue"].append(name)
