@@ -261,9 +261,7 @@ def _words(payload: bytes) -> tuple[int, ...]:
 def restamp_fresh(repo: Path, records: list) -> tuple[list, dict[str, int]]:
     """Give fresh outputs a mtime newer than the shared toolchain.
 
-    `ninja_mark_tools` touches `build/compilers` (a symlink into the shared toolchain) so a
-    fresh checkout does not re-download it. That touch is newer than a seeded object, and
-    every compile lists the toolchain as an input, so ninja would rebuild them all. Outputs
+    Shared toolchain paths can be newer than copied objects, which list them as inputs. Outputs
     whose real source inputs are already older stay fresh; a newer source is left alone so
     ninja rebuilds that edge. Returns the deps records and the log paths to restamp."""
     stamp = time.time_ns()
