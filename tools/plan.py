@@ -29,10 +29,14 @@ In the yield plan, active_items() sorts open, unblocked, unclaimed items by expe
 counted bytes per hour. Earlier plans retain their stage-based order. kickoff.py --start
 --item accepts any active item.
 
+A park below RETRY_RATIO whose `candidates` count (distinct compiled candidates when parked) is
+under sprint_metrics.PARK_FLOOR is unfinished, not a plateau: it stays a target of its item for one
+more attempt (reopened_parks), and re-parking it as "retried:" closes it.
+
 The parked-retry lane is the synthetic item `parked-retry` (stage `retry`): parked functions
 whose reason records a best of at least RETRY_RATIO ("best N/M"), closest first. A run that
 re-parks one (`--park` on a parked function) replaces its reason with a "retried:" one, which
-leaves the lane, so each near miss gets one fresh attempt. After that the unattended permuter
+leaves the leaves the lane, so each near miss gets one fresh attempt. After that the unattended permuter
 farm (`tools/permute_farm.sh`) works every parked function at RETRY_RATIO or closer with no
 tokens spent, likeliest yield first (`--farm-backlog`; tools/farm_yield.py ranks, refreshes
 and reseeds). A function the farm matched (an `output-0*` in `shared_work.farm_dir()`)
@@ -123,6 +127,17 @@ def index_report(report: dict) -> dict:
 
 def parked_names(plan: dict) -> dict[str, str]:
     return {p["function"]: p.get("reason", "") for p in plan.get("parked", []) if p.get("function")}
+
+
+def reopened_parks(plan: dict) -> set[str]:
+    """Parked functions their item still offers: parked under PARK_FLOOR distinct compiled
+    candidates, not retried since, and too far off for the parked-retry lane. A row without a
+    `candidates` count stays parked."""
+    from sprint_metrics import PARK_FLOOR
+    return {p["function"] for p in plan.get("parked", [])
+            if p.get("function") and p.get("candidates", PARK_FLOOR) < PARK_FLOOR
+            and not p.get("reason", "").startswith(RETRIED)
+            and (park_closeness(p.get("reason", "")) or 0) < RETRY_RATIO}
 
 
 def park_closeness(reason: str) -> float | None:
@@ -286,6 +301,8 @@ def evaluate(plan: dict, report: dict, strict: set[str] | frozenset = frozenset(
     the strict-only functions: done for matching, so not targets."""
     idx = index_report(report)
     parked = parked_names(plan)
+    reopened = reopened_parks(plan)
+    held = parked.keys() - reopened
     ranked = plan.get("order") == "yield"
     sections = data_remaining(report) if ranked else {}
     used_sections, item_ids = set(), set()
@@ -321,13 +338,14 @@ def evaluate(plan: dict, report: dict, strict: set[str] | frozenset = frozenset(
                         warnings.append(f"function {f['name']} is in multiple items")
                     covered.add(key)
                 left = [f for f in fns if not f["matched"]]
-                todo = [f for f in left if f["name"] not in parked and f["name"] not in strict]
+                todo = [f for f in left if f["name"] not in held and f["name"] not in strict]
                 rec.update(functions=[f["name"] for f in todo], fn_left=len(todo),
                            strict_only=sorted({f["name"] for f in left if f["name"] in strict
-                                               and f["name"] not in parked}),
+                                               and f["name"] not in held}),
                            bytes_left=sum(f["size"] for f in todo),
                            min_size=min((f["size"] for f in todo), default=0),
-                           parked=sorted({f["name"] for f in left if f["name"] in parked}),
+                           parked=sorted({f["name"] for f in left if f["name"] in held}),
+                           reopened=sorted({f["name"] for f in todo if f["name"] in reopened}),
                            units=rec["units"] or sorted({f["unit"] for f in fns}), closed=not todo)
                 if ranked:
                     rec.update(fn_left=len(left), bytes_left=sum(f["size"] for f in left), closed=not left)
@@ -806,10 +824,12 @@ def jsonable(state: dict) -> dict:
     return out
 
 
-def park_functions(rows: list[str], path: Path | None = None) -> tuple[list[str], list[str]]:
+def park_functions(rows: list[str], path: Path | None = None,
+                   counts: dict[str, int | None] | None = None) -> tuple[list[str], list[str]]:
     """Record plateaus ("FN=reason") in the plan: append a `[[parked]]` row for a new name, and
     replace the reason of an already parked one with a "retried: " reason (it leaves the retry
-    lane). Returns (names added, names re-parked). A run that matches nothing still leaves its
+    lane). COUNTS are distinct compiled candidates per function, recorded as `candidates` on new
+    rows (none on record counts as 0). Returns (names added, names re-parked). A run that matches nothing still leaves its
     plateau here, so the next run does not retry the same functions blind."""
     path = path or PLAN
     parsed = []
@@ -832,7 +852,8 @@ def park_functions(rows: list[str], path: Path | None = None) -> tuple[list[str]
             continue
         have.add(fn)
         added.append(fn)
-        out.append(f'[[parked]]\nfunction = {json.dumps(fn)}\nreason = {json.dumps(reason)}\n')
+        out.append(f'[[parked]]\nfunction = {json.dumps(fn)}\nreason = {json.dumps(reason)}\n'
+                   + (f'candidates = {counts.get(fn) or 0}\n' if counts is not None else ""))
     if out:
         text = text.rstrip("\n") + "\n\n" + "\n".join(out)
     if added or again:
@@ -880,7 +901,10 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     if args.park:
         try:
-            added, again = park_functions(args.park)
+            import workflow_metrics as wm
+            counts = wm.hypothesis_counts([row.partition("=")[0].strip() for row in args.park],
+                                          wm.load_runs(wm.log_paths()))
+            added, again = park_functions(args.park, counts=counts)
         except PlanError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
@@ -943,6 +967,9 @@ def main(argv=None) -> int:
         if item["blocked"]:
             print(f"blocked: {item['blocked']}")
         print(f"target functions ({len(item['functions'])}): " + " ".join(item["functions"]))
+        if item.get("reopened"):
+            print(f"reopened ({len(item['reopened'])}; parked after too few candidates, so start from the park's "
+                  "next idea: python3 tools/lsw1_session.py lookup NAME): " + " ".join(item["reopened"]))
         if item["parked"]:
             print("parked: " + " ".join(item["parked"]))
         if item.get("closeness"):
