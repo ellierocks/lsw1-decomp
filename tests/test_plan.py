@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tools import plan
 
@@ -342,6 +343,36 @@ class ClaimTests(unittest.TestCase):
         cl = plan.claims(self.state, remote=False, root=other, branches={}, sprints=set())
         self.assertTrue(plan.taken(cl, "core"))
         self.assertTrue(plan.taken(cl, "hub"))
+
+    def test_claims_share_remote_heads_and_read_again_next_time(self):
+        run = subprocess.run
+        gh_responses = iter(["t3/plan-core\nt3/sprint-c\n", ""])
+        lookups = []
+
+        def run_with_pr_heads(cmd, **kwargs):
+            if cmd[0] != "gh":
+                return run(cmd, **kwargs)
+            lookups.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, next(gh_responses))
+
+        with mock.patch.object(plan.pr_ownership.subprocess, "run", side_effect=run_with_pr_heads):
+            claimed = plan.claims(self.state, root=self.root)
+            self.assertEqual(len(lookups), 1)
+            self.assertTrue(plan.taken(claimed, "core"))
+            self.assertTrue(plan.taken(claimed, "game"))
+            self.assertFalse(plan.claims(self.state, root=self.root, remote=False)["items"])
+            self.assertEqual(len(lookups), 1)
+            self.assertFalse(plan.claims(self.state, root=self.root)["items"])
+        self.assertEqual(len(lookups), 2)
+
+    def test_failed_lookup_can_retry_and_successful_empty_result_is_shared(self):
+        responses = [subprocess.CompletedProcess([], 1, ""), subprocess.CompletedProcess([], 0, "")]
+        with mock.patch.object(plan.pr_ownership.subprocess, "run", side_effect=responses) as run:
+            with plan.pr_ownership.snapshot():
+                self.assertIsNone(plan.pr_ownership.open_pr_heads(self.root))
+                self.assertEqual(plan.pr_ownership.open_pr_heads(self.root), set())
+                self.assertEqual(plan.pr_ownership.open_pr_heads(self.root), set())
+        self.assertEqual(run.call_count, 2)
 
     def test_plan_branches_and_legacy_sprints_claim(self):
         cl = plan.claims(self.state, root=self.root, records=[], branches={"core": "branch or PR"},
