@@ -187,8 +187,9 @@ class Session:
         self.rejected: dict[int, set[str]] = {}
         self.facts = lsw1_facts.FactStore(self.paths["facts"])
         t0 = time.perf_counter()
-        if not self._read_cache():
-            self.refresh(initial=True)
+        stamps = self._input_stamps()
+        if not self._read_cache(stamps) or self.stamps != stamps:
+            self.refresh(initial=True, stamps=stamps)
             self._write_cache()
         self.load_seconds = time.perf_counter() - t0
 
@@ -207,14 +208,17 @@ class Session:
         """Every input the loaders read, and the tools that read them."""
         return {**stamps, "tools": _tree_stamp(ROOT / "tools", (".py",)), "python": sys.version}
 
-    def _read_cache(self) -> bool:
-        """Take the last run's parsed inputs if not one of them changed since."""
-        stamps = self._input_stamps()
+    def _read_cache(self, stamps: dict[str, tuple]) -> bool:
+        """Reuse the parsed graph when the symbols, assembly and tools are unchanged."""
+        key = self._cache_key(stamps)
         collecting = gc.isenabled()
         gc.disable()                                        # half the load time otherwise
         try:
             with (self.build / CACHE_NAME).open("rb") as handle:
-                if pickle.load(handle) != self._cache_key(stamps):
+                previous = pickle.load(handle)
+                if previous.keys() != key.keys() or any(
+                    previous[k] != key[k] for k in ("symbols", "asm", "tools", "python")
+                ):
                     return False
                 saved, funcs = pickle.load(handle)
         except Exception:                                   # none yet, or cut short: parse as usual
@@ -224,7 +228,7 @@ class Session:
                 gc.enable()
         self.__dict__.update(saved)
         self.funcs = {f[1]: Function(*f) for f in funcs}
-        self.stamps = stamps
+        self.stamps = {k: previous[k] for k in stamps}
         return True
 
     def _write_cache(self) -> None:
@@ -251,9 +255,10 @@ class Session:
                 self._grams[addr] = Counter("|".join(seq[i:i + 4]) for i in range(len(seq) - 3))
         return self._grams
 
-    def refresh(self, initial: bool = False) -> list[str]:
+    def refresh(self, initial: bool = False, stamps: dict[str, tuple] | None = None) -> list[str]:
         """Reload what changed; give every function whose answer changed the next token."""
-        stamps = self._input_stamps()
+        if stamps is None:
+            stamps = self._input_stamps()
         changed = [k for k, v in stamps.items() if self.stamps.get(k) != v]
         if not changed:
             return []
