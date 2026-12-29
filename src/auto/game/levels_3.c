@@ -1800,7 +1800,12 @@ extern s32 lbl_801A3068[];
 
 extern f32 lbl_801A3078[];
 
-extern s32 lbl_801DC074[];
+struct Fn800CA388Ep {
+    u8 pad0[4];
+    void *x4;
+    u8 pad8[0x60];
+};
+extern struct Fn800CA388Ep lbl_801DC074[];
 
 
 s32 NuSpecialFind(s32, s32 *, s32 *, s32);
@@ -2292,7 +2297,8 @@ struct fn_800CCA80_area {
     u32 flags;
     u8 pad8[4];
     char *unkC;
-    u8 pad10[0x34];
+    void *unk10;
+    u8 pad14[0x30];
     s8 key;
     s8 chapter;
     u8 pad46[0xA8 - 0x46];
@@ -9092,6 +9098,58 @@ void InitDoors(void) {
             fn_8000CBF4(a->unk74, a->spl->pts, a->spl->pts + a->spl->ptsize, a->spl->pts + a->spl->ptsize * 3);
         }
     }
+}
+
+void NuMtlSetCurrentRenderPlane(s32);
+void GameLoadCharacterModels(void *, s32);
+extern u8 lbl_803E82B4[];
+extern void *lbl_804093E8;
+extern void *lbl_804093EC;
+extern s32 lbl_804093E4;
+
+void fn_800CA388(void)
+{
+    void *p1;
+    void *p2;
+    s32 level = lbl_804093C8;
+    s32 area = lbl_804093AC;
+
+    if (level != -1) {
+        if (level != lbl_8040AF98) {
+            if (level == 0x15) {
+                p1 = lbl_8040B048;
+            } else if (lbl_804091F8 != 0) {
+                p1 = lbl_803E82B4;
+            } else {
+                p1 = lbl_801DC074[level].x4;
+            }
+            if (level == 0x15) {
+                p2 = lbl_8040B048;
+            } else {
+                p2 = lbl_801DC074[level].x4;
+            }
+        } else {
+            p1 = NULL;
+            p2 = NULL;
+        }
+    } else {
+        p1 = p2 = lbl_801D68E0[area].unk10;
+    }
+
+    if (p1 != NULL) {
+        lbl_804093E8 = p1;
+        if (level == 3) {
+            NuMtlSetCurrentRenderPlane(0xA);
+        }
+        GameLoadCharacterModels(p1, 0);
+        if (level == 3) {
+            NuMtlSetCurrentRenderPlane(0);
+        }
+    }
+    if (p2 != NULL) {
+        lbl_804093EC = p2;
+    }
+    lbl_804093E4 = 1;
 }
 
 void fn_800CBF60(struct levels_cbf60_s *arg0) {
