@@ -75,6 +75,10 @@ def add_params(body: str, name: str, extra: dict[str, str]) -> str:
     regs: dict[str, dict[int, str]] = {"arg": {}, "farg": {}}
     if m[2].strip() not in ("", "void"):
         for param in (p.strip() for p in m[2].split(",")):
+            # pad_signature may already have reserved this register. Let
+            # the inferred pass-through argument take its placeholder.
+            if re.fullmatch(r"(?:s32 pad|f32 fpad)\d+", param):
+                continue
             pm = PARAM.match(param)
             if not pm or re.search(r"\b(?:s64|u64|long long)\b", pm["decl"]):
                 return body

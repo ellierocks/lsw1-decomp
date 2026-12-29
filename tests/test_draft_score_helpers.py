@@ -163,6 +163,16 @@ class SweepRepairTest(unittest.TestCase):
         self.assertIn("    NuVecSubPS(&sp8, a, 0);\n    temp_r31 = &sp8;", out)
         self.assertIn("NuVecAddPS(x, y, z);", out)
 
+    def test_type_derefs_skips_indirect_call_and_array_pointer_casts(self):
+        fn_call = "(*(s32 (**)(u8 *, f32))((s8 *)(p) + (4)))(a, b);"
+        ptr_ret = "(*(void *(**)(void *, f32))((s8 *)(p) + (0x140)))(a, b);"
+        arr_ptr = "(*(s32 (**)[])((s8 *)(p) + (0x1374)));"
+        untyped = "*(p + 4)"
+        self.assertEqual(self.sweep.type_derefs(fn_call), fn_call)
+        self.assertEqual(self.sweep.type_derefs(ptr_ret), ptr_ret)
+        self.assertEqual(self.sweep.type_derefs(arr_ptr), arr_ptr)
+        self.assertEqual(self.sweep.type_derefs(untyped), "*(s32 *)(p + 4)")
+
 
 class UnitMwSettingsTest(unittest.TestCase):
     def test_reads_the_units_pinned_compiler_and_flags(self):

@@ -105,3 +105,23 @@ def float_blocks(body: str, limit: int = 8) -> list[str]:
         out += [t for t in (move(body, m, params, nint, s) for s in range(1, nint + 1)) if t]
     seen = set()
     return [t for t in out if not (t in seen or seen.add(t))][:limit]
+
+
+@repair("final", 32)
+def recursive_child(body: str, name: str, asm: str, unit: str) -> str:
+    """Pass the tested child to a recursive call that m2c left empty.
+
+    The load into r3 serves both the null check and the one-argument
+    recursive call. Require the same displacement and no intervening
+    instruction that could have changed the argument.
+    """
+    if (not name or f"{name}();" not in body
+            or not re.search(rf"^\w[\w ]*\**\s*{re.escape(name)}\(void \*arg0\) \{{", body, re.M)):
+        return body
+    offsets = [int(x, 16) for x in re.findall(
+        rf"\blwz r3, (0x[\da-f]+)\(r\d+\)\n.*?\bcmpwi r3, 0x0\n.*?\bbeq \.L_\w+\n.*?\bbl {re.escape(name)}\b", asm)]
+    guard = re.compile(r"if \(\(s32\) (\(\*\(s32 \*\)\(\(s8 \*\)\(arg0\) \+ \((\w+)\)\)\)) != 0\) \{\n"
+                       rf"[ \t]+(?:\w+ = )?{re.escape(name)}\(\);")
+    if not offsets or [int(m[2], 0) for m in guard.finditer(body)] != offsets:
+        return body
+    return guard.sub(lambda m: m[0].replace(f"{name}()", f"{name}({m[1].replace('s32 *', 'void **')})"), body)
