@@ -1658,10 +1658,6 @@ function = "fn_800CC0F8"
 reason = "retried: best 86/99 this run (prior park 91/99 seed not recovered): early lbl_80409410 reloads match the first compares; gate-pointer copy is emitted after the alt-blob select instead of mr r11,r10 before cmpw; later block swaps r10/r11; next: recover the 91/99 seed, then keep the loaded gate pointer in r10 and a copy in r11 across the compare without coalescing"
 candidates = 33
 
-[[parked]]
-function = "fn_800D6968"
-reason = "not attempted (0 candidates): out of time in batch; next: recover structure from target asm, sweep best 85/186"
-candidates = 4
 
 
 [[parked]]
