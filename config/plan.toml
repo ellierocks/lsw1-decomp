@@ -1793,10 +1793,6 @@ function = "fn_800BA2E8"
 reason = "best 24/42: u16 seed local + e=base;e+=i matches prologue; target keeps two separate zero regs (li r11/li r12) and mulli r9 before pos loads; next: permuter, type of unk0/unk4"
 candidates = 4
 
-[[parked]]
-function = "fn_800B9F38"
-reason = "best 42/55: target has mr r30,r11 copy of idx*16 (extra live pseudo) and r27-r31 arg regs shifted by one; next: permuter, inline helper for slot"
-candidates = 8
 
 [[parked]]
 function = "GunganAInit"
