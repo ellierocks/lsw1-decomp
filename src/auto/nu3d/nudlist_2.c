@@ -625,7 +625,7 @@ void fn_8000F840(void *arg0) {
     (*(s32 *)((s8 *)(arg0) + (0x28))) = var_r0;
 }
 
-s32 fn_80011EC4(u8 *, s32, s32, s32, s32);
+s32 fn_80011EC4(u8 *, s32, s32, s32 *, s32);
 s32 fn_8001C00C();
 s32 fn_8001C110();
 extern s32 lbl_8018F860[];
@@ -994,3 +994,122 @@ static const u32 unk_8018F1F4[456] = {
     0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74,
     0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100,
 };
+
+extern void NuStrCat(char *, char *);
+extern s32 (*fn_80009970(char *, s32))();
+extern void fn_8002C240(u8 *, s32);
+extern s32 fn_8002C244(u8 *, char *);
+extern int sprintf(char *, const char *, ...);
+extern char lbl_8018F5D4[];
+extern char lbl_8018F5F0[];
+extern char lbl_8018F60C[];
+extern char lbl_8018F614[];
+extern char lbl_8018F628[];
+extern char lbl_8018F63C[];
+extern char lbl_8018F650[];
+extern char lbl_8018F664[];
+extern char lbl_8018F678[];
+extern char lbl_8018F68C[];
+extern char lbl_8018F6A0[];
+extern char lbl_8018F6B4[];
+extern char lbl_8018F6C8[];
+extern char lbl_8018F6DC[];
+extern char lbl_8018F6F0[];
+extern char lbl_8018F704[];
+extern char lbl_8018F718[];
+extern char lbl_8018F72C[];
+extern char lbl_8018F740[];
+extern char lbl_8018F754[];
+extern char lbl_8018F768[];
+extern char lbl_8018F77C[];
+extern char lbl_8018F790[];
+extern char lbl_8018F7A4[];
+extern char lbl_8018F7B8[];
+extern char lbl_8018F7CC[];
+extern char lbl_8018F7E0[];
+extern char lbl_8018F7F4[];
+extern char lbl_8018F808[];
+extern char lbl_8018F81C[];
+extern char lbl_8018F834[];
+extern char lbl_8018F83C[];
+extern char lbl_8018F844[];
+extern s32 lbl_80407B8C;
+
+s32 fn_80011EC4(u8 *arg0, s32 arg1, s32 arg2, s32 *arg3, s32 arg4) {
+    char buf[256];
+    char tmp[256];
+    s32 show;
+    s32 i;
+
+    buf[0] = 0;
+    if (arg4 != 0) {
+        if (arg0[1] == 0) {
+            sprintf(buf, lbl_8018F5D4);
+        } else {
+            sprintf(buf, lbl_8018F5F0);
+        }
+    }
+    sprintf(tmp, lbl_8018F60C, arg1);
+    NuStrCat(buf, tmp);
+    switch (arg0[0]) {
+    case 0x87: sprintf(tmp, lbl_8018F614); break;
+    case 0x80: sprintf(tmp, lbl_8018F628); break;
+    case 0x81: sprintf(tmp, lbl_8018F63C); break;
+    case 0x82: sprintf(tmp, lbl_8018F650); break;
+    case 0x93: sprintf(tmp, lbl_8018F664); break;
+    case 0x97: sprintf(tmp, lbl_8018F678); break;
+    case 0x9F: sprintf(tmp, lbl_8018F68C); break;
+    case 0x8F: sprintf(tmp, lbl_8018F6A0); break;
+    case 0x83: sprintf(tmp, lbl_8018F6B4); break;
+    case 0x90: sprintf(tmp, lbl_8018F6C8); break;
+    case 0x84: sprintf(tmp, lbl_8018F6DC); break;
+    case 0x85: sprintf(tmp, lbl_8018F6F0); break;
+    case 0x86: sprintf(tmp, lbl_8018F704); break;
+    case 0x88: sprintf(tmp, lbl_8018F718); break;
+    case 0x8C: sprintf(tmp, lbl_8018F72C); break;
+    case 0x8D: sprintf(tmp, lbl_8018F740); break;
+    case 0x8B: sprintf(tmp, lbl_8018F754); break;
+    case 0x94: sprintf(tmp, lbl_8018F768); break;
+    case 0x9A: sprintf(tmp, lbl_8018F77C); break;
+    case 0x95: sprintf(tmp, lbl_8018F790); break;
+    case 0x9B: sprintf(tmp, lbl_8018F7A4); break;
+    case 0x9C: sprintf(tmp, lbl_8018F7B8); break;
+    case 0x9D: sprintf(tmp, lbl_8018F7CC); break;
+    case 0x9E: sprintf(tmp, lbl_8018F7E0); break;
+    case 0xA0: sprintf(tmp, lbl_8018F7F4); break;
+    case 0x8E: sprintf(tmp, lbl_8018F808); break;
+    default:
+        if (fn_8002C244(arg0, tmp) != 0) {
+            sprintf(tmp, lbl_8018F81C);
+        }
+        break;
+    }
+    NuStrCat(buf, tmp);
+    sprintf(tmp, lbl_8018F834, *(s32 *)(arg0 + 4));
+    NuStrCat(buf, tmp);
+    if (arg2 == 0) {
+        show = 1;
+    } else {
+        show = 0;
+        for (i = 0; i < arg2; i++) {
+            if (arg3[i] == arg0[0]) {
+                show = 1;
+                break;
+            }
+        }
+    }
+    if (lbl_80407B8C > 0 && show != 0) {
+        if (arg4 != 0) {
+            fn_8001C00C(buf);
+            fn_8001C00C(lbl_8018F83C);
+            if (arg0[1] == 0) {
+                fn_8001C00C(lbl_8018F844);
+            }
+        } else {
+            fn_80009970(lbl_8018F3E0, 0xBD3)(buf);
+        }
+    }
+    if (arg4 != 0) {
+        fn_8002C240(arg0, arg4);
+    }
+}
