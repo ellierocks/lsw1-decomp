@@ -1960,11 +1960,6 @@ reason = "best 133/157: the two animation-index states merge at the same halfwor
 candidates = 6
 
 [[parked]]
-function = "Move_YODA"
-reason = "best 179/245: the signed state gate and retail timer constants compile, but its predicate lives in a GPR instead of preserved CR4 and branch scheduling differs; next: recover the predicate lifetime across ResetCode and split the gravity and tail blocks before tuning masks; final batch time cap"
-candidates = 5
-
-[[parked]]
 function = "Move_POD"
 reason = "best 222/294: the gravity prologue and float clamp math now align, but held-input predicate and its CR7 lifetime diverge before the clamp; next: separate signed mode, held mask and target-rate selection into clean scopes, then recover the later transform types; final batch time cap"
 candidates = 11

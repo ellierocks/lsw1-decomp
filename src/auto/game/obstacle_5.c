@@ -5942,11 +5942,132 @@ void Move_JEDI(u8 *arg0) {
     fn_800FC1BC(arg0);
 }
 
-/* Retail .rodata 0x801A969C..0x801A96D0 (stripped/unmatched pool). */
-static const u32 unk_801A969C[13] = {
+/* Retail .rodata 0x801A969C..0x801A96C8 (stripped/unmatched pool). */
+static const u32 unk_801A969C[11] = {
     0x56616465, 0x72427265, 0x61746865, 0x4C700000, 0x47726965, 0x76537069, 0x6E426C6F, 0x636B0000,
-    0, 0x49F42400, 0x3E800000, 0, 0x41000000,
+    0, 0x49F42400, 0x3E800000,
 };
+
+extern f32 lbl_801A96C8[];
+
+void Move_YODA(u8 *arg0) {
+    s32 disabled;
+    s32 hitEffect;
+    s32 glowModel;
+    s32 heldSpecial;
+    s32 heldAction;
+    s32 heldJump;
+    s32 pressedSpecial;
+    s32 pressedAction;
+    s32 pressedJump;
+    u8 *ai;
+    s32 *pad;
+    s8 state;
+    f32 hoverHeight;
+
+    disabled = 0;
+    ai = *(u8 **)(arg0 + 0xEEC);
+    pad = *(s32 **)(ai + 0x61C);
+    pressedAction = pad[2] & 0x40;
+    pressedJump = pad[2] & 0x20;
+    pressedSpecial = pad[2] & 0x80;
+    heldAction = pad[1] & 0x40;
+    heldJump = pad[1] & 0x20;
+    heldSpecial = pad[1] & 0x80;
+
+    state = *(s8 *)(ai + 0x7DF);
+    if ((state == 0 && *(s16 *)(ai + 0x7A0) == 0x4F) || state == 0x1D || state == 7 ||
+        ai[0x7B4] == 0 || ai[0x7CC] == 2) {
+        disabled = 1;
+    }
+
+    if (lbl_801D59B6[0] != 0) {
+        hitEffect = 3;
+        glowModel = 0xF2;
+    } else {
+        u8 *cdata = *(u8 **)(*(u8 **)(arg0 + 0x64) + 0x20);
+        glowModel = *(s16 *)(cdata + 0xC0);
+        hitEffect = *(s8 *)(cdata + 0xE4);
+    }
+
+    ResetCode(arg0);
+
+    if (disabled &&
+        ((*(u8 **)(arg0 + 0xEEC))[0x7CB] == 1 ||
+         ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x17 && fn_80095630(arg0 + 8, 0x4E, 1, 0) != 0))) {
+        hoverHeight = lbl_80409888;
+    } else {
+        hoverHeight = 0.0f;
+    }
+    ApplyGravity(arg0, NULL, hoverHeight, 8.0f, NULL);
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x19) {
+        *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) <= lbl_801A96C8[0]) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+        }
+    }
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x26) {
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) > 0.0f) {
+            *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
+        }
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) <= 0.0f && arg0[0x285] != 0) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+            *(f32 *)(arg0 + 0x78) = 0.0f;
+            *(f32 *)(arg0 + 0x80) = 0.0f;
+        }
+    }
+
+    ForcedBackCode(arg0);
+    fn_800EC0A0(arg0);
+
+    if (disabled) {
+        fn_800EF000(arg0, pressedJump, pressedAction, pressedSpecial);
+    } else {
+        fn_800ED648(arg0, pressedJump, heldJump, 0x18, pressedAction, heldAction, 1);
+    }
+
+    ((void (*)(u8 *, s32, s32, s32))fn_800F68D8)(arg0, pressedSpecial, heldSpecial, glowModel);
+    fn_800F4E8C(arg0, pressedSpecial, heldSpecial, glowModel);
+    ForcePushCode(arg0, pressedSpecial, heldSpecial, glowModel);
+    fn_800F5C34(arg0, pressedSpecial, glowModel);
+    ((void (*)(u8 *, s32, s32, s32, s32))ForceCode)(arg0, pressedSpecial, heldSpecial, glowModel, 1);
+    fn_800F7B44(arg0, glowModel);
+    fn_800F0504(arg0, heldAction);
+    fn_800EFE7C(arg0);
+    fn_800F01C4(arg0);
+    fn_800ED214(arg0);
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x1C) {
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6F4) > 0.0f) {
+            *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6F4) -= lbl_80408E9C;
+        } else if (heldAction == 0) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+        }
+    }
+
+    fn_800F08B0(arg0, pressedAction, heldAction, pressedJump);
+    SwipeCode(arg0, pressedAction, heldAction);
+    fn_800F22E4(arg0, pressedAction, heldAction, pressedJump, pressedSpecial);
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0 && (*(u8 **)(arg0 + 0xEEC))[0x7BE] == 3) {
+        (*(u8 **)(arg0 + 0xEEC))[0x7D0] |= 2;
+    }
+
+    fn_800F13BC(arg0, 0, hitEffect);
+    LightSabreLightCode(arg0);
+    FallLandCode(arg0);
+    arg0[0x1083] = 0;
+
+    if (*(u32 *)(*(u8 **)(arg0 + 0x64) + 4) & 0x100000) {
+        fn_800FBB08(arg0);
+    } else {
+        fn_800FB6B0(arg0);
+    }
+    fn_800FBF98(arg0);
+    fn_800FC1BC(arg0);
+}
 
 void fn_800FDDF4(u8 *arg0) {
     u8 *ai;
