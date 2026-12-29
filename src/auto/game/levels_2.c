@@ -6373,9 +6373,9 @@ s32 fn_800BA74C(s32 arg0) {
     return -1;
 }
 
-/* Retail .rodata 0x801A19FC..0x801A1ABC (stripped/unmatched pool). */
-static const u32 unk_801A19FC[7] = {
-    0, 0, 0x42700000, 0x3F800000, 0, 0x4CBEBC20, 0x3F000000,
+/* Retail .rodata 0x801A1A04..0x801A1A1C (stripped/unmatched pool). */
+static const u32 unk_801A19FC[6] = {
+    0, 0x42700000, 0x3F800000, 0, 0x4CBEBC20, 0x3F000000,
 };
 
 #define NuSpecialGetInstAnim ((struct nuinstanim_s *(*)(struct nuhspecial_s *))fn_8001384C)

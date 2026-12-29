@@ -775,7 +775,7 @@ static const char unk_801AF4B0[] = "Dog_CloneARC170EngLp";
 static const char unk_801AF4C8[] = "Dog_DroidFighterEngLp";
 static const char unk_801AF4E0[] = "Dog_TriFighterEngLp";
 static const char unk_801AF4F4[] = "Ep3_1_ProtoXWingMissile";
-static const u32 unk_801AF50C[26] = { 0x43D98000, 0x40000000, 0x3F800000, 0, 0, 0x43300000, 0x80000000, 0x477FFF00, 0x3F800080, 0x47000000, 0x40800000, 0xC1200000, 0x49742400, 0xC0000000, 0x3F000000, 0x3E800000, 0x3E4CCCCD, 0x42960000, 0x41200000, 0x471C4000, 0x40200000, 0x3F933333, 0x3F800000, 0xC0A00000, 0, 0x40000000 };
+static const u32 unk_801AF50C[21] = { 0x43D98000, 0x40000000, 0x3F800000, 0, 0, 0x43300000, 0x80000000, 0x477FFF00, 0x3F800080, 0x47000000, 0x40800000, 0xC1200000, 0x49742400, 0xC0000000, 0x3F000000, 0x3E800000, 0x3E4CCCCD, 0x42960000, 0x41200000, 0x471C4000, 0x40200000 };
 
 struct c4_ship_s {
     struct numtx_s mtx;
@@ -864,6 +864,9 @@ void fn_80144A88(struct c4_ship_s *arg0) {
         }
     }
 }
+
+/* Pool of asm-only fn_80144D64 (retail .rodata 0x801AF568..0x801AF574). */
+static const u32 unk_801AF568[3] = { 0xC0A00000, 0, 0x40000000 };
 
 void ProcessWing(struct CHRISWING_s *wing, struct CHRISBUFFER_s *buffer)
 {

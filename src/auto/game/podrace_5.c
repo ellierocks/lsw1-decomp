@@ -912,7 +912,7 @@ static const u32 unk_801AFC50[19] = {
 };
 
 static const char unk_801AFC9C[] = "Sniper%d";
-static const u32 unk_801AFCA8[3] = { 0x3F000000, 0, 0 };
+static const u32 unk_801AFCA8[2] __attribute__((section(".rodata"))) = { 0x3F000000, 0 };
 
 struct sniper_s {
     struct pod_vec_s pos;
@@ -1038,10 +1038,7 @@ extern void *memset(void *, s32, u32);
 
 
 
-/* Pool of asm-only fn_8014D5A0 (retail .rodata 0x801AFCE4..0x801AFCF8). */
-
-/* Pool of asm-only fn_8014D5A0 (retail .rodata 0x801AFCE4..0x801AFCF8). */
-static const u32 unk_801AFCE4[5] = { 0, 0x40A00000, 0x49F42400, 0x3F800000, 0x42C80000 };
+/* fn_8014D5A0 emits its own .rodata pool (0x801AFCE4..0x801AFCF8). */
 
 f32 fn_8005A470(struct pod_vec_s *, s32, f32, f32);
 s32 fn_8012C994(void *, struct pod_vec_s *, f32);
@@ -1789,7 +1786,7 @@ static const char unk_801AFEF4[] = "spline_start=";
 static const char unk_801AFF04[] = "spline_end=";
 static const char unk_801AFF10[] = "time_factor=";
 static const char unk_801AFF20[] = "pacemaker";
-static const u32 unk_801AFF2C[7] = { 0x64616D61, 0x67656400, 0, 0x3F800000, 0x3F800000, 0, 0x3DCCCCCD };
+static const u32 unk_801AFF2C[4] = { 0x64616D61, 0x67656400, 0, 0x3F800000 };
 
 static u8 lbl_802E9C28[0xC] __attribute__((section(".bss")));
 
@@ -2077,6 +2074,3 @@ void fn_801501C8(s32 arg0) {
 
 /* Retail .rodata 0x801AFF6C..0x801AFF78: unreferenced word, PodraceLoadLapSettings 0.0f, and 8-alignment tail pad. */
 static const u32 __attribute__((section(".rodata"))) unk_801AFF6C[3] = { 0, 0, 0 };
-
-/* .bss: retail range, address order (tools/bss_promote.py) */
-static u8 lbl_802E9C28[0xC] __attribute__((section(".bss")));
