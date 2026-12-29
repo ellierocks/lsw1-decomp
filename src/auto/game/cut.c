@@ -330,7 +330,13 @@ typedef struct CutScenePathEntry {
     char *path;
     u8 pad04[0x8];
     f32 unk0C;
-    u8 pad10[0x2C];
+    u8 pad10;
+    u8 unk11;
+    u8 pad12[2];
+    f32 unk14;
+    f32 unk18;
+    f32 unk1C;
+    u8 pad20[0x1C];
     s32 unk3C;
 } CutScenePathEntry;
 
@@ -2477,6 +2483,53 @@ static const u32 unk_801ACA40[29] = {
     0x43A90000, 0x3F800000, 0x43300000, 0x80000000, 0x37800080, 0x3DCCCCCD, 0x3FA00000, 0x43C70000,
     0x43878000, 0xBDCCCCCD, 0xBF800000, 0x3F800000, 0,
 };
+
+void NuGCutSceneSysRender(s32);
+void fn_8002933C(void *);
+s32 fn_80043328();
+s32 fn_80043D8C();
+void fn_80067114(void *);
+void fn_8013FA74(void);
+extern s32 lbl_8040912C;
+extern u8 lbl_8040A778;
+extern f32 lbl_8040A77C;
+extern f32 lbl_8040A780;
+extern f32 lbl_8040A784;
+extern f32 lbl_8040A788;
+extern f32 lbl_8040A78C;
+extern f32 lbl_8040A790;
+extern s32 lbl_8040AFEC;
+
+void fn_8011E1EC(void)
+{
+    if (lbl_80409938 > 0) {
+        fn_8013FA74();
+        if (lbl_8040B25C != -1) {
+            lbl_8040A778 = lbl_801DF4E0[lbl_8040B25C].unk11;
+            lbl_8040A77C = lbl_801DF4E0[lbl_8040B25C].unk14;
+            lbl_8040A784 = lbl_801DF4E0[lbl_8040B25C].unk18;
+            lbl_8040A78C = lbl_801DF4E0[lbl_8040B25C].unk1C;
+        } else {
+            struct { u8 pad0[0x80]; f32 x; f32 y; f32 z; } *p;
+            lbl_8040A778 = *(u8 *)(*(u8 **)((u8 *)lbl_80409410 + 0x1A8) + 0x42);
+            p = *(void **)((u8 *)lbl_80409410 + 0x1A8);
+            lbl_8040A77C = p->x;
+            lbl_8040A784 = p->y;
+            lbl_8040A78C = p->z;
+        }
+        lbl_8040A790 = lbl_8040A78C * lbl_8040A78C;
+        lbl_8040A780 = lbl_8040A77C * lbl_8040A77C;
+        lbl_8040A788 = lbl_8040A784 * lbl_8040A784;
+        NuGCutSceneSysRender(lbl_8040912C);
+        if (lbl_8040AFEC != 0 && *(void **)((u8 *)lbl_80409410 + 0x1C0) != NULL) {
+            fn_8013FA74();
+            fn_8002933C(*(void **)((u8 *)lbl_80409410 + 0x1C0));
+            fn_80043D8C(*(void **)((u8 *)lbl_80409410 + 0x1C0));
+            fn_80043328(*(void **)((u8 *)lbl_80409410 + 0x1C0));
+            fn_80067114(*(void **)((u8 *)lbl_80409410 + 0x1C0));
+        }
+    }
+}
 
 s32 fn_8011E308(s32 arg0)
 {
