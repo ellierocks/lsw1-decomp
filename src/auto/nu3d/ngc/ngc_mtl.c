@@ -561,8 +561,8 @@ void fn_80030A70(void)
     }
 }
 
-/* Retail .rodata 0x80191fc8..0x801921b0 (stripped/unmatched pool). */
-static const u32 unk_80191FC8[122] = {
+/* Retail .rodata 0x80191fc8..0x80192190 (stripped/unmatched pool). */
+static const u32 unk_80191FC8[114] = {
     0x40000000, 0x42FE0000, 0, 0x47C35000, 0x437F0000, 0, 0x43300000, 0,
     0x437F0000, 0x3F800000, 0x3F800000, 0x437F0000, 0x43300000, 0, 0x437F0000, 0,
     0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
@@ -577,11 +577,62 @@ static const u32 unk_80191FC8[122] = {
     0x745F6765, 0x6E2E6800, 0x44697370, 0x6C617920, 0x6C697374, 0x20627566, 0x66657220, 0x6F766572,
     0x666C6F77, 0x2E000000, 0, 0x3F000000, 0xBF000000, 0x3F800000, 0x534B494E, 0,
     0x44FFE000, 0x44FFE000, 0x43300000, 0x80000000, 0x3B808081, 0x42415400, 0x44FFE000, 0x44FFE000,
-    0x3F800000, 0x3F800000, 0x3F000000, 0, 0x3ECCCCCD, 0x3F4CCCCD, 0x40C91687, 0x4622F983,
-    0x3F333333, 0x3DCCCCCD,
+    0x3F800000, 0x3F800000,
 };
 
-extern void fn_8003083C(s32, f32, f32);
+void *NuCameraGetViewMtx(void);
+f32 NuSinApprox(s32);
+f32 fn_8000C038(void);
+void fn_8000E76C(struct numtx_s *, void *);
+void NuRandSeed(s32);
+
+void fn_8003083C(s32 arg0, f32 farg0, f32 farg1) {
+    struct nuvec_s v;
+    struct numtx_s mtx;
+    struct nuvec_s scale;
+    f32 speed;
+    f32 amp;
+    s32 i;
+    struct nuvec_s *out;
+    f32 *py;
+
+    scale.x = 0.5f;
+    scale.y = 0.5f;
+    scale.z = 0.5f;
+    fn_8000E76C(&mtx, NuCameraGetViewMtx());
+    NuMtxScale(&mtx, &scale);
+    speed = farg1 * *(f32 *)((u8 *)arg0 + 0xDC);
+    amp = farg0 * *(f32 *)((u8 *)arg0 + 0xE8);
+    mtx._23 = 0.0f;
+    mtx._13 = 0.0f;
+    mtx._03 = 0.0f;
+    NuRandSeed(0x11);
+
+    {
+        f32 k0 = 0.4f;
+        f32 k_d = 0.8f;
+        f32 k1 = 6.284f;
+        f32 k2 = 10430.378f;
+        (void)k_d;
+        out = (struct nuvec_s *)lbl_8021FA28;
+        py = &out->y;
+        for (i = 0; i < 32; i++) {
+            v.x = speed * (fn_8000C038() * k0 + 0.8f) + fn_8000C038() * k1;
+            v.x = NuSinApprox((s32)(v.x * k2)) * amp;
+            v.y = 0.0f;
+
+            v.z = speed * (fn_8000C038() * k0 + 0.7f) + fn_8000C038() * k1;
+            v.z = NuSinApprox((s32)(v.z * k2)) * amp;
+
+            NuVecMtxTransformH(&out[i], &v, &mtx);
+            *py = v.x * *(f32 *)((u8 *)arg0 + 0xE8) * 0.5f;
+            py += 3;
+        }
+    }
+}
+
+static const u32 unk_801921AC[1] __attribute__((section(".rodata"))) = { 0x3DCCCCCD };
+
 extern void DCFlushRange(void *, u32);
 
 struct ngc_30a98_s {
@@ -893,5 +944,114 @@ static const char unk_80192330[] = "Misaligned texture palette data";
 static const char unk_80192350[] = "Invalid alpha mode";
 static const u32 unk_80192364[20] = { 0, 0x43300000, 0x80000000, 0xBF000000, 0x42FE0000, 0x437F0000, 0x427C0000, 0x3F800000, 0, 0x3D4CCCCD, 0x3D088889, 0x3C888889, 0, 0x3DCCCCCD, 0x3F800000, 0x43300000, 0x80000000, 0, 0xBF000000, 0x437F0000 };
 static const char unk_801923B4[] = "No textures left\n";
-static const u32 unk_801923C8[6] = { 0, 0x42480000, 0x43160000, 0x3F800000, 0x43480000, 0 };
+
+struct ngc_gxcolor_s {
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 a;
+};
+
+void GXBegin(s32, s32, u16);
+void GXClearVtxDesc(void);
+void GXLoadPosMtxImm(void *, s32);
+void GXSetAlphaCompare(s32, s32, s32, s32, s32);
+void GXSetBlendMode(s32, s32, s32, s32);
+void GXSetChanCtrl(s32, u8, s32, s32, u32, s32, s32);
+void GXSetChanMatColor(s32, struct ngc_gxcolor_s);
+void GXSetNumTevStages(u8);
+void GXSetNumTexGens(u8);
+void GXSetProjection(void *, s32);
+void GXSetTevOp(s32, s32);
+void GXSetTevOrder(s32, s32, s32, s32);
+void GXSetVtxAttrFmt(s32, s32, s32, s32, s32);
+void GXSetVtxDesc(s32, s32);
+void GXSetZCompLoc(s32);
+void GXSetZMode(s32, s32, s32);
+void fn_80031524(void);
+void fn_800316D4(void *);
+extern s32 lbl_80407EF8;
+
+static inline void gx_pos3f(f32 x, f32 y, f32 z) {
+    volatile f32 *p = (volatile f32 *)0xCC010000;
+    p[-0x2000] = x;
+    p[-0x2000] = y;
+    p[-0x2000] = z;
+}
+
+static inline void gx_col4(s8 r, s8 g, s8 b, s8 a) {
+    volatile s8 *p = (volatile s8 *)0xCC010000;
+    p[-0x8000] = r;
+    p[-0x8000] = g;
+    p[-0x8000] = b;
+    p[-0x8000] = a;
+}
+
+static inline void gx_tex2f(f32 u, f32 v) {
+    volatile f32 *p = (volatile f32 *)0xCC010000;
+    p[-0x2000] = u;
+    p[-0x2000] = v;
+}
+
+void NuCameraClipTestExtents(void) {
+    f32 unused_mtx[3][4];
+    struct ngc_gxcolor_s col;
+    void *tex;
+
+    (void)unused_mtx;
+    if (lbl_80407EFC != 0 && (tex = lbl_80407F08) != NULL) {
+        fn_80031524();
+        lbl_80407EF8 = 1;
+        fn_800316D4(tex);
+        lbl_80407EF8 = 0;
+
+        GXSetZMode(0, 7, 0);
+        GXSetBlendMode(0, 1, 0, 0xF);
+        GXSetAlphaCompare(7, 0, 0, 7, 0);
+        GXSetZCompLoc(1);
+
+        col.r = 0xFF;
+        col.g = 0xFF;
+        col.b = 0xFF;
+        col.a = 0xFF;
+        GXSetChanCtrl(4, 0, 0, 0, 0, 0, 2);
+        GXSetChanMatColor(4, col);
+
+        GXSetTevOrder(0, 0, 0, 4);
+        GXSetTevOp(0, 0);
+        GXSetNumTexGens(1);
+        GXSetNumTevStages(1);
+
+        GXSetProjection(lbl_8021FC40, 1);
+        GXLoadPosMtxImm(lbl_8021FC80, 0);
+        GXClearVtxDesc();
+        GXSetVtxDesc(9, 1);
+        GXSetVtxAttrFmt(0, 9, 1, 4, 0);
+        GXSetVtxDesc(0xB, 1);
+        GXSetVtxAttrFmt(0, 0xB, 1, 5, 0);
+        GXSetVtxDesc(0xD, 1);
+        GXSetVtxAttrFmt(0, 0xD, 1, 4, 0);
+
+        GXBegin(0x80, 0, 4);
+        gx_pos3f(0.0f, 50.0f, 0.0f);
+        gx_col4(-1, -1, -1, -1);
+        gx_tex2f(0.0f, 0.0f);
+
+        gx_pos3f(150.0f, 50.0f, 0.0f);
+        gx_col4(-1, -1, -1, -1);
+        gx_tex2f(1.0f, 0.0f);
+
+        gx_pos3f(150.0f, 200.0f, 0.0f);
+        gx_col4(-1, -1, -1, -1);
+        gx_tex2f(1.0f, 1.0f);
+
+        gx_pos3f(0.0f, 200.0f, 0.0f);
+        gx_col4(-1, -1, -1, -1);
+        gx_tex2f(0.0f, 1.0f);
+
+        fn_80031524();
+    }
+}
+
+static const u32 unk_801923DC[1] __attribute__((section(".rodata"))) = { 0 };
 

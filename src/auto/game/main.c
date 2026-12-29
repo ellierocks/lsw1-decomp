@@ -1160,6 +1160,57 @@ void fn_8009E174(void)
     lbl_80408F20 = 0;
 }
 
+void fn_8009E310(void) {
+    s32 x, y, w, h;
+    f32 u0, v0, u1, v1;
+    s32 sw, sh;
+
+    if (fn_800274BC(-1) != 0) {
+        x = -0x20;
+        y = -0xC;
+        sw = 0x2814;
+        sh = 0xE08;
+        w = 0x2834;
+        h = 0xE28;
+        v0 = 0.0f;
+        v1 = 1.0f;
+        u0 = v0;
+        u1 = v1;
+        if (lbl_80408F0C & 3) {
+            f32 fsw = (f32)sw;
+            f32 fade = 0.1f;
+            if (lbl_80408F0C & 1) {
+                u32 col[4] = { 0x00808080, 0x80808080, 0x00808080, 0x80808080 };
+                x = (s32)((1.0f - lbl_80408F00) * fsw);
+                w = sw - x;
+                u0 = 1.0f - lbl_80408F00;
+                fn_80027690(x - 0x402, y, 0x402, h, u0 - fade, v0, u0, v1, col, (s32)lbl_8040A630);
+            } else {
+                u32 col[4] = { 0x80808080, 0x00808080, 0x80808080, 0x00808080 };
+                w = (s32)(lbl_80408F00 * fsw);
+                u1 = lbl_80408F00;
+                fn_80027690(w - 0x20, y, 0x402, h, u1, v0, u1 + fade, v1, col, (s32)lbl_8040A630);
+            }
+        } else if (lbl_80408F0C & 0xC) {
+            f32 fsh = (f32)sh;
+            f32 fade = 0.1f;
+            if (lbl_80408F0C & 4) {
+                u32 col[4] = { 0x00808080, 0x00808080, 0x80808080, 0x80808080 };
+                y = (s32)((1.0f - lbl_80408F00) * fsh);
+                h = sh - y;
+                v0 = 1.0f - lbl_80408F00;
+                fn_80027690(x, y - 0x167, w, 0x167, u0, v0 - fade, u1, v0, col, (s32)lbl_8040A630);
+            } else {
+                u32 col[4] = { 0x80808080, 0x80808080, 0x00808080, 0x00808080 };
+                h = (s32)(lbl_80408F00 * fsh);
+                v1 = lbl_80408F00;
+                fn_80027690(x, h - 0xC, w, 0x167, u0, v1, u1, v1 + fade, col, (s32)lbl_8040A630);
+            }
+        }
+        fn_80027868(x, y, w, h, u0, v0, u1, v1, 0x80808080U, (s32)lbl_8040A630);
+        fn_80027564();
+    }
+}
 
 void fn_8009E620(void) {
     s32 lev;
@@ -1204,12 +1255,9 @@ void fn_8009E6FC(void) {
 }
 
 
-/* Retail .rodata 0x8019EA24..0x8019EA98 (stripped pools / extern-referenced strings). */
-static const u32 unk_8019EA24[29] = {
-    0x00808080, 0x80808080, 0x00808080, 0x80808080, 0x80808080, 0x00808080, 0x80808080, 0x00808080,
-    0x00808080, 0x00808080, 0x80808080, 0x80808080, 0x80808080, 0x80808080, 0x00808080, 0x00808080,
-    0, 0x3F800000, 0, 0x43300000, 0x80000000, 0x3DCCCCCD, 0x04020503, 0x00060107,
-    0x05030402, 0x01070006, 0x3F800000, 0x43000000, 0,
+/* Retail .rodata 0x8019EA7C..0x8019EA98 (stripped pools / extern-referenced strings). */
+static const u32 unk_8019EA7C[7] = {
+    0x04020503, 0x00060107, 0x05030402, 0x01070006, 0x3F800000, 0x43000000, 0,
 };
 
 void fn_8009E7DC(void)
