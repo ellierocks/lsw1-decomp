@@ -1609,10 +1609,6 @@ function = "fn_80140ACC"
 reason = "best 161/235: integer colour interpolation uses different temporaries and the recycle path is three instructions shorter; next: split input colours from their promoted channel deltas and isolate the unlink branch"
 candidates = 2
 
-[[parked]]
-function = "fn_80144A88"
-reason = "best 131/183: transform copy and scaling have different register assignments with the same instruction count; next: isolate the two matrix-copy paths and match their temporary lifetimes"
-candidates = 15
 
 [[parked]]
 function = "fn_80144D64"

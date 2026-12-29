@@ -777,6 +777,94 @@ static const char unk_801AF4E0[] = "Dog_TriFighterEngLp";
 static const char unk_801AF4F4[] = "Ep3_1_ProtoXWingMissile";
 static const u32 unk_801AF50C[26] = { 0x43D98000, 0x40000000, 0x3F800000, 0, 0, 0x43300000, 0x80000000, 0x477FFF00, 0x3F800080, 0x47000000, 0x40800000, 0xC1200000, 0x49742400, 0xC0000000, 0x3F000000, 0x3E800000, 0x3E4CCCCD, 0x42960000, 0x41200000, 0x471C4000, 0x40200000, 0x3F933333, 0x3F800000, 0xC0A00000, 0, 0x40000000 };
 
+struct c4_ship_s {
+    struct numtx_s mtx;
+    u8 pad40[0x90];
+    s32 fD0;
+    u8 *fD4;
+    u8 padD8[0x18];
+    f32 scale;
+    u8 padF4[8];
+    s16 fFC;
+    s16 type;
+    u8 pad100[0xC];
+    s32 f10C;
+};
+
+struct c4_special_s {
+    s32 a, b, c, d;
+};
+
+struct c4_level_s {
+    u8 pad0[0x1B8];
+    u8 *f1B8;
+    u8 pad1BC[0x76C - 0x1BC];
+    struct c4_special_s specials[1];
+};
+
+struct c4_df0_s {
+    u8 pad0[0x18];
+    u8 *models;
+    s16 *map;
+};
+
+extern struct c4_df0_s *lbl_80408DF0;
+extern s32 lbl_80409B54;
+extern s32 lbl_80409B58;
+s32 NuSpecialFindMultiWC(void *, void *);
+void fn_80063E40(s32, void *, s32, s16, s16);
+void NuMtxPreScaleUVU0(struct numtx_s *, f32);
+s32 fn_800A8DAC(void *, void *, struct numtx_s *, void *, void *, void *, void *, s32);
+void FlightSpline_Draw(void *, s32, s32, s32, s32);
+
+void fn_80144A88(struct c4_ship_s *arg0) {
+    struct numtx_s m1;
+    struct numtx_s m2;
+
+    if (arg0->type < 0) {
+        s16 t = arg0->type;
+        if (t == -0x114 || t == -0x116 || t == -0x115 || t == -0x11E) {
+            m1 = arg0->mtx;
+            m1._00 *= 1.15f;
+            m1._01 *= 1.15f;
+            m1._02 *= 1.15f;
+            m1._10 *= 1.15f;
+            m1._11 *= 1.15f;
+            m1._12 *= 1.15f;
+            m1._20 *= 1.15f;
+            m1._21 *= 1.15f;
+            m1._22 *= 1.15f;
+            NuSpecialFindMultiWC(&((struct c4_level_s *)lbl_80409410)->specials[-arg0->type], &m1);
+        } else {
+            NuSpecialFindMultiWC(&((struct c4_level_s *)lbl_80409410)->specials[-t], &arg0->mtx);
+        }
+        if (arg0->type == -0x11E) {
+            u8 *p = *(u8 **)(((struct c4_level_s *)lbl_80409410)->f1B8 + 8);
+            fn_80063E40(*(s32 *)(p + 0x3E8), &arg0->mtx._30, 1, 0, 0);
+        }
+    } else {
+        s16 ffc = arg0->fFC;
+        struct numtx_s *pm = &arg0->mtx;
+        f32 scale = arg0->scale;
+        s16 idx = lbl_80408DF0->map[arg0->type];
+        if (idx != -1) {
+            if (scale != 1.0f) {
+                m2 = arg0->mtx;
+                pm = &m2;
+                NuMtxPreScaleUVU0(&m2, scale);
+            }
+            fn_800A8DAC(lbl_80408DF0->models + idx * 0x54, NULL, pm, NULL, NULL, NULL, NULL, ffc);
+        }
+    }
+
+    if (lbl_80409B58 != 0 && arg0->f10C > 0 && arg0->fD0 == 0 && lbl_80409B54 != 0) {
+        u8 *sp = arg0->fD4;
+        if (sp != NULL && *(s32 *)(sp + 0x400) != 0) {
+            FlightSpline_Draw(sp, -1, 0x00FF0000, 0x00FFFF00, 3);
+        }
+    }
+}
+
 void ProcessWing(struct CHRISWING_s *wing, struct CHRISBUFFER_s *buffer)
 {
     struct nuvec_s step;
