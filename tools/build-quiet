@@ -5,11 +5,32 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 log=$(mktemp "$PWD/build/retail-XXXXXX.log")
 if bash build.sh >"$log" 2>&1; then
-    printf 'Retail build passed. Log: %s\n' "$log"
+    summary=$(python3 - "$log" <<'PY' 2>/dev/null || true
+import re, sys
+text = open(sys.argv[1], errors="replace").read()
+parts = []
+m_code = re.search(r"Code:\s*([0-9.]+%).*?Matched:\s*([0-9,]+)\s*/\s*([0-9,]+)\s*bytes.*?Functions:\s*([0-9,]+)\s*/\s*([0-9,]+)", text, re.S)
+if m_code:
+    parts.append(f"code {m_code.group(1)} ({m_code.group(2)} B, {m_code.group(4)} fn)")
+m_data = re.search(r"Data:\s*([0-9.]+%).*?Matched:\s*([0-9,]+)\s*/\s*([0-9,]+)\s*bytes", text, re.S)
+if m_data:
+    parts.append(f"data {m_data.group(1)} ({m_data.group(2)} B)")
+m_dol = re.search(r"whole image:\s*(\d+\s+differing bytes[^\n]*)", text)
+if m_dol:
+    parts.append(f"DOL {m_dol.group(1)}")
+if parts:
+    print("; ".join(parts))
+PY
+)
+    if [ -n "$summary" ]; then
+        printf 'Retail build passed (%s). Log: %s\n' "$summary" "$log"
+    else
+        printf 'Retail build passed. Log: %s\n' "$log"
+    fi
 else
     status=$?
     printf 'Retail build failed (exit %s). Log: %s\n' "$status" "$log" >&2
-    if ! grep -im1 -A3 -E 'fatal error|error:|^FAILED:|^Missing |mismatch|Traceback' "$log" >&2; then
+    if ! grep -im1 -A3 -E 'fatal error|error:|^FAIL[: ]|^FAILED:|^Missing |mismatch|Traceback' "$log" >&2; then
         tail -n 4 "$log" >&2
     fi
     exit "$status"

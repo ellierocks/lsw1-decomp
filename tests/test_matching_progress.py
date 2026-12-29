@@ -59,5 +59,31 @@ class StrictGapCacheTests(unittest.TestCase):
         self.assertEqual(calls, ["gap"])
 
 
+class CompactOutputTests(unittest.TestCase):
+    def test_compact_includes_baseline_delta(self):
+        import io, contextlib
+        from unittest import mock
+        matching = {
+            "matched_code": 1000, "total_code": 2000, "matched_code_percent": 50.0,
+            "matched_functions": 12, "total_functions": 20,
+            "matched_data": 500, "total_data": 1000, "matched_data_percent": 50.0,
+        }
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td) / "sprint_baseline.json"
+            base.write_text(json.dumps({"code": 900, "functions": 10, "data": 400}))
+            out = io.StringIO()
+            with mock.patch.object(matching_progress, "BASELINE", base), \
+                    mock.patch.object(matching_progress.progress, "read_report", return_value=matching), \
+                    mock.patch.object(matching_progress, "source_backed_unit_count", return_value=1), \
+                    mock.patch.object(matching_progress, "decompiled_source_count", return_value=1), \
+                    mock.patch.object(matching_progress, "split_file_has_objects", return_value=True), \
+                    mock.patch("sys.argv", ["matching_progress.py", "--compact"]), \
+                    contextlib.redirect_stdout(out):
+                matching_progress.main()
+        text = out.getvalue()
+        self.assertIn("code 50.0000%", text)
+        self.assertIn("delta: code +100 B (+2 fn), data +100 B", text)
+
+
 if __name__ == "__main__":
     unittest.main()

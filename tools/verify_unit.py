@@ -373,64 +373,306 @@ def verify_functions(vf, unit):
     return rows
 
 
+def normalize_unit(unit):
+    """Accept UNIT, src/UNIT.c(pp), or main/UNIT; return the normalized unit id or None."""
+    if unit.startswith("src/"):
+        unit = unit[4:]
+        for ext in (".c", ".cpp"):
+            if unit.endswith(ext):
+                unit = unit[:-len(ext)]
+                break
+    elif unit.startswith("main/"):
+        unit = unit[5:]
+    if not re.fullmatch(r"[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*", unit):
+        return None
+    return unit
+
+
+def match_percent(entry):
+    """objdiff omits `fuzzy_match_percent` on 0%-matched functions and sections."""
+    val = entry.get("fuzzy_match_percent")
+    return 0.0 if val is None else float(val)
+
+
+def report_delta(before, after, units=None, sections=()):
+    """Compare two objdiff report.json dicts without assuming `fuzzy_match_percent` is present."""
+    bm, am = before.get("measures") or {}, after.get("measures") or {}
+    before_fns = {}
+    before_secs = {}
+    for u in before.get("units") or []:
+        uname = u.get("name", "").removeprefix("main/")
+        for f in u.get("functions") or []:
+            before_fns[f["name"]] = match_percent(f)
+        for s in u.get("sections") or []:
+            before_secs[(uname, s["name"])] = (int(s.get("size") or 0), match_percent(s))
+    after_fns = {}
+    after_secs = {}
+    for u in after.get("units") or []:
+        uname = u.get("name", "").removeprefix("main/")
+        for f in u.get("functions") or []:
+            after_fns[f["name"]] = match_percent(f)
+        for s in u.get("sections") or []:
+            after_secs[(uname, s["name"])] = (int(s.get("size") or 0), match_percent(s))
+
+    regressed_functions = [
+        {"name": name, "before": bp, "after": after_fns[name]}
+        for name, bp in sorted(before_fns.items())
+        if bp >= 100.0 and name in after_fns and after_fns[name] < 100.0
+    ]
+    regressed_sections = [
+        {"unit": uname, "section": sec, "size": after_secs[(uname, sec)][0],
+         "before": bp, "after": after_secs[(uname, sec)][1]}
+        for (uname, sec), (_, bp) in sorted(before_secs.items())
+        if sec not in (".text", ".init") and bp >= 100.0
+        and (uname, sec) in after_secs and after_secs[(uname, sec)][1] < 100.0
+    ]
+    want_units = [normalize_unit(u) or u for u in (units or ())]
+    want_secs = set(sections)
+    unit_sections = []
+    for uname in want_units:
+        for (u, sec), (size, ap) in sorted(after_secs.items()):
+            if u != uname:
+                continue
+            if want_secs and sec not in want_secs:
+                continue
+            if not want_secs and sec in (".text", ".init"):
+                continue
+            bp = before_secs.get((u, sec), (size, 0.0))[1]
+            unit_sections.append({"unit": u, "section": sec, "size": size,
+                                  "before": bp, "after": ap})
+
+    code_before = int(float(bm.get("matched_code") or 0))
+    code_after = int(float(am.get("matched_code") or 0))
+    data_before = int(float(bm.get("matched_data") or 0))
+    data_after = int(float(am.get("matched_data") or 0))
+    fn_before = int(bm.get("matched_functions") or 0)
+    fn_after = int(am.get("matched_functions") or 0)
+    return {
+        "code_before": code_before, "code_after": code_after, "code_delta": code_after - code_before,
+        "data_before": data_before, "data_after": data_after, "data_delta": data_after - data_before,
+        "functions_before": fn_before, "functions_after": fn_after, "functions_delta": fn_after - fn_before,
+        "regressed_functions": regressed_functions,
+        "regressed_sections": regressed_sections,
+        "unit_sections": unit_sections,
+    }
+
+
+def _build_targets(vf, targets):
+    """Run one ninja build for all requested targets."""
+    import subprocess
+    if not targets:
+        return
+    try:
+        from tools import jobs
+    except ModuleNotFoundError:
+        import jobs
+    cmd = ["ninja", "-j", str(jobs.default_jobs()), *targets]
+    res = subprocess.run(cmd, cwd=vf.ROOT, capture_output=True, text=True)
+    if res.returncode != 0:
+        detail = (res.stdout + "\n" + res.stderr).strip().splitlines()
+        tail = "\n".join(detail[-12:]) if detail else f"exit {res.returncode}"
+        raise vf.ToolError(f"ninja build failed:\n{tail}")
+
+
+def _all_fresh(vf, paths):
+    """True when every path exists and a single `ninja -n` reports no work to do."""
+    import subprocess
+    if not paths or not all(p.is_file() for p in paths):
+        return False
+    rels = []
+    for p in paths:
+        try:
+            rels.append(str(p.relative_to(vf.ROOT)))
+        except ValueError:
+            return False
+    try:
+        res = subprocess.run(["ninja", "-n", *rels], cwd=vf.ROOT, capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return res.returncode == 0 and res.stdout.strip() == "ninja: no work to do."
+
+
+def verify_units(units, sections=(), functions=False, build=False, allow_stale=False, vf=None):
+    """Prove one or more units in one process, loading the DOL, splits, symbols and linked ELF once.
+
+    Returns a list of dicts: `{"unit", "ok", "proved", "refusal", "functions"}`.
+    """
+    import struct
+    if vf is None:
+        try:
+            from tools import verify_fn as vf
+        except ModuleNotFoundError:
+            import verify_fn as vf
+
+    only = [s for s in sections if s]
+    normalized = []
+    results = []
+    for raw in units:
+        norm = normalize_unit(raw)
+        if norm is None:
+            results.append({"unit": raw, "ok": False, "proved": None,
+                            "refusal": "invalid unit path", "functions": []})
+        else:
+            normalized.append(norm)
+    if not normalized:
+        return results
+
+    if build:
+        rel_targets = []
+        for unit in normalized:
+            src_obj = vf.SRC_OBJ_DIR / f"{unit}.o"
+            try:
+                rel_targets.append(str(src_obj.relative_to(vf.ROOT)))
+            except ValueError:
+                rel_targets.append(str(src_obj))
+        _build_targets(vf, rel_targets)
+
+    notes = []
+    dol = vf.load_dol(vf.DOL_PATH, notes)
+    splits_text = vf.SPLITS.read_text()
+    symbols = vf.SymbolTable()
+    linked_syms = None
+    linked_path = vf.ROOT / "build/GL5E4F/main.elf"
+
+    batch_fresh = (not build and not allow_stale and len(normalized) > 1
+                   and _all_fresh(vf, [vf.SRC_OBJ_DIR / f"{u}.o" for u in normalized]))
+
+    for unit in normalized:
+        target_path = vf.TARGET_OBJ_DIR / f"{unit}.o"
+        source_path = vf.SRC_OBJ_DIR / f"{unit}.o"
+        try:
+            if not build and not allow_stale and not batch_fresh:
+                vf.ensure_fresh(source_path, unit, False, False)
+            ranges = split_ranges(splits_text, unit)
+            mine = vf.Elf(source_path)
+            proof = prove_unit(vf.Elf(target_path), mine, ranges, symbols, dol, only)
+            checked_ranges = ({name: r for name, r in ranges.items() if name in only}
+                              if (only and ranges) else ranges)
+            refusal = LAST_REFUSAL
+            if proof is not None and any(s.sh_type == 8 and s.name in proof for s in mine.sections):
+                # The BSS layout is proved; the link must also have put it at the retail addresses.
+                if linked_syms is None:
+                    if not allow_stale:
+                        vf.ensure_fresh(linked_path, unit, build, False)
+                    linked_syms = linked_symbol_addresses(vf.Elf(linked_path))
+                refusal = check_linked_bss(checked_ranges, mine, linked_syms)
+                proof = None if refusal else proof
+        except (vf.ToolError, OSError, ValueError, IndexError, TypeError, struct.error) as exc:
+            results.append({"unit": unit, "ok": False, "proved": None,
+                            "refusal": str(exc), "functions": []})
+            continue
+        if proof is None:
+            results.append({"unit": unit, "ok": False, "proved": None,
+                            "refusal": refusal or "full section and relocation proof did not succeed",
+                            "functions": []})
+            continue
+        fn_rows = []
+        ok = True
+        if functions:
+            fn_rows = verify_functions(vf, unit)
+            ok = bool(fn_rows) and all(row[1] for row in fn_rows)
+        results.append({"unit": unit, "ok": ok, "proved": proof, "refusal": "",
+                        "functions": fn_rows})
+    return results
+
+
 def main(argv=None):
     import argparse
+    import json
     import sys
-    import struct
+    from pathlib import Path
 
     try:
         from tools import verify_fn as vf
     except ModuleNotFoundError:
         import verify_fn as vf
 
-    parser = argparse.ArgumentParser(description="Prove a complete split unit against retail.")
-    parser.add_argument("unit", help="unit path without extension, for example dolphin/gx/GXPerf")
-    parser.add_argument("--build", action="store_true", help="build the source object with ninja first")
+    parser = argparse.ArgumentParser(description="Prove one or more complete split units against retail.")
+    parser.add_argument("units", nargs="+",
+                        help="unit path(s) without extension, for example dolphin/gx/GXPerf")
+    parser.add_argument("--build", action="store_true", help="build the source object(s) with ninja first")
     parser.add_argument("--functions", action="store_true",
-                        help="also strictly verify every function in the unit (like verify_fn.py "
+                        help="also strictly verify every function in each unit (like verify_fn.py "
                              "--strict-symbols, in one process)")
     parser.add_argument("--sections", default="",
-                        help="comma-separated sections to prove alone, for example .bss for a unit "
-                             "whose code is not complete yet")
+                        help="comma-separated sections to prove alone, for example .bss or .rodata "
+                             "for a unit whose code is not complete yet")
+    parser.add_argument("--report-diff", type=Path, metavar="BASE_REPORT",
+                        help="compare build/GL5E4F/report.json against BASE_REPORT (safe when "
+                             "objdiff omits fuzzy_match_percent on 0%% entries)")
+    parser.add_argument("--json", action="store_true", help="emit machine-readable JSON summary")
     args = parser.parse_args(argv)
     only = [s for s in args.sections.split(",") if s]
-    if not re.fullmatch(r"[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*", args.unit):
-        print("FAIL: invalid unit path", file=sys.stderr)
-        return 1
-    target_path = vf.TARGET_OBJ_DIR / f"{args.unit}.o"
-    source_path = vf.SRC_OBJ_DIR / f"{args.unit}.o"
+
     try:
-        vf.ensure_fresh(source_path, args.unit, args.build, False)
-        notes = []
-        dol = vf.load_dol(vf.DOL_PATH, notes)
-        ranges = split_ranges(vf.SPLITS.read_text(), args.unit)
-        mine = vf.Elf(source_path)
-        proof = prove_unit(vf.Elf(target_path), mine, ranges, vf.SymbolTable(), dol, only)
-        if only:
-            ranges = {name: r for name, r in ranges.items() if name in only}
-        refusal = LAST_REFUSAL
-        if proof is not None and any(s.sh_type == 8 and s.name in proof for s in mine.sections):
-            # The BSS layout is proved; the link must also have put it at the retail addresses.
-            linked_path = vf.ROOT / "build/GL5E4F/main.elf"
-            vf.ensure_fresh(linked_path, args.unit, args.build, False)
-            refusal = check_linked_bss(ranges, mine, linked_symbol_addresses(vf.Elf(linked_path)))
-            proof = None if refusal else proof
-    except (vf.ToolError, OSError, ValueError, IndexError, TypeError, struct.error) as exc:
-        print(f"FAIL: {args.unit}: {exc}", file=sys.stderr)
+        results = verify_units(args.units, sections=only, functions=args.functions, build=args.build, vf=vf)
+    except (vf.ToolError, OSError, ValueError) as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
         return 1
-    if proof is None:
-        print(f"FAIL: {args.unit}: full section and relocation proof did not succeed: {refusal}")
-        return 1
+
+    delta = None
+    if args.report_diff is not None:
+        after_path = vf.ROOT / "build/GL5E4F/report.json"
+        try:
+            delta = report_delta(json.loads(args.report_diff.read_text()),
+                                 json.loads(after_path.read_text()),
+                                 units=[r["unit"] for r in results], sections=only)
+        except (OSError, ValueError) as exc:
+            print(f"FAIL: report diff: {exc}", file=sys.stderr)
+            return 1
+
+    any_failed = any(not r["ok"] for r in results) or bool(
+        delta and (delta["regressed_functions"] or delta["regressed_sections"]))
+
+    if args.json:
+        payload = {
+            "ok": not any_failed,
+            "units": [
+                {"unit": r["unit"], "ok": r["ok"], "sections": sorted(r["proved"]) if r["proved"] else [],
+                 "refusal": r["refusal"],
+                 "functions": [{"name": n, "ok": ok, "verdict": v} for n, ok, v in r["functions"]]}
+                for r in results
+            ],
+        }
+        if delta is not None:
+            payload["report_diff"] = delta
+        print(json.dumps(payload, indent=2))
+        return 1 if any_failed else 0
+
     scope = f" ({', '.join(only)})" if only else ""
-    print(f"PASS: {args.unit}: {len(proof)} complete sections match retail{scope}")
-    if not args.functions:
-        return 0
-    rows = verify_functions(vf, args.unit)
-    failed = [row for row in rows if not row[1]]
-    for name, ok, verdict in rows:
-        print(f"  {'PASS' if ok else 'FAIL'}: {name}: {verdict}")
-    print(f"{'FAIL' if failed else 'PASS'}: {args.unit}: {len(rows) - len(failed)}/{len(rows)} functions strictly match")
-    return 1 if failed or not rows else 0
+    for r in results:
+        if r["proved"] is None:
+            if r["refusal"] == "invalid unit path":
+                print("FAIL: invalid unit path", file=sys.stderr)
+            else:
+                print(f"FAIL: {r['unit']}: full section and relocation proof did not succeed: {r['refusal']}")
+            continue
+        print(f"PASS: {r['unit']}: {len(r['proved'])} complete sections match retail{scope}")
+        if args.functions:
+            rows = r["functions"]
+            failed = [row for row in rows if not row[1]]
+            for name, ok, verdict in rows:
+                print(f"  {'PASS' if ok else 'FAIL'}: {name}: {verdict}")
+            print(f"{'FAIL' if failed else 'PASS'}: {r['unit']}: {len(rows) - len(failed)}/{len(rows)} functions strictly match")
+
+    if len(results) > 1:
+        passed = sum(1 for r in results if r["ok"])
+        print(f"{'FAIL' if any(not r['ok'] for r in results) else 'PASS'}: {passed}/{len(results)} units verified{scope}")
+
+    if delta is not None:
+        print(f"Report delta: code {delta['code_before']:,} -> {delta['code_after']:,} ({delta['code_delta']:+,} B), "
+              f"data {delta['data_before']:,} -> {delta['data_after']:,} ({delta['data_delta']:+,} B), "
+              f"functions {delta['functions_before']:,} -> {delta['functions_after']:,} ({delta['functions_delta']:+d})")
+        for row in delta["unit_sections"]:
+            print(f"  {row['unit']} {row['section']} ({row['size']:,} B): {row['before']:.2f}% -> {row['after']:.2f}%")
+        if delta["regressed_functions"]:
+            names = ", ".join(f"{f['name']} ({f['before']:.1f}%->{f['after']:.1f}%)" for f in delta["regressed_functions"][:10])
+            print(f"FAIL: {len(delta['regressed_functions'])} function(s) regressed: {names}", file=sys.stderr)
+        if delta["regressed_sections"]:
+            names = ", ".join(f"{s['unit']}:{s['section']} ({s['before']:.1f}%->{s['after']:.1f}%)" for s in delta["regressed_sections"][:10])
+            print(f"FAIL: {len(delta['regressed_sections'])} section(s) regressed: {names}", file=sys.stderr)
+
+    return 1 if any_failed else 0
 
 
 if __name__ == "__main__":

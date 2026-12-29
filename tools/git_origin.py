@@ -25,6 +25,10 @@ def run(args):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) >= 2 and sys.argv[1] in ('-h', '--help'):
+        print(__doc__.strip())
+        print('\nusage: git_origin.py {fetch|push} [git arguments]')
+        sys.exit(0)
     if len(sys.argv) < 2 or sys.argv[1] not in ('fetch', 'push'):
         sys.exit('usage: git_origin.py {fetch|push} [git arguments]')
     sys.exit(run(sys.argv[1:]))

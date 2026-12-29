@@ -162,7 +162,7 @@ def summarize(events: list[dict], usage: dict | None = None) -> dict:
     }
     if finish:
         out.update({k: finish[k] for k in ("new_verified", "new_verified_bytes", "verified", "verified_bytes", "parked", "deferred", "code_bytes_delta",
-                                           "counted_bytes", "yield_bytes", "active_seconds", "phases", "tool_commits", "parked_names",
+                                           "data_bytes_delta", "counted_bytes", "yield_bytes", "active_seconds", "phases", "tool_commits", "parked_names",
                                            "deferred_names") if k in finish})
         active = finish.get("active_seconds") or out["wall_seconds"]
         if active:
@@ -226,7 +226,7 @@ def finish(record: dict, usage: dict | None = None) -> Path | None:
 
 
 COMPARE_KEYS = ("run_id", "model", "lane", "unit", "item", "off_plan", "started_at", "verified", "verified_bytes",
-                "new_verified", "new_verified_bytes", "counted_bytes", "yield_bytes", "code_bytes_delta", "parked", "active_seconds", "verified_per_active_hour",
+                "new_verified", "new_verified_bytes", "counted_bytes", "yield_bytes", "code_bytes_delta", "data_bytes_delta", "parked", "active_seconds", "verified_per_active_hour",
                 "verified_bytes_per_active_hour", "new_verified_per_active_hour", "new_verified_bytes_per_active_hour", "yield_bytes_per_active_hour", "attempts_per_match", "first_match_seconds",
                 "startup", "steps_seconds")
 

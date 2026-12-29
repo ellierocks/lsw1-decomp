@@ -344,6 +344,61 @@ class VerifyUnitTests(unittest.TestCase):
         self.assertIsNone(split_ranges(text.replace('0x2000', '0x1002'), 'unit'))
         self.assertIsNone(split_ranges(text + 'unit.c:\n  .data start:0x2000 end:0x2008\n', 'unit'))
 
+    def test_normalize_unit_strips_prefixes_and_rejects_traversal(self):
+        self.assertEqual(verify_unit.normalize_unit('dolphin/gx/GXPerf'), 'dolphin/gx/GXPerf')
+        self.assertEqual(verify_unit.normalize_unit('src/auto/game/foo.c'), 'auto/game/foo')
+        self.assertEqual(verify_unit.normalize_unit('main/auto/game/foo'), 'auto/game/foo')
+        self.assertIsNone(verify_unit.normalize_unit('../secret'))
+        self.assertIsNone(verify_unit.normalize_unit('bad unit'))
+
+    def test_report_delta_tolerates_omitted_fuzzy_match_percent_and_detects_regressions(self):
+        # objdiff omits fuzzy_match_percent on 0%-matched entries; this must not raise KeyError.
+        before = {
+            "measures": {"matched_code": 100, "matched_data": 200, "matched_functions": 2},
+            "units": [{"name": "main/auto/u",
+                       "functions": [{"name": "f_ok", "fuzzy_match_percent": 100.0},
+                                     {"name": "f_drop", "fuzzy_match_percent": 100.0}],
+                       "sections": [{"name": ".rodata", "size": 64},  # omitted fuzzy_match_percent
+                                    {"name": ".bss", "size": 32, "fuzzy_match_percent": 100.0}]}],
+        }
+        after = {
+            "measures": {"matched_code": 100, "matched_data": 264, "matched_functions": 1},
+            "units": [{"name": "main/auto/u",
+                       "functions": [{"name": "f_ok", "fuzzy_match_percent": 100.0},
+                                     {"name": "f_drop"}],  # dropped to 0% (omitted key)
+                       "sections": [{"name": ".rodata", "size": 64, "fuzzy_match_percent": 100.0},
+                                    {"name": ".bss", "size": 32, "fuzzy_match_percent": 50.0}]}],
+        }
+        delta = verify_unit.report_delta(before, after, units=["auto/u"], sections=[".rodata"])
+        self.assertEqual(delta["data_delta"], 64)
+        self.assertEqual(delta["unit_sections"], [{"unit": "auto/u", "section": ".rodata",
+                                                   "size": 64, "before": 0.0, "after": 100.0}])
+        self.assertEqual(delta["regressed_functions"], [{"name": "f_drop", "before": 100.0, "after": 0.0}])
+        self.assertEqual(delta["regressed_sections"], [{"unit": "auto/u", "section": ".bss",
+                                                        "size": 32, "before": 100.0, "after": 50.0}])
+
+    def test_verify_units_loads_dol_and_symbols_once_for_multiple_units(self):
+        from unittest import mock
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            splits = root / 'splits.txt'
+            splits.write_text('a.c:\n  .data start:0x1000 end:0x1008\nb.c:\n  .data start:0x1000 end:0x1008\n')
+            fake_vf = NS(
+                ROOT=root, DOL_PATH=root / 'main.dol', SPLITS=splits,
+                TARGET_OBJ_DIR=root / 'obj', SRC_OBJ_DIR=root / 'src',
+                ToolError=RuntimeError,
+                ensure_fresh=mock.MagicMock(),
+                load_dol=mock.MagicMock(return_value=self.retail),
+                SymbolTable=mock.MagicMock(return_value=Symbols()),
+                Elf=mock.MagicMock(side_effect=lambda p: self.target if 'obj' in str(p) else self.mine),
+            )
+            results = verify_unit.verify_units(['a', 'b'], vf=fake_vf)
+            self.assertEqual([r['ok'] for r in results], [True, True])
+            fake_vf.load_dol.assert_called_once()
+            fake_vf.SymbolTable.assert_called_once()
+
 
 if __name__ == '__main__':
     unittest.main()
