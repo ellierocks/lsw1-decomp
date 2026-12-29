@@ -15,18 +15,18 @@ class StackStructDraftTests(unittest.TestCase):
             asm, ctx = root / "a.s", root / "c.i"
             asm.write_text("blr\n")
             ctx.write_text("int x;\n")
-            done = subprocess.CompletedProcess([], 0, "void f(void) {}\n", "")
+            body = "void f(void) {}\n"
             plain = sweep.m2c_cmd(ctx)
             stacked = sweep.m2c_cmd(ctx, stack_structs=True)
             self.assertNotIn("--stack-structs", plain)
             self.assertIn("--stack-structs", stacked)
             with mock.patch.object(sweep, "CACHE_ROOT", root / "cache"), \
                     mock.patch.object(sweep, "m2c_version", return_value="v1"), \
-                    mock.patch.object(sweep.subprocess, "run", return_value=done) as run:
-                self.assertEqual(sweep.m2c_output(plain, asm, ctx), done.stdout)
-                self.assertEqual(sweep.m2c_output(stacked, asm, ctx), done.stdout)
+                    mock.patch.object(sweep, "run_m2c", return_value=body) as run:
+                self.assertEqual(sweep.m2c_output(plain, asm, ctx), body)
+                self.assertEqual(sweep.m2c_output(stacked, asm, ctx), body)
                 self.assertEqual(run.call_count, 2)
-                self.assertEqual(sweep.m2c_output(stacked, asm, ctx), done.stdout)
+                self.assertEqual(sweep.m2c_output(stacked, asm, ctx), body)
                 self.assertEqual(run.call_count, 2)
 
     def test_draft_passes_the_flag_and_reports_an_m2c_error(self):
@@ -50,20 +50,17 @@ class StackStructDraftTests(unittest.TestCase):
 
     def test_error_and_duplicate_text_leave_the_queued_drafts(self):
         plain = (None, ("ok", "int f(void) { return 1; }\n"), False)
-        with mock.patch.object(sweep, "draft", return_value=("m2c-failed", "")):
-            drafts = [plain]
-            sweep.queue_stack_struct_draft("f", None, drafts)
-            self.assertEqual(drafts, [plain])
-        with mock.patch.object(sweep, "draft", return_value=plain[1]):
-            drafts = [plain]
-            sweep.queue_stack_struct_draft("f", None, drafts)
-            self.assertEqual(drafts, [plain])
         fresh = ("ok", "int f(void) { return 2; }\n")
-        with mock.patch.object(sweep, "draft", return_value=fresh) as draft:
-            drafts = [plain]
-            sweep.queue_stack_struct_draft("f", None, drafts)
-        draft.assert_called_once_with("f", None, stack_structs=True)
-        self.assertEqual(drafts[-1], (None, fresh, True))
+        ctx = Path("context.i")
+        prepared = (Path("prepared.s"), "blr\n")
+        for stacked in [("m2c-failed", ""), plain[1], fresh]:
+            with self.subTest(stacked=stacked), mock.patch.object(sweep, "STACK_STRUCTS", True), \
+                    mock.patch.object(sweep, "draft", side_effect=[plain[1]] * 4 + [stacked]) as draft:
+                drafts = sweep.draft_candidates("f", ctx, prepared)
+                self.assertEqual(next(drafts), plain)
+                draft.assert_called_once_with("f", None, sized=False, prepared=prepared)
+                self.assertEqual(list(drafts), [(ctx, fresh, True)] if stacked == fresh else [])
+                self.assertEqual(draft.call_args, mock.call("f", ctx, stack_structs=True, prepared=prepared))
 
     def test_equal_exact_count_does_not_replace_the_existing_draft(self):
         current = {"verdict": "MISMATCH", "exact": 4}
@@ -107,12 +104,16 @@ class StackStructM2CTests(unittest.TestCase):
         if not m2c.is_file():
             self.skipTest("m2c not fetched")
         with tempfile.TemporaryDirectory() as tmp:
-            asm = Path(tmp) / "f.s"
+            asm, ctx = Path(tmp) / "f.s", Path(tmp) / "context.i"
             asm.write_text(self.ASM)
-            cmd = [sys.executable, str(m2c), "-t", draft_fn.TARGET, "--valid-syntax"]
+            ctx.write_text("int f(int arg);\n")
+            cmd = [sys.executable, str(m2c), "-t", draft_fn.TARGET, "--valid-syntax", "--context", str(ctx)]
             plain = subprocess.run(cmd + [str(asm)], capture_output=True, text=True, check=True).stdout
             stacked = subprocess.run(cmd + ["--stack-structs", str(asm)],
                                      capture_output=True, text=True, check=True).stdout
+            self.assertEqual(sweep.run_m2c(cmd + [str(asm)], ctx, sized=False), plain)
+            self.assertEqual(sweep.run_m2c(cmd + ["--stack-structs", str(asm)], ctx, sized=False), stacked)
+            self.assertEqual(sweep.run_m2c(cmd + [str(asm)], ctx, sized=False), plain)
         self.assertNotIn("struct _m2c_stack_f", plain)
         self.assertIn("struct _m2c_stack_f", stacked)
         self.assertIn("s32 sp8;", stacked)
