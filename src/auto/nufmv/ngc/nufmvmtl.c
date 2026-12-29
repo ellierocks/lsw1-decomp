@@ -375,3 +375,98 @@ void fn_80049BE4(void)
         VIWaitForRetrace();
     }
 }
+
+extern s32 NuFileOpen(char *, s32);
+extern s32 NuFileRead(s32, void *, s32);
+extern void fn_80005764(s32);
+extern void fn_80024CD4(void *);
+extern char *strcpy(char *, const char *);
+extern u32 lbl_8040A540;
+extern u32 lbl_8040A55C;
+
+typedef struct {
+    u8 pad00[0xBB];
+    u8 fBB;
+    u8 fBC;
+    u8 padBD[3];
+    u8 fC0;
+    u8 padC1[0x2F];
+    f32 fF0;
+    s32 fF4;
+} NuFmvMtl;
+
+extern NuFmvMtl *fn_80024C40(s32, s32);
+extern NuFmvMtl *lbl_80408354;
+
+typedef struct {
+    NuFmvMtl *mtl;
+    f32 f04;
+    f32 f08;
+    f32 f0C;
+    f32 f10;
+} NuFmvMtlInfo;
+
+void *fn_80048E48(char *arg0, u32 *arg1, u32 *arg2) {
+    char path[256];
+    u8 hdr[128];
+    char *p;
+    s32 fp;
+    u32 end;
+    u32 base;
+    u32 next;
+    NuFmvMtlInfo *info;
+
+    p = path;
+    end = *arg2;
+    while (*arg0 != 0) {
+        *p = *arg0;
+        if (*arg0 == '\\') {
+            *p = '/';
+        }
+        arg0++;
+        p++;
+    }
+    *p = 0;
+
+    fp = NuFileOpen(path, 0);
+    if (fp == 0) {
+        strcpy(path, "movies/ntsc/test.h4m");
+        fp = NuFileOpen(path, 0);
+        if (fp == 0) {
+            return NULL;
+        }
+    }
+
+    strcpy((char *)lbl_802B1260, path);
+    NuFileRead(fp, hdr, 0x80);
+    lbl_8040A54C = *(u16 *)(hdr + 0x34);
+    lbl_8040A550 = *(u16 *)(hdr + 0x36);
+    fn_80005764(fp);
+
+    base = *arg1;
+    lbl_8040A544 = (base + 0x3F) & ~0x3F;
+    lbl_8040A560 = end;
+    next = base + 0x40;
+    lbl_8040A540 = base;
+    lbl_8040A55C = next + lbl_8040A54C * lbl_8040A550 * 4;
+
+    if (lbl_80408354 == NULL) {
+        lbl_80408354 = fn_80024C40(1, 10);
+        lbl_80408354->fBB = 1;
+        lbl_80408354->fBC = 1;
+        lbl_80408354->fF0 = 1.0f;
+        lbl_80408354->fC0 = 1;
+    }
+    lbl_80408354->fF4 = -100;
+    fn_80024CD4(lbl_80408354);
+
+    info = (NuFmvMtlInfo *)lbl_802B1360;
+    info->mtl = lbl_80408354;
+    info->f04 = 0.0f;
+    info->f08 = 1.0f;
+    info->f0C = 0.0f;
+    info->f10 = 1.0f;
+    lbl_8040834C = 1;
+    lbl_8040A558 = 0;
+    return info;
+}
