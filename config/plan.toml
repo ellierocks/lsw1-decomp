@@ -888,7 +888,7 @@ candidates = 18
 
 [[parked]]
 function = "fn_8002FDEC"
-reason = "Best 110/265 (ngc_mtl); sweep-only skin/morph draft has raw vertex/weight arithmetic and one unverified reference. Next: Recover frame, vertex and weight records; resolve the reference against retail data before accepting."
+reason = "retried: best 223/265 (97.3%, 266 vs 265 insns, work/fn_8002FDEC/try7f.c): outer num_skins loop emits addi r4,r10,1 + mr r10,r4 instead of in-place addi r7,r7,1 (and lbl_8021FBC8/FC08 need void*[] typing); next: find why ProDG splits outer loop IV into two pseudos across the inner skin-weight loop"
 candidates = 6
 
 [[parked]]
@@ -1727,7 +1727,7 @@ candidates = 16
 
 [[parked]]
 function = "Menu_InitDefinitions"
-reason = "best 210/410: nested descriptor scans and 0x60 stack frame differ; next: reconcile row/column lifetimes with the recovered 0x68-byte group layout and float-only audio setters"
+reason = "retried: best 409/410 (99.8%, 410/410 insns, -0x60 frame, work/Menu_InitDefinitions/try10a.c + levels_2_test5.c): typed lbl_801DC074[0x68] + void NuRandSetSeed(void*,s32) + grp=&MENU_GROUPS[i] + s=(s8*)cfg-4 + maxVol=10; only remaining diff is 1-insn order at 03BC (addi r11,0x68 before addi r31,8; addi r29,1 vs after); next: find why Loop 2 GIV r11+=0x68 emits after BIV r29+=1 in retail"
 candidates = 15
 
 [[parked]]
