@@ -108,7 +108,9 @@ def fold_ps(asm: str) -> str:
         i += 8
     return "\n".join(out) + "\n"
 
-UNTYPED_DEREF = re.compile(r"\*\((?!\*\)\[|[\w ]+\*+\))")  # not a cast, nor the type `T *(*)[]`
+# Skip both stars of an indirect call/array load `*(T *(**)(args))p` or
+# `*(T (**)[])p`: the first already has a cast, the second belongs to the type.
+UNTYPED_DEREF = re.compile(r"\*\((?!\*+\)[\[(]|[\w ]+\*+\)|[\w ]+\**\s*\(\*+\)[\[(])")
 
 def type_derefs(text: str) -> str:
     return UNTYPED_DEREF.sub("*(s32 *)(", text)

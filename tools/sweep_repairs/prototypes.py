@@ -5,6 +5,7 @@ from __future__ import annotations
 import functools
 import itertools
 import re
+import struct
 import threading
 
 import mac_protos
@@ -144,6 +145,14 @@ def place_args(args: list[str], kinds: list[str] | None, params: list[str],
             break
         found.setdefault(int(m[1], 16), m[2])
         cut = prev
+    # base_pointer may have opened a block after the outgoing store;
+    # a loop counter update can also separate the store and call. Leave
+    # those statements and the store in place and pass the saved value.
+    if len(stack) == 1 and not found and re.search(
+            r"\n[ \t]*sp8 = [^;\n]+;\n(?:[ \t]*var_r\w+ [+-]= 1;"
+            r"|[ \t]*\{\n[ \t]*s8 \*\w+_p = \(s8 \*\)\w+;)\n[ \t]*$", before):
+        out[stack[0]] = "sp8"
+        return out, None
     for k, i in enumerate(stack):
         if 8 + 4 * k not in found:
             return None
@@ -162,6 +171,140 @@ def unit_protos(unit_text: str) -> tuple[dict[str, tuple[str, list[str]]], dict[
 
 
 FN_ALIAS = re.compile(r"^#define (?P<fn>\w+) \(\((?P<ret>[^()]*?)\s*\(\*\)\((?P<params>[^()]*)\)\)(?P=fn)\)$")
+
+
+def _split_params(params: str) -> list[str]:
+    """Split a C parameter list on top-level commas, respecting function-pointer parens."""
+    out, depth, start = [], 0, 0
+    for i, c in enumerate(params):
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth = max(0, depth - 1)
+        elif c == "," and depth == 0:
+            part = params[start:i].strip()
+            if part and part != "void":
+                out.append(part)
+            start = i + 1
+    tail = params[start:].strip()
+    if tail and tail != "void":
+        out.append(tail)
+    return out
+
+
+def _float_literal_to_int(expr: str) -> str | None:
+    """Decode a subnormal or zero float literal (`0.0f`, `1e-45f`) back to its 32-bit int."""
+    if not re.fullmatch(r"[0-9.eE+-]+f", expr):
+        return None
+    try:
+        bits = struct.unpack(">I", struct.pack(">f", float(expr[:-1])))[0]
+    except (ValueError, OverflowError):
+        return None
+    if bits <= 0xFFFF:
+        return str(bits)
+    return None
+
+
+def _place_shifted_args(args: list[str], kinds: list[str] | None, params: list[str],
+                        float_scalars: set[str], float_arrays: set[str],
+                        has_shifted_gpr: bool) -> list[str] | None:
+    """Reconcile m2c's GPR/FPR boundary for one call when `place_args` cannot align it.
+
+    m2c lists r3..r10, then f1..f8. Two symmetric corruptions occur around that boundary:
+    1. Surplus scratch GPRs (`kg > ng, kf == nf`) push every float right (and shorter
+       sites can coerce f1 into a guessed pointer slot via `((T *)(flt))`).
+    2. Fewer GPRs at another site (`kg < ng, kf > nf`) make m2c type an integer slot as
+       `f32`, so wider sites coerce GPRs into leading float slots via `((f32)(gpr))`
+       (and small int immediates like 0/1 become `0.0f`/`1e-45f`).
+
+    Only accept complete, side-effect-free register sets with no stack args.
+    """
+    if not kinds or any(t in ("...", "s64", "u64") for t in params + kinds):
+        return None
+    nf = sum(map(is_float_param, params))
+    ng = len(params) - nf
+    if not 0 < nf <= 8 or ng > 8:
+        return None
+    kf = sum(map(is_float_param, kinds))
+    kg = len(kinds) - kf
+    if kg > 8 or kf > 8 or list(map(is_float_param, kinds)) != [False] * kg + [True] * kf:
+        return None
+    if kg > ng and kf == nf:
+        if not len(params) <= len(args) <= len(kinds):
+            return None
+        if any(not re.fullmatch(r"&?\w+(?:\[0\])?", a) for a in args[ng:-nf]):
+            return None
+        fp = list(args[-nf:])
+        if len(args) != len(kinds):
+            # Require the scalar hidden inside the first shifted slot.
+            cast = re.fullmatch(r"\(\(\w+ \*\)\((\w+)(\[0\])?\)\)", fp[0])
+            if not cast or not ((cast[1] in float_scalars and not cast[2])
+                                or (cast[1] in float_arrays and cast[2])):
+                return None
+            fp[0] = cast[1] + (cast[2] or "")
+        ints_list, flts_list = args[:ng], fp
+    elif kg < ng and kf > nf and has_shifted_gpr:
+        if len(args) < kg or len(args) > len(kinds):
+            return None
+        last_gpr = kg - 1
+        unwrapped = list(args)
+        for j in range(kg, len(args)):
+            cm = re.fullmatch(r"\(\(f(?:32|64)\)\((&?\w+)\)\)", args[j])
+            if cm and (cm[1].startswith("&") or cm[1] not in float_scalars):
+                unwrapped[j] = cm[1]
+                last_gpr = j
+        if last_gpr >= kg:
+            for j in range(kg, last_gpr):
+                if unwrapped[j] != args[j]:
+                    continue
+                lit = _float_literal_to_int(args[j])
+                if lit is None:
+                    return None
+                unwrapped[j] = lit
+            ints_list = unwrapped[:last_gpr + 1]
+            flts_list = unwrapped[last_gpr + 1:]
+            # A float-constant pool address (`lis r9, lbl@ha` for `lfs`) is a
+            # scratch base register, never a real integer argument.
+            while len(ints_list) > kg and ints_list[-1].lstrip("&") in float_arrays:
+                ints_list.pop()
+        else:
+            for j in range(kg, min(ng, len(args))):
+                lit = _float_literal_to_int(args[j])
+                if lit is None:
+                    break
+                unwrapped[j] = lit
+                last_gpr = j
+            ints_list = unwrapped[:last_gpr + 1]
+            flts_list = unwrapped[last_gpr + 1:]
+        if len(ints_list) > ng:
+            if any(not re.fullmatch(r"&?\w+(?:\[0\])?", a) for a in ints_list[ng:]):
+                return None
+            ints_list = ints_list[:ng]
+        if len(flts_list) > nf:
+            return None
+        ints_list = ints_list + ["0"] * (ng - len(ints_list))
+        flts_list = flts_list + ["0"] * (nf - len(flts_list))
+    else:
+        return None
+    ints, flts = iter(ints_list), iter(flts_list)
+    return [next(flts if is_float_param(p) else ints) for p in params]
+
+
+def _has_shifted_gpr(sites: list[tuple[int, int, list[str]]], kinds: list[str] | None,
+                     float_scalars: set[str]) -> bool:
+    """Whether any site puts a non-float `((f32)(gpr))` or denormal int literal in a float slot."""
+    if not kinds:
+        return False
+    kf = sum(map(is_float_param, kinds))
+    kg = len(kinds) - kf
+    for _, _, args in sites:
+        for j in range(kg, len(args)):
+            cm = re.fullmatch(r"\(\(f(?:32|64)\)\((&?\w+)\)\)", args[j])
+            if cm and (cm[1].startswith("&") or cm[1] not in float_scalars):
+                return True
+            if args[j] != "0.0f" and _float_literal_to_int(args[j]) is not None:
+                return True
+    return False
 
 
 def fix_prototypes(body: str, name: str, asm: str, unit_text: str, mac: bool = False) -> str:
@@ -217,11 +360,13 @@ def fix_prototypes(body: str, name: str, asm: str, unit_text: str, mac: bool = F
             want = len([p for p in d[3].split(",") if p.strip() not in ("", "void")])
             lines.append(ln if counts <= {want} else f"{ret} {fn}();")
     arrays = set(re.findall(r"^extern (?:const )?f(?:32|64) (\w+)\[\];", head, flags=re.M))
+    float_scalars = set(re.findall(r"\bf(?:32|64) (\w+)(?=[;,)])", body))
     extra: dict[str, str] = {}
     for fn, params in arity.items():
         n, var = len([p for p in params if p != "..."]), "..." in params
         kinds = m2c_kinds.get(fn)
         sites = list(call_sites(code, fn))
+        shifted_gpr = not var and _has_shifted_gpr(sites, kinds, float_scalars)
         for k_site, (start, end, args) in reversed(list(enumerate(sites))):
             live = passthrough_regs(asm, fn) if k_site == 0 and not var else None
             new_params: dict[str, str] = {}
@@ -234,6 +379,10 @@ def fix_prototypes(body: str, name: str, asm: str, unit_text: str, mac: bool = F
                 extra.update((k, v) for k, v in new_params.items() if k not in extra)
             else:
                 placed = None if var else place_args(args, kinds, params, code[:start])
+                if placed is None and not var:
+                    shifted = _place_shifted_args(args, kinds, params, float_scalars, arrays, shifted_gpr)
+                    if shifted is not None:
+                        placed = (shifted, None)
             cut = None
             if placed:
                 fixed, cut = placed
@@ -347,26 +496,40 @@ def adopt_own_prototype(body: str, name: str, unit_text: str) -> str:
     padded as `padN`. Returns BODY unchanged when there is no prototype or the header is
     not found."""
     n = re.escape(name)
-    proto = re.search(rf"^(?:extern\s+|static\s+)?([^;{{}}()\n]*?)\b{n}\s*\(([^;{{}}]*?)\)\s*;", unit_text, flags=re.M)
-    head = re.search(rf"^(\w[^\n;(]*?)\b{n}\((.*?)\) \{{$", body, flags=re.M)
+    protos = list(re.finditer(rf"^(?:extern\s+|static\s+)?([A-Za-z_][^;{{}}()\n]*?)\b{n}\s*\(([^;{{}}]*?)\)\s*;",
+                              unit_text, flags=re.M))
+    # Prefer the last prototyped declaration (a unit may forward-declare `T f();`
+    # before a full `T f(u8 *, const char *);`).
+    proto = next((p for p in reversed(protos) if p[2].strip()), protos[-1] if protos else None)
+    head = re.search(rf"^(\w[^\n;(]*?)\b{n}\((.*)\) \{{$", body, flags=re.M)
     if not proto or not head:
         return body
-    ptypes = [p.strip() for p in proto[2].split(",")] if proto[2].strip() not in ("", "void") else []
+    ptypes = _split_params(proto[2]) if proto[2].strip() not in ("", "void") else []
+    if any("(" in t for t in ptypes):
+        return body
     if proto[2].strip() == "":
         # `f()` says nothing about the arguments, but still fixes the return type.
         if head[1].split() == proto[1].split():
             return body
         return (body[:head.start()] + f"{decl(proto[1].strip(), name)}({head[2]}) {{"
                 + body[head.end():])
-    heads = [p.strip() for p in head[2].split(",") if p.strip() not in ("", "void")]
+    heads = _split_params(head[2])
     # PowerPC passes each register class in its own sequence (r3.. and f1..), so the kth
     # integer (float) type takes m2c's kth integer (float) name, not the kth name overall.
-    names = {cls: [re.split(r"[\s*]+", p)[-1] for p in heads if is_float_param(p) == cls]
-             for cls in (False, True)}
-    m2c_types = {re.split(r"[\s*]+", p)[-1]: p[:len(p) - len(re.split(r"[\s*]+", p)[-1])].strip()
-                 for p in heads}
+    names: dict[bool, list[str]] = {False: [], True: []}
+    m2c_types: dict[str, str] = {}
+    for p in heads:
+        fp = re.search(r"\(\*+(\w+)\)\s*\(", p)
+        if fp:
+            nm, mt = fp[1], p
+        else:
+            nm = re.split(r"[\s*]+", p)[-1]
+            mt = p[:len(p) - len(nm)].strip()
+        names[is_float_param(p) and not fp].append(nm)
+        m2c_types[nm] = mt
     seen = {False: 0, True: 0}
     params, aliases = [], []
+    tail = body[head.end():]
     for i, t in enumerate(ptypes):
         if t == "...":
             params.append(t)
@@ -380,6 +543,11 @@ def adopt_own_prototype(body: str, name: str, unit_text: str) -> str:
         k, seen[cls] = seen[cls], seen[cls] + 1
         nm = names[cls][k] if k < len(names[cls]) else f"{'fpad' if cls else 'pad'}{i}"
         mt = m2c_types.get(nm, "")
+        if typ in ("u32", "s32") and re.fullmatch(r"[su](?:8|16|32) \*", mt):
+            # Caller-derived word parameters sometimes hold addresses. Keep
+            # m2c's load width on bare dereferences, without scaling byte
+            # offsets in other uses of the same argument.
+            tail = re.sub(rf"(?<![\w)])\*{re.escape(nm)}\b", f"*({mt}){nm}", tail)
         if typ.replace(" ", "") == "void*" and mt.endswith("*") and mt.replace(" ", "") != "void*":
             # A caller-derived `void *` would make the draft's dereferences fail; keep
             # m2c's pointer type in a local of the same name (free at -O2).
@@ -388,7 +556,7 @@ def adopt_own_prototype(body: str, name: str, unit_text: str) -> str:
         params.append(f"{typ}{nm}" if typ.endswith("*") else f"{typ} {nm}")
     ret = proto[1].strip()
     new = f"{decl(ret, name)}({', '.join(params) or 'void'}) {{" + "".join("\n" + a for a in aliases)
-    return body[:head.start()] + new + body[head.end():]
+    return body[:head.start()] + new + tail
 
 
 @repair("variants", 30)

@@ -63,3 +63,35 @@ def byte_strides(body: str) -> str:
         for st in reversed(steps):
             body = body[:st.start()] + f"{m['v']} {st[1]}= {int(st[2], 0) // size};" + body[st.end():]
     return body
+
+
+_DEREF_WIDTHS = {
+    "lbz": "u8 *", "stb": "u8 *",
+    "lhz": "u16 *", "sth": "u16 *",
+    "lha": "s16 *",
+    "lwz": "s32 *", "stw": "s32 *",
+    "lfs": "f32 *", "stfs": "f32 *",
+    "lfd": "f64 *", "stfd": "f64 *",
+}
+
+
+@repair("final", 48)
+def scalar_derefs(body: str, name: str, asm: str, unit: str) -> str:
+    """Restore the retail load/store width when m2c types a dereferenced local as s32/u32.
+
+    Alignment masks or cast assignments can leave a register local declared `s32`
+    while m2c still emits `*var_rN`. Only type the dereference when every zero-offset
+    access through `rN` in the retail assembly agrees on one width and signedness.
+    """
+    head, sep, code = body.partition(") {\n")
+    if not sep or "*" not in code:
+        return body
+    for var, reg in re.findall(r"^[ \t]+(?:s32|u32) ((?:temp|var)_r(\d+)(?:_\d+)?);$", code, re.M):
+        pat = re.compile(rf"(?<![\w)])\*{re.escape(var)}\b")
+        if not pat.search(code):
+            continue
+        ops = re.findall(rf"\b(l[bhw]z|lha|lf[sd]|st[bhw]|stf[sd]) [rf]\d+, 0x0\(r{reg}\)", asm)
+        widths = {_DEREF_WIDTHS[op] for op in ops if op in _DEREF_WIDTHS}
+        if len(widths) == 1:
+            code = pat.sub(f"*({next(iter(widths))}){var}", code)
+    return head + sep + code

@@ -119,3 +119,94 @@ def inline_globals_after_calls(body: str, name="", asm="", unit="") -> str:
     """inline_globals for the uses after the first call that follows the assignment only:
     retail keeps the cached value until a call clobbers its volatile register."""
     return _inline(body, True)
+
+
+@repair("final", 25)
+def global_addresses(body: str, name: str, asm: str, unit: str) -> str:
+    """Reconcile m2c's dropped externs with the unit's declarations at the same address.
+
+    score_fn drops externs already present in the unit. A single vector or
+    matrix then needs an explicit & under the draft's byte-offset accesses;
+    a scalar store to a small-data array writes its first element; and a
+    pointer or function pointer typed as a 32-bit word in the unit keeps
+    m2c's load width or call signature at each dereference or indirect call.
+    """
+    head, sep, code = body.partition(") {\n")
+    if not sep:
+        return body
+    arrays = set(re.findall(r"^extern \w+ (\w+)\[\];", head, re.M))
+    if arrays:
+        objects = set(re.findall(r"^extern (?:const )?(?:struct )?\w+ (\w+);", unit, re.M))
+        bases = arrays & objects
+        # Only the byte view, never a value, subscript or an existing address.
+        if bases:
+            code = re.sub(r"(\(s8 \*\)\(?)(\w+)\b(?!\s*[\[.])",
+                          lambda m: m[1] + "&" + m[2] if m[2] in bases else m[0], code)
+    stores = {"stb": "8", "sth": "16", "stw": "32"}
+    for op, sym in re.findall(r"\b(stb|sth|stw) r\d+, (\w+)@sda21\(r0\)", asm):
+        width = stores[op]
+        if (re.search(rf"^extern [su]{width} {sym};", head, re.M)
+                and re.search(rf"^extern [su]{width} {sym}\[\d*\];", unit, re.M)):
+            code = re.sub(rf"^([ \t]+){sym} = ", rf"\1{sym}[0] = ", code, flags=re.M)
+    for typ, sym in re.findall(r"^extern ([su](?:8|16|32)|f(?:32|64)) \*(\w+);", head, re.M):
+        if re.search(rf"^extern [su]32 {re.escape(sym)};", unit, re.M):
+            code = re.sub(rf"(?<![\w)])\*{re.escape(sym)}\b", f"*({typ} *){sym}", code)
+    if "blrl" in asm or "bctrl" in asm:
+        for ret, sym, params in re.findall(r"^extern ([^;()\n]+?)\(\*(\w+)\)\(([^;\n]*)\);", head, re.M):
+            if (re.search(rf"^extern (?:[su]32|void \*) {re.escape(sym)};", unit, re.M)
+                    and re.search(rf"\blwz r\d+, {re.escape(sym)}@(?:sda21|l)\(", asm)):
+                cast = f"(({ret.strip()} (*)({params.strip()})){sym})"
+                code = re.sub(rf"(?<![\w.>]){re.escape(sym)}\s*\(", f"{cast}(", code)
+    return head + sep + code
+
+
+FIFO_STORE = re.compile(r"\*\((?:void|f32|u32|u8) \*\)0xCC008000 = ([^;\n]+);")
+
+
+@repair("final", 26)
+def gx_fifo_stores(body: str, name: str, asm: str, unit: str) -> str:
+    """Recover volatile GX write-gather stores from the retail store widths.
+
+    m2c unifies writes to the same address, even mixing float and byte stores
+    or giving the whole FIFO type void. Check both the count and the value
+    class at each store in case m2c has reordered or duplicated blocks.
+    """
+    if "0xCC008000" not in body:
+        return body
+    bases = set(re.findall(r"\blis (r\d+), 0xcc01\b", asm))
+    ops = [op for op, reg in re.findall(r"\b(st\w+) \w+, -0x8000\((r\d+)\)", asm) if reg in bases]
+    if not ops or len(ops) != body.count("0xCC008000"):
+        return body
+    stores = list(FIFO_STORE.finditer(body))
+    if len(stores) != len(ops):
+        return body
+    types = {v: t for t, v in re.findall(r"^(?:extern | +)(\w+) (\w+)(?:\[\])?;", body, re.M)}
+    types.update((v, t) for t, v in re.findall(r"\b(f32|f64|[su](?:8|16|32)) (\w+)(?=[,)]|$)", body.partition(") {\n")[0]))
+    widths = {"stfs": "f32", "stb": "u8", "stw": "u32"}
+    words = set()
+    for m, op in zip(stores, ops):
+        rhs = m[1]
+        typ = types.get(rhs.removesuffix("[0]"))
+        if op == "stfs" and (typ == "f32" or rhs.startswith(("(f32) ", "(*(f32 *)"))):
+            continue
+        if op == "stb" and (typ in ("s8", "u8") or re.fullmatch(r"-?\d+|0x[\dA-F]+", rhs)):
+            continue
+        if op == "stw" and typ in ("u32", "s32"):
+            continue
+        if op == "stw" and typ == "f32" and re.fullmatch(r"temp_r\d+(?:_\d+)?", rhs):
+            words.add(rhs)
+            continue
+        return body
+    # A constant copied through a GPR is already a word. Preserve its bits,
+    # including NaN payloads, instead of converting a float to an integer.
+    out = body
+    for v in sorted(words):
+        load = re.search(rf"\b{v} = (\w+)\[0\];", body)
+        if (not load or not re.search(rf"\blwz r\d+, {load[1]}@l\(", asm)
+                or len(re.findall(rf"\b{load[1]}\b", body)) != 2
+                or len(re.findall(rf"\b{v}\b", body)) != 2 + sum(m[1] == v for m in stores)
+                or f"extern f32 {load[1]}[];" not in body or load[1] in unit):
+            return body
+        out = out.replace(f"f32 {v};", f"u32 {v};").replace(f"extern f32 {load[1]}[];", f"extern u32 {load[1]}[];")
+    it = iter(ops)
+    return FIFO_STORE.sub(lambda m: f"*(volatile {widths[next(it)]} *)0xCC008000 = {m[1]};", out)
