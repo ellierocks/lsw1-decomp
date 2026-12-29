@@ -53,9 +53,10 @@ SPLITS = ROOT / "config/GL5E4F/splits.txt"
 SRC = ROOT / "src"
 PLAN = ROOT / "config/plan.toml"
 CACHE_NAME = "session_cache.pickle"
-# What `_load_*` builds, saved for the next one-shot run. Facts load with the store; grams on first use.
-CACHED = ("data_syms", "data_sizes", "data_ptrs", "units", "unit_starts", "report", "defs", "callers", "xrefs",
-          "shapes", "families", "pc_pairs", "ledger", "parked", "rejected", "digests", "by_name", "_sorted_addrs")
+# What `_load_*` builds, saved for the next one-shot run. Facts load with the store; shapes/grams on first use.
+CACHED = ("data_syms", "data_sizes", "data_ptrs", "units", "unit_starts", "report", "defs", "_file_defs",
+          "callers", "xrefs", "_shapes", "_families", "pc_pairs", "ledger", "_file_ledger",
+          "parked", "rejected", "digests", "by_name", "_sorted_addrs")
 TWIN_MIN_INSNS = 12          # shorter shapes (getters, thin wrappers) repeat everywhere and prove nothing
 
 _SYM_RE = re.compile(r"^(\S+) = (\.\w+):0x([0-9A-Fa-f]{8}); // type:(\w+)(?: size:0x([0-9A-Fa-f]+))?")
@@ -112,12 +113,24 @@ def _tree_stamp(root: Path, suffixes: tuple[str, ...]) -> tuple:
     return tuple(items)
 
 
+_SHAPE_FN = None
+_SHAPE_CACHE: dict[str, str] = {}
+
+
 def _shape(text: str) -> str:
-    import pattern_library
+    global _SHAPE_FN
+    hit = _SHAPE_CACHE.get(text)
+    if hit is not None:
+        return hit
+    if _SHAPE_FN is None:
+        import pattern_library
+        _SHAPE_FN = pattern_library.shape
     try:
-        return pattern_library.shape(text)
+        val = _SHAPE_FN(text)
     except (ValueError, IndexError):
-        return text.split(None, 1)[0]
+        val = text.split(None, 1)[0]
+    _SHAPE_CACHE[text] = val
+    return val
 
 
 def _matching_brace(text: str, start: int) -> int:
@@ -176,13 +189,15 @@ class Session:
         self.unit_starts: list[int] = []
         self.report: dict[str, dict] = {}
         self.defs: dict[str, tuple[str, str]] = {}          # name -> (src path, digest of definition)
+        self._file_defs: dict[str, tuple[tuple[int, int], list[tuple[str, str]]]] = {}
         self.callers: dict[str, list[str]] = {}
         self.xrefs: dict[str, list[str]] = {}
-        self.shapes: dict[int, str] = {}
+        self._shapes: dict[int, str] | None = None
         self._grams: dict[int, Counter] | None = None       # shape 4-grams, for near twins
-        self.families: dict[str, list[int]] = {}
+        self._families: dict[str, list[int]] | None = None
         self.pc_pairs: dict[int, dict] = {}
         self.ledger: dict[str, dict] = {}
+        self._file_ledger: dict[str, tuple[tuple[int, int], tuple[str, bool] | None]] = {}
         self.parked: dict[str, str] = {}
         self.rejected: dict[int, set[str]] = {}
         self.facts = lsw1_facts.FactStore(self.paths["facts"])
@@ -245,6 +260,31 @@ class Session:
             temp.replace(self.build / CACHE_NAME)
         except OSError:
             temp.unlink(missing_ok=True)
+
+    def _ensure_shapes(self) -> None:
+        if self._shapes is not None and self._families is not None:
+            return
+        shapes: dict[int, str] = {}
+        families: dict[str, list[int]] = {}
+        for addr, f in self.funcs.items():
+            if len(f.lines) < TWIN_MIN_INSNS:
+                continue
+            seq = [_shape(t) for _, _, t in f.lines]
+            key = hashlib.sha1("\n".join(seq).encode()).hexdigest()[:16]
+            shapes[addr] = key
+            families.setdefault(key, []).append(addr)
+        self._shapes = shapes
+        self._families = families
+
+    @property
+    def shapes(self) -> dict[int, str]:
+        self._ensure_shapes()
+        return self._shapes  # type: ignore[return-value]
+
+    @property
+    def families(self) -> dict[str, list[int]]:
+        self._ensure_shapes()
+        return self._families  # type: ignore[return-value]
 
     @property
     def grams(self) -> dict[int, Counter]:
@@ -372,16 +412,9 @@ class Session:
                 self.callers.setdefault(c, []).append(f.name)
             for r in f.refs:
                 self.xrefs.setdefault(r, []).append(f.name)
-        self.shapes = {}
-        self.families = {}
+        self._shapes = None
+        self._families = None
         self._grams = None
-        for addr, f in self.funcs.items():
-            if len(f.lines) < TWIN_MIN_INSNS:
-                continue
-            seq = [_shape(t) for _, _, t in f.lines]
-            key = hashlib.sha1("\n".join(seq).encode()).hexdigest()[:16]
-            self.shapes[addr] = key
-            self.families.setdefault(key, []).append(addr)
 
     def _load_splits(self) -> None:
         units = []
@@ -414,19 +447,34 @@ class Session:
         self.defs = {}
         src = self.root / "src"
         if not src.is_dir():
+            self._file_defs.clear()
             return
+        seen_files: set[str] = set()
         for path in sorted(src.rglob("*")):
             if path.suffix not in (".c", ".cpp") or not path.is_file():
                 continue
-            text = path.read_text(errors="replace")
             rel = str(path.relative_to(self.root))
-            for m in next_target.DEFINITION_RE.finditer(text):
-                name = m.group(1)
-                body = text[m.start():_matching_brace(text, m.end() - 1)]
-                self.defs.setdefault(name, (rel, hashlib.sha1(body.encode()).hexdigest()[:12]))
-            for regex in (next_target.NEWLIB_DEFUN_RE, next_target.KR_DEFINITION_RE):
-                for m in regex.finditer(text):
-                    self.defs.setdefault(m.group(1), (rel, ""))
+            seen_files.add(rel)
+            stamp = _stamp(path)
+            cached = self._file_defs.get(rel)
+            if cached is not None and cached[0] == stamp:
+                entries = cached[1]
+            else:
+                text = path.read_text(errors="replace")
+                entries = []
+                for m in next_target.DEFINITION_RE.finditer(text):
+                    name = m.group(1)
+                    body = text[m.start():_matching_brace(text, m.end() - 1)]
+                    entries.append((name, hashlib.sha1(body.encode()).hexdigest()[:12]))
+                for regex in (next_target.NEWLIB_DEFUN_RE, next_target.KR_DEFINITION_RE):
+                    for m in regex.finditer(text):
+                        entries.append((m.group(1), ""))
+                self._file_defs[rel] = (stamp, entries)
+            for name, digest in entries:
+                self.defs.setdefault(name, (rel, digest))
+        for stale in list(self._file_defs):
+            if stale not in seen_files:
+                del self._file_defs[stale]
 
     def _pc_anchor_file(self) -> Path | None:
         """This checkout's anchors, else the primary checkout's (worktrees rarely run the PC analysis)."""
@@ -466,18 +514,35 @@ class Session:
         self.ledger = {}
         root = self._ledger_dir()
         if not root.is_dir():
+            self._file_ledger.clear()
             return
+        seen: set[str] = set()
         for rec in root.glob("*/*.json"):
-            try:
-                data = json.loads(rec.read_text())
-            except (OSError, ValueError):
+            key = str(rec)
+            seen.add(key)
+            stamp = _stamp(rec)
+            cached = self._file_ledger.get(key)
+            if cached is not None and cached[0] == stamp:
+                parsed = cached[1]
+            else:
+                parsed = None
+                try:
+                    data = json.loads(rec.read_text())
+                    name = data.get("function")
+                    if name:
+                        parsed = (name, data.get("returncode") == 0)
+                except (OSError, ValueError):
+                    parsed = None
+                self._file_ledger[key] = (stamp, parsed)
+            if parsed is None:
                 continue
-            name = data.get("function")
-            if not name:
-                continue
+            name, verified = parsed
             row = self.ledger.setdefault(name, {"attempts": 0, "verified": False})
             row["attempts"] += 1
-            row["verified"] = row["verified"] or data.get("returncode") == 0
+            row["verified"] = row["verified"] or verified
+        for stale in list(self._file_ledger):
+            if stale not in seen:
+                del self._file_ledger[stale]
 
     def _load_plan(self) -> None:
         self.parked = {}
@@ -701,6 +766,39 @@ def op_lookup(s: Session, function: str) -> dict:
         "artifacts": artifacts,
         "token": s.token,
     }
+
+
+@op("context", "Compact one-call target brief: annotated asm, touched types/prototypes/externs, "
+               "sibling functions, best draft and first difference.",
+    {"function": ("string", "name, fn_ADDR, or any address inside the function"),
+     "max_bytes": ("integer", "default 14000"),
+     "max_asm": ("integer", "default 120"),
+     "max_draft_lines": ("integer", "default 90"),
+     "score": ("boolean", "run score_fn.py when the best draft has no cached score (default true)")},
+    primary="function",
+    says="Target metadata, touched prototypes/externs/structs, annotated retail asm, sibling examples, "
+         "and best existing draft with its first difference",
+    does_not_say="Strict verification or promotion; run `verify` after `tools/build-quiet`")
+def op_context(s: Session, function: str, max_bytes: int = 14000, max_asm: int = 120,
+               max_draft_lines: int = 90, score: bool = True) -> dict:
+    import ls1_task_pack as tp
+    f = s.resolve(function)
+    asm_text, asm_src = tp.locate_asm(f.addr, f.size, f.name)
+    if asm_text is None:
+        if not f.lines:
+            raise SessionError("no-asm", f"{f.name} has no assembly in build/GL5E4F/asm; run tools/build-quiet")
+        asm_text = "\n".join([f".fn {f.name}, global",
+                              *[f"/* {a:08X} 00000000  {w[0:2]} {w[2:4]} {w[4:6]} {w[6:8]} */\t{t}"
+                                for a, w, t in f.lines],
+                              f".endfn {f.name}"])
+    brief_data = tp.build_brief(
+        f.name, f.addr, f.size, f.section.lstrip("."), asm_text, asm_src, s.root / "work",
+        max_asm=int(max_asm), max_draft_lines=int(max_draft_lines),
+        max_bytes=int(max_bytes), run_score=bool(score), write_files=False,
+    )
+    out = {k: v for k, v in brief_data.items() if k != "brief"}
+    out["text"] = brief_data["brief"]
+    return out
 
 
 @op("asm", "Target assembly of one function, as build/GL5E4F/asm has it.",
@@ -1072,9 +1170,10 @@ def serve(s: Session, inp=sys.stdin, out=sys.stdout, log=sys.stderr) -> int:
 
 MCP_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 _JSON_TYPES = {"string": "string", "integer": "integer", "boolean": "boolean", "number": "number"}
-REQUIRED = {"lookup": ["function"], "asm": ["function"], "callers": ["function"], "callees": ["function"],
-            "xrefs": ["symbol"], "decompile": ["function"], "score": ["function", "file"],
-            "verify": ["function"], "annotate": ["function", "kind", "value", "status", "evidence"],
+REQUIRED = {"lookup": ["function"], "context": ["function"], "asm": ["function"], "callers": ["function"],
+            "callees": ["function"], "xrefs": ["symbol"], "decompile": ["function"],
+            "score": ["function", "file"], "verify": ["function"],
+            "annotate": ["function", "kind", "value", "status", "evidence"],
             "retract": ["fact", "reason"], "changes_since": ["token"]}
 
 

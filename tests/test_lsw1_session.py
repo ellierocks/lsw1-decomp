@@ -222,6 +222,41 @@ class SessionTest(Fixture):
         self.assertIn('"op":"lookup","function":"Gamma"', text)
         self.assertIn("Alpha", text)
 
+    def test_incremental_src_refresh_only_reads_changed_files(self):
+        # Populate second C file and verify unchanged file isn't re-read on bump
+        b_path = self.root / "src/auto/b.c"
+        self.bump(b_path, "void Gamma(void) {\n}\n")
+        self.s.refresh()
+        self.assertEqual(self.s.defs["Gamma"][0], "src/auto/b.c")
+        self.assertEqual(self.s.defs["Alpha"][0], "src/auto/a.c")
+        orig_read = Path.read_text
+        read_paths = []
+        def tracking_read(p, *a, **kw):
+            read_paths.append(p)
+            return orig_read(p, *a, **kw)
+        self.bump(b_path, "void Gamma(void) {\n    int y = 1;\n}\n")
+        with mock.patch.object(Path, "read_text", tracking_read):
+            self.s.refresh()
+        self.assertIn(b_path, read_paths)
+        self.assertNotIn(self.root / "src/auto/a.c", read_paths)
+
+    def test_context_op_returns_bounded_brief(self):
+        from tools import ls1_task_pack as tp
+        with mock.patch.object(tp, "ROOT", self.root), \
+             mock.patch.object(tp, "SYMTAB", self.root / "config/GL5E4F/symbols.txt"), \
+             mock.patch.object(tp, "SPLITS", self.root / "config/GL5E4F/splits.txt"), \
+             mock.patch.object(tp, "ASM_FILE", self.root / "build/GL5E4F/asm/auto/all.s"), \
+             mock.patch.object(tp, "CALLGRAPH", self.root / "missing_cg.tsv"), \
+             mock.patch.object(tp, "MAC_TSVS", []), \
+             mock.patch.object(tp, "_opensaga_summary", return_value="OpenSaga `no-name-hit`"), \
+             mock.patch.dict(tp._SYMTAB_CACHE, clear=True), \
+             mock.patch.dict(tp._SPLITS_CACHE, clear=True), \
+             mock.patch.dict(tp._ASM_INDEX, clear=True):
+            res = self.call("context", function="Gamma", score=False)
+        self.assertEqual(res["name"], "Gamma")
+        self.assertIn("Gamma @ 0x80003180", res["text"])
+        self.assertIn("Alpha", res["callees"])
+
 
 class FactsTest(unittest.TestCase):
     def setUp(self):
