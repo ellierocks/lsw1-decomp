@@ -895,3 +895,103 @@ static const u32 unk_80192364[20] = { 0, 0x43300000, 0x80000000, 0xBF000000, 0x4
 static const char unk_801923B4[] = "No textures left\n";
 static const u32 unk_801923C8[6] = { 0, 0x42480000, 0x43160000, 0x3F800000, 0x43480000, 0 };
 
+extern void GXSetZCompLoc(u8);
+extern void GXSetZMode(u8, s32, u8);
+extern void GXSetAlphaCompare(s32, u8, s32, s32, u8);
+extern void GXSetBlendMode(s32, s32, s32, s32);
+extern void GXSetChanMatColor(s32, NgcColor);
+extern void GXSetFog(s32, f32, f32, f32, f32, NgcColor);
+extern void GXSetNumTexGens(u8);
+extern void GXSetNumTevStages(u8);
+extern void GXSetTevKAlphaSel(s32, s32);
+extern void GXSetTevDirect(s32);
+extern void GXSetCullMode(s32);
+
+extern u8 lbl_8040ADC4;
+extern u8 lbl_8040ADB9;
+extern s32 lbl_8040ADBC;
+extern u8 lbl_8040ADB8;
+extern s32 lbl_8040ADC0;
+extern u8 lbl_8040ADC5;
+extern s32 lbl_8040ADC8;
+extern s32 lbl_8040ADCC;
+extern s32 lbl_8040ADD0;
+extern s8 lbl_8040ADD4;
+extern s32 lbl_8040ADD8;
+extern NgcColor lbl_8040A3A4;
+extern s32 lbl_8040A3AC;
+extern u8 lbl_8040ADDC;
+extern s32 lbl_8040A3C0;
+extern u8 lbl_8040ADDD;
+extern s32 lbl_80340510[3];
+extern s32 lbl_8034051C[3];
+extern u8 lbl_8040A3B4[1];
+extern u8 lbl_8040A3B5[1];
+extern u8 lbl_8040A3B6[1];
+extern s32 lbl_8040A3A0;
+
+void fn_80031524(void)
+{
+    NgcColor white;
+
+    white.r = 0xFF;
+    white.g = 0xFF;
+    white.b = 0xFF;
+    white.a = 0xFF;
+
+    lbl_8040ADC4 = 1;
+    lbl_8040ADB0 = NULL;
+    GXSetZCompLoc(1);
+
+    lbl_8040ADB9 = 0;
+    lbl_8040ADBC = 7;
+    lbl_8040ADB8 = 0;
+    GXSetZMode(0, 7, 0);
+
+    lbl_8040ADC0 = 7;
+    lbl_8040ADC5 = 0;
+    GXSetAlphaCompare(7, 0, 0, 7, 0);
+
+    lbl_8040ADCC = 4;
+    lbl_8040ADC8 = 5;
+    lbl_8040ADD0 = 1;
+    GXSetBlendMode(1, 4, 5, 0);
+
+    lbl_8040ADD4 = -1;
+    lbl_8040ADB4 = 0;
+    lbl_8040A3A8 = NULL;
+    lbl_8040ADD8 = 0;
+    GXSetChanMatColor(4, white);
+
+    lbl_8040A3A4 = white;
+    lbl_8040A3B0 = 0;
+    lbl_8040A3AC = 0;
+    GXSetFog(0, 0.0f, 0.0f, 0.0f, 0.0f, white);
+
+    lbl_8040A3C0 = 0;
+    lbl_8040ADDD = 1;
+    lbl_8040ADDC = 1;
+    GXSetNumTexGens(1);
+    GXSetNumTevStages(lbl_8040ADDC);
+
+    GXSetTevKColor(0, white);
+    lbl_8040ADE1[0] = white.a;
+    GXSetTevKAlphaSel(0, 0x1C);
+
+    lbl_80340510[0] = 0;
+    lbl_8034051C[0] = 0;
+    lbl_80340510[1] = 0;
+    lbl_8034051C[1] = 0;
+    lbl_80340510[2] = 0;
+    lbl_8034051C[2] = 0;
+
+    GXSetTevDirect(0);
+    GXSetTevDirect(1);
+    GXSetTevDirect(2);
+
+    lbl_8040A3B4[0] = 0;
+    lbl_8040A3B5[0] = 0;
+    lbl_8040A3B6[0] = 0;
+    GXSetCullMode(0);
+    lbl_8040A3A0 = 0;
+}
