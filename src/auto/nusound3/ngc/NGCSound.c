@@ -16,7 +16,31 @@ struct ngcsound_voice_s {
 };
 /* One 0x58-byte slot per sample: retail clears all 1024 with memset(lbl_80299C20, 0, 0x16000)
    and indexes them with mulli 0x58. */
-struct ngcsound_slot_s { u8 data[0x58]; };
+struct ngcsound_slot_s {
+    u32 aramAddr;
+    u32 aramSize;
+    u16 loopFlag;
+    u16 format;
+    u16 loopAddressHi;
+    u16 loopAddressLo;
+    u16 endAddressHi;
+    u16 endAddressLo;
+    u16 currentAddressHi;
+    u16 currentAddressLo;
+    u16 coef[16];
+    u16 gain;
+    u16 pred_scale;
+    u16 yn1;
+    u16 yn2;
+    u16 ratioHi;
+    u16 ratioLo;
+    u16 currentAddressFrac;
+    u16 last_samples[4];
+    u16 loop_pred_scale;
+    u16 loop_yn1;
+    u16 loop_yn2;
+    s32 initialized;
+};
 static struct ngcsound_slot_s lbl_80299C20[1024] __attribute__((section(".bss")));
 /* Global, yet in this unit's .bss after the slots: NGCStreaming reads it too. Both objects
    name .bss so they stay in declaration order (as puts .lcomm statics after section data);
@@ -242,11 +266,145 @@ void fn_80045F70(s32 arg0) {
     }
 }
 
-/* Pools of asm-only fn_800457D4 and fn_80045E40 (retail .rodata 0x8019422C..0x8019436B). */
-static const char unk_8019422C[] = "Not enough space for SFX\n";
-static const char unk_80194248[] = "Missing PAK file entry <%s>\n";
-static const char unk_80194268[] = "WARNING! File size is less than zero <%s>\n";
-static const u32 unk_80194294[7] = { 0, 0x43300000, 0, 0x46FA0000, 0x47800000, 0x41E00000, 0 };
+struct ngcsound_dsp_hdr_s {
+    u32 numSamples;
+    u32 numNibbles;
+    u32 sampleRate;
+    u16 loopFlag;
+    u16 format;
+    u32 loopStartOffset;
+    u32 loopEndOffset;
+    u32 currentAddress;
+    u16 coef[16];
+    u16 gain;
+    u16 pred_scale;
+    u16 yn1;
+    u16 yn2;
+    u16 loop_pred_scale;
+    u16 loop_yn1;
+    u16 loop_yn2;
+    u16 pad[11];
+};
+
+u32 strlen(const char *);
+s32 fn_80009324(void *, char *);
+s32 fn_80009408(void *, s32, void **, s32 *);
+s32 NuFileOpen(char *, s32);
+s32 NuFileClose(char *);
+s32 NuFileRead(s32, void *, s32);
+void fn_80005764(s32);
+extern void *lbl_80408710;
+
+static inline void NGCSound_ARQUploadEx(void *src, u32 dst, u32 len) {
+    struct ngcsound_arq_req_s req;
+    lbl_804082B4 = 1;
+    ARQPostRequest(&req, 0, 0, 1, (u32)src, dst, len, (void *)fn_8004605C);
+    while (lbl_804082B4 != 0) {}
+}
+
+void fn_800457D4(char *filename, s32 index) {
+    u8 pad[0x40];
+    struct ngcsound_arq_req_s req0;
+    struct ngcsound_dsp_hdr_s hdr;
+    struct ngcsound_dsp_hdr_s *pHdr;
+    void *pakData;
+    u32 addr;
+    u32 ratio;
+    s32 i;
+
+    memset(&req0, 0, 0x20);
+    if (index > 0x400) {
+        fn_80009948(ngcsound_file, 0x1E4)("Not enough space for SFX\n");
+    }
+    i = strlen(filename);
+    filename[i - 3] = 'd';
+    filename[i - 2] = 's';
+    filename[i - 1] = 'p';
+    if (lbl_80408710 != NULL) {
+        s32 entry = fn_80009324(lbl_80408710, filename);
+        u32 size;
+        if (entry == 0) {
+            fn_8000995C(ngcsound_file, 0x1F5)("Missing PAK file entry <%s>\n", filename);
+            return;
+        }
+        fn_80009408(lbl_80408710, entry, &pakData, NULL);
+        hdr = *(struct ngcsound_dsp_hdr_s *)pakData;
+        size = ((hdr.numNibbles + 0x3f) >> 1) & ~0x1f;
+        lbl_80299C20[index].aramAddr = lbl_804082A4;
+        lbl_80299C20[index].aramSize = size;
+        NGCSound_ARQUploadEx((u8 *)pakData + 0x60, lbl_804082A4, size);
+        lbl_804082A4 += size;
+    } else {
+        s32 fh = NuFileOpen(filename, 0);
+        u32 size;
+        if (NuFileClose(filename) < 0) {
+            fn_8000995C(ngcsound_file, 0x20F)("WARNING! File size is less than zero <%s>\n", filename);
+            return;
+        }
+        NuFileRead(fh, &hdr, 0x60);
+        lbl_80299C20[index].aramAddr = lbl_804082A4;
+        size = ((hdr.numNibbles + 0x3f) >> 1) & ~0x1f;
+        lbl_80299C20[index].aramSize = size;
+        NuFileRead(fh, (void *)lbl_80299C20[index].aramAddr, size);
+        fn_80005764(fh);
+        lbl_804082A4 += lbl_80299C20[index].aramSize;
+    }
+
+    pHdr = &hdr;
+    lbl_80299C20[index].loopFlag = pHdr->loopFlag;
+    lbl_80299C20[index].format = pHdr->format;
+    if (lbl_80299C20[index].loopFlag != 0) {
+        lbl_80299C20[index].loop_pred_scale = pHdr->loop_pred_scale;
+        lbl_80299C20[index].loop_yn1 = pHdr->loop_yn1;
+        lbl_80299C20[index].loop_yn2 = pHdr->loop_yn2;
+        addr = pHdr->loopStartOffset + (lbl_80299C20[index].aramAddr << 1);
+    } else {
+        addr = (lbl_804082A0 << 1) + 2;
+    }
+    lbl_80299C20[index].loopAddressLo = addr;
+    lbl_80299C20[index].loopAddressHi = addr >> 16;
+
+    addr = pHdr->loopEndOffset + (lbl_80299C20[index].aramAddr << 1);
+    lbl_80299C20[index].endAddressLo = addr;
+    lbl_80299C20[index].endAddressHi = addr >> 16;
+
+    addr = pHdr->currentAddress + (lbl_80299C20[index].aramAddr << 1);
+    lbl_80299C20[index].currentAddressLo = addr;
+    lbl_80299C20[index].currentAddressHi = addr >> 16;
+
+    lbl_80299C20[index].coef[0] = pHdr->coef[0];
+    lbl_80299C20[index].coef[1] = pHdr->coef[1];
+    lbl_80299C20[index].coef[2] = pHdr->coef[2];
+    lbl_80299C20[index].coef[3] = pHdr->coef[3];
+    lbl_80299C20[index].coef[4] = pHdr->coef[4];
+    lbl_80299C20[index].coef[5] = pHdr->coef[5];
+    lbl_80299C20[index].coef[6] = pHdr->coef[6];
+    lbl_80299C20[index].coef[7] = pHdr->coef[7];
+    lbl_80299C20[index].coef[8] = pHdr->coef[8];
+    lbl_80299C20[index].coef[9] = pHdr->coef[9];
+    lbl_80299C20[index].coef[10] = pHdr->coef[10];
+    lbl_80299C20[index].coef[11] = pHdr->coef[11];
+    lbl_80299C20[index].coef[12] = pHdr->coef[12];
+    lbl_80299C20[index].coef[13] = pHdr->coef[13];
+    lbl_80299C20[index].coef[14] = pHdr->coef[14];
+    lbl_80299C20[index].coef[15] = pHdr->coef[15];
+    lbl_80299C20[index].gain = pHdr->gain;
+    lbl_80299C20[index].pred_scale = pHdr->pred_scale;
+    lbl_80299C20[index].yn1 = pHdr->yn1;
+    lbl_80299C20[index].yn2 = pHdr->yn2;
+
+    ratio = (u32)(((f32)pHdr->sampleRate / 32000.0f) * 65536.0f);
+    lbl_80299C20[index].ratioHi = ratio >> 16;
+    lbl_80299C20[index].ratioLo = ratio;
+    lbl_80299C20[index].currentAddressFrac = 0;
+    lbl_80299C20[index].last_samples[0] = 0;
+    lbl_80299C20[index].last_samples[1] = 0;
+    lbl_80299C20[index].last_samples[2] = 0;
+    lbl_80299C20[index].last_samples[3] = 0;
+    lbl_80299C20[index].initialized = 1;
+}
+
+/* Pools of asm-only fn_80045E40 (retail .rodata 0x801942B0..0x8019436B). */
 static const char unk_801942B0[] = "NGCAUDIO -> sampleid <%i> is not initialized, sound will be ignored";
 static const char unk_801942F4[] = "NGCAUDIO -> Failed to acquire voice, sound will be ignored";
 static const char unk_80194330[] = "NGCAUDIO -> No more sound instances, sound will be ignored";
