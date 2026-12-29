@@ -6614,23 +6614,296 @@ void fn_800C12D0(void) {
     }
 }
 
-/* Retail .rodata 0x801A2548..0x801A2718 (stripped/unmatched pool). */
-static const u32 unk_801A2548[116] = {
+/* Retail .rodata 0x801A2548..0x801A2580 (stripped/unmatched pool). */
+static const u32 unk_801A2548[14] = {
     0x4B616D5F, 0x536C6176, 0x6531456E, 0x674C7000, 0x736C6176, 0x65315F64, 0x65627269, 0x73000000,
-    0x4B616D5F, 0x536C6176, 0x6531426C, 0x61737465, 0x72466972, 0x65000000, 0x7F7FFFFF, 0x3F800000,
-    0, 0x43B40000, 0x43360B61, 0x3F000000, 0x43340000, 0x42B40000, 0x3DCCCCCD, 0x40200000,
-    0xC0200000, 0x4622F983, 0, 0x3F800000, 0x436F6E76, 0x65796F72, 0x53746F70, 0x70656400,
-    0x46616342, 0x5F42656C, 0x744C7000, 0x6D617A65, 0x5F613100, 0x6D617A65, 0x5F623100, 0x6D617A65,
-    0x5F623200, 0x6D617A65, 0x5F633100, 0x6D617A65, 0x5F633200, 0x6D617A65, 0x5F643100, 0x6D617A65,
-    0x5F643200, 0x6D617A65, 0x5F653100, 0x4661635F, 0x4C617365, 0x72476174, 0x654C6F6F, 0x70000000,
-    0x70726973, 0x6F6E3100, 0x70726973, 0x6F6E3200, 0x70726973, 0x6F6E3300, 0x70726973, 0x6F6E3400,
-    0x42E18A3D, 0x3F7D70A4, 0xC12851EC, 0x41495F4F, 0x62695761, 0x6E000000, 0x4661635F, 0x4F626952,
-    0x65737472, 0x61696E74, 0x4C6F6F70, 0, 0x40000000, 0, 0x42E1851F, 0x3F400000,
-    0xC1280000, 0x3F000000, 0x47800000, 0x41F00000, 0x43360B61, 0x706F745F, 0x61000000, 0x706F745F,
-    0x62000000, 0x706F745F, 0x61310000, 0x706F745F, 0x61320000, 0x706F745F, 0x61330000, 0x706F745F,
-    0x61340000, 0x4661635F, 0x4275636B, 0x65744765, 0x61725544, 0, 0x4661635F, 0x4275636B,
-    0x65744172, 0x72697665, 0x4C6F636B, 0, 0x4661635F, 0x4275636B, 0x65744C70, 0,
-    0x4661635F, 0x4275636B, 0x65744F70, 0x656E7300,
+    0x4B616D5F, 0x536C6176, 0x6531426C, 0x61737465, 0x72466972, 0x65000000,
+};
+
+s32 AddBolt(void *, struct nuvec_s *, struct numtx_s *, f32, f32, s32, f32, f32, s32);
+void fn_8000E318(struct numtx_s *, s32);
+void fn_8000E498(struct numtx_s *, s32);
+void fn_8010388C(struct nuvec_s *, struct nuvec_s *, struct nuvec_s *, f32);
+void fn_80140918(struct nuvec_s *);
+extern s32 lbl_801A2548[];
+extern s32 lbl_801A2558[];
+extern s32 lbl_801A2568[];
+extern struct nuvec_s lbl_801D64E4[];
+extern struct nuvec_s lbl_801D64F0[];
+extern s32 lbl_804091D8;
+extern f32 lbl_8040925C;
+extern s32 lbl_80409260;
+extern s32 lbl_80409264;
+extern s32 lbl_80409268;
+extern f32 lbl_8040926C;
+extern f32 lbl_80409270;
+extern f32 lbl_80409274;
+extern s32 lbl_80409278;
+extern f32 lbl_8040927C;
+extern s32 lbl_80409280;
+extern s32 lbl_80409284;
+extern u16 lbl_8040928A;
+extern s32 lbl_8040928C;
+extern u16 lbl_8040928E;
+extern s32 lbl_80409290;
+extern u16 lbl_80409292;
+extern f32 lbl_80409294;
+extern f32 lbl_80409298;
+extern f32 lbl_8040929C;
+extern f32 lbl_804092A0;
+extern f32 lbl_804092A4;
+extern f32 lbl_804092A8;
+extern f32 lbl_804092AC;
+extern f32 lbl_804092B0;
+extern f32 lbl_804092B4;
+extern f32 lbl_804092B8;
+
+struct c04c4_trig_s {
+    u8 pad0[0x28];
+    f32 unk28;
+};
+
+struct c04c4_bolt_s {
+    u8 pad0[0xE6];
+    s8 unkE6;
+    u8 padE7[0x110 - 0xE7];
+};
+
+struct c04c4_state_s {
+    struct c04c4_trig_s *trig0; /* 0x00 */
+    struct c04c4_trig_s *trig1; /* 0x04 */
+    struct c04c4_trig_s *trig2; /* 0x08 */
+    void *unk0C;                /* 0x0C */
+    struct c04c4_trig_s *trig10;/* 0x10 */
+    void *unk14;                /* 0x14 */
+    void *unk18;                /* 0x18 */
+    struct nuhspecial_s spec1C; /* 0x1C (lbl_802DA6F4) */
+    u8 pad28[0x10];             /* 0x28 */
+    u8 *unk38;                  /* 0x38 */
+    u8 pad3C[0x10];             /* 0x3C */
+    struct nuvec_s pos;         /* 0x4C (lbl_802DA724) */
+    s32 rotX;                   /* 0x58 */
+    s32 rotY;                   /* 0x5C */
+    s32 unk60;                  /* 0x60 */
+    s32 angX;                   /* 0x64 */
+    s32 angY;                   /* 0x68 */
+    f32 timer;                  /* 0x6C */
+    f32 bobTimer;               /* 0x70 */
+    s8 gunSide;                 /* 0x74 */
+    s8 state;                   /* 0x75 */
+};
+
+#define C04C4_ST (*(struct c04c4_state_s *)lbl_802DA6D8)
+#define C04C4_DEG_TO_ANG(d) ((s32)((d) * 182.04444885253906f))
+#define C04C4_RAD_TO_ANG(r) ((s32)((r) * 10430.3779296875f))
+
+void fn_800C04C4(void) {
+    struct nuvec_s sp8;
+    struct nuvec_s sp18;
+    struct nuvec_s sp28;
+    struct nuvec_s sp38;
+    struct nuvec_s sp48;
+    struct numtx_s sp58;
+    struct numtx_s *mtx;
+    f32 bestDist = 3.4028234663852886e38f;
+    u8 *bestPlayer = NULL;
+    s32 hasTarget;
+    s32 aimY;
+    s32 aimX;
+    f32 f9;
+    f32 dist;
+    s32 i;
+
+    if (C04C4_ST.trig2 != NULL && C04C4_ST.trig2->unk28 == 1.0f) {
+        fn_800C0438();
+        C04C4_ST.trig2->unk28 = 0.0f;
+    }
+    mtx = (struct numtx_s *)fn_800133FC((s32 *)&C04C4_ST.spec1C);
+    sp38.z = lbl_8040925C;
+    sp38.x = 0.0f;
+    sp38.y = 0.0f;
+    NuVecRotateX(&sp38, &sp38, C04C4_ST.angX);
+    NuVecRotateY(&sp38, &sp38, C04C4_ST.angY);
+    NuVecAdd(&sp38, &sp38, &lbl_801D64E4[0]);
+    C04C4_ST.bobTimer += lbl_80408E9C;
+    f9 = (C04C4_ST.bobTimer * 360.0f) / lbl_804092B0;
+    f9 = (NuSinApprox(C04C4_DEG_TO_ANG(f9)) + 1.0f) * 0.5f;
+    sp38.y += lbl_804092A8 * f9;
+    f9 = (C04C4_ST.bobTimer * 360.0f) / lbl_804092B4;
+    f9 = (NuSinApprox(C04C4_DEG_TO_ANG(f9)) + 1.0f) * 0.5f;
+    sp38.z += lbl_804092AC * f9;
+    if (C04C4_ST.trig10 != NULL && C04C4_ST.trig10->unk28 > 0.0f) {
+        fn_80013200((s32 *)&C04C4_ST.spec1C, 1);
+    }
+    if (C04C4_ST.state != 0) {
+        fn_8006DCD4(lbl_801A2548, (s32)&C04C4_ST.pos);
+    }
+    switch (C04C4_ST.state) {
+    case 0:
+        if (C04C4_ST.trig0->unk28 > 0.0f) {
+            s32 obs;
+            C04C4_ST.timer = 0.0f;
+            C04C4_ST.state = 1;
+            obs = FindObstacle((s32)lbl_80409410, lbl_801A2558);
+            if (obs != 0) {
+                fn_80107A6C(obs, 0);
+            }
+        }
+        C04C4_ST.pos = lbl_801D64E4[0];
+        C04C4_ST.pos.y = lbl_8040927C;
+        C04C4_ST.rotX = lbl_80409280;
+        C04C4_ST.rotY = lbl_80409284;
+        C04C4_ST.angX = lbl_80409260;
+        C04C4_ST.angY = lbl_80409264;
+        break;
+    case 1:
+        C04C4_ST.timer += lbl_80408E9C;
+        if (C04C4_ST.timer < lbl_80409294) {
+            f9 = C04C4_ST.timer / lbl_80409294;
+            f9 = (f9 * 180.0f) - 90.0f;
+            f9 = (NuSinApprox(C04C4_DEG_TO_ANG(f9)) + 1.0f) * 0.5f;
+        } else {
+            f9 = 1.0f;
+            C04C4_ST.timer = 0.0f;
+            C04C4_ST.state = 2;
+        }
+        C04C4_ST.pos.y = sp38.y * f9 + lbl_8040927C * (1.0f - f9);
+        break;
+    case 2:
+        C04C4_ST.timer += lbl_80408E9C;
+        if (C04C4_ST.timer < lbl_80409298) {
+            C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, lbl_8040928A, C04C4_ST.timer);
+        } else {
+            C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, lbl_8040928A, lbl_80409298);
+            C04C4_ST.timer = 0.0f;
+            C04C4_ST.state = 3;
+        }
+        break;
+    case 3:
+        C04C4_ST.timer += lbl_80408E9C;
+        if (C04C4_ST.timer < lbl_8040929C) {
+            C04C4_ST.rotY = SeekRot((u16)C04C4_ST.rotY, lbl_8040928E, C04C4_ST.timer);
+        } else {
+            C04C4_ST.rotY = SeekRot((u16)C04C4_ST.rotY, lbl_8040928E, lbl_8040929C);
+            C04C4_ST.timer = 0.0f;
+            C04C4_ST.state = 4;
+        }
+        C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, lbl_8040928A, lbl_80409298);
+        break;
+    case 4:
+        C04C4_ST.timer += lbl_80408E9C;
+        if (C04C4_ST.timer < lbl_80409294) {
+            f9 = C04C4_ST.timer / lbl_80409294;
+            f9 = (f9 * 180.0f) - 90.0f;
+            f9 = (NuSinApprox(C04C4_DEG_TO_ANG(f9)) + 1.0f) * 0.5f;
+        } else {
+            f9 = 1.0f;
+            C04C4_ST.timer = 0.0f;
+            C04C4_ST.state = 5;
+        }
+        C04C4_ST.pos.x = sp38.x * f9 + lbl_801D64E4[0].x * (1.0f - f9);
+        C04C4_ST.pos.z = sp38.z * f9 + lbl_801D64E4[0].z * (1.0f - f9);
+        C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, lbl_80409292, lbl_80409298);
+        C04C4_ST.rotY = SeekRot((u16)C04C4_ST.rotY, lbl_8040928E, lbl_8040929C);
+        break;
+    case 5:
+        hasTarget = 0;
+        if (C04C4_ST.unk38 != NULL) {
+            hasTarget = 1;
+            sp48 = *(struct nuvec_s *)fn_80013380((s32)(C04C4_ST.unk38 + 0x18));
+            sp48.y += lbl_804092B8;
+        } else if (C04C4_ST.trig1->unk28 == 1.0f) {
+            for (i = 0; i < 8; i++) {
+                u8 *pl = (u8 *)gPlayer1Pointer[i];
+                if (pl != NULL && ((*(s32 *)(pl + 0x20C) & 0x80080000) == 0x80080000) && !(*(s32 *)(*(u8 **)(pl + 0x64) + 4) & 0x800000)) {
+                    dist = fn_8000CD08((s32)(pl + 0x90), (s32)&mtx->_30, &sp8);
+                    if (dist < bestDist) {
+                        bestPlayer = (u8 *)gPlayer1Pointer[i];
+                        bestDist = dist;
+                    }
+                }
+            }
+            if (bestPlayer != NULL) {
+                hasTarget = 1;
+                sp48.x = *(f32 *)(bestPlayer + 0x90);
+                sp48.y = *(f32 *)(bestPlayer + 0x220) + 0.1f;
+                sp48.z = *(f32 *)(bestPlayer + 0x98);
+            }
+        }
+        C04C4_ST.angX = lbl_80409260;
+        if (hasTarget != 0) {
+            f9 = sp48.z - lbl_801D64E4[0].z;
+            if (f9 > 2.5f) {
+                f9 = 2.5f;
+            } else if (f9 < -2.5f) {
+                f9 = -2.5f;
+            }
+            f9 /= 2.5f;
+            C04C4_ST.angY = lbl_80409264 + C04C4_DEG_TO_ANG(lbl_804092A0 * f9);
+            sp28.x = 0.0f;
+            sp28.y = -lbl_801D64F0[0].y;
+            sp28.z = -lbl_801D64F0[0].z;
+            NuVecMtxRotate(&sp28, &sp28, mtx);
+            NuVecAdd(&sp28, &sp28, &sp48);
+            NuVecSub(&sp8, &sp28, &C04C4_ST.pos);
+            aimY = C04C4_RAD_TO_ANG(NuAtan2(sp8.x, sp8.z));
+            dist = NuFsqrt(sp8.x * sp8.x + sp8.z * sp8.z);
+            aimX = C04C4_RAD_TO_ANG(NuAtan2(-sp8.y, dist));
+            C04C4_ST.timer += lbl_80408E9C;
+            if (C04C4_ST.timer > lbl_80409274) {
+                C04C4_ST.timer = 0.0f;
+                for (i = 0; i < 2; i++) {
+                    s32 boltIdx;
+                    sp58 = *mtx;
+                    NuVecMtxTransform(&sp18, &lbl_801D64F0[C04C4_ST.gunSide], mtx);
+                    if (i == 0) {
+                        dist = NuVecDist(&sp18, &sp48, NULL);
+                    }
+                    fn_8000E498(&sp58, C04C4_RAD_TO_ANG(NuAtan2(-lbl_801D64F0[C04C4_ST.gunSide].x, dist)));
+                    lbl_804091D8 = 1;
+                    boltIdx = AddBolt(NULL, &sp18, &sp58, lbl_8040926C, lbl_80409270, lbl_80409268, 0.0f, 0.0f, 0x78);
+                    if (boltIdx != -1) {
+                        ((struct c04c4_bolt_s *)lbl_803E8690)[boltIdx].unkE6 = 0x34;
+                    }
+                    C04C4_ST.gunSide = (C04C4_ST.gunSide == 0);
+                    if (lbl_80409278 == 0) {
+                        break;
+                    }
+                }
+                fn_8006DCD4(lbl_801A2568, (s32)&sp18);
+            }
+        } else {
+            aimY = lbl_8040928C;
+            C04C4_ST.angY = lbl_80409264;
+            aimX = lbl_80409290;
+        }
+        fn_8010388C(&C04C4_ST.pos, &C04C4_ST.pos, &sp38, lbl_804092A4);
+        C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, (u16)aimX, lbl_804092A4);
+        C04C4_ST.rotY = SeekRot((u16)C04C4_ST.rotY, (u16)aimY, lbl_804092A4);
+        break;
+    }
+    fn_8000DC80(mtx, &C04C4_ST.pos);
+    fn_8000E498(mtx, C04C4_ST.rotY);
+    fn_8000E318(mtx, C04C4_ST.rotX);
+    if (fn_800130F4((s32 *)&C04C4_ST.spec1C) != 0) {
+        fn_80140918((struct nuvec_s *)&mtx->_30);
+    }
+}
+
+/* Retail .rodata 0x801A25B0..0x801A2718 (stripped/unmatched pool). */
+static const u32 unk_801A25B0[90] = {
+    0, 0x3F800000, 0x436F6E76, 0x65796F72, 0x53746F70, 0x70656400, 0x46616342, 0x5F42656C,
+    0x744C7000, 0x6D617A65, 0x5F613100, 0x6D617A65, 0x5F623100, 0x6D617A65, 0x5F623200, 0x6D617A65,
+    0x5F633100, 0x6D617A65, 0x5F633200, 0x6D617A65, 0x5F643100, 0x6D617A65, 0x5F643200, 0x6D617A65,
+    0x5F653100, 0x4661635F, 0x4C617365, 0x72476174, 0x654C6F6F, 0x70000000, 0x70726973, 0x6F6E3100,
+    0x70726973, 0x6F6E3200, 0x70726973, 0x6F6E3300, 0x70726973, 0x6F6E3400, 0x42E18A3D, 0x3F7D70A4,
+    0xC12851EC, 0x41495F4F, 0x62695761, 0x6E000000, 0x4661635F, 0x4F626952, 0x65737472, 0x61696E74,
+    0x4C6F6F70, 0, 0x40000000, 0, 0x42E1851F, 0x3F400000, 0xC1280000, 0x3F000000,
+    0x47800000, 0x41F00000, 0x43360B61, 0x706F745F, 0x61000000, 0x706F745F, 0x62000000, 0x706F745F,
+    0x61310000, 0x706F745F, 0x61320000, 0x706F745F, 0x61330000, 0x706F745F, 0x61340000, 0x4661635F,
+    0x4275636B, 0x65744765, 0x61725544, 0, 0x4661635F, 0x4275636B, 0x65744172, 0x72697665,
+    0x4C6F636B, 0, 0x4661635F, 0x4275636B, 0x65744C70, 0, 0x4661635F, 0x4275636B,
+    0x65744F70, 0x656E7300,
 };
 
 extern s32 lbl_801A26CC[];
@@ -10866,274 +11139,4 @@ void LoadWorldInfo(struct levels_cbf60_s *arg0_in) {
 block_126:
     fn_800CBF60((struct levels_cbf60_s *)arg0);
     NuHGobjEvalAnim((struct levelblob_s *)arg0, -1);
-}
-
-s32 AddBolt(void *, struct nuvec_s *, struct numtx_s *, f32, f32, s32, f32, f32, s32);
-void fn_8000E318(struct numtx_s *, s32);
-void fn_8000E498(struct numtx_s *, s32);
-void fn_8010388C(struct nuvec_s *, struct nuvec_s *, struct nuvec_s *, f32);
-void fn_80140918(struct nuvec_s *);
-extern s32 lbl_801A2548[];
-extern s32 lbl_801A2558[];
-extern s32 lbl_801A2568[];
-extern struct nuvec_s lbl_801D64E4[];
-extern struct nuvec_s lbl_801D64F0[];
-extern s32 lbl_804091D8;
-extern f32 lbl_8040925C;
-extern s32 lbl_80409260;
-extern s32 lbl_80409264;
-extern s32 lbl_80409268;
-extern f32 lbl_8040926C;
-extern f32 lbl_80409270;
-extern f32 lbl_80409274;
-extern s32 lbl_80409278;
-extern f32 lbl_8040927C;
-extern s32 lbl_80409280;
-extern s32 lbl_80409284;
-extern u16 lbl_8040928A;
-extern s32 lbl_8040928C;
-extern u16 lbl_8040928E;
-extern s32 lbl_80409290;
-extern u16 lbl_80409292;
-extern f32 lbl_80409294;
-extern f32 lbl_80409298;
-extern f32 lbl_8040929C;
-extern f32 lbl_804092A0;
-extern f32 lbl_804092A4;
-extern f32 lbl_804092A8;
-extern f32 lbl_804092AC;
-extern f32 lbl_804092B0;
-extern f32 lbl_804092B4;
-extern f32 lbl_804092B8;
-
-struct c04c4_trig_s {
-    u8 pad0[0x28];
-    f32 unk28;
-};
-
-struct c04c4_bolt_s {
-    u8 pad0[0xE6];
-    s8 unkE6;
-    u8 padE7[0x110 - 0xE7];
-};
-
-struct c04c4_state_s {
-    struct c04c4_trig_s *trig0; /* 0x00 */
-    struct c04c4_trig_s *trig1; /* 0x04 */
-    struct c04c4_trig_s *trig2; /* 0x08 */
-    void *unk0C;                /* 0x0C */
-    struct c04c4_trig_s *trig10;/* 0x10 */
-    void *unk14;                /* 0x14 */
-    void *unk18;                /* 0x18 */
-    struct nuhspecial_s spec1C; /* 0x1C (lbl_802DA6F4) */
-    u8 pad28[0x10];             /* 0x28 */
-    u8 *unk38;                  /* 0x38 */
-    u8 pad3C[0x10];             /* 0x3C */
-    struct nuvec_s pos;         /* 0x4C (lbl_802DA724) */
-    s32 rotX;                   /* 0x58 */
-    s32 rotY;                   /* 0x5C */
-    s32 unk60;                  /* 0x60 */
-    s32 angX;                   /* 0x64 */
-    s32 angY;                   /* 0x68 */
-    f32 timer;                  /* 0x6C */
-    f32 bobTimer;               /* 0x70 */
-    s8 gunSide;                 /* 0x74 */
-    s8 state;                   /* 0x75 */
-};
-
-#define C04C4_ST (*(struct c04c4_state_s *)lbl_802DA6D8)
-#define C04C4_DEG_TO_ANG(d) ((s32)((d) * 182.04444885253906f))
-#define C04C4_RAD_TO_ANG(r) ((s32)((r) * 10430.3779296875f))
-
-void fn_800C04C4(void) {
-    struct nuvec_s sp8;
-    struct nuvec_s sp18;
-    struct nuvec_s sp28;
-    struct nuvec_s sp38;
-    struct nuvec_s sp48;
-    struct numtx_s sp58;
-    struct numtx_s *mtx;
-    f32 bestDist = 3.4028234663852886e38f;
-    u8 *bestPlayer = NULL;
-    s32 hasTarget;
-    s32 aimY;
-    s32 aimX;
-    f32 f9;
-    f32 dist;
-    s32 i;
-
-    if (C04C4_ST.trig2 != NULL && C04C4_ST.trig2->unk28 == 1.0f) {
-        fn_800C0438();
-        C04C4_ST.trig2->unk28 = 0.0f;
-    }
-    mtx = (struct numtx_s *)fn_800133FC((s32 *)&C04C4_ST.spec1C);
-    sp38.z = lbl_8040925C;
-    sp38.x = 0.0f;
-    sp38.y = 0.0f;
-    NuVecRotateX(&sp38, &sp38, C04C4_ST.angX);
-    NuVecRotateY(&sp38, &sp38, C04C4_ST.angY);
-    NuVecAdd(&sp38, &sp38, &lbl_801D64E4[0]);
-    C04C4_ST.bobTimer += lbl_80408E9C;
-    f9 = (C04C4_ST.bobTimer * 360.0f) / lbl_804092B0;
-    f9 = (NuSinApprox(C04C4_DEG_TO_ANG(f9)) + 1.0f) * 0.5f;
-    sp38.y += lbl_804092A8 * f9;
-    f9 = (C04C4_ST.bobTimer * 360.0f) / lbl_804092B4;
-    f9 = (NuSinApprox(C04C4_DEG_TO_ANG(f9)) + 1.0f) * 0.5f;
-    sp38.z += lbl_804092AC * f9;
-    if (C04C4_ST.trig10 != NULL && C04C4_ST.trig10->unk28 > 0.0f) {
-        fn_80013200((s32 *)&C04C4_ST.spec1C, 1);
-    }
-    if (C04C4_ST.state != 0) {
-        fn_8006DCD4(lbl_801A2548, (s32)&C04C4_ST.pos);
-    }
-    switch (C04C4_ST.state) {
-    case 0:
-        if (C04C4_ST.trig0->unk28 > 0.0f) {
-            s32 obs;
-            C04C4_ST.timer = 0.0f;
-            C04C4_ST.state = 1;
-            obs = FindObstacle((s32)lbl_80409410, lbl_801A2558);
-            if (obs != 0) {
-                fn_80107A6C(obs, 0);
-            }
-        }
-        C04C4_ST.pos = lbl_801D64E4[0];
-        C04C4_ST.pos.y = lbl_8040927C;
-        C04C4_ST.rotX = lbl_80409280;
-        C04C4_ST.rotY = lbl_80409284;
-        C04C4_ST.angX = lbl_80409260;
-        C04C4_ST.angY = lbl_80409264;
-        break;
-    case 1:
-        C04C4_ST.timer += lbl_80408E9C;
-        if (C04C4_ST.timer < lbl_80409294) {
-            f9 = C04C4_ST.timer / lbl_80409294;
-            f9 = (f9 * 180.0f) - 90.0f;
-            f9 = (NuSinApprox(C04C4_DEG_TO_ANG(f9)) + 1.0f) * 0.5f;
-        } else {
-            f9 = 1.0f;
-            C04C4_ST.timer = 0.0f;
-            C04C4_ST.state = 2;
-        }
-        C04C4_ST.pos.y = sp38.y * f9 + lbl_8040927C * (1.0f - f9);
-        break;
-    case 2:
-        C04C4_ST.timer += lbl_80408E9C;
-        if (C04C4_ST.timer < lbl_80409298) {
-            C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, lbl_8040928A, C04C4_ST.timer);
-        } else {
-            C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, lbl_8040928A, lbl_80409298);
-            C04C4_ST.timer = 0.0f;
-            C04C4_ST.state = 3;
-        }
-        break;
-    case 3:
-        C04C4_ST.timer += lbl_80408E9C;
-        if (C04C4_ST.timer < lbl_8040929C) {
-            C04C4_ST.rotY = SeekRot((u16)C04C4_ST.rotY, lbl_8040928E, C04C4_ST.timer);
-        } else {
-            C04C4_ST.rotY = SeekRot((u16)C04C4_ST.rotY, lbl_8040928E, lbl_8040929C);
-            C04C4_ST.timer = 0.0f;
-            C04C4_ST.state = 4;
-        }
-        C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, lbl_8040928A, lbl_80409298);
-        break;
-    case 4:
-        C04C4_ST.timer += lbl_80408E9C;
-        if (C04C4_ST.timer < lbl_80409294) {
-            f9 = C04C4_ST.timer / lbl_80409294;
-            f9 = (f9 * 180.0f) - 90.0f;
-            f9 = (NuSinApprox(C04C4_DEG_TO_ANG(f9)) + 1.0f) * 0.5f;
-        } else {
-            f9 = 1.0f;
-            C04C4_ST.timer = 0.0f;
-            C04C4_ST.state = 5;
-        }
-        C04C4_ST.pos.x = sp38.x * f9 + lbl_801D64E4[0].x * (1.0f - f9);
-        C04C4_ST.pos.z = sp38.z * f9 + lbl_801D64E4[0].z * (1.0f - f9);
-        C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, lbl_80409292, lbl_80409298);
-        C04C4_ST.rotY = SeekRot((u16)C04C4_ST.rotY, lbl_8040928E, lbl_8040929C);
-        break;
-    case 5:
-        hasTarget = 0;
-        if (C04C4_ST.unk38 != NULL) {
-            hasTarget = 1;
-            sp48 = *(struct nuvec_s *)fn_80013380((s32)(C04C4_ST.unk38 + 0x18));
-            sp48.y += lbl_804092B8;
-        } else if (C04C4_ST.trig1->unk28 == 1.0f) {
-            for (i = 0; i < 8; i++) {
-                u8 *pl = (u8 *)gPlayer1Pointer[i];
-                if (pl != NULL && ((*(s32 *)(pl + 0x20C) & 0x80080000) == 0x80080000) && !(*(s32 *)(*(u8 **)(pl + 0x64) + 4) & 0x800000)) {
-                    dist = fn_8000CD08((s32)(pl + 0x90), (s32)&mtx->_30, &sp8);
-                    if (dist < bestDist) {
-                        bestPlayer = (u8 *)gPlayer1Pointer[i];
-                        bestDist = dist;
-                    }
-                }
-            }
-            if (bestPlayer != NULL) {
-                hasTarget = 1;
-                sp48.x = *(f32 *)(bestPlayer + 0x90);
-                sp48.y = *(f32 *)(bestPlayer + 0x220) + 0.1f;
-                sp48.z = *(f32 *)(bestPlayer + 0x98);
-            }
-        }
-        C04C4_ST.angX = lbl_80409260;
-        if (hasTarget != 0) {
-            f9 = sp48.z - lbl_801D64E4[0].z;
-            if (f9 > 2.5f) {
-                f9 = 2.5f;
-            } else if (f9 < -2.5f) {
-                f9 = -2.5f;
-            }
-            f9 /= 2.5f;
-            C04C4_ST.angY = lbl_80409264 + C04C4_DEG_TO_ANG(lbl_804092A0 * f9);
-            sp28.x = 0.0f;
-            sp28.y = -lbl_801D64F0[0].y;
-            sp28.z = -lbl_801D64F0[0].z;
-            NuVecMtxRotate(&sp28, &sp28, mtx);
-            NuVecAdd(&sp28, &sp28, &sp48);
-            NuVecSub(&sp8, &sp28, &C04C4_ST.pos);
-            aimY = C04C4_RAD_TO_ANG(NuAtan2(sp8.x, sp8.z));
-            dist = NuFsqrt(sp8.x * sp8.x + sp8.z * sp8.z);
-            aimX = C04C4_RAD_TO_ANG(NuAtan2(-sp8.y, dist));
-            C04C4_ST.timer += lbl_80408E9C;
-            if (C04C4_ST.timer > lbl_80409274) {
-                C04C4_ST.timer = 0.0f;
-                for (i = 0; i < 2; i++) {
-                    s32 boltIdx;
-                    sp58 = *mtx;
-                    NuVecMtxTransform(&sp18, &lbl_801D64F0[C04C4_ST.gunSide], mtx);
-                    if (i == 0) {
-                        dist = NuVecDist(&sp18, &sp48, NULL);
-                    }
-                    fn_8000E498(&sp58, C04C4_RAD_TO_ANG(NuAtan2(-lbl_801D64F0[C04C4_ST.gunSide].x, dist)));
-                    lbl_804091D8 = 1;
-                    boltIdx = AddBolt(NULL, &sp18, &sp58, lbl_8040926C, lbl_80409270, lbl_80409268, 0.0f, 0.0f, 0x78);
-                    if (boltIdx != -1) {
-                        ((struct c04c4_bolt_s *)lbl_803E8690)[boltIdx].unkE6 = 0x34;
-                    }
-                    C04C4_ST.gunSide = (C04C4_ST.gunSide == 0);
-                    if (lbl_80409278 == 0) {
-                        break;
-                    }
-                }
-                fn_8006DCD4(lbl_801A2568, (s32)&sp18);
-            }
-        } else {
-            aimY = lbl_8040928C;
-            C04C4_ST.angY = lbl_80409264;
-            aimX = lbl_80409290;
-        }
-        fn_8010388C(&C04C4_ST.pos, &C04C4_ST.pos, &sp38, lbl_804092A4);
-        C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, (u16)aimX, lbl_804092A4);
-        C04C4_ST.rotY = SeekRot((u16)C04C4_ST.rotY, (u16)aimY, lbl_804092A4);
-        break;
-    }
-    fn_8000DC80(mtx, &C04C4_ST.pos);
-    fn_8000E498(mtx, C04C4_ST.rotY);
-    fn_8000E318(mtx, C04C4_ST.rotX);
-    if (fn_800130F4((s32 *)&C04C4_ST.spec1C) != 0) {
-        fn_80140918((struct nuvec_s *)&mtx->_30);
-    }
 }

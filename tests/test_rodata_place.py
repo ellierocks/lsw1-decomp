@@ -97,6 +97,137 @@ class MoveTests(unittest.TestCase):
         with mock.patch.object(rpl, "retail_pool", return_value=[(0x40, 4)]):
             self.assertEqual(rpl.repair_move(state(), SRC, "c"), [])
 
+    def test_function_group_carries_local_defines_and_struct(self):
+        src = (
+            "void a(void) {}\n\n"
+            "s32 helper_fn(int);\n"
+            "struct c_s { int x; };\n"
+            "#define C_VAL 1\n"
+            "void c(void) { helper_fn(C_VAL); }\n"
+        )
+        lo, mid, hi = rpl.function_group(src, "c")
+        self.assertIn("s32 helper_fn(int);", src[lo:mid])
+        self.assertIn("struct c_s", src[lo:mid])
+        self.assertIn("#define C_VAL", src[lo:mid])
+        self.assertTrue(src[mid:hi].startswith("void c("))
+
+    def test_move_skips_extern_rodata_strings_to_first_emitted_literal(self):
+        src = (
+            "extern char lbl_80100000[];\n"
+            "static const u32 unk_80100000[4] = {\n"
+            "    0x11111111, 0x22222222, 0x3DCCCCCD, 0x44444444,\n"
+            "};\n"
+            "void c(void) { g(lbl_80100000, 0.1f); }\n"
+        )
+        st = state(symbols={"lbl_80100000": (".rodata", BASE)})
+        with mock.patch.object(rpl, "retail_pool", return_value=[(0, 0), (8, 4)]):
+            cands = rpl.repair_move(st, src, "c")
+        self.assertTrue(cands[0][0].endswith("at 0x80100008"))
+        self.assertIn("unk_80100000[2]", cands[0][1])
+        self.assertIn("unk_80100008[2]", cands[0][1])
+
+
+class PromoteUnitsTests(unittest.TestCase):
+    def test_stops_at_first_blocker_with_short_reason(self):
+        logs = []
+        with mock.patch.object(rpl, "promote_unit", side_effect=[
+            (True, "KEPT (1 steps): code +100 B (+1 fns), data +500 B"),
+            (False, ".rodata starts 4 mod 8 (0x80191DD4); run rodata_promote.py boundaries"),
+            (True, "should not run"),
+        ]) as m_pu, mock.patch.object(rpl.rl, "Dol", return_value=None):
+            rc = rpl.promote_units(["u1", "u2", "u3"], stop_on_blocker=True, log=logs.append)
+        self.assertEqual(rc, 1)
+        self.assertEqual(m_pu.call_count, 2)
+        self.assertTrue(any("BLOCKED - .rodata starts 4 mod 8" in ln for ln in logs))
+        self.assertTrue(any("stopped at first blocker (1 kept, 1 skipped)" in ln for ln in logs))
+
+    def test_promote_unit_rolls_back_on_dol_change(self):
+        import json, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = root / "src" / "u.c"
+            src.parent.mkdir(parents=True)
+            src.write_text("void f(void) {}\n")
+            syms = root / "symbols.txt"
+            syms.write_text("f = .text:0x80001000;\n")
+            rep = root / "report.json"
+            rep.write_text(json.dumps({"measures": {"matched_code": "100", "matched_data": "100"}, "units": []}))
+            (root / "work").mkdir()
+
+            def fake_place(unit, fns, write, rounds, log, include_section=False, try_aliases=True, **kw):
+                src.write_text("/* edited */\nvoid f(void) {}\n")
+                log("  keep move f into unk: f 99 -> 100")
+                return 0
+
+            with mock.patch.object(rpl, "ROOT", root), \
+                 mock.patch.object(rpl.rl, "REPORT", rep), \
+                 mock.patch.object(rpl.rl, "SYMBOLS", syms), \
+                 mock.patch.object(rpl.rl, "split_ranges", return_value={}), \
+                 mock.patch.object(rpl, "_preflight_blocker", return_value=(None, {"text_order": {"same": True}})), \
+                 mock.patch.object(rpl, "scores", return_value={"f": 99.0, "[.rodata-0]": 90.0}), \
+                 mock.patch.object(rpl, "default_targets", return_value=["f"]), \
+                 mock.patch.object(rpl, "place", side_effect=fake_place), \
+                 mock.patch.object(rpl, "_build_quiet", return_value=(True, "")), \
+                 mock.patch.object(rpl, "compile_unit", return_value=None), \
+                 mock.patch("rodata_promote.source_path", return_value=src), \
+                 mock.patch("rodata_promote.dol_identical", return_value=(False, "whole image: 4 differing")):
+                ok, reason = rpl.promote_unit("u")
+            self.assertFalse(ok)
+            self.assertIn("DOL changed", reason)
+            self.assertEqual(src.read_text(), "void f(void) {}\n")
+
+    def test_promote_unit_keeps_when_all_gates_pass(self):
+        import json, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = root / "src" / "u.c"
+            src.parent.mkdir(parents=True)
+            src.write_text("void f(void) {}\n")
+            syms = root / "symbols.txt"
+            syms.write_text("f = .text:0x80001000;\n")
+            rep = root / "report.json"
+            before = {"measures": {"matched_code": "100", "matched_data": "100"},
+                      "units": [{"name": "main/u", "functions": [{"name": "f", "size": "40", "fuzzy_match_percent": 99.0}]}]}
+            after = {"measures": {"matched_code": "140", "matched_data": "600"},
+                     "units": [{"name": "main/u", "functions": [{"name": "f", "size": "40", "fuzzy_match_percent": 100.0}]}]}
+            rep.write_text(json.dumps(before))
+            (root / "work").mkdir()
+
+            def fake_place(unit, fns, write, rounds, log, include_section=False, try_aliases=True, **kw):
+                src.write_text("/* promoted */\nvoid f(void) {}\n")
+                log("  keep move f into unk: f 99 -> 100")
+                return 0
+
+            def fake_build():
+                rep.write_text(json.dumps(after))
+                return True, ""
+
+            with mock.patch.object(rpl, "ROOT", root), \
+                 mock.patch.object(rpl.rl, "REPORT", rep), \
+                 mock.patch.object(rpl.rl, "SYMBOLS", syms), \
+                 mock.patch.object(rpl.rl, "split_ranges", return_value={}), \
+                 mock.patch.object(rpl, "_preflight_blocker", return_value=(None, {"text_order": {"same": True}})), \
+                 mock.patch.object(rpl, "scores", side_effect=[
+                     {"f": 99.0, "[.rodata-0]": 95.0},
+                     {"f": 100.0, "[.rodata-0]": 100.0},
+                 ]), \
+                 mock.patch.object(rpl, "default_targets", return_value=["f"]), \
+                 mock.patch.object(rpl, "place", side_effect=fake_place), \
+                 mock.patch.object(rpl, "_build_quiet", side_effect=fake_build), \
+                 mock.patch.object(rpl, "_verify_rodata_section", return_value=(True, "OK")), \
+                 mock.patch("rodata_promote.source_path", return_value=src), \
+                 mock.patch("rodata_promote.dol_identical", return_value=(True, "whole image: 0 differing")), \
+                 mock.patch("rodata_promote.retail_order", return_value=["f"]), \
+                 mock.patch("rodata_promote.strict_results", return_value={"f": "MATCH"}):
+                ok, reason = rpl.promote_unit("u")
+            self.assertTrue(ok)
+            self.assertIn("KEPT", reason)
+            self.assertIn("code +40 B", reason)
+            self.assertIn("data +500 B", reason)
+            self.assertIn("/* promoted */", src.read_text())
+
 
 class DefineTests(unittest.TestCase):
     STUB_SRC = """extern f32 lbl_80100010[];

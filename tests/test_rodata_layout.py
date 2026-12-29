@@ -103,5 +103,77 @@ class PlaceholderTests(unittest.TestCase):
         self.assertEqual(rl._c_string(b'a"b\\c\n'), '"a\\"b\\\\c\\n"')
 
 
+class CompactDiffTests(unittest.TestCase):
+    def test_all_split_ranges_parses_multiple_units(self):
+        txt = (
+            "Sections:\n\t.text type:code\n\n"
+            "auto/a.c:\n\t.text start:0x80001000 end:0x80001100\n\t.rodata start:0x80100000 end:0x80100040\n\n"
+            "auto/b.c:\n\t.rodata start:0x80100040 end:0x80100080\n"
+        )
+        got = rl.all_split_ranges(txt)
+        self.assertEqual(got["auto/a"][".rodata"], (0x80100000, 0x80100040))
+        self.assertEqual(got["auto/b"][".rodata"], (0x80100040, 0x80100080))
+
+    def test_collapse_mismatches_omits_before_first_diff_and_merges_runs(self):
+        mismatches = [
+            {"offset": 0x00, "size": 4, "side": "retail", "cls": "missing", "value": "1.0f", "refs": ["a"]},
+            {"offset": 0x10, "size": 4, "side": "built", "cls": "wrong order", "value": "2.0f", "refs": ["f"]},
+            {"offset": 0x14, "size": 4, "side": "built", "cls": "wrong order", "value": "3.0f", "refs": ["f"]},
+            {"offset": 0x18, "size": 4, "side": "retail", "cls": "stripped", "value": "4.0f", "refs": []},
+        ]
+        runs, omitted = rl.collapse_mismatches(mismatches, 0x10)
+        self.assertEqual(omitted, 1)
+        self.assertEqual(len(runs), 2)
+        self.assertEqual((runs[0]["start"], runs[0]["end"], runs[0]["count"], runs[0]["refs"]),
+                         (0x10, 0x18, 2, ["f"]))
+        self.assertEqual((runs[1]["start"], runs[1]["end"], runs[1]["count"]), (0x18, 0x1C, 1))
+        # Exact byte match omits all placeholder diffs
+        runs_eq, omitted_eq = rl.collapse_mismatches(mismatches, None)
+        self.assertEqual((runs_eq, omitted_eq), ([], 4))
+
+    def test_compact_diff_prints_truncation_notice_and_next_step(self):
+        import contextlib, io
+        d = {
+            "unit": "auto/game/u",
+            "rodata": [0x80100000, 0x80100100],
+            "segments": [{"start": 0, "end": 0x100, "header": True, "stripped_bytes": 0,
+                          "paths": [], "functions": [f"fn_{i}" for i in range(20)]}],
+            "built": [],
+            "first_divergence": 0x100,
+            "retail_size": 0x100,
+            "built_size": 0x110,
+            "bytes_by_class": {"wrong order": 0x10},
+            "header_copies": 1,
+            "text_order": {"same": True},
+            "functions": [{"function": "fn_0", "retail": [0], "built": [0x100], "aligned": False}],
+            "mismatches": [
+                {"offset": 0x0, "size": 4, "side": "retail", "cls": "missing", "value": "1.0f", "refs": ["a"]},
+                {"offset": 0x100, "size": 4, "side": "built", "cls": "wrong order", "value": "1.0f", "refs": ["fn_0"]},
+                {"offset": 0x104, "size": 4, "side": "built", "cls": "wrong order", "value": "2.0f", "refs": ["fn_0"]},
+            ],
+        }
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rl._print_diff(d, full=False)
+        out = buf.getvalue()
+        self.assertIn("pass --full to see all 3 items", out)
+        self.assertIn("+0x100..+0x108", out)
+        self.assertIn("next: python3 tools/rodata_promote.py promote auto/game/u", out)
+        self.assertNotIn("fn_19", out)
+
+        buf_full = io.StringIO()
+        with contextlib.redirect_stdout(buf_full):
+            rl._print_diff(d, full=True)
+        self.assertIn("fn_19", buf_full.getvalue())
+
+    def test_next_step_prioritizes_exact_match_and_4mod8(self):
+        exact = {"unit": "u", "rodata": [0x80100000, 0x80100020], "built": [], "first_divergence": None,
+                 "built_size": 0x20, "retail_size": 0x20, "header_copies": 2}
+        self.assertIn("verify_unit.py u --sections .rodata", rl.next_step(exact))
+        misaligned = {"unit": "u", "rodata": [0x80100004, 0x80100020], "built": [], "first_divergence": 0,
+                      "built_size": 0x10, "retail_size": 0x1C, "header_copies": 0}
+        self.assertIn("rodata_promote.py boundaries", rl.next_step(misaligned))
+
+
 if __name__ == "__main__":
     unittest.main()
