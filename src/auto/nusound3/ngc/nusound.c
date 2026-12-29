@@ -428,3 +428,37 @@ block_4:
 
 /* Stripped pool and asm-only fn_800450C0 pool + trailing alignment word (retail .rodata 0x80194100..0x80194120). */
 static const u32 unk_80194100[8] = { 0x43300000, 0, 0x467FFC00, 0, 0x43300000, 0, 0x40400000, 0 };
+
+extern u32 OSGetTick(void);
+extern void fn_80038058();
+extern s32 fn_800385BC(void);
+extern void fn_800457D4();
+extern u32 lbl_8040A4B4;
+extern s32 lbl_8040A4B8;
+
+struct nusnd_tree_s {
+    s16 id;
+    u8 pad2[2];
+    s32 val;
+    struct nusnd_tree_s *left;
+    struct nusnd_tree_s *right;
+};
+
+void fn_800450C0(struct nusnd_tree_s *node)
+{
+    if (fn_800385BC() != 0) {
+        fn_80009970((s32 *)lbl_80193F2C, 0xE2)((s32 *)unk_80194080);
+        return;
+    }
+    if (node->left != NULL) {
+        fn_800450C0(node->left);
+    }
+    fn_800457D4(node->val, node->id);
+    if (lbl_8040A4B8 == 0 && (f32)((u32)(OSGetTick() - lbl_8040A4B4) / (((struct { u8 pad[0xF8]; u32 busClock; } *)0x80000000)->busClock >> 2)) > 3.0f) {
+        fn_80038058();
+        lbl_8040A4B8 = 1;
+    }
+    if (node->right != NULL) {
+        fn_800450C0(node->right);
+    }
+}
