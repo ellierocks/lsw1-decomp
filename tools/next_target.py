@@ -63,7 +63,13 @@ NEWLIB_DEFUN_RE = re.compile(r"^_DEFUN(?:_VOID)?\s*\(\s*([A-Za-z_]\w*)\b", re.M)
 # K&R definitions: `vprintf (fmt, ap)` then parameter declarations, then the body
 KR_DEFINITION_RE = re.compile(r"^([A-Za-z_]\w*)\s*\([\w\s,]*\)\s*\n(?:[ \t]+[^;{}()\n]+;[ \t]*\n)+\{", re.M)
 
-_CACHE_VERSION = 1
+def _tool_version(*names: str) -> str:
+    """Digest of the code that computes cached results, so editing a rule never serves old answers."""
+    here = Path(__file__).resolve().parent
+    return hashlib.sha256(b"".join((here / n).read_bytes() for n in names)).hexdigest()[:16]
+
+
+_CACHE_VERSION = _tool_version("next_target.py", "kickoff.py", "rodata_promote.py", "worktree_cleanup.py")
 
 
 def cache_dir() -> Path:
@@ -75,7 +81,7 @@ def cache_path(kind: str, key: str) -> Path:
     return cache_dir() / f"{kind}-{digest}.json"
 
 
-def load_cache(path: Path, version: int = _CACHE_VERSION) -> dict | None:
+def load_cache(path: Path, version: str = _CACHE_VERSION) -> dict | None:
     try:
         data = json.loads(path.read_text())
         if isinstance(data, dict) and data.get("v") == version:

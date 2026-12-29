@@ -85,7 +85,13 @@ class PlanError(Exception):
     """The plan or the report is missing or unreadable."""
 
 
-_CACHE_VERSION = 2
+def _tool_version(*names: str) -> str:
+    """Digest of the code that computes cached results, so editing a rule never serves old answers."""
+    here = Path(__file__).resolve().parent
+    return hashlib.sha256(b"".join((here / n).read_bytes() for n in names)).hexdigest()[:16]
+
+
+_CACHE_VERSION = _tool_version("plan.py", "strict_gap.py", "farm_yield.py")
 
 
 def _cache_dir() -> Path:
@@ -105,7 +111,7 @@ def _file_stamp(path: Path) -> list[int] | None:
         return None
 
 
-def _load_cache(path: Path, version: int = _CACHE_VERSION) -> dict | None:
+def _load_cache(path: Path, version: str = _CACHE_VERSION) -> dict | None:
     try:
         data = json.loads(path.read_text())
         if isinstance(data, dict) and data.get("v") == version:
