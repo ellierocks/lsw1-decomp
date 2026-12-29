@@ -8388,16 +8388,106 @@ void BonusBInit(void)
   NuSpecialFind(*((s32 *) (((s8 *) lbl_80409410) + 0x1C0)), lbl_803ED350, lbl_801A2EF4, 1);
 }
 
-/* Retail .rodata 0x801A2BE8..0x801A2DF8 (stripped/unmatched pool). */
-static const u32 unk_801A2BE8[132] = {
+/* Retail .rodata 0x801A2BE8..0x801A2CB4 (stripped/unmatched pool). */
+static const u32 unk_801A2BE8[51] = {
     0, 0x6D696E65, 0x5F302564, 0, 0x63617272, 0x6F745F70, 0x6F6F7000, 0x3F800000,
     0x72616674, 0x31000000, 0, 0x706F645F, 0x61310000, 0x62697431, 0, 0x62616C6C,
     0x25690000, 0x62616C6C, 0x5F73746F, 0x70000000, 0x706F645F, 0x63757431, 0, 0x706F645F,
     0x63757432, 0, 0x706F645F, 0x63757433, 0, 0x706F645F, 0x63757434, 0,
     0, 0x4B61735F, 0x426F756C, 0x6465724C, 0x6F6F7000, 0x3F800000, 0x4B61735F, 0x426F756C,
     0x64657245, 0x78706C6F, 0, 0x40000000, 0, 0xC0A00000, 0x3F333333, 0,
-    0x40000000, 0, 0x41000000, 0x626F756C, 0x6465725F, 0x72616E67, 0x653D0000, 0x61747461,
-    0x636B5F74, 0x696D653D, 0, 0x3F800000, 0, 0x3F000000, 0x666F7263, 0x655F656E,
+    0x40000000, 0, 0x41000000,
+};
+
+f32 AIParamToFloat(void *, char *);
+void AIMoveInstruction(void *, void *, f32, void *, s32, f32);
+
+static inline s32 boulder_has_cat(u8 *obj, u32 mask)
+{
+    u32 flags = *(u32 *)(*(u8 **)(obj + 0x64) + 4);
+    u32 m = flags & mask;
+    if (m == mask) {
+        s16 id = *(s16 *)(obj + 0x1074);
+        s32 skip;
+        if (m == (u32)lbl_801D63A4[1] && id == 0x4A) {
+            skip = 1;
+        } else {
+            u32 t = lbl_801D63A4[0];
+            skip = 0;
+            if (m == t) {
+                skip = (id == 0x4A);
+            }
+        }
+        if (skip == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+s32 Action_BoulderSection(u8 *system, u8 *proc, u8 *packet, char **params, s32 paramCount, s32 firstTime)
+{
+    u8 *obj;
+    u8 *nearest = NULL;
+    s32 canAttack = 1;
+    s32 i;
+    f32 bestDistSq;
+    struct nuvec_s diff;
+
+    if (packet == NULL || *(u8 **)(packet + 0x50) == NULL || (obj = **(u8 ***)(packet + 0x50)) == NULL) {
+        return 1;
+    }
+    if (firstTime != 0) {
+        *(f32 *)(packet + 0xB8) = 1.0f;
+        *(f32 *)(packet + 0xBC) = 1.0f;
+        for (i = 0; i < paramCount; i++) {
+            char *s = NuStrIStr(params[i], "boulder_range=");
+            if (s != NULL) {
+                *(f32 *)(packet + 0xB8) = AIParamToFloat(packet, s + 14);
+            } else if ((s = NuStrIStr(params[i], "attack_time=")) != NULL) {
+                *(f32 *)(packet + 0xBC) = AIParamToFloat(packet, s + 12);
+            } else {
+                *(f32 *)(packet + 0x134) = AIParamToFloat(proc, params[i]);
+            }
+        }
+    }
+    if (lbl_804091F8 != 0 &&
+        !boulder_has_cat(obj, lbl_801D63A4[0]) &&
+        !boulder_has_cat(obj, lbl_801D63A4[1]) &&
+        !boulder_has_cat(obj, lbl_801D63A4[2])) {
+        canAttack = 0;
+        *(f32 *)(proc + 0x40) -= lbl_80408E9C;
+        if (*(f32 *)(proc + 0x40) < 0.0f) {
+            *(f32 *)(proc + 0x40) = 0.5f;
+            *(u32 *)(*(u8 **)(*(u8 **)(obj + 0xEEC) + 0x61C) + 8) |= 0x100;
+        }
+    }
+    *(u32 *)(obj + 0xF24) |= 0x10000000;
+    bestDistSq = *(f32 *)(packet + 0xB8) * *(f32 *)(packet + 0xB8);
+    for (i = 0; i < 3; i++) {
+        if (lbl_803ED320[i] != 0) {
+            f32 d = fn_8000CD08(obj + 0x90, lbl_803ED320[i] + 0x30, &diff);
+            if (d < bestDistSq) {
+                nearest = (u8 *)lbl_803ED320[i];
+                bestDistSq = d;
+            }
+        }
+    }
+    if (nearest != NULL) {
+        *(u8 **)(packet + 0x19C) = nearest + 0x30;
+        if (canAttack != 0) {
+            *(u32 *)(*(u8 **)(*(u8 **)(obj + 0xEEC) + 0x61C) + 8) |= 0x40;
+        }
+    } else {
+        u8 *p = *(u8 **)(*(u8 **)(system + 0x1380) + 4);
+        AIMoveInstruction(packet, p + 0x124, *(f32 *)(p + 0x9C), p + 0x10C, 1, *(f32 *)(packet + 0x134));
+    }
+    return 0;
+}
+
+/* Retail .rodata 0x801A2CE0..0x801A2DF8 (stripped/unmatched pool). */
+static const u32 unk_801A2CE0[70] = {
+    0x666F7263, 0x655F656E,
     0x64000000, 0x6461726B, 0x5F70756C, 0x6C6F7574, 0, 0x6461726B, 0x5F70756C, 0x6C6F7574,
     0x31000000, 0x6461726B, 0x5F70756C, 0x6C6F7574, 0x32000000, 0x6461726B, 0x5F70756C, 0x6C6F7574,
     0x33000000, 0, 0x6269675F, 0x62616C6C, 0x5F613400, 0x4269676A, 0x756D705F, 0x30000000,
