@@ -2468,3 +2468,8 @@ candidates = 51
 function = "ForceCode"
 reason = "best 930/1282: retail frame -0x1888 and saved r18-r31/f30-f31 recovered with vec[3]+pad+four 384-word arrays at 0x18/0x618/0xc18/0x1218, indexed stores, arg4 in cr3, 0.0/1.0/0.2 from lbl_801A92E4/E8/EC; remaining prologue still schedules li r25 before memset, keeps 0.0 in f31 vs f30 copy, and lis r19 not r21; pointer-table loops still need the r8 motion copy; next: keep motion pointer in r8 through the 0x6a8 block and copy f30 into f13 after the -1 init"
 candidates = 57
+
+[[parked]]
+function = "fn_8014ABAC"
+reason = "best 808/822 (exact 822/822 insns, -0xf8 frame, exact rodata order; 43 cands + 2909 permuter iters): static f32 lbl_802E9C1C[3], ShopDrawPedestalAlpha hardcoding lbl_80404B5C, nested if(item->type==0){if(show_locked)...} in ShopDrawItem/Alpha, and buy_pulse=1.0f in else trigger 0070/008C PRE; remaining: f26<->f27 swap (base_scale pri 0.02158 vs 0.25f pri 0.01740 in global_alloc) + dtk missing @ha reloc at 0070; draft work/fn_8014ABAC/t_fmod_add.c"
+candidates = 53
