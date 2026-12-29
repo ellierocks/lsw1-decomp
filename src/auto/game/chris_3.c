@@ -446,11 +446,59 @@ void InitMiniKit(struct CHRISMINIKIT_s *kit, u32 *cursor, u32 *limit)
 
 
 
-/* Retail .rodata 0x801AF0FC..0x801AF16C (stripped/unmatched pool). */
-static const u32 unk_801AF0FC[28] = {
+/* Retail .rodata 0x801AF0FC..0x801AF134 (stripped/unmatched pool). */
+static const u32 unk_801AF0FC[14] = {
     0, 0xBDCCCCCD, 0x3F800000, 0x3FC00000, 0xBF800000, 0x47000000, 0x3D4CCCCD, 0xBDCCCCCD,
-    0, 0x46800000, 0x3F800000, 0x47800000, 0x43B60000, 0x40000000, 0x4D4B2D50, 0x69636B75,
-    0x70000000, 0, 0x3F800000, 0x25692F25, 0x69000000, 0x46800000, 0x40800000, 0x3E800000,
+    0, 0x46800000, 0x3F800000, 0x47800000, 0x43B60000, 0x40000000,
+};
+
+s32 fn_800958F8(void *, s32, void *);
+void *fn_800D5680(void *, void *, void *, s32, s32, s32, s32, f32, f32, f32);
+void GameMsgUpdate_MiniKit(struct MINIKITMESSAGE_s *msg);
+extern s32 gMinikitTotal;
+extern s32 lbl_80408FE0;
+extern s32 lbl_804093C8;
+extern s32 lbl_8040948C;
+extern f32 lbl_80409978;
+extern f32 lbl_80409ABC;
+extern s32 lbl_80409AC0;
+extern f32 lbl_80409AC4;
+extern f32 lbl_80409ACC;
+extern f32 lbl_80409AD0;
+extern f32 lbl_8040A794;
+extern s32 lbl_8040AFB8;
+extern void (*lbl_8040B1C8)(struct MINIKITMESSAGE_s *);
+extern f32 lbl_8040B1E0;
+
+void fn_8014165C(void *arg0)
+{
+    if (*(s32 *)((u8 *)lbl_80409410 + 0x1614) != 0) {
+        struct nuvec_s v1 = { 0.0f, lbl_80409AC4 + lbl_80409AD0, 1.0f };
+        lbl_8040948C = 0xEA;
+        lbl_8040B1C8 = GameMsgUpdate_MiniKit;
+        fn_800D5680(0, arg0, &v1, 0, 0, 0, 0x12D, lbl_8040AFB8 != 0 ? lbl_80409978 : 1.0f, lbl_80409ACC, lbl_80409ABC);
+        lbl_8040B1E0 = lbl_80409ABC + 1.0f;
+        if (lbl_803E0298.levels[lbl_804093C8].unk4 < lbl_801DC074[lbl_804093C8].unk33) {
+            lbl_803E0298.levels[lbl_804093C8].unk4++;
+            gMinikitTotal++;
+            if (lbl_80408FE0 != 0) {
+                if (lbl_803E0298.levels[lbl_804093C8].unk4 == 1) {
+                    lbl_8040A794 = 1.0f;
+                    lbl_80409AC0 = 0x25F;
+                } else if (lbl_803E0298.levels[lbl_804093C8].unk4 == 10) {
+                    lbl_8040A794 = 1.0f;
+                    lbl_80409AC0 = 0x260;
+                }
+            }
+        }
+        fn_800958F8(*(void **)((u8 *)lbl_80409410 + 0x1B8), 0x11, arg0);
+        fn_8006DCD4("MK-Pickup", arg0);
+    }
+}
+
+/* Retail .rodata 0x801AF148..0x801AF16C (stripped/unmatched pool). */
+static const u32 unk_801AF148[9] = {
+    0x25692F25, 0x69000000, 0x46800000, 0x40800000, 0x3E800000,
     0x47800000, 0x44E38000, 0, 0x3F800000,
 };
 
