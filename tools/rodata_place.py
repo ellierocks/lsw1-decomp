@@ -1197,8 +1197,9 @@ def promote_unit(unit: str, dry_run: bool = False, rounds: int = 12,
     if dry_run:
         cur_now = scores(unit)
         ro_now = rodata_score(cur_now)
+        syms_changed = rl.SYMBOLS.read_text() != snap[rl.SYMBOLS]
         _restore(snap, [])
-        if rl.SYMBOLS.read_text() != snap[rl.SYMBOLS]:
+        if syms_changed:
             resplit()
         compile_unit(unit)
         return True, (f"dry-run ok ({len(kept_steps)} steps: {'; '.join(kept_steps[:3])}); "
