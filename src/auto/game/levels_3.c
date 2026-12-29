@@ -7122,6 +7122,117 @@ s32 JediBInitLocator(struct nuvec_s *pos, s32 id, struct jedib_locator_s *loc, f
     return 0;
 }
 
+static const u32 unk_801A2734[23] = {
+    0, 0x3F800000, 0x40A00000, 0x49F42400, 0x70686173, 0x655F6472, 0x6F696473, 0,
+    0x636F6C75, 0x6D6E5F30, 0x31000000, 0x636F6C75, 0x6D6E5F30, 0x32000000, 0x636F6C75, 0x6D6E5F30,
+    0x33000000, 0x636F6C75, 0x6D6E5F30, 0x34000000, 0, 0x40A00000, 0x49F42400,
+};
+
+struct JediBEnt {
+    u8 pad0[0x10];
+    s32 unk10;
+    s32 unk14;
+    u8 pad18[0x44];
+    u32 flags;
+};
+
+struct JediBResetState {
+    struct JediBEnt ents[0x100];
+    struct JediBEnt ents2[8];
+    s16 count;
+    s16 count2;
+    u8 pad6304[0x63AC - 0x6304];
+    s32 msg0;
+    s32 msg1;
+    s32 msg2;
+    s32 msg3;
+    s32 msg4;
+    s32 msg5;
+    u8 pad63C4[0x63D8 - 0x63C4];
+    s32 unk63D8;
+    u8 pad63DC[0x63E8 - 0x63DC];
+    u32 flags;
+};
+
+struct JediBPillar {
+    struct nuhspecial_s s0;
+    struct nuhspecial_s s1;
+    struct nuhspecial_s s2;
+    struct nuhspecial_s s3;
+};
+
+struct JediBPillars {
+    struct JediBPillar p[3];
+    void *chars[3];
+};
+
+extern s32 lbl_801D6634[];
+void fn_800AB85C(void);
+
+static inline void JediBFindChar(s32 idx, u8 **players)
+{
+    s32 j;
+    for (j = 0; j < 8; j++) {
+        if (players[j] != NULL && *(s16 *)(players[j] + 0x1074) == lbl_801D6634[idx]) {
+            ((struct JediBPillars *)lbl_802E0AA8)->chars[idx] = players[j];
+            break;
+        }
+    }
+}
+
+void JediBReset(void)
+{
+#define st ((struct JediBResetState *)lbl_802DA798)
+#define pil ((struct JediBPillars *)lbl_802E0AA8)
+    char buf[0x20];
+    s32 i;
+
+    for (i = 0; i < st->count; i++) {
+        struct JediBEnt *e = &st->ents[i];
+        e->unk14 = 0;
+        e->unk10 = -1;
+        e->flags &= ~0x80000000;
+        e->flags &= ~0x18000000;
+    }
+    for (i = 0; i < st->count2; i++) {
+        struct JediBResetState *e = (struct JediBResetState *)((u8 *)st + i * sizeof(struct JediBEnt));
+        e->ents2[0].unk14 = 0;
+        e->ents2[0].flags &= ~0x80000000;
+    }
+    fn_800AB85C();
+    {
+        u8 **players = (u8 **)gPlayer1Pointer;
+        for (i = 0; i < 3; i++) {
+            sprintf(buf, "pillar%d_01a", i + 1);
+            NuSpecialFind(lbl_80409410->unk1C0, (s32 *)&pil->p[i].s0, (s32 *)buf, 1);
+            sprintf(buf, "pillar%d_01b", i + 1);
+            NuSpecialFind(lbl_80409410->unk1C0, (s32 *)&pil->p[i].s1, (s32 *)buf, 1);
+            sprintf(buf, "pillar%d_01c", i + 1);
+            NuSpecialFind(lbl_80409410->unk1C0, (s32 *)&pil->p[i].s2, (s32 *)buf, 1);
+            sprintf(buf, "pillar%d_01ba", i + 1);
+            NuSpecialFind(lbl_80409410->unk1C0, (s32 *)&pil->p[i].s3, (s32 *)buf, 1);
+            pil->chars[i] = NULL;
+            if (lbl_804091F8 == 0) {
+                JediBFindChar(i, players);
+            }
+        }
+    }
+    {
+        s32 zero;
+        st->msg0 = SetAIMessage(lbl_80408F58, "Phase", 0, 0.0f);
+        zero = 0;
+        st->msg1 = SetAIMessage(lbl_80408F58, "PhaseComplete", 0, 0.0f);
+        st->msg2 = SetAIMessage(lbl_80408F58, "ObjectivesLeft", 0, 0.0f);
+        st->msg3 = SetAIMessage(lbl_80408F58, "RestrainPadme", 0, 0.0f);
+        st->msg4 = SetAIMessage(lbl_80408F58, "RestrainAnakin", 0, 0.0f);
+        st->msg5 = SetAIMessage(lbl_80408F58, "RestrainObiWan", 0, 0.0f);
+        st->unk63D8 = zero;
+        st->flags &= ~0xC0000000;
+    }
+#undef st
+#undef pil
+}
+
 void fn_800C267C(s32 arg0) {
 #define p ((struct c267c_s *)lbl_802DA798)
     struct c267c_ent *e;
@@ -7193,25 +7304,16 @@ done:
 #undef p
 }
 
-/* Retail .rodata 0x801A2734..0x801A2860 (stripped/unmatched pool + pointer table at 0x801A2834). */
+/* Retail .rodata 0x801A282C..0x801A2860 (stripped/unmatched pool + pointer table at 0x801A2834). */
 extern u8 lbl_801D6544[];
 extern u8 lbl_801D6584[];
 extern u8 lbl_801D65C4[];
 static const struct {
-    u32 head[64];
+    u32 head[2];
     const void *ptrs[3];
     u32 tail[8];
-} unk_801A2734 = {
-    {
-        0, 0x3F800000, 0x40A00000, 0x49F42400, 0x70686173, 0x655F6472, 0x6F696473, 0,
-        0x636F6C75, 0x6D6E5F30, 0x31000000, 0x636F6C75, 0x6D6E5F30, 0x32000000, 0x636F6C75, 0x6D6E5F30,
-        0x33000000, 0x636F6C75, 0x6D6E5F30, 0x34000000, 0, 0x40A00000, 0x49F42400, 0x70696C6C,
-        0x61722564, 0x5F303161, 0, 0x70696C6C, 0x61722564, 0x5F303162, 0, 0x70696C6C,
-        0x61722564, 0x5F303163, 0, 0x70696C6C, 0x61722564, 0x5F303162, 0x61000000, 0x50686173,
-        0x65000000, 0x50686173, 0x65436F6D, 0x706C6574, 0x65000000, 0x4F626A65, 0x63746976, 0x65734C65,
-        0x66740000, 0x52657374, 0x7261696E, 0x5061646D, 0x65000000, 0x52657374, 0x7261696E, 0x416E616B,
-        0x696E0000, 0x52657374, 0x7261696E, 0x4F626957, 0x616E0000, 0, 0, 0x3F000000,
-    },
+} unk_801A282C = {
+    { 0, 0x3F000000 },
     { lbl_801D6544, lbl_801D6584, lbl_801D65C4 },
     {
         0x70686173, 0x6525645F, 0x25640000, 0x40400000, 0,
