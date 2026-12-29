@@ -2755,8 +2755,8 @@ void Map_FixUpMiniKits(struct NUMINIKITMAP_s *map, u8 **cursor)
     } while (levelIndex < 22);
 }
 
-/* Retail .rodata 0x801A58D4..0x801A59C8 (stripped/unmatched pool). */
-static const u32 unk_801A58D4[61] = {
+/* Retail .rodata 0x801A58D4..0x801A59BC (stripped/unmatched pool). */
+static const u32 unk_801A58D4[58] = {
     0, 0xBDCCCCCD, 0x3F800000, 0x3F000000, 0x46800000, 0x4D656E75, 0x4E6F456E, 0x74727900,
     0, 0x43300000, 0x80000000, 0x37800080, 0x48800000, 0x48000000, 0x3F800000, 0x3F19999A,
     0x3FC00000, 0, 0x80000000, 0x3B23D70A, 0x3F800000, 0x47000000, 0x3F000000, 0x3C23D70A,
@@ -2764,8 +2764,65 @@ static const u32 unk_801A58D4[61] = {
     0x46800000, 0x3F4CCCCD, 0, 0x43300000, 0x80000000, 0x3CA3D70A, 0x3F600000, 0x3E800000,
     0x6D696E69, 0x5F72756E, 0x6E657200, 0x25735F25, 0x735F252E, 0x32690000, 0x49F42400, 0,
     0x40A00000, 0x43300000, 0x80000000, 0x37800080, 0x45AAA800, 0x43300000, 0x80000000, 0x3F000000,
-    0x40000000, 0x44638000, 0x44638000, 0x3F000000, 0x3D4CCCCD,
+    0x40000000, 0x44638000,
 };
+
+struct numtx_s;
+s32 NuSpecialFindMultiWC(struct nuhspecial_s *, struct numtx_s *);
+void fn_8000E250(struct numtx_s *, s32);
+extern struct ObstacleSfxPosition lbl_803FFD24[];
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+static u8 lbl_802E0F64[0x80] __attribute__((section(".bss")));
+static u8 lbl_802E0FE4[0x80] __attribute__((section(".bss")));
+static u8 lbl_802E1064[0x10] __attribute__((section(".bss")));
+static Fn801039DCMtx lbl_802E1074[22] __attribute__((section(".bss")));
+static s32 lbl_802E15F4[22] __attribute__((section(".bss")));
+static s32 lbl_802E164C[22] __attribute__((section(".bss")));
+static s32 lbl_802E16A4[22] __attribute__((section(".bss")));
+static s32 lbl_802E16FC[22] __attribute__((section(".bss")));
+static s32 lbl_802E1754[22] __attribute__((section(".bss")));
+static s32 lbl_802E17AC[22] __attribute__((section(".bss")));
+static s32 lbl_802E1804[22] __attribute__((section(".bss")));
+static s32 lbl_802E185C[22] __attribute__((section(".bss")));
+
+#define SPECIAL_ANIM_LISTS (((struct NUMINIKITMAP_s *)lbl_80409410)->miniKits)
+
+void fn_800E1D0C(void)
+{
+    s32 i;
+    s32 j;
+
+    if (SPECIAL_ANIM_LISTS == NULL) {
+        return;
+    }
+    for (i = 0; i < 22; i++) {
+        u16 xAngle, yAngle, zAngle;
+
+        if (SPECIAL_ANIM_LISTS[i] == NULL) {
+            continue;
+        }
+        xAngle = (s32)(NuSinApprox(lbl_802E15F4[i]) * 910.0f);
+        yAngle = (s32)(NuSinApprox(lbl_802E16A4[i]) * 910.0f);
+        zAngle = (s32)(NuSinApprox(lbl_802E1754[i]) * 910.0f);
+        for (j = 0; j < SPECIAL_ANIM_LISTS[i]->count; j++) {
+            if (fn_800130F4(&SPECIAL_ANIM_LISTS[i]->models[j])) {
+                if (SPECIAL_ANIM_LISTS[i]->models[j].pad65[1]) {
+                    Fn801039DCMtx matrix = SPECIAL_ANIM_LISTS[i]->models[j].matrix;
+
+                    fn_8000E250((struct numtx_s *)&matrix, xAngle);
+                    fn_8000E540((s32 *)&matrix, zAngle);
+                    fn_8000E3C0((s32 *)&matrix, yAngle);
+                    matrix.m[12] += lbl_803FFD24[i].x;
+                    matrix.m[13] += lbl_803FFD24[i].y + 0.5f + NuSinApprox(lbl_802E1804[i]) * 0.05f;
+                    matrix.m[14] += lbl_803FFD24[i].z;
+                    NuSpecialFindMultiWC((struct nuhspecial_s *)&SPECIAL_ANIM_LISTS[i]->models[j], (struct numtx_s *)&matrix);
+                }
+            }
+        }
+    }
+}
+#undef SPECIAL_ANIM_LISTS
 
 void fn_800E2220(s32 current, s32 total, f32 x, f32 fade)
 {
@@ -2955,16 +3012,4 @@ static const u32 unk_801A5A24[3] = {
     0x3F800000, 0, 0,
 };
 
-/* .bss: retail range, address order (tools/bss_promote.py) */
-static u8 lbl_802E0F64[0x80] __attribute__((section(".bss")));
-static u8 lbl_802E0FE4[0x80] __attribute__((section(".bss")));
-static u8 lbl_802E1064[0x10] __attribute__((section(".bss")));
-static u8 lbl_802E1074[0x580] __attribute__((section(".bss")));
-static u8 lbl_802E15F4[0x58] __attribute__((section(".bss")));
-static u8 lbl_802E164C[0x58] __attribute__((section(".bss")));
-static u8 lbl_802E16A4[0x58] __attribute__((section(".bss")));
-static u8 lbl_802E16FC[0x58] __attribute__((section(".bss")));
-static u8 lbl_802E1754[0x58] __attribute__((section(".bss")));
-static u8 lbl_802E17AC[0x58] __attribute__((section(".bss")));
-static u8 lbl_802E1804[0x58] __attribute__((section(".bss")));
-static u8 lbl_802E185C[0x58] __attribute__((section(".bss")));
+
