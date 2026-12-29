@@ -747,11 +747,6 @@ reason = "Best 45/118 (nudlist, PR 141); Packed mask/copy loop has different cou
 candidates = 6
 
 [[parked]]
-function = "fn_80011864"
-reason = "Best 60/89 (nudlist, PR 141); Temporary scene/frame layout and call setup differ. Next: replace the large opaque scratch frame with GC-supported fields."
-candidates = 4
-
-[[parked]]
 function = "fn_800119C8"
 reason = "Best 146/319 (nudlist, PR 141); Render dispatch/matrix/material calls and frame layout differ. Next: recover omitted call operands against GC and review branch-heavy JP evidence."
 candidates = 12
