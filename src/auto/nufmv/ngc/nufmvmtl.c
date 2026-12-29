@@ -470,3 +470,77 @@ void *fn_80048E48(char *arg0, u32 *arg1, u32 *arg2) {
     lbl_8040A558 = 0;
     return info;
 }
+
+extern s32 OSCreateHeap(void *, void *);
+extern s32 OSSetCurrentHeap(s32);
+extern s32 fn_8004A6A4(void *, s32, s32, s32, s32, void *, s32, s32 *);
+extern void NuMemFree(void *, char *, s32);
+extern void *NuMemAlloc(s32, char *, s32);
+extern void OSPanic(char *, s32, char *, ...);
+extern u32 HVQM4PlayerExGetMicroSecPerFrame(s32);
+extern void HVQM4PlayerEx1stFrameFunc(s32, void *, s32);
+extern s32 HVQM4PlayerExStart(s32);
+extern s32 fn_8004AEB4(s32);
+extern s32 lbl_8040A538;
+
+s32 fn_8004876C(void) {
+    u8 hdr[0x20];
+    s32 err;
+    u32 size;
+    s32 fp;
+    s32 player;
+    u32 samples;
+    u32 i;
+
+    lbl_80408350 = 0;
+    size = lbl_8040A560 - lbl_8040A55C;
+    memset((void *)lbl_8040A55C, 0, size);
+    DCFlushRange((void *)lbl_8040A55C, size);
+
+    lbl_8040A564[0] = lbl_8040A55C;
+    lbl_8040A538 = NuFmvNgc_Alloc(0x4000);
+    lbl_8040A53C = OSCreateHeap((void *)lbl_8040A538, (void *)(lbl_8040A538 + 0x4000));
+    OSSetCurrentHeap(lbl_8040A53C);
+
+    fp = NuFileOpen((char *)lbl_802B1260, 0);
+    if (fp == 0) {
+        OSDestroyHeap(lbl_8040A53C);
+        return 0;
+    }
+    NuFileRead(fp, hdr, 0x20);
+    fn_80005764(fp);
+
+    player = fn_8004A6A4(lbl_802B1260, 4, 0x12, 0x2000, -1, fn_80049AFC, 0, &err);
+    lbl_8040A554 = player;
+    if (player == 0) {
+        OSDestroyHeap(lbl_8040A53C);
+        return 0;
+    }
+
+    if (lbl_80408368 != 0) {
+        NuMemFree((void *)lbl_80408368, "../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0x92);
+        lbl_80408368 = 0;
+    }
+
+    samples = ((s32 (*)(s32))HVQM4PlayerExGetAudioSamples)(player);
+    if (samples != 0) {
+        samples *= HVQM4PlayerExGetMicroSecPerFrame(player);
+        samples = (samples / 1000000U) * 4;
+        samples = (samples + 0x1F) & ~0x1F;
+        lbl_80408370 = samples;
+        lbl_80408368 = (s32)NuMemAlloc(samples + 0x20, "../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0xA0);
+        if (lbl_80408368 == 0) {
+            OSPanic("../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0xA2, "asend_null alloc error !\n");
+        }
+        lbl_8040836C = (lbl_80408368 + 0x1F) & ~0x1F;
+        for (i = 0; i < samples; i++) {
+            ((u8 *)lbl_8040836C)[i] = 0;
+        }
+        DCFlushRange((void *)lbl_8040836C, lbl_80408370);
+    }
+
+    HVQM4PlayerEx1stFrameFunc(lbl_8040A554, fn_80049A14, 0);
+    HVQM4PlayerExStart(lbl_8040A554);
+    fn_8004AEB4(lbl_8040A554);
+    return 1;
+}
