@@ -22,35 +22,7 @@ jobs:
       - name: Check Python tooling
         run: |
           python3 -m compileall -q configure.py tools tests
-          python3 - <<'PY'
-          import concurrent.futures, glob, os, subprocess, sys
-
-          files = sorted(glob.glob("tests/test_*.py"))
-          # Start the slowest suite first so the parallel pool finishes close to its runtime.
-          files.sort(key=lambda p: (p != "tests/test_permute_queue.py", p))
-          workers = max(1, os.cpu_count() or 1)
-
-          def run_file(path: str) -> tuple[str, int, str]:
-              proc = subprocess.run(
-                  [sys.executable, "-m", "unittest", "-q", path],
-                  stdout=subprocess.PIPE,
-                  stderr=subprocess.STDOUT,
-                  text=True,
-              )
-              return path, proc.returncode, proc.stdout
-
-          failed = []
-          with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-              for path, rc, out in pool.map(run_file, files):
-                  if rc != 0:
-                      failed.append((path, rc, out))
-          if failed:
-              for path, rc, out in failed:
-                  print(f"=== FAILED: {path} (exit {rc}) ===", file=sys.stderr)
-                  print(out, file=sys.stderr)
-              sys.exit(1)
-          print(f"All {len(files)} test modules passed across {workers} workers.")
-          PY
+          python3 -m tests.run
           python3 configure.py
           mkdir -p artifacts
           python3 tools/symbols_to_map.py --all --output artifacts/GL5E4F.map
@@ -124,7 +96,10 @@ jobs:
         if: steps.docs.outputs.build
         env:
           VERIFY_FN_REQUIRE_RETAIL: "1"
-        run: python3 -m unittest -v tests.test_verify_fn
+        # The tooling job already runs the verifier's synthetic tests.
+        run: >-
+          python3 -m unittest -v
+          tests.test_verify_fn.RetailInputsPresent tests.test_verify_fn.GenuineProdgTests
       - name: Export public dashboard statistics
         if: steps.docs.outputs.build
         env:
