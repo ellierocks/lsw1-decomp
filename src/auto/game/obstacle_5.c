@@ -2972,10 +2972,218 @@ void fn_800E82B8(void) {
     }
 }
 
-/* Retail .rodata 0x801A8EDC..0x801A8F6C (stripped/unmatched pool). */
-static const u32 unk_801A8EDC[36] = {
-    0, 0xBDCCCCCD, 0x41A00000, 0xBF200000, 0x41000000, 0x3F800000, 0x49F42400, 0x3F000000,
-    0x3FC00000, 0x43300000, 0x80000000, 0, 0x41000000, 0x3F800000, 0, 0x41000000,
+struct e83e4_ctrl_s {
+    u8 pad0[0x28];
+    f32 unk28;
+    f32 unk2C;
+};
+
+struct e83e4_eec_s {
+    u8 pad0[0x14E];
+    u16 unk14E;
+    u8 pad150[0x61C - 0x150];
+    struct e83e4_ctrl_s *ctrl;
+    u8 pad620[0x708 - 0x620];
+    f32 unk708;
+    u8 pad70C[0x724 - 0x70C];
+    f32 unk724;
+    u8 pad728[0x7B0 - 0x728];
+    u32 unk7B0;
+};
+
+struct e83e4_sub20_s {
+    u8 pad0[0x18];
+    f32 unk18;
+    u8 pad1C[0x4C - 0x1C];
+    f32 unk4C;
+};
+
+struct e83e4_sub64_s {
+    u8 pad0[0x20];
+    struct e83e4_sub20_s *unk20;
+};
+
+struct e83e4_obj_s {
+    u8 pad0[0x64];
+    struct e83e4_sub64_s *unk64;
+    u8 pad68[4];
+    struct nuvec_s pos;
+    struct nuvec_s vel;
+    u8 pad84[0x18C - 0x84];
+    f32 unk18C;
+    u8 pad190[0x220 - 0x190];
+    f32 unk220;
+    u8 pad224[0x27C - 0x224];
+    u16 rotX;
+    u16 rotY;
+    u16 rotZ;
+    u8 pad282[2];
+    s8 unk284;
+    u8 pad285[0x601 - 0x285];
+    s8 unk601;
+    u8 pad602[0x624 - 0x602];
+    u16 unk624;
+    u16 unk626;
+    u8 pad628[4];
+    f32 unk62C;
+    u8 pad630[0xEEC - 0x630];
+    struct e83e4_eec_s *eec;
+    u8 padEF0[0xF3C - 0xEF0];
+    struct nuvec_s targetVel;
+    struct nuvec_s unkF48;
+    u8 padF54[0x1066 - 0xF54];
+    u16 unk1066;
+    u16 unk1068;
+    u8 pad106A[0x107E - 0x106A];
+    u8 unk107E;
+};
+
+extern f32 lbl_80409778;
+extern f32 lbl_8040977C;
+extern u16 lbl_8040B05C;
+extern u16 lbl_8040B05E;
+extern f32 lbl_80409758;
+extern s32 lbl_8040AFA8;
+void fn_800CFD80(void *, s32, s32);
+void NuHGobjEvalAnimBlend(void *, s32);
+
+static inline f32 MovePlayer_DampF32(f32 cur, f32 target, f32 rate) {
+    rate *= lbl_80408E9C;
+    if (rate > 1.0f) {
+        rate = 1.0f;
+    }
+    return cur + (target - cur) * rate;
+}
+
+static inline f32 MovePlayer_AddWind(void *arg0) {
+    u8 *p = arg0;
+    f32 v[3];
+
+    if (*(s8 *)(p + 0x601) != -1) {
+        f32 r = 0.0f;
+        if (lbl_8040B000 != 0.0f) {
+            r = lbl_8040B000 * lbl_8040AFE8;
+            r *= *(f32 *)(*(u8 **)(p + 0xEEC) + 0x724) + 1.0f;
+            v[1] = 0.0f;
+            v[0] = 0.0f;
+            v[2] = r;
+            NuVecRotateX(v, v, *(u16 *)(p + 0x624));
+            NuVecRotateY(v, v, *(u16 *)(p + 0x626));
+            NuVecAdd((f32 *)(p + 0xF3C), (f32 *)(p + 0xF3C), v);
+        }
+        return r;
+    }
+    return 0.0f;
+}
+
+void fn_800E83E4(void *arg0) {
+    struct e83e4_obj_s *o = arg0;
+    struct e83e4_eec_s *eec = o->eec;
+    struct e83e4_ctrl_s *ctrl = eec->ctrl;
+    f32 stick = ctrl->unk2C;
+    u16 rot = 0;
+    s32 playerIdx;
+    u16 angX;
+    u16 angZ;
+    struct nuvec_s rate;
+
+    if (eec->unk708 == 0.0f) {
+        return;
+    }
+
+    if (o->unk284 != -1 && *(s32 *)(lbl_80409410 + 0x198) == 0x1B && lbl_8040B068 != 1) {
+        if ((lbl_80408F00 != -0.1f || lbl_8040AFA8 != 0) && o->unk601 != -1 && o->unk62C < 20.0f) {
+            stick = -0.625f;
+        }
+    }
+
+    playerIdx = o->unk284;
+    if (playerIdx <= 1) {
+        f32 step = lbl_80408E9C * lbl_80409778 * fn_8000ED40(stick);
+        if (lbl_80409760[playerIdx] > stick) {
+            lbl_80409760[playerIdx] -= step;
+            if (lbl_80409760[playerIdx] < stick) {
+                lbl_80409760[playerIdx] = stick;
+            }
+        } else if (lbl_80409760[playerIdx] < stick) {
+            lbl_80409760[playerIdx] += step;
+            if (lbl_80409760[playerIdx] > stick) {
+                lbl_80409760[playerIdx] = stick;
+            }
+        }
+        if (lbl_80409760[playerIdx] > 0.0f) {
+            lbl_80409760[playerIdx] -= lbl_80408E9C * lbl_8040977C;
+            if (lbl_80409760[playerIdx] < 0.0f) {
+                lbl_80409760[playerIdx] = 0.0f;
+            }
+        } else if (lbl_80409760[playerIdx] < 0.0f) {
+            lbl_80409760[playerIdx] += lbl_80408E9C * lbl_8040977C;
+            if (lbl_80409760[playerIdx] > 0.0f) {
+                lbl_80409760[playerIdx] = 0.0f;
+            }
+        }
+        (*(f32 *)((u8 *)lbl_80409768 + playerIdx * 4)) = MovePlayer_DampF32(
+            *(f32 *)((u8 *)lbl_80409768 + playerIdx * 4), lbl_80409760[playerIdx], 8.0f);
+    }
+
+    o->unk107E = 2;
+    if (o->unk601 != -1) {
+        rot = o->eec->unk14E;
+    }
+
+    if (o->unk220 != 2000000.0f) {
+        f32 w = o->unk18C - o->unk220;
+        if (w < 0.5f) {
+            w = 1.0f;
+        } else if (w < 1.5f) {
+            w = 1.0f - (w - 0.5f);
+        } else {
+            w = 0.0f;
+        }
+        fn_800CFD80(&o->unkF48, 0, 0);
+        angX = (u16)(s32)((f32)RotDiff(0, lbl_8040B05C) * w);
+        angZ = (u16)(s32)((f32)RotDiff(0, lbl_8040B05E) * w);
+    } else {
+        angZ = 0;
+        angX = 0;
+    }
+
+    o->rotX = SeekRot(o->rotX, angX, 8.0f);
+    o->rotZ = SeekRot(o->rotZ, angZ, 8.0f);
+
+    if (o->eec->unk7B0 & 0x04000000) {
+        NuHGobjEvalAnimBlend(o, 1);
+    } else {
+        o->targetVel.z = 0.0f;
+        o->targetVel.y = 0.0f;
+        o->targetVel.x = 0.0f;
+        if (o->unk601 != -1) {
+            if (playerIdx <= 1) {
+                o->targetVel.x = lbl_80409768[playerIdx] * o->unk64->unk20->unk18;
+            } else {
+                o->targetVel.x = stick * ctrl->unk28;
+            }
+            o->targetVel.y = 0.0f;
+        }
+        ((void (*)(void *, s32))fn_800E7684)(o, 0);
+        if (o->targetVel.x != 0.0f || o->targetVel.y != 0.0f || o->targetVel.z != 0.0f) {
+            NuVecRotateY((f32 *)&o->targetVel, &o->targetVel, rot);
+        }
+        MovePlayer_AddWind(o);
+        rate.z = o->unk64->unk20->unk4C;
+        rate.y = rate.z;
+        rate.x = rate.z;
+        o->vel.x = MovePlayer_DampF32(o->vel.x, o->targetVel.x, rate.x);
+        o->vel.z = MovePlayer_DampF32(o->vel.z, o->targetVel.z, rate.z);
+    }
+
+    o->unk1068 = fn_8000ABDC(o->targetVel.x, o->targetVel.z);
+    o->unk1066 = o->rotY = SeekRot(o->unk1066, o->unk1068, lbl_80409758);
+}
+
+/* Retail .rodata 0x801A8F08..0x801A8F6C (stripped/unmatched pool). */
+static const u32 unk_801A8F08[25] = {
+    0, 0x41000000, 0x3F800000, 0, 0x41000000,
     0x3E4CCCCD, 0x41200000, 0x40400000, 0x40A00000, 0x40000000, 0x3F000000, 0x3F800000, 0x3F333333,
     0x40C00000, 0x3F19999A, 0x3E99999A, 0x43300000, 0x80000000, 0x37800080, 0x42700000, 0x42000000,
     0x3F4CCCCD, 0x40800000, 0x3F666666, 0x3DCCCCCD,
@@ -3350,16 +3558,7 @@ struct circle_sock_s {
 };
 
 extern s32 lbl_8040974C;
-void NuHGobjEvalAnimBlend(void *, s32);
 void ForceTowardsMid(void *);
-
-static inline f32 MovePlayer_DampF32(f32 cur, f32 target, f32 rate) {
-    rate *= lbl_80408E9C;
-    if (rate > 1.0f) {
-        rate = 1.0f;
-    }
-    return cur + (target - cur) * rate;
-}
 
 s32 MovePlayer_CIRCLE(void *arg0) {
     struct circle_obj_s *o = arg0;
