@@ -662,10 +662,6 @@ function = "fn_800460C4"
 reason = "Best 14/24 (nusound3, PR 137); two parallel loop induction values allocate differently. Next: model the moving record pointer and requested-field byte index separately."
 candidates = 1
 
-[[parked]]
-function = "fn_80046264"
-reason = "Best 41/167 in final context (49/167 before typed globals) (nusound3, PR 137); ARQ/frame-buffer layout and buffer-pointer addressing differ. Next: reconstruct the DMA request and stream header layouts."
-candidates = 5
 
 [[parked]]
 function = "fn_800466E4"
