@@ -38,6 +38,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -225,8 +226,12 @@ def function_group(src: str, fn: str) -> tuple[int, int, int] | None:
     while k > 0:
         prev = chunks[k - 1]
         body = prev.strip()
-        if rp.definition_name(prev) or _PLACEHOLDER.search(prev) or _STUB.search(prev) \
-                or body.startswith("#") or (body and not re.match(r"(extern|struct|union|typedef|enum|/\*|//)", body)):
+        is_stop_pp = body.startswith("#") and not re.match(r"#\s*define\b", body)
+        is_proto = "(" in body and "=" not in body and body.endswith(");")
+        if (rp.definition_name(prev) or _PLACEHOLDER.search(prev) or _STUB.search(prev)
+                or is_stop_pp
+                or (body and not is_proto
+                    and not re.match(r"(extern|struct|union|typedef|enum|/\*|//|#\s*define\b)", body))):
             break
         k -= 1
     return starts[k], starts[idx], starts[idx] + len(chunks[idx])
@@ -261,27 +266,46 @@ def retail_pool(st: State, fn: str, path: Path | None = None, base: int | None =
 
 # --------------------------------------------------------------------------- repairs
 
+def _extern_rodata_offs(st: State, src: str) -> set[int]:
+    """Section-relative offsets of retail `.rodata` symbols that SRC reads via extern."""
+    names = set(re.findall(r"\bextern\b[^;(]*?\b(\w+)\s*(?:\[[^\]]*\])*\s*;", src))
+    names |= {f"lbl_{a}" for a in re.findall(r"\blbl_([0-9A-Fa-f]{8})\b", src)}
+    out = set()
+    for name in names:
+        sym = st.symbols.get(name)
+        if sym and sym[0] == ".rodata" and st.base <= sym[1] < st.end:
+            out.add(sym[1] - st.base)
+    return out
+
+
 def repair_move(st: State, src: str, fn: str) -> list[tuple[str, str]]:
     pool = retail_pool(st, fn)
     if not pool:
         return []
-    first = pool[0][0] + st.base
-    ph = next((p for p in placeholders(src, st.retail, st.base) if p.addr <= first < p.hi and not p.stub), None)
     grp = function_group(src, fn)
-    if ph is None or grp is None:
+    if grp is None:
         return []
+    ext = _extern_rodata_offs(st, src)
+    emitted = [o for o, _ in pool if o not in ext]
+    starts = list(dict.fromkeys(([emitted[0]] if emitted else []) + [pool[0][0]]))
+    phs = placeholders(src, st.retail, st.base)
     out = []
-    for label, lo in (("with its declarations", grp[0]), ("definition only", grp[1])):
-        lo, mid, hi = lo, grp[1], grp[2]
-        moved = src[lo:hi].strip("\n")
-        rest = src[:lo] + src[hi:]
-        shift = (hi - lo) if lo < ph.start else 0
-        if lo < ph.end and hi > ph.start:
+    for off in starts:
+        first = off + st.base
+        ph = next((p for p in phs if p.addr <= first < p.hi and not p.stub), None)
+        if ph is None:
             continue
-        head, tail = split_placeholder(ph, first, first)
-        piece = "\n\n".join(p for p in (head, moved, tail) if p)
-        text = rest[:ph.start - shift] + piece + rest[ph.end - shift:]
-        out.append((f"move {fn} ({label}) into unk_{ph.addr:08X} at 0x{first:08X}", text))
+        for label, lo in (("with its declarations", grp[0]), ("definition only", grp[1])):
+            lo, mid, hi = lo, grp[1], grp[2]
+            moved = src[lo:hi].strip("\n")
+            rest = src[:lo] + src[hi:]
+            shift = (hi - lo) if lo < ph.start else 0
+            if lo < ph.end and hi > ph.start:
+                continue
+            head, tail = split_placeholder(ph, first, first)
+            piece = "\n\n".join(p for p in (head, moved, tail) if p)
+            text = rest[:ph.start - shift] + piece + rest[ph.end - shift:]
+            out.append((f"move {fn} ({label}) into unk_{ph.addr:08X} at 0x{first:08X}", text))
     return out
 
 
@@ -328,14 +352,15 @@ def _symbol_size(name: str) -> int | None:
     return int(m[1], 16) if m else None
 
 
-def repair_define(st: State, src: str) -> list[tuple[str, str]]:
+def repair_define(st: State, src: str, only_names: set[str] | None = None) -> list[tuple[str, str]]:
     """Define the unit's own `.rodata` labels that a stub or placeholder stands in for.
 
     A filler stub (`unk_ADDR_stub`, an 8-byte "~pNNNNN" string) sized for a 4-byte item shifts
     every later pool (cut #397: `lbl_801ACAFC` before `fn_8011EC88`'s pool). Each extern label of
     this unit's range that the source reads but does not define is defined at its retail
     position from the retail bytes; a stub is replaced whole. A stub with no label becomes
-    the retail words of its first 4 or 8 bytes.
+    the retail words of its first 4 or 8 bytes. When ONLY_NAMES is given, non-stub placeholders
+    are only split for labels in ONLY_NAMES.
     """
     out = []
     phs = placeholders(src, st.retail, st.base)
@@ -357,6 +382,8 @@ def repair_define(st: State, src: str) -> list[tuple[str, str]]:
         span = (size + 3) & ~3
         ph = next((p for p in phs if p.addr <= addr and addr + span <= p.hi), None)
         if ph is None:
+            continue
+        if not ph.stub and only_names is not None and name not in only_names:
             continue
         covered.add(ph.start)
         is_str = value.startswith('"')
@@ -785,7 +812,40 @@ def default_targets(unit: str, cur: dict[str, float]) -> list[str]:
     return [n for n, r in rp.strict_results(unit, below).items() if r == "MATCH"]
 
 
-def place(unit: str, fns: list[str], write: bool, rounds: int = 12, log=print) -> int:
+def rodata_score(cur: dict[str, float]) -> float:
+    return max((v for n, v in cur.items() if n.startswith("[.rodata")), default=100.0)
+
+
+def misplaced_functions(st: State) -> list[str]:
+    """Functions whose built `.rodata` references extend past retail end or differ from retail."""
+    if not st.retail or not built_obj(st.unit).is_file():
+        return []
+    r_fn, _ = rl.object_refs(target_obj(st.unit), st.base, st.symbols)
+    b_fn, _ = rl.object_refs(built_obj(st.unit), st.base, st.symbols)
+    past_end, other = [], []
+    for fn, blst in sorted(b_fn.items()):
+        boffs = [a - st.base for a, _ in blst]
+        roffs = [a - st.base for a, _ in r_fn.get(fn, []) if st.base <= a < st.end]
+        if any(o >= len(st.retail) for o in boffs):
+            past_end.append(fn)
+        elif roffs and boffs != roffs:
+            other.append(fn)
+    return past_end + other
+
+
+def _target_rodata_labels(st: State, fns: list[str]) -> set[str]:
+    """`.rodata` symbol names referenced by any function in FNS."""
+    out: set[str] = set()
+    for fn in fns:
+        for _, _, sym, _, _ in function_relocs(target_obj(st.unit), fn):
+            if st.symbols.get(sym, ("",))[0] == ".rodata":
+                out.add(sym)
+    return out
+
+
+def place(unit: str, fns: list[str], write: bool, rounds: int = 12, log=print,
+          include_section: bool = False, try_aliases: bool = True,
+          deadline: float | None = None, stop_when_rodata_full: bool = False) -> int:
     import rodata_promote as rp
     path = rp.source_path(unit)
     orig_src, orig_syms = path.read_text(), rl.SYMBOLS.read_text()
@@ -796,54 +856,111 @@ def place(unit: str, fns: list[str], write: bool, rounds: int = 12, log=print) -
     st = load_state(unit)
     cur = scores(unit)
     targets = fns or default_targets(unit, cur)
-    log(f"{unit}: targets " + (", ".join(f"{n} {cur.get(n, 0):.3f}%" for n in targets) or "none"))
+    ro_pct = rodata_score(cur)
+    log(f"{unit}: targets " + (", ".join(f"{n} {cur.get(n, 0):.3f}%" for n in targets) or "none")
+        + (f"; .rodata {ro_pct:.2f}%" if include_section else ""))
     kept: list[str] = []
     syms_changed = False
+    alias_tried: set[str] = set()
+    timed_out = False
+
+    def try_cands(fn: str | None, cands: list[tuple[str, str]], src: str) -> bool:
+        nonlocal cur, timed_out
+        for label, text in cands:
+            if deadline is not None and time.monotonic() >= deadline:
+                timed_out = True
+                log("  stop: time budget reached during layout")
+                return False
+            path.write_text(text)
+            if compile_unit(unit):
+                path.write_text(src)
+                log(f"  no   {label}: does not compile")
+                continue
+            if label.startswith("move "):
+                addr = int(label.rsplit("0x", 1)[1], 16)
+                trimmed = trim_after_move(st, text, addr)
+                if trimmed and trimmed != text:
+                    path.write_text(trimmed)
+                    if compile_unit(unit):
+                        path.write_text(text)
+                        compile_unit(unit)
+            new = scores(unit)
+            if _accepts(cur, new, targets) and label.startswith("alias ") \
+                    and fn is not None and rp.strict_results(unit, [fn])[fn] != "MATCH":
+                path.write_text(src)
+                compile_unit(unit)
+                log(f"  no   {label}: {fn} {new.get(fn, 0):.3f}% but not a strict MATCH")
+                continue
+            if _accepts(cur, new, targets):
+                diffs = [f"{n} {cur.get(n, 0):.3f} -> {new.get(n, 0):.3f}"
+                         for n in targets if new.get(n) != cur.get(n)]
+                if not diffs and rodata_score(new) > rodata_score(cur):
+                    diffs.append(f".rodata {rodata_score(cur):.2f} -> {rodata_score(new):.2f}%")
+                log(f"  keep {label}: " + ", ".join(diffs))
+                cur = new
+                kept.append(label)
+                return True
+            path.write_text(src)
+            compile_unit(unit)
+            log(f"  no   {label}: no gain or a function fell")
+        return False
+
     try:
         for _ in range(rounds):
+            if timed_out:
+                break
             todo = [n for n in targets if cur.get(n, 0.0) < 100.0]
-            if not todo:
+            ro_now = rodata_score(cur)
+            if stop_when_rodata_full and kept and ro_now >= 100.0:
+                break
+            need_sec = include_section and ro_now < 100.0
+            if not todo and not need_sec:
                 break
             progress = False
-            for fn in todo:
+            misplaced = misplaced_functions(st)
+            misplaced_set = set(misplaced)
+            # Prioritize functions whose built .rodata offsets actually diverge from retail
+            work_fns: list[str] = [f for f in misplaced if f in todo]
+            work_fns += [f for f in misplaced if f not in work_fns]
+            work_fns += [f for f in todo if f not in work_fns]
+
+            # Phase 1a: per-function layout repairs (only for functions with misplaced .rodata)
+            for fn in work_fns:
+                if timed_out:
+                    break
+                if fn not in misplaced_set and ro_now >= 100.0:
+                    continue
                 src = path.read_text()
-                cands = repair_move(st, src, fn) + repair_order(st, src, fn)
-                cands = repair_header(st, src) + cands + repair_inline(st, src, fn)
-                cands += repair_define(st, src) + repair_sdata2(st, src) + repair_gap(st, src)
-                cands += repair_alias(st, src, fn)
-                for label, text in cands:
-                    path.write_text(text)
-                    if compile_unit(unit):
-                        path.write_text(src)
-                        log(f"  no   {label}: does not compile")
-                        continue
-                    if label.startswith("move "):
-                        addr = int(label.rsplit("0x", 1)[1], 16)
-                        trimmed = trim_after_move(st, text, addr)
-                        if trimmed and trimmed != text:
-                            path.write_text(trimmed)
-                            if compile_unit(unit):
-                                path.write_text(text)
-                                compile_unit(unit)
-                    new = scores(unit)
-                    if _accepts(cur, new, targets) and label.startswith("alias ") \
-                            and rp.strict_results(unit, [fn])[fn] != "MATCH":
-                        path.write_text(src)
-                        compile_unit(unit)
-                        log(f"  no   {label}: {fn} {new.get(fn, 0):.3f}% but not a strict MATCH")
-                        continue
-                    if _accepts(cur, new, targets):
-                        log(f"  keep {label}: " + ", ".join(f"{n} {cur.get(n, 0):.3f} -> {new.get(n, 0):.3f}"
-                                                           for n in targets if new.get(n) != cur.get(n)))
-                        cur, progress = new, True
-                        kept.append(label)
-                        break
-                    path.write_text(src)
-                    compile_unit(unit)
-                    log(f"  no   {label}: no gain or a function fell")
-                if progress:
+                cands = repair_move(st, src, fn) + repair_order(st, src, fn) + repair_inline(st, src, fn)
+                if try_cands(fn, cands, src):
+                    progress = True
+                    break
+            if progress or timed_out:
+                continue
+
+            # Phase 1b: file-level .rodata repairs (once per round, only while .rodata < 100%)
+            if ro_now < 100.0:
+                src = path.read_text()
+                label_filter = _target_rodata_labels(st, work_fns) if work_fns else set()
+                file_cands = (repair_header(st, src)
+                              + repair_define(st, src, only_names=label_filter)
+                              + repair_sdata2(st, src)
+                              + repair_gap(st, src))
+                if try_cands(None, file_cands, src):
+                    progress = True
+                    continue
+            if timed_out:
+                break
+
+            # Phase 1c: merge interior labels that no source spells
+            for fn in todo:
+                if timed_out:
                     break
                 for inner, outer, k in merge_candidates(st, fn):
+                    if deadline is not None and time.monotonic() >= deadline:
+                        timed_out = True
+                        log("  stop: time budget reached during symbol merge")
+                        break
                     sym_text = rl.SYMBOLS.read_text()
                     merged = merged_symbols(sym_text, inner, outer)
                     if merged is None:
@@ -863,6 +980,21 @@ def place(unit: str, fns: list[str], write: bool, rounds: int = 12, log=print) -
                     log(f"  no   {label}")
                 if progress:
                     break
+            if progress or timed_out:
+                continue
+
+            # Phase 2: alias sweeps only after fast layout repairs finish, at most once per fn
+            if try_aliases:
+                for fn in todo:
+                    if timed_out:
+                        break
+                    if fn in alias_tried:
+                        continue
+                    alias_tried.add(fn)
+                    src = path.read_text()
+                    if try_cands(fn, repair_alias(st, src, fn), src):
+                        progress = True
+                        break
             if not progress:
                 break
     finally:
@@ -873,12 +1005,293 @@ def place(unit: str, fns: list[str], write: bool, rounds: int = 12, log=print) -
                 resplit()
             compile_unit(unit)
     left = [n for n in targets if cur.get(n, 0.0) < 100.0]
+    sec_left = include_section and rodata_score(cur) < 100.0
     log(f"kept {len(kept)} repairs; {len(targets) - len(left)}/{len(targets)} targets at 100%"
+        + (f"; .rodata {rodata_score(cur):.2f}%" if include_section else "")
         + (f"; below: {', '.join(f'{n} {cur.get(n, 0):.3f}%' for n in left)}" if left else ""))
     if write and kept:
         log(f"wrote {path.relative_to(ROOT)}" + (" and config/GL5E4F/symbols.txt" if syms_changed else "")
             + f"; next: bash build.sh && python3 tools/rodata_promote.py gate {unit} --base BEFORE.json")
-    return 0 if not left else 2
+    return 0 if (not left and not sec_left) else 2
+
+
+def _preflight_blocker(unit: str, dol: rl.Dol | None = None) -> tuple[str | None, dict | None]:
+    """Fast blocker check before editing or building. Returns (reason_or_None, layout_or_None)."""
+    import rodata_promote as rp
+    try:
+        rp.source_path(unit)
+    except SystemExit:
+        return f"no source file for {unit}", None
+    ranges = rl.split_ranges(unit)
+    if ".rodata" not in ranges:
+        return "no .rodata range in splits.txt", None
+    start, _ = ranges[".rodata"]
+    if start % 8 != 0:
+        return f".rodata starts 4 mod 8 (0x{start:08X}); run rodata_promote.py boundaries", None
+    layout = rl.unit_layout(unit, dol)
+    if layout.get("error"):
+        return layout["error"], layout
+    if layout.get("header_copies", 0) > 1 and layout.get("first_divergence") is not None:
+        return (f"multi-TU ({layout['header_copies']} VuMath.h copies); "
+                f"run rodata_promote.py split {unit} --promote"), layout
+    err = compile_unit(unit)
+    if err:
+        import bss_promote as bp
+        return f"does not compile before layout: {bp.build_error(err)}", layout
+    return None, layout
+
+
+def _verify_rodata_section(unit: str) -> tuple[bool, str]:
+    p = subprocess.run([sys.executable, str(ROOT / "tools" / "verify_unit.py"),
+                        unit, "--sections", ".rodata"], cwd=ROOT, capture_output=True, text=True)
+    lines = [ln.strip() for ln in (p.stdout + p.stderr).splitlines() if ln.strip()]
+    return p.returncode == 0, (lines[-1] if lines else f"exit {p.returncode}")
+
+
+def _build_quiet() -> tuple[bool, str]:
+    import bss_promote as bp
+    p = subprocess.run(["tools/build-quiet"], cwd=ROOT, capture_output=True, text=True)
+    return p.returncode == 0, bp.build_error(p.stdout + p.stderr)
+
+
+def _try_candidate(unit: str, path: Path, new_text: str, cur: dict[str, float],
+                   targets: list[str]) -> tuple[bool, dict[str, float]]:
+    orig = path.read_text()
+    if new_text == orig:
+        return False, cur
+    path.write_text(new_text)
+    if compile_unit(unit) is not None:
+        path.write_text(orig)
+        compile_unit(unit)
+        return False, cur
+    nxt = scores(unit)
+    if _accepts(cur, nxt, targets):
+        return True, nxt
+    path.write_text(orig)
+    compile_unit(unit)
+    return False, cur
+
+
+def promote_unit(unit: str, dry_run: bool = False, rounds: int = 12,
+                 markdown: bool = False, dol: rl.Dol | None = None,
+                 timeout_s: float = 120.0, log=print) -> tuple[bool, str]:
+    """Run layout, build, gate and rollback for one unit. Returns (ok, short_reason)."""
+    import bss_promote as bp
+    import rodata_anchors as ra
+    import rodata_promote as rp
+    import verify_fn as vf
+
+    if not rl.REPORT.is_file():
+        return False, "no build/GL5E4F/report.json; run bash build.sh"
+
+    deadline = time.monotonic() + timeout_s if timeout_s > 0 else None
+    log(f"[{unit}] 1/4 preflight...")
+    blocker, layout = _preflight_blocker(unit, dol)
+    if blocker:
+        return False, blocker
+
+    cur = scores(unit)
+    targets = default_targets(unit, cur)
+    ro_before = rodata_score(cur)
+    if ro_before >= 100.0 and not targets:
+        return True, "already promoted (.rodata 100%, 0 strict-only)"
+
+    path = rp.source_path(unit)
+    snap = _tracked_snapshot([path, rl.SYMBOLS])
+    leaf = unit.rsplit("/", 1)[-1]
+    base = ROOT / "work" / f"promote-before-{leaf}.json"
+    base.parent.mkdir(exist_ok=True)
+    base.write_bytes(rl.REPORT.read_bytes())
+
+    def rollback(reason: str, need_build: bool = False) -> tuple[bool, str]:
+        syms_changed = rl.SYMBOLS.read_text() != snap[rl.SYMBOLS]
+        _restore(snap, [])
+        if syms_changed:
+            resplit()
+        if need_build:
+            _build_quiet()
+        else:
+            compile_unit(unit)
+        return False, reason
+
+    log(f"[{unit}] 2/4 layout (.rodata {ro_before:.2f}%, {len(targets)} strict-only targets)...")
+    kept_steps: list[str] = []
+    has_phs = bool(placeholders(path.read_text()))
+    # 1-3. Run order / literals / asm-pools first only when the file does not already carry
+    # unk_* placeholders (running literals over placeholder files duplicates pools).
+    if not has_phs:
+        if layout and not layout.get("text_order", {}).get("same"):
+            reordered, moved = rp.reorder(path.read_text(), rp.retail_order(unit))
+            if moved:
+                ok, cur = _try_candidate(unit, path, reordered, cur, targets)
+                if ok:
+                    kept_steps.append(f"order ({len(moved)} moved)")
+
+        if ".rodata" in rl.split_ranges(unit):
+            start, end = rl.split_ranges(unit)[".rodata"][:2]
+            elf = vf.Elf(target_obj(unit))
+            ro_sec = next((s for s in elf.sections if s.name == ".rodata"), None)
+            if ro_sec is not None:
+                data = elf.section_bytes(ro_sec)
+                if len(data) == end - start:
+                    syms_txt = rl.SYMBOLS.read_text()
+                    tagged = frozenset(re.findall(r"^(\w+) = \.rodata:.*\bdata:string\b", syms_txt, re.M))
+                    addrs = {m[1]: int(m[2], 16) for m in re.finditer(
+                        r"^(\w+) = \.rodata:0x([0-9A-Fa-f]+);", syms_txt, re.M)}
+                    lit_text, _ = rp.literal_rewrites(path.read_text(), data, start, tagged, addrs)
+                    ok, cur = _try_candidate(unit, path, lit_text, cur, targets)
+                    if ok:
+                        kept_steps.append("literals")
+
+        if layout and "retail" in layout:
+            src_now = path.read_text()
+            defined = {rp.definition_name(c) for c in rp.split_chunks(src_now)} - {None}
+            base_addr = layout["rodata"][0]
+            named = rp.extern_rodata_offsets(src_now, base_addr, layout["rodata"][1] - base_addr)
+            runs = rp.asm_pool_runs(layout["retail"], defined, named)
+            if runs:
+                elf = vf.Elf(target_obj(unit))
+                data = elf.section_bytes(next(s for s in elf.sections if s.name == ".rodata"))
+                decls = []
+                valid = True
+                for r in runs:
+                    try:
+                        decls.append(rl.placeholder_decls(data, base_addr, r["start"], r["end"]))
+                    except ValueError:
+                        valid = False
+                        break
+                if valid:
+                    pool_text, _ = rp.place_asm_pools(src_now, runs, decls, base_addr)
+                    ok, cur = _try_candidate(unit, path, pool_text, cur, targets)
+                    if ok:
+                        kept_steps.append(f"asm-pools ({len(runs)})")
+
+    # 4. Run place: fast layout repairs first (targets + section completion); only run
+    # expensive alias sweeps if fast layout repairs made no changes.
+    place_notes: list[str] = []
+    place(unit, [], write=True, rounds=rounds, log=place_notes.append,
+          include_section=True, try_aliases=False, deadline=deadline, stop_when_rodata_full=True)
+    for note in place_notes:
+        if note.startswith("  keep "):
+            step = note.removeprefix("  keep ").split(":", 1)[0].strip()
+            kept_steps.append(step)
+            log(f"  keep: {step}")
+    if not kept_steps and targets and (deadline is None or time.monotonic() < deadline):
+        alias_notes: list[str] = []
+        place(unit, [], write=True, rounds=rounds, log=alias_notes.append,
+              include_section=True, try_aliases=True, deadline=deadline, stop_when_rodata_full=True)
+        for note in alias_notes:
+            if note.startswith("  keep "):
+                step = note.removeprefix("  keep ").split(":", 1)[0].strip()
+                kept_steps.append(step)
+                log(f"  keep: {step}")
+
+    changed = (path.read_text() != snap[path]) or (rl.SYMBOLS.read_text() != snap[rl.SYMBOLS])
+    if not changed:
+        cur_now = scores(unit)
+        left = [f"{n} {cur_now.get(n, 0):.2f}%" for n in targets if cur_now.get(n, 0) < 100.0]
+        ro_now = rodata_score(cur_now)
+        detail = f"targets still below 100% ({', '.join(left[:3])})" if left else f".rodata stuck at {ro_now:.2f}%"
+        return rollback(f"no automatic repair improved layout: {detail}", need_build=False)
+
+    if dry_run:
+        cur_now = scores(unit)
+        ro_now = rodata_score(cur_now)
+        _restore(snap, [])
+        if rl.SYMBOLS.read_text() != snap[rl.SYMBOLS]:
+            resplit()
+        compile_unit(unit)
+        return True, (f"dry-run ok ({len(kept_steps)} steps: {'; '.join(kept_steps[:3])}); "
+                      f".rodata {ro_before:.2f}% -> {ro_now:.2f}%")
+
+    # 5. Full build
+    log(f"[{unit}] 3/4 build...")
+    ok_build, build_err = _build_quiet()
+    if not ok_build:
+        return rollback(f"build failed: {build_err}", need_build=True)
+
+    # 6. Full documented gate
+    log(f"[{unit}] 4/4 gate (DOL, regress, strict, verify_unit)...")
+    old_rep = json.loads(base.read_text())
+    new_rep = json.loads(rl.REPORT.read_text())
+    ok_dol, dol_line = rp.dol_identical()
+    if not ok_dol:
+        return rollback(f"DOL changed: {dol_line}", need_build=True)
+
+    fell = ra.regress(old_rep, new_rep)
+    if fell:
+        sample = ", ".join(f"{f} {a:.2f}->{b:.2f}" for _, f, a, b in fell[:3])
+        return rollback(f"{len(fell)} function(s) fell: {sample}", need_build=True)
+
+    src_after = path.read_text()
+    names = [n for n in rp.retail_order(unit) if n in {rp.definition_name(c) for c in rp.split_chunks(src_after)}]
+    strict = rp.strict_results(unit, names)
+    bad = {n: r for n, r in strict.items() if r != "MATCH"}
+    old_scores, new_scores = rp.function_scores(old_rep), rp.function_scores(new_rep)
+    known = {n for n in bad if old_scores.get(n, 0) < 100 and new_scores.get(n, 0) < 100}
+    real_bad = {n: r for n, r in bad.items() if n not in known}
+    if real_bad:
+        sample = ", ".join(f"{n}: {r}" for n, r in list(real_bad.items())[:3])
+        return rollback(f"strict verify failed: {sample}", need_build=True)
+
+    ro_after = rodata_score(scores(unit))
+    data_delta = bp.data_bytes(new_rep) - bp.data_bytes(old_rep)
+    code_delta = rp.matched_code(new_rep) - rp.matched_code(old_rep)
+    gained = rp.newly_counted(old_rep, new_rep)
+
+    if ro_after >= 100.0 or data_delta > 0:
+        ok_vu, vu_line = _verify_rodata_section(unit)
+        if not ok_vu:
+            return rollback(f"verify_unit .rodata failed: {vu_line}", need_build=True)
+
+    if code_delta <= 0 and data_delta <= 0 and not gained:
+        return rollback("gated clean but +0 B counted (code +0, data +0)", need_build=True)
+
+    summary = (f"KEPT ({len(kept_steps)} steps): code {code_delta:+,} B (+{len(gained)} fns), "
+               f"data {data_delta:+,} B; DOL 0 diff, 0 fell, strict {len(names) - len(real_bad)}/{len(names)}"
+               + (", .rodata verified" if ro_after >= 100.0 or data_delta > 0 else ""))
+    if markdown:
+        log("## Matching evidence")
+        log(f"- `tools/build-quiet`: {dol_line}.")
+        log(f"- `rodata_anchors.py regress`: 0 functions fell.")
+        log(f"- `verify_fn.py --strict-symbols --unit {unit}`: {len(names) - len(bad)}/{len(names)} MATCH"
+            + (f" ({len(known)} known pre-existing <100%)" if known else "") + ".")
+        if ro_after >= 100.0 or data_delta > 0:
+            log(f"- `verify_unit.py {unit} --sections .rodata`: OK.")
+        log(f"- Newly counted: {len(gained)} functions ({sum(s for _, s in gained):+,} B code), "
+            f"{data_delta:+,} B data.")
+    return True, summary
+
+
+def promote_units(units: list[str], dry_run: bool = False, rounds: int = 12,
+                  markdown: bool = False, stop_on_blocker: bool = True,
+                  timeout_s: float = 120.0, log=None) -> int:
+    """Promote a unit or list of units (layout -> build -> gate -> rollback on failure).
+
+    Stops at the first real blocker with a short reason unless STOP_ON_BLOCKER is False.
+    """
+    if log is None:
+        log = lambda m: print(m, flush=True)  # noqa: E731
+    dol = rl.Dol() if (rl.BUILD / "obj").is_dir() else None
+    kept = 0
+    failed = 0
+    for unit in units:
+        ok, msg = promote_unit(unit, dry_run=dry_run, rounds=rounds, markdown=markdown,
+                               dol=dol, timeout_s=timeout_s, log=log)
+        if ok:
+            if msg.startswith("KEPT"):
+                kept += 1
+            log(f"{unit}: {msg}")
+        else:
+            failed += 1
+            log(f"{unit}: BLOCKED - {msg}")
+            if stop_on_blocker:
+                if len(units) > 1:
+                    log(f"stopped at first blocker ({kept} kept, {len(units) - kept - failed} skipped)")
+                return 1
+    if len(units) > 1:
+        log(f"done: {kept} kept, {failed} blocked of {len(units)}")
+    return 0 if failed == 0 else 1
 
 
 # --------------------------------------------------------------------------- TU split pipeline

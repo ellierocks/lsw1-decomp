@@ -37,6 +37,11 @@ best (docs/strict_only_promotion.md):
         strict-verifies. A candidate is kept only if no function's score falls. Exit 0 when every target reaches 100%.
         Run the gate afterwards (tools/rodata_place.py).
 
+    python3 tools/rodata_promote.py promote UNIT [UNIT ...] [--dry-run] [--markdown] [--continue]
+        One command for layout (order/literals/asm-pools/place including .rodata completion),
+        build, full gate (DOL, regress, strict verify, verify_unit --sections .rodata) and
+        automatic rollback on failure. Stops at the first real blocker with a short reason.
+
     python3 tools/rodata_promote.py words UNIT [LO HI] [--runs]
         Retail and built `.rodata` words side by side (offsets in hex), or `--runs` for the
         differing word runs.
@@ -1126,14 +1131,22 @@ def dol_identical() -> tuple[bool, str]:
 
 
 def strict_results(unit: str, names: list[str]) -> dict[str, str]:
+    import contextlib
+    import io
+    import verify_fn as vf
     out = {}
     for n in names:
-        p = subprocess.run([sys.executable, str(rl.ROOT / "tools" / "verify_fn.py"), "--quiet",
-                            "--strict-symbols", "--unit", unit, n], capture_output=True, text=True)
-        lines = (p.stdout + p.stderr).splitlines()
+        buf, err_buf = io.StringIO(), io.StringIO()
+        rc = 0
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(err_buf):
+                rc = vf.main(["--quiet", "--strict-symbols", "--unit", unit, n])
+        except SystemExit as exc:
+            rc = exc.code if isinstance(exc.code, int) else 1
+        lines = (buf.getvalue() + err_buf.getvalue()).splitlines()
         line = next((ln for ln in lines if ln.startswith("RESULT:")), None)
         if line is None:
-            err = next((ln for ln in lines if ln.lower().startswith("error")), f"exit {p.returncode}")
+            err = next((ln for ln in lines if ln.lower().startswith("error")), f"exit {rc}")
             if "stale" in err or "not built" in err:
                 raise SystemExit(f"{err}\nrun bash build.sh before the gate")
             line = "RESULT: " + err
@@ -1236,6 +1249,16 @@ def main(argv=None) -> int:
     p.add_argument("functions", nargs="*", help="targets (default: the unit's strict-only functions)")
     p.add_argument("--write", action="store_true", help="keep the repairs (default: report, then restore)")
     p.add_argument("--rounds", type=int, default=12)
+    p = sub.add_parser("promote", help="layout, build, gate and rollback for one or more units")
+    p.add_argument("units", nargs="+", metavar="UNIT")
+    p.add_argument("--write", action="store_true", help="keep gated promotions (default; accepted for parity)")
+    p.add_argument("--dry-run", action="store_true", help="preview layout changes without building or keeping edits")
+    p.add_argument("--rounds", type=int, default=12)
+    p.add_argument("--timeout", type=float, default=120.0,
+                   help="per-unit layout time budget in seconds (default: 120)")
+    p.add_argument("--markdown", action="store_true", help="print PR evidence block for each kept unit")
+    p.add_argument("--continue", dest="cont", action="store_true",
+                   help="keep going through remaining units after a blocker instead of stopping")
     p = sub.add_parser("words", help="retail vs built .rodata word by word, with referencing functions")
     p.add_argument("unit")
     p.add_argument("lo", nargs="?", type=lambda x: int(x, 16), help="section offset (hex)")
@@ -1246,10 +1269,14 @@ def main(argv=None) -> int:
     p.add_argument("function", nargs="?")
     args = ap.parse_args(argv)
 
-    if args.cmd in ("place", "words", "objdiff"):
+    if args.cmd in ("place", "promote", "words", "objdiff"):
         import rodata_place as rpl
         if args.cmd == "place":
             return rpl.place(args.unit, args.functions, args.write, args.rounds)
+        if args.cmd == "promote":
+            return rpl.promote_units(args.units, dry_run=args.dry_run, rounds=args.rounds,
+                                     markdown=args.markdown, stop_on_blocker=not args.cont,
+                                     timeout_s=args.timeout)
         rows = (rpl.objdiff_rows(args.unit, args.function) if args.cmd == "objdiff" else
                 rpl.word_runs(args.unit) if args.runs else rpl.word_rows(args.unit, args.lo, args.hi))
         print("\n".join(rows))
