@@ -2814,8 +2814,8 @@ void SetCharacterSfxBits(s32 *out, s32 *count, s32 id)
     }
 }
 
-/* Retail .rodata 0x801A5DE0..0x801A6810 (stripped/unmatched pool). */
-static const u32 unk_801A5DE0[652] = {
+/* Retail .rodata 0x801A5DE0..0x801A67F8 (stripped/unmatched pool). */
+static const u32 unk_801A5DE0[646] = {
     0x4A705F4F, 0x515F4A75, 0x6D700000, 0x4A705F4F, 0x515F444A, 0x756D7000, 0x47726965, 0x764A756D,
     0x70536C61, 0x6D000000, 0x4A756D70, 0x4C756E67, 0x65000000, 0x47726965, 0x76583253, 0x6C616D00,
     0x4A756D70, 0x536C616D, 0, 0x47726965, 0x76526F6C, 0x6C426163, 0x6B000000, 0x4A705F4F,
@@ -2896,8 +2896,7 @@ static const u32 unk_801A5DE0[652] = {
     0x73000000, 0x446F675F, 0x546F7765, 0x72427265, 0x616B4578, 0x706C6F00, 0x4372755F, 0x48756765,
     0x57616C6C, 0x4D6F7665, 0x4C700000, 0x4B61735F, 0x426F756C, 0x6465724C, 0x6F6F7000, 0x4B61735F,
     0x426F756C, 0x64657245, 0x78706C6F, 0, 0x53686F70, 0x5F4E6F74, 0x456E7566, 0x4D756E79,
-    0, 0x4465785F, 0x57616974, 0x426F744D, 0x6F76654C, 0x70000000, 0xBF666666, 0,
-    0x40400000, 0x3F800000, 0x40A00000, 0x3F800000,
+    0, 0x4465785F, 0x57616974, 0x426F744D, 0x6F76654C, 0x70000000,
 };
 
 struct LevelSfxEntry { s16 id; u8 pad[0xE]; };
@@ -3241,6 +3240,226 @@ void SetLevelSfxBits(struct LevelSfxWorld *arg0) {
     fn_8006DB3C(lbl_802E1C74, arg0->tail);
 }
 
+s32 fn_8015015C(void);
+s32 fn_801500F0(void);
+s32 fn_80150068(void);
+s32 fn_800CC558(void);
+s32 fn_8006DF50(void);
+s32 fn_800CC5D8(void);
+s32 fn_800CC610(void);
+void fn_80146CA4(void);
+s32 fn_800CC6E4(void);
+void fn_8006D1BC(s32, s32);
+extern u8 lbl_803E02A1[];
+extern s32 lbl_8040AFA8;
+extern s32 lbl_804096F0;
+extern s32 lbl_80408D04;
+extern s32 lbl_8040B228;
+
+struct Fn800E4DF4Player {
+    u8 pad0[0x70];
+    f32 y70;
+    u8 pad74[0x198];
+    u32 flags20C;
+};
+
+s32 fn_800E4DF4(void)
+{
+    switch (*(s32 *)(lbl_80409410 + 0x198)) {
+    case 0x1B:
+    case 0x1C:
+    case 0x1D:
+        if (fn_8006E2C0() == 0xB || fn_8006E2C0() == 0xC || fn_8006E2C0() == 0xD) {
+            break;
+        }
+        if (fn_8015015C()) {
+            fn_8006C9E0(0x8A);
+        } else if (fn_801500F0()) {
+            fn_8006C9E0(0x88);
+        } else if (fn_80150068()) {
+            fn_8006C9E0(0x8E);
+        } else {
+            fn_8006C9E0(0x8C);
+        }
+        break;
+    case 0x30:
+        lbl_8040B214 = 0;
+        return 1;
+    case 0x58:
+        if (lbl_8040B208 == -1) {
+            return 1;
+        }
+        if (lbl_8040AFA8 != 0) {
+            lbl_8040B214 = 1;
+            return 1;
+        }
+        break;
+    case 0x42:
+        if (lbl_8040B208 == -1) {
+            return 1;
+        }
+        if (lbl_803E02A1[0] != 0) {
+            struct Fn800E4DF4Player *p;
+            p = gPlayer1Pointer[0];
+            if (p != NULL && (p->flags20C & 0x01000000) && p->y70 < -0.9f) {
+                lbl_8040B208 = -1;
+                fn_8006E370(0.0f);
+                fn_8006D1BC(0x40, 1);
+                return 1;
+            }
+            p = gPlayerPointers[0];
+            if (p != NULL && (p->flags20C & 0x01000000) && p->y70 < -0.9f) {
+                lbl_8040B208 = -1;
+                fn_8006E370(0.0f);
+                fn_8006D1BC(0x40, 1);
+                return 1;
+            }
+        }
+        break;
+    case 0x36:
+        if (fn_800CC558()) {
+            lbl_8040B20C = 0;
+        } else if (lbl_8040B20C <= 0xF) {
+            lbl_8040B20C++;
+        }
+        if (lbl_8040B20C == 0x10) {
+            if (fn_8006DF50() != 0x30 && fn_8006DF50() != 0x34 && fn_8006DF50() != 0x32) {
+                if (lbl_803E02A1[0] != 0) {
+                    fn_8006D1BC(0x30, 1);
+                    fn_8006C9E0(0x32);
+                } else {
+                    fn_8006D1BC(0x34, 1);
+                }
+            }
+        } else {
+            if (fn_8006DF50() != 0x36 && fn_8006DF50() != 0x3A && fn_8006DF50() != 0x38 && lbl_8040B204 != 0) {
+                if (lbl_803E02A1[0] != 0) {
+                    fn_8006D1BC(0x36, 1);
+                    fn_8006C9E0(0x38);
+                } else {
+                    fn_8006D1BC(0x3A, 1);
+                }
+            }
+        }
+        break;
+    case 0x37:
+        if (lbl_803E02A1[0] != 0) {
+            if (fn_800CC5D8()) {
+                lbl_8040B210 = 1;
+                if (fn_800CC610() && lbl_804096F0 != 0) {
+                    lbl_8040B214 = 1;
+                    return 1;
+                }
+                lbl_8040B214 = 0;
+                if (fn_8006E2C0() == 4 && fn_8006DF50() == 0x36 && lbl_804096F0 == 0) {
+                    fn_8006E328();
+                    fn_8006C9E0(0x3C);
+                    lbl_804096F0 = 1;
+                }
+                return 1;
+            }
+            if (lbl_804096F0 != 0) {
+                struct Fn800E5714Player *player;
+                struct Fn800E5714Target *target;
+                player = gPlayer1Pointer[0];
+                if (player != NULL &&
+                    (player->flags304 || ((target = player->target) != NULL &&
+                                          !target->flags28F && player->f2F8 < 3.0f))) {
+                    lbl_8040B214 = 1;
+                } else {
+                    player = gPlayerPointers[0];
+                    if (player != NULL &&
+                        (player->flags304 || ((target = player->target) != NULL &&
+                                              !target->flags28F && player->f2F8 < 3.0f))) {
+                        lbl_8040B214 = 1;
+                    } else {
+                        lbl_8040B214 = 0;
+                    }
+                }
+                fn_8006E328();
+                if (lbl_8040B214 != 0) {
+                    fn_8006E370(lbl_801DD10C[lbl_8040B218].times[lbl_8040B21C]);
+                    fn_8006D1BC(lbl_801DD10C[lbl_8040B218].id2, 1);
+                    fn_8006C9E0(lbl_801DD10C[lbl_8040B218].id0);
+                    lbl_8040B21C = (lbl_8040B21C + 1) % lbl_801DD10C[lbl_8040B218].count;
+                } else {
+                    fn_8006D1BC(lbl_801DD10C[lbl_8040B218].id0, 1);
+                    fn_8006C9E0(lbl_801DD10C[lbl_8040B218].id2);
+                }
+                lbl_8040B220 = lbl_8040B214;
+                lbl_8040B224 = 1.0f;
+                lbl_8040B210 = 1;
+                lbl_804096F0 = 0;
+            }
+        }
+        break;
+    case 0x56:
+        if (fn_8006E2C0() == 0xB || fn_8006E2C0() == 0xC) {
+            if (lbl_8040B228 != 0) {
+                fn_8006E328();
+                fn_80146CA4();
+                if (lbl_803E02A1[0] != 0) {
+                    fn_8006C9E0(0x52);
+                } else {
+                    fn_8006C9E0(0x54);
+                }
+            }
+        } else {
+            fn_8006C9E0(0xCA);
+        }
+        break;
+    case 0x4C:
+    case 0x4D:
+        if (fn_8006E2C0() != 0xB && fn_8006E2C0() != 0xC) {
+            fn_8006C9E0(0xBC);
+        }
+        break;
+    case 0x2F:
+        if (lbl_8040B208 == -1) {
+            return 1;
+        }
+        if (lbl_8040B220 != 0) {
+            lbl_804096FC = 1;
+        }
+        if (lbl_804096FC != 0) {
+            if (lbl_80408D04 > 1 || lbl_8040AFA8 != 0) {
+                lbl_8040B214 = 1;
+                return 1;
+            }
+            if (lbl_80408D04 == 1) {
+                lbl_8040B214 = 0;
+                return 1;
+            }
+        }
+        break;
+    case 0x7B:
+        if (fn_800CC6E4()) {
+            if (fn_8006DF50() != 8 && fn_8006DF50() != 0xA) {
+                if (lbl_803E02A1[0] != 0) {
+                    fn_8006D1BC(8, 1);
+                } else {
+                    fn_8006D1BC(0xA, 1);
+                }
+            }
+        } else {
+            if (fn_8006DF50() != 4 && fn_8006DF50() != 6) {
+                if (lbl_803E02A1[0] != 0) {
+                    fn_8006D1BC(4, 1);
+                } else {
+                    fn_8006D1BC(6, 1);
+                }
+            }
+        }
+        break;
+    }
+    return 0;
+}
+
+/* Retail .rodata 0x801A6808..0x801A6810 (stripped/unmatched pool). */
+static const u32 unk_801A6808[2] __attribute__((section(".rodata"))) = {
+    0x40A00000, 0x3F800000,
+};
+
 void fn_800E5714(void)
 {
     struct Fn800E5714Player *player;
@@ -3369,11 +3588,8 @@ struct ObstacleAudioPair {
 };
 
 extern struct ObstacleAudioPair lbl_801DD294[];
-extern u8 lbl_803E02A1[];
 extern s32 lbl_804096F8;
-extern s32 lbl_8040B228;
 extern s32 lbl_8040B22C;
-void fn_8006D1BC(s32, s32);
 
 void fn_800E595C(s32 track)
 {
