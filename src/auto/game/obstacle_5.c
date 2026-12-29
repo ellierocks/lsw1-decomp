@@ -3268,9 +3268,175 @@ void MovePlayer_ROTATIONAL(void *arg0) {
     }
 }
 
-/* Retail .rodata 0x801A8FA4..0x801A9010 (stripped/unmatched pool). */
-static const u32 unk_801A8FA4[27] = {
-    0x41000000, 0x43300000, 0x80000000, 0, 0x3F800000, 0x3FC00000, 0x3ECCCCCD, 0x3F000000,
+struct circle_ctrl_s {
+    u8 pad0[0x26];
+    u16 unk26;
+    f32 unk28;
+    f32 unk2C;
+};
+
+struct circle_eec_s {
+    u8 pad0[0x61C];
+    struct circle_ctrl_s *ctrl;
+    u8 pad620[0x792 - 0x620];
+    u16 unk792;
+    u8 pad794[0x7AA - 0x794];
+    u16 unk7AA;
+    u8 pad7AC[0x7B0 - 0x7AC];
+    u32 unk7B0;
+    u8 pad7B4[0x7C4 - 0x7B4];
+    u8 unk7C4;
+    u8 pad7C5[0x7DD - 0x7C5];
+    u8 unk7DD;
+    u8 pad7DE;
+    u8 unk7DF;
+    u8 pad7E0[5];
+    u8 unk7E5;
+};
+
+struct circle_sub20_s {
+    u8 pad0[0x18];
+    f32 unk18;
+    u8 pad1C[0x4C - 0x1C];
+    f32 unk4C;
+};
+
+struct circle_sub64_s {
+    u8 pad0[0x20];
+    struct circle_sub20_s *unk20;
+};
+
+struct circle_obj_s {
+    u8 pad0[0x64];
+    struct circle_sub64_s *unk64;
+    u8 pad68[4];
+    struct nuvec_s pos;
+    struct nuvec_s vel;
+    u8 pad84[0x210 - 0x84];
+    f32 unk210;
+    f32 unk214;
+    f32 unk218;
+    u8 pad21C[0x27C - 0x21C];
+    u16 rotX;
+    u16 rotY;
+    u8 pad280[0x601 - 0x280];
+    s8 unk601;
+    u8 pad602[0x626 - 0x602];
+    u16 unk626;
+    u8 pad628[0xEEC - 0x628];
+    struct circle_eec_s *eec;
+    u8 padEF0[0xF3C - 0xEF0];
+    struct nuvec_s targetVel;
+    u8 padF48[0x1044 - 0xF48];
+    f32 unk1044;
+    u8 pad1048[0x1066 - 0x1048];
+    u16 unk1066;
+    u16 unk1068;
+    u8 pad106A[0x107E - 0x106A];
+    u8 unk107E;
+};
+
+struct circle_sock_entry_s {
+    u8 pad0[0x68];
+    u8 unk68;
+    u8 pad69;
+    u16 unk6A;
+    f32 unk6C;
+    u8 pad70[0x104 - 0x70];
+};
+
+struct circle_sock_s {
+    struct circle_sock_entry_s *entries;
+};
+
+extern s32 lbl_8040974C;
+void NuHGobjEvalAnimBlend(void *, s32);
+void ForceTowardsMid(void *);
+
+static inline f32 MovePlayer_DampF32(f32 cur, f32 target, f32 rate) {
+    rate *= lbl_80408E9C;
+    if (rate > 1.0f) {
+        rate = 1.0f;
+    }
+    return cur + (target - cur) * rate;
+}
+
+s32 MovePlayer_CIRCLE(void *arg0) {
+    struct circle_obj_s *o = arg0;
+    struct circle_eec_s *eec = o->eec;
+    struct circle_ctrl_s *ctrl = eec->ctrl;
+    struct circle_sock_s *sock = *(struct circle_sock_s **)((s8 *)lbl_80409410 + 0x2DC);
+    struct nuvec_s rate;
+    u16 ang;
+    f32 rotRate;
+
+    if (sock == NULL || eec->unk7E5 != 3 || o->unk601 == -1 || sock->entries[o->unk601].unk68 != 3) {
+        return 0;
+    }
+
+    o->unk107E = 3;
+    rotRate = 8.0f;
+    ang = o->unk626 + (*(struct circle_sock_s **)((s8 *)lbl_80409410 + 0x2DC))->entries[o->unk601].unk6A;
+    eec->unk792 = ang + ctrl->unk26;
+    o->eec->unk7C4 = 1;
+    o->unk1068 = ang;
+    o->rotY = o->unk1066 = SeekRot(o->unk1066, ang, rotRate);
+    o->eec->unk7AA = SeekRot(o->eec->unk7AA, (u16)(s32)(ctrl->unk2C * (f32)((lbl_8040974C << 16) / 360)), rotRate);
+
+    rate.z = o->unk64->unk20->unk4C;
+    rate.y = rate.z;
+    rate.x = rate.z;
+    if (o->eec->unk7DF == 0x29 || o->eec->unk7DF == 0x2A) {
+        o->targetVel.z = 0.0f;
+        o->targetVel.y = 0.0f;
+        o->targetVel.x = 0.0f;
+        o->vel.x = MovePlayer_DampF32(o->vel.x, 0.0f, rate.x);
+        o->vel.z = MovePlayer_DampF32(o->vel.z, 0.0f, rate.z);
+    } else if (o->eec->unk7B0 & 0x04000000) {
+        NuHGobjEvalAnimBlend(o, 0);
+    } else {
+        o->targetVel.y = 0.0f;
+        if (o->unk210 != 0.0f || o->unk218 != 0.0f) {
+            o->targetVel.x = o->unk210;
+            o->targetVel.z = o->unk218;
+            o->unk218 = 0.0f;
+            o->unk210 = 0.0f;
+        } else {
+            f32 mag = ctrl->unk28;
+            if (mag > 0.0f) {
+                o->targetVel.x = ctrl->unk2C * mag;
+                o->targetVel.z = 0.0f;
+            } else {
+                o->targetVel.x = 0.0f;
+                o->targetVel.z = 0.0f;
+            }
+            if (o->unk1044 > 0.0f && o->eec->unk7DD != 0) {
+                f32 maxSpd = o->unk64->unk20->unk18 * 1.5f;
+                f32 t = o->unk1044 / 0.4f;
+                if (o->eec->unk7DD == 3) {
+                    o->targetVel.x = o->targetVel.x * 0.5f - maxSpd * t;
+                    if (o->targetVel.x < -maxSpd) {
+                        o->targetVel.x = -maxSpd;
+                    }
+                } else if (o->eec->unk7DD == 4) {
+                    o->targetVel.x = o->targetVel.x * 0.5f + maxSpd * t;
+                    if (o->targetVel.x > maxSpd) {
+                        o->targetVel.x = maxSpd;
+                    }
+                }
+            }
+            ((void (*)(void *, s32))fn_800E7684)(o, 0);
+            NuVecRotateY((f32 *)&o->targetVel, &o->targetVel, ang);
+        }
+        ForceTowardsMid(o);
+        o->vel.x = MovePlayer_DampF32(o->vel.x, o->targetVel.x, rate.x);
+        o->vel.z = MovePlayer_DampF32(o->vel.z, o->targetVel.z, rate.z);
+    }
+    return 1;
+}
+
+/* Retail .rodata 0x801A8FC4..0x801A9010 (stripped/unmatched pool). */
+static const u32 unk_801A8FC4[19] = {
     0x41000000, 0, 0x40400000, 0x43300000, 0x80000000, 0x3F800000, 0x4CBEBC20, 0x3F800000,
     0x416E616B, 0x696E4F56, 0x656E7400, 0x4D656E75, 0x4E6F456E, 0x74727900, 0, 0x3F000000,
     0x49F42400, 0x3F800000, 0x40A00000,
