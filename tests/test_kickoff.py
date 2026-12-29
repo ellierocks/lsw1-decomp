@@ -563,6 +563,86 @@ class StrictOnlyLaneTests(unittest.TestCase):
         row, why = ko.strict_choose(self.UNITS, {}, {}, set(), want="auto/z")
         self.assertIn("no strict-only functions", why)
 
+    def test_strict_only_state_hides_empty_lane_and_does_not_offer_when_no_source_only(self):
+        meta = {"f1": ["auto/a", 450, 99.0], "f2": ["auto/a", 450, 99.0],
+                "g1": ["auto/b", 500, 99.0]}
+        strict = {"f1", "f2", "g1"}
+        # All units parked -> None (lane not offered at all)
+        with mock.patch.object(ko, "_cached_boundary_rows", return_value=[]), \
+                mock.patch.object(ko, "all_parked", return_value={"auto/a": "p", "auto/b": "p"}):
+            self.assertIsNone(ko.strict_only_state(strict=strict, fn_meta=meta))
+        # One parked, one wrong TU start -> source_only_free == 0, lane_table does NOT offer ->
+        with mock.patch.object(ko, "_cached_boundary_rows", return_value=[{"unit": "auto/b"}]), \
+                mock.patch.object(ko, "all_parked", return_value={"auto/a": "p"}):
+            so = ko.strict_only_state(strict=strict, fn_meta=meta)
+            self.assertIsNotNone(so)
+            self.assertEqual(so["source_only_free"], 0)
+            st = {"rows": ROWS, "ready": {"a"}, "owned": set(), "sweep_dir": Path("work/sweep"),
+                  "sweep": {"state": "fresh", "why": "ok", "age_hours": 1.0}, "ready_error": None,
+                  "units": [], "blockers": None, "worktrees": "ok", "strict_only": so}
+            so_line = next(l for l in ko.lane_table(st)[0] if "strict-only" in l)
+            self.assertIn("none free for --source-only", so_line)
+            self.assertNotIn("->", so_line)
+            self.assertNotIn("strict_only_promotion.md", so_line)
+        # Free source-only unit exists -> offered with only the free unit
+        with mock.patch.object(ko, "_cached_boundary_rows", return_value=[]), \
+                mock.patch.object(ko, "all_parked", return_value={"auto/a": "p"}):
+            so = ko.strict_only_state(strict=strict, fn_meta=meta)
+            self.assertEqual(so["source_only_free"], 1)
+            self.assertEqual(so["source_only_units"], [("auto/b", 500)])
+            st["strict_only"] = so
+            so_line = next(l for l in ko.lane_table(st)[0] if "strict-only" in l)
+            self.assertIn("auto/b 500", so_line)
+            self.assertNotIn("auto/a", so_line)
+            self.assertIn("--start-lane strict-only", so_line)
+
+
+class StartBriefTests(unittest.TestCase):
+    def test_start_target_brief_prints_order_seed_park_and_exact_next_command(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            draft = root / "work" / "sweep" / "fn_top" / "sweep_draft.c"
+            draft.parent.mkdir(parents=True)
+            draft.write_text("void fn_top(void) {}\n")
+            src = root / "src" / "auto" / "u.c"
+            src.parent.mkdir(parents=True)
+            src.write_text("int x;\n")
+            item = {"id": "demo", "stage": "s1", "units": ["auto/u"], "functions": ["fn_top", "fn_low"],
+                    "reopened": ["fn_top"]}
+            st = {"parked": {"fn_top": "best 45/50: spill r29; next: move cursor local"}}
+            fn_meta = {"fn_top": ["auto/u", 0x80, 90.0], "fn_low": ["auto/u", 0x120, 40.0]}
+            sweep_rows = [row("fn_top", "auto/u", 0x80, 45, 50)]
+            with mock.patch.object(ko, "ROOT", root), mock.patch.object(plan, "ROOT", root):
+                enriched = plan.item_targets(item, st, fn_meta=fn_meta, sweep_rows=sweep_rows,
+                                             sweep_dir=root / "work" / "sweep", defined=set())
+                lines, head, cmds = ko.start_target_brief(item, enriched, sweep_rows, 45.0, 0.2)
+            text = "\n".join(lines)
+            self.assertEqual(head["name"], "fn_top")
+            self.assertIn("First target: fn_top (0x80 B, src/auto/u.c)", text)
+            self.assertIn("sweep 45/50 (90%)", text)
+            self.assertIn("hypothesis: best 45/50: spill r29", text)
+            self.assertIn("next idea:  move cursor local", text)
+            self.assertIn("score_fn.py fn_top src/auto/u.c --body work/sweep/fn_top/sweep_draft.c --diff-json",
+                          "\n".join(cmds))
+
+    def test_start_target_brief_extracts_ledger_seed_for_prodg_unit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            led_file = root / "ledger.json"
+            led_file.write_text(json.dumps({"sources": {"src/auto/u.c": {"text": "void fn_a(void) {}\n"}}}))
+            item = {"id": "demo", "stage": "s1", "units": ["auto/u"], "functions": ["fn_a"], "reopened": []}
+            st = {"parked": {"fn_a": "best 18/20: cr4 spill; next: split branch"}}
+            fn_meta = {"fn_a": ["auto/u", 0x50, 90.0]}
+            ledger = {"fn_a": {"exact": 18, "target": 20, "ratio": 0.9, "verdict": "MISMATCH",
+                               "path": str(led_file), "unit": "auto/u", "hypothesis": "h",
+                               "timestamp": "", "src_keys": ["src/auto/u.c"]}}
+            with mock.patch.object(ko, "ROOT", root), mock.patch.object(plan, "ROOT", root):
+                enriched = plan.item_targets(item, st, fn_meta=fn_meta, ledger_seeds=ledger, defined=set())
+                lines, head, cmds = ko.start_target_brief(item, enriched, None, 45.0, 0.2)
+            self.assertTrue((root / "work" / "fn_a" / "seed.c").is_file())
+            self.assertIn("-> work/fn_a/seed.c", "\n".join(lines))
+            self.assertIn("score_fn.py fn_a work/fn_a/seed.c --diff-json", "\n".join(cmds))
+
 
 @unittest.skipUnless(shutil.which("ninja"), "retail report freshness uses Ninja")
 class ReportFreshnessTests(unittest.TestCase):

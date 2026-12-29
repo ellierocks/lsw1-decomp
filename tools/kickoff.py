@@ -119,7 +119,14 @@ def build_state() -> dict:
     return {"missing": missing, "problem": problem, "report_problem": report_problem}
 
 
-def report_figures() -> dict | None:
+def report_figures(measures: dict | None = None) -> dict | None:
+    if measures is not None:
+        return {
+            "matched_functions": int(measures.get("matched_functions") or 0),
+            "total_functions": int(measures.get("total_functions") or 0),
+            "matched_code": int(float(measures.get("matched_code") or 0)),
+            "total_code": int(measures.get("total_code") or 0),
+        }
     try:
         import progress
         return progress.read_report(BUILD / "report.json")
@@ -127,15 +134,17 @@ def report_figures() -> dict | None:
         return None
 
 
-def checkout_state() -> dict:
+def checkout_state(load_report: bool = True) -> dict:
     counts = git("rev-list", "--left-right", "--count", "origin/main...HEAD").split()
     behind, ahead = (int(counts[0]), int(counts[1])) if len(counts) == 2 else (None, None)
     fetch_head = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir") or ROOT / ".git") / "FETCH_HEAD"
     build = build_state()
-    return {"branch": git("branch", "--show-current") or "detached", "head": git("rev-parse", "--short", "HEAD"),
+    branch = pr_ownership.current_branch(ROOT) or "detached"
+    return {"branch": branch, "head": git("rev-parse", "--short", "HEAD"),
             "behind": behind, "ahead": ahead,
             "fetched_hours": (time.time() - fetch_head.stat().st_mtime) / 3600 if fetch_head.exists() else None,
-            "build": build, "report": None if build["report_problem"] else report_figures()}
+            "build": build,
+            "report": (None if build["report_problem"] or not load_report else report_figures())}
 
 
 # --- sweep ----------------------------------------------------------------------------------
@@ -434,11 +443,68 @@ def recommend(sweep: dict, near: dict, unit: dict | None, blocker: dict | None,
 
 # --- report ---------------------------------------------------------------------------------
 
+def _bench_records() -> list[dict]:
+    if getattr(sb.compare, "__module__", "") == "sprint_bench":
+        return plan.bench_records()
+    return sb.compare()
+
+
+def _cached_boundary_rows() -> list[dict]:
+    """Cached rodata_promote.boundary_rows(), invalidated whenever splits.txt or main.dol changes."""
+    splits = ROOT / "config" / "GL5E4F" / "splits.txt"
+    dol = ROOT / "orig" / "GL5E4F" / "sys" / "main.dol"
+    s_stamp, d_stamp = nt.file_stamp(splits), nt.file_stamp(dol)
+    cpath = nt.cache_path("rodata-boundaries", f"{splits.resolve()}|{dol.resolve()}")
+    if s_stamp and d_stamp:
+        cached = nt.load_cache(cpath)
+        if cached and cached.get("s") == s_stamp and cached.get("d") == d_stamp and isinstance(cached.get("rows"), list):
+            return cached["rows"]
+    import rodata_promote as rp
+    rows = rp.boundary_rows()
+    if s_stamp and d_stamp:
+        nt.save_cache(cpath, {"v": nt._CACHE_VERSION, "s": s_stamp, "d": d_stamp, "rows": rows})
+    return rows
+
+
 @pr_ownership.snapshot()
 def gather(sweep_dir: Path, remote: bool) -> dict:
     rows, meta, mtime = load_sweep(sweep_dir)
+    checkout = checkout_state(load_report=False)
+    report_problem = checkout["build"]["report_problem"]
+    records = _bench_records()
+    plan_state, plan_error, bundle = None, None, None
+    if report_problem:
+        plan_error = "run tools/build-quiet, then rerun kickoff"
+    else:
+        try:
+            if (getattr(plan_status, "__module__", "") == __name__
+                    and getattr(plan.status, "__module__", "") == "plan"
+                    and getattr(plan.load_report, "__module__", "") == "plan"
+                    and getattr(plan.load_plan, "__module__", "") == "plan"
+                    and getattr(plan.strict_only, "__module__", "") == "plan"):
+                bundle = plan.evaluated_bundle(check_report=False)
+                checkout["report"] = report_figures(bundle["measures"])
+                ps = bundle["state"]
+                cl = plan.claims(ps, remote=remote)
+                ps["claims"] = cl
+                ps["next"] = plan.next_item(ps, cl)
+                ps["mine"] = plan.mine(cl)
+                if ps["current"] and not plan.active_items(ps, cl):
+                    ps["warnings"].append("no open item is free (what is left is claimed, parked or blocked)")
+                ps["yield"] = plan.stage_yield(ps, records)
+                plan_state = ps
+            else:
+                checkout["report"] = report_figures()
+                plan_state = plan_status(remote)
+        except plan.PlanError as exc:
+            plan_error = str(exc)
     try:
-        ready_rows, _ = nt.collect(max_size=0x100000)
+        if getattr(nt.collect, "__module__", "") == "next_target":
+            ready_rows, _ = nt.collect(max_size=0x100000,
+                                       matched=bundle["matched"] if bundle else None,
+                                       include_opensaga=False)
+        else:
+            ready_rows, _ = nt.collect(max_size=0x100000)
     except nt.TargetError as exc:
         ready_rows, ready_error = None, str(exc)
     else:
@@ -451,40 +517,81 @@ def gather(sweep_dir: Path, remote: bool) -> dict:
         ranked, _ = nt.rank_units(small, owned, 3)
         units = [{"unit": u, "ready": len(rs), "left": rs[0]["unit_left"],
                   "wave_bytes": sum(r["size"] for r in rs[:nt.WAVE_SIZE])} for u, rs in ranked]
-    checkout = checkout_state()
-    report_problem = checkout["build"]["report_problem"]
-    plan_state, plan_error = None, None
     if report_problem:
-        plan_error = "run tools/build-quiet, then rerun kickoff"
+        so_state = None
+    elif getattr(strict_only_state, "__module__", "") == __name__:
+        so_state = strict_only_state(plan_state=plan_state,
+                                     strict=bundle["strict"] if bundle else None,
+                                     fn_meta=bundle["fn_meta"] if bundle else None)
     else:
-        try:
-            plan_state = plan_status(remote)
-        except plan.PlanError as exc:
-            plan_error = str(exc)
+        so_state = strict_only_state()
     return {"plan": plan_state, "plan_error": plan_error,
             "checkout": checkout, "sweep_dir": sweep_dir, "rows": rows,
             "sweep": sweep_status(rows, meta, mtime), "meta": meta, "ready": ready,
             "ready_error": ready_error, "owned": owned, "units": units,
-            "blockers": read_blockers(BLOCKERS), "records": sb.compare(), "worktrees": worktree_summary(),
-            "strict_only": None if report_problem else strict_only_state()}
+            "blockers": read_blockers(BLOCKERS), "records": records, "worktrees": worktree_summary(),
+            "strict_only": so_state}
 
 
-def strict_only_state() -> dict | None:
-    """Strict-only bytes waiting on `.rodata` layout, by unit, plus wrong-TU-start leads.
+def _strict_units_from_meta(strict: set[str], fn_meta: dict[str, list]) -> list[dict]:
+    """Group strict-only functions by unit (largest total bytes first), matching rodata_layout.group."""
+    by: dict[str, dict] = {}
+    for name in sorted(strict):
+        meta = fn_meta.get(name)
+        if not meta:
+            continue
+        unit, size = meta[0], int(meta[1])
+        u = by.setdefault(unit, {"unit": unit, "functions": [], "bytes": 0})
+        u["functions"].append(name)
+        u["bytes"] += size
+    return sorted(by.values(), key=lambda u: (-u["bytes"], u["unit"]))
 
-    None when the build report is missing or the tools fail; kickoff must not depend on it.
+
+def strict_only_state(plan_state: dict | None = None, strict: set[str] | None = None,
+                      fn_meta: dict[str, list] | None = None) -> dict | None:
+    """Free strict-only bytes waiting on `.rodata` layout, filtering out parked and claimed units.
+
+    Returns None when the build report is missing, tools fail, or no free strict-only unit exists.
     """
     try:
-        import rodata_layout as rl
-        import rodata_promote as rp
-        if not rl.REPORT.is_file():
+        if strict is not None and fn_meta is not None:
+            units = _strict_units_from_meta(strict, fn_meta)
+        else:
+            import rodata_layout as rl
+            if not rl.REPORT.is_file():
+                return None
+            units = rl.group(rl.gap_rows())
+        if not units:
             return None
-        units = rl.group(rl.gap_rows())
-        leads = {r["unit"] for r in rp.boundary_rows()}
+        leads = {r["unit"] for r in _cached_boundary_rows()}
+        parked = all_parked()
     except Exception:  # noqa: BLE001 - a lane hint, never a kickoff failure
         return None
-    return {"bytes": sum(u["bytes"] for u in units), "functions": sum(len(u["functions"]) for u in units),
-            "units": [(u["unit"], u["bytes"], u["unit"] in leads) for u in units[:3]]}
+    claimed = {k for k, c in ((plan_state or {}).get("claims", {}).get("items", {})).items()
+               if not c.get("mine")}
+    free, parked_n, claimed_n = [], 0, 0
+    for u in units:
+        if u["unit"] in parked:
+            parked_n += 1
+        elif strict_key(u["unit"]) in claimed:
+            claimed_n += 1
+        else:
+            free.append(u)
+    if not free:
+        return None
+    free_source = [u for u in free if u["unit"] not in leads]
+    return {
+        "bytes": sum(u["bytes"] for u in free),
+        "functions": sum(len(u["functions"]) for u in free),
+        "units": [(u["unit"], u["bytes"], u["unit"] in leads) for u in free[:3]],
+        "source_only_free": len(free_source),
+        "source_only_bytes": sum(u["bytes"] for u in free_source),
+        "source_only_functions": sum(len(u["functions"]) for u in free_source),
+        "source_only_units": [(u["unit"], u["bytes"]) for u in free_source[:3]],
+        "parked_count": parked_n,
+        "claimed_count": claimed_n,
+        "boundary_count": len(free) - len(free_source),
+    }
 
 
 STRICT_REL = "docs/strict_only_promotion.md"
@@ -615,9 +722,8 @@ def strict_choose(units: list[dict], leads: dict[str, dict], parked: dict[str, s
 def strict_pick(args) -> dict | None:
     """Choose and describe the unit for --start-lane strict-only; None after printing why not."""
     import rodata_layout as rl
-    import rodata_promote as rp
     units = rl.group(rl.gap_rows())
-    leads = {r["unit"]: r for r in rp.boundary_rows()}
+    leads = {r["unit"]: r for r in _cached_boundary_rows()}
     records = plan.read_records(ROOT, None if args.no_remote else pr_ownership.open_pr_heads(ROOT))
     me = str(ROOT.resolve())
     claimed = {r["item"] for r in records if not r.get("stale") and r.get("worktree") != me}
@@ -676,8 +782,12 @@ def plan_lines(state: dict) -> list[str]:
     lines = [f"Plan:     revision {ps['revision']}, current stage {ps['current'] or 'none'}"]
     if ps.get("mine"):
         lines.append(f"          this checkout claims item {ps['mine']}")
-    for rec in ps["claims"]["stale"]:
-        lines.append(f"          stale claim ignored: {rec['item']} ({rec['stale']})")
+    stale = ps["claims"]["stale"]
+    if len(stale) <= 2:
+        for rec in stale:
+            lines.append(f"          stale claim ignored: {rec['item']} ({rec['stale']})")
+    else:
+        lines.append(f"          stale claims ignored ({len(stale)}): " + ", ".join(r["item"] for r in stale))
     lines += ["          " + l for l in plan.warning_lines(ps)]
     if not nxt:
         return lines + ["\nRecommendation: no recommendable plan item; revise config/plan.toml (docs/strategy.md#revising-the-plan)."]
@@ -688,7 +798,8 @@ def plan_lines(state: dict) -> list[str]:
     if pre:
         lines.append(f"  first, the sweep is {state['sweep']['state']} ({state['sweep']['why']}): " + " && ".join(pre))
     if not nxt.get("mine"):
-        lines.append(f"  python3 tools/kickoff.py --start --item {item['id']}")
+        model = os.environ.get("LSW1_MODEL") or "MODEL"
+        lines.append(f"  python3 tools/kickoff.py --start --item {item['id']} --model {model}")
     matched = sweep_matched(state.get("rows"), item.get("functions", []))
     if matched:
         lines.append(sweep_apply_line(matched))
@@ -696,8 +807,6 @@ def plan_lines(state: dict) -> list[str]:
         lines += farm_port_lines(item.get("functions", []))
     if item.get("data") and item.get("note"):
         lines.append("  " + item["note"])
-    else:
-        lines.append(f"  python3 tools/plan.py --item {item['id']}    # its functions")
     return lines
 
 
@@ -710,12 +819,49 @@ def farm_port_lines(names: list[str]) -> list[str]:
             f"  python3 tools/sprint_finish.py --unit src/UNIT.c --matched-from-diff --merge    # drops matched [[parked]] rows; don't edit them by hand"]
 
 
+WORKTREE_CACHE_TTL = 30.0  # seconds: guards untracked files that do not touch .git/index
+
+
+def _worktree_stamp(common: Path, porcelain: str) -> list:
+    """Fast invalidation stamp for worktree_summary(): worktree list + refs + HEAD/index mtimes."""
+    stamps: list = [porcelain]
+    for rel in ("packed-refs", "HEAD", "index", "refs/heads"):
+        stamps.append(nt.file_stamp(common / rel))
+    wt_dir = common / "worktrees"
+    if wt_dir.is_dir():
+        try:
+            with os.scandir(wt_dir) as it:
+                for entry in sorted(it, key=lambda e: e.name):
+                    if entry.is_dir(follow_symlinks=False):
+                        p = Path(entry.path)
+                        stamps.append([entry.name, nt.file_stamp(p / "HEAD"), nt.file_stamp(p / "index")])
+        except OSError:
+            pass
+    return stamps
+
+
 def worktree_summary() -> str | None:
-    """One line from worktree_cleanup's read-only audit, or None when it fails."""
+    """One line from worktree_cleanup's read-only audit, or None when it fails.
+
+    Cached briefly by git worktree/ref/index stamps so repeated kickoff runs take ~2 ms.
+    """
     try:
-        import worktree_cleanup as wc
-        common = Path(wc.git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=ROOT))
+        common_str = git("rev-parse", "--path-format=absolute", "--git-common-dir")
+        if not common_str:
+            return None
+        common = Path(common_str)
         main_checkout = common.parent
+        porcelain = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=main_checkout,
+                                   capture_output=True, text=True, check=True).stdout
+        stamp = _worktree_stamp(common, porcelain)
+        cpath = nt.cache_path("worktree-summary", str(common.resolve()))
+        now = time.time()
+        cached = nt.load_cache(cpath)
+        if (cached and cached.get("stamp") == stamp
+                and now - float(cached.get("time") or 0) <= WORKTREE_CACHE_TTL
+                and isinstance(cached.get("summary"), str)):
+            return cached["summary"]
+        import worktree_cleanup as wc
         trees = wc.worktrees(main_checkout)
         lines = wc.audit(trees, main_checkout, ROOT.resolve(), main_checkout / "work" / "archive" / "worktrees")
     except Exception:
@@ -731,7 +877,9 @@ def worktree_summary() -> str | None:
         if len(cells) >= 7 and cells[6].isdigit():
             parked += int(cells[6])
     detail = ", ".join(f"{v} {k}" for k, v in kinds.items()) or "none need attention"
-    return f"{len(trees)} worktrees: {detail}; {parked} parked notes"
+    summary = f"{len(trees)} worktrees: {detail}; {parked} parked notes"
+    nt.save_cache(cpath, {"v": nt._CACHE_VERSION, "stamp": stamp, "time": now, "summary": summary})
+    return summary
 
 
 def lane_table(state: dict) -> tuple[list[str], dict, dict | None, dict | None]:
@@ -753,9 +901,24 @@ def lane_table(state: dict) -> tuple[list[str], dict, dict | None, dict | None]:
         filt = " (no sweep yet)"
     so = state.get("strict_only")
     if so:
-        top = ", ".join(f"{u} {b:,}" + (" (wrong TU start)" if lead else "") for u, b, lead in so["units"])
-        lines.append(f"  strict-only  {so['functions']} fn, {so['bytes']:,} B verified but not counted; top {top}"
-                     f"  ->  docs/strict_only_promotion.md (python3 tools/rodata_promote.py boundaries)")
+        so_free = so.get("source_only_free")
+        if so_free is None:
+            top = ", ".join(f"{u} {b:,}" + (" (wrong TU start)" if lead else "") for u, b, lead in so["units"])
+            lines.append(f"  strict-only  {so['functions']} fn, {so['bytes']:,} B verified but not counted; top {top}"
+                         f"  ->  docs/strict_only_promotion.md (python3 tools/rodata_promote.py boundaries)")
+        elif so_free > 0:
+            top = ", ".join(f"{u} {b:,}" for u, b in so["source_only_units"])
+            note = f" ({so['parked_count']} parked)" if so.get("parked_count") else ""
+            lines.append(f"  strict-only  {so['source_only_functions']} fn, {so['source_only_bytes']:,} B free{note}; top {top}"
+                         f"  ->  python3 tools/kickoff.py --start-lane strict-only --model MODEL")
+        else:
+            top = ", ".join(f"{u} {b:,}" for u, b, _ in so["units"])
+            reasons = [f"{n} {lbl}" for n, lbl in (
+                (so.get("parked_count", 0), "parked"),
+                (so.get("claimed_count", 0), "claimed"),
+                (so.get("boundary_count", 0), "wrong TU start"),
+            ) if n]
+            lines.append(f"  strict-only  none free for --source-only ({', '.join(reasons)}: {top}; needs split review)")
     lines.append(f"  near-misses  {len(near)} fn, {near_lane['bytes']:,} B at >=90%{filt}; top {units_of(near)}"
                  f"  ->  python3 tools/sweep_permute.py --apply, or python3 tools/kickoff.py --start-lane near-misses --off-plan REASON")
     hint = (f"python3 tools/score_fn.py {drafts[0]['name']} {drafts[0]['source']} "
@@ -860,22 +1023,24 @@ def audit_conflicts(unit: str | None, owned: set[str]) -> list[str]:
     out = []
     if unit and unit in owned:
         out.append(f"unit {unit} is owned by another active t3/sprint-* branch or PR")
-    summary = worktree_summary()
-    if summary:
-        out.append(f"worktrees: {summary} (details: python3 tools/worktree_cleanup.py --audit)")
+    if unit:
+        summary = worktree_summary()
+        if summary:
+            out.append(f"worktrees: {summary} (details: python3 tools/worktree_cleanup.py --audit)")
     return out
 
 
-def plan_gate(lane: str, item_id: str | None, args) -> tuple[str | None, dict | None]:
+def plan_gate(lane: str, item_id: str | None, args, state: dict | None = None) -> tuple[str | None, dict | None]:
     """(error or None, plan state or None). A plan item must be the next one (or this checkout's)
     and not claimed elsewhere; everything else needs --off-plan REASON. The near-miss lane's plan
     scope comes from the state."""
-    try:
-        state = plan_status(not args.no_remote)
-    except plan.PlanError as exc:
-        if args.off_plan and not item_id:
-            return None, None
-        return f"error: {exc}", None
+    if state is None:
+        try:
+            state = plan_status(not args.no_remote)
+        except plan.PlanError as exc:
+            if args.off_plan and not item_id:
+                return None, None
+            return f"error: {exc}", None
     nxt = state["next"]
     hint = (f"the plan's next item is {nxt['item']['id']} (python3 tools/kickoff.py --start --item "
             f"{nxt['item']['id']})" if nxt else "the plan has no recommendable item (python3 tools/plan.py)")
@@ -905,14 +1070,15 @@ def plan_gate(lane: str, item_id: str | None, args) -> tuple[str | None, dict | 
     return None, state
 
 
-def resolve_next(args) -> tuple[str | None, str]:
+def resolve_next(args, state: dict | None = None) -> tuple[str | None, str]:
     """(item id or None, why) for `--item next`: this checkout's open claim, else the plan's
     next item, else, when `budget_minutes` is at most plan.SHORT_BUDGET, the first of
     plan.short_items(): a short run skips the data item, the parked-retry lane and big functions."""
-    try:
-        state = plan_status(not args.no_remote)
-    except plan.PlanError as exc:
-        return None, str(exc)
+    if state is None:
+        try:
+            state = plan_status(not args.no_remote)
+        except plan.PlanError as exc:
+            return None, str(exc)
     nxt, minutes = state["next"], budget_minutes(args)
     if nxt and nxt.get("mine"):
         return nxt["item"]["id"], "this checkout's claim"
@@ -1068,18 +1234,129 @@ MODEL_ERROR = ("error: name the model for the bench record: --model ID (the exac
                "recorded as 'unknown'")
 
 
+def _extract_ledger_seed(target: dict) -> str | None:
+    """Extract a ProDG game ledger seed snapshot to work/<FN>/seed.c if absent; return relative path or None."""
+    seed = target.get("seed") or {}
+    if seed.get("kind") != "ledger" or not seed.get("path"):
+        return None
+    unit = target.get("unit") or ""
+    if not unit or unit.startswith(("dolphin/", "sn/", "runtime/")):
+        return None
+    src_rel = target.get("source")
+    dest = ROOT / "work" / target["name"] / "seed.c"
+    if dest.is_file():
+        return str(dest.relative_to(ROOT))
+    try:
+        rec = json.loads(Path(seed["path"]).read_text())
+        sources = rec.get("sources") or {}
+        blob = (sources.get(src_rel) if src_rel else None) or next(iter(sources.values()), None)
+        text = blob.get("text") if isinstance(blob, dict) else None
+        if not text:
+            return None
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(text)
+        return str(dest.relative_to(ROOT))
+    except (OSError, ValueError):
+        return None
+
+
+def start_target_brief(item: dict, targets: list[dict], rows: list[dict] | None,
+                       minutes: float | None, per_min: float) -> tuple[list[str], dict | None, list[str]]:
+    """Format the concise start brief for a code plan item.
+
+    Returns (brief_lines, first_hand_target, next_commands).
+    """
+    hand = [t for t in targets if not t["sweep_matched"]]
+    lines: list[str] = []
+    if hand:
+        quick = [t for t in hand if (t["size"] and t["size"] < HARD_SIZE) or t["best_ratio"] >= NEAR]
+        if not quick:
+            lines.append(f"HARD ITEM: no function under {HARD_SIZE:#x} bytes or at {NEAR:.0%}. "
+                         "Stop rule: at 30 min without a strict match, park with `tools/plan.py --park`, "
+                         "commit it for the PR and start the next item.")
+        lines.extend(budget_lines([t["name"] for t in targets], rows, minutes, per_min))
+        limit = 12 if len(hand) <= 12 else 10
+        shown = hand[:limit]
+        cut = len(hand) - len(shown)
+        hdr = f"Functions ({len(hand)} hand, cheapest first"
+        hdr += f"; showing top {len(shown)}, all: python3 tools/plan.py --item {item['id']} --limit 0):" if cut else "):"
+        lines.append(hdr)
+        for idx_i, t in enumerate(shown, 1):
+            src = t["source"] or "-"
+            tag = " [reopened]" if t["reopened"] else ""
+            lines.append(f"  {idx_i:2d}. {t['name']:<26} {t['size']:#6x}  {src:<34}  {t['seed']['label']}{tag}")
+        if cut:
+            lines.append(f"  ... +{cut} more (python3 tools/plan.py --item {item['id']} --limit 0)")
+
+    head = hand[0] if hand else None
+    next_cmds: list[str] = []
+    if head:
+        src = head["source"] or "src/UNIT.c"
+        seed = head["seed"]
+        extracted = None
+        if seed["kind"] == "ledger" and not head["defined"]:
+            extracted = _extract_ledger_seed(head)
+        lines.append(f"\nFirst target: {head['name']} ({head['size']:#x} B, {src})")
+        seed_detail = seed["label"]
+        if extracted:
+            seed_detail += f" -> {extracted}"
+        elif seed.get("path") and seed["kind"] != "src":
+            seed_detail += f" ({seed['path']})"
+        lines.append(f"  seed:       {seed_detail}")
+        park = head.get("park")
+        hyp = (park.get("hypothesis") if park else "") or seed.get("hypothesis") or ""
+        nxt_idea = park.get("next_idea") if park else ""
+        if hyp:
+            lines.append(f"  hypothesis: {plan._truncate(hyp, 200)}")
+        if nxt_idea:
+            lines.append(f"  next idea:  {plan._truncate(nxt_idea, 200)}")
+        if seed["kind"] == "sweep" and seed.get("path"):
+            next_cmds.append(f"  python3 tools/score_fn.py {head['name']} {src} --body {seed['path']} --diff-json")
+        elif head["defined"]:
+            next_cmds.append(f"  python3 tools/score_fn.py {head['name']} {src} --diff-json")
+        elif extracted:
+            next_cmds.append(f"  python3 tools/score_fn.py {head['name']} {extracted} --diff-json")
+        elif head.get("source_exists"):
+            next_cmds.append(f"  python3 tools/draft_fn.py {head['name']} --no-ghidra --score")
+            next_cmds.append(f"  python3 tools/score_fn.py {head['name']} {src} --body work/{head['name']}/draft_m2c.c --diff-json")
+        else:
+            next_cmds.append(f"  python3 tools/score_fn.py {head['name']} {src} --diff-json")
+        next_cmds.append(f"  python3 tools/sprint_finish.py --unit {src} --matched-from-diff --merge "
+                         "--parked 'FN=score: mismatch; next: idea' --deferred FN ...")
+    return lines, head, next_cmds
+
+
 @pr_ownership.snapshot()
 def start(lane: str, unit: str | None, names: list[str], args, item_id: str | None = None) -> int:
     if problem := build_state()["problem"]:
         print(f"error: {problem}; run tools/build-quiet, then rerun kickoff", file=sys.stderr)
         return 2
+    bundle = None
+    preloaded_state = None
+    if (lane != "strict-only"
+            and getattr(plan_status, "__module__", "") == __name__
+            and getattr(plan.status, "__module__", "") == "plan"
+            and getattr(plan.load_report, "__module__", "") == "plan"
+            and getattr(plan.load_plan, "__module__", "") == "plan"
+            and getattr(plan.strict_only, "__module__", "") == "plan"):
+        try:
+            bundle = plan.evaluated_bundle(check_report=False)
+            ps = bundle["state"]
+            cl = plan.claims(ps, remote=not args.no_remote)
+            ps["claims"] = cl
+            ps["next"] = plan.next_item(ps, cl)
+            ps["mine"] = plan.mine(cl)
+            ps["yield"] = {}
+            preloaded_state = ps
+        except plan.PlanError:
+            bundle = preloaded_state = None
     if item_id == "next":
-        item_id, why = resolve_next(args)
+        item_id, why = resolve_next(args, state=preloaded_state)
         if item_id is None:
             print(f"error: {why}", file=sys.stderr)
             return 2
         print(f"next item: {item_id} ({why})")
-    error, state = plan_gate(lane, item_id, args)
+    error, state = plan_gate(lane, item_id, args, state=preloaded_state)
     if error:
         print(error, file=sys.stderr)
         return 2
@@ -1101,23 +1378,31 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
         if strict is None:
             return 3
         unit, names = strict["unit"], strict["functions"]
-    try:
-        ready_rows, _ = nt.collect(max_size=0x100000)
-    except nt.TargetError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-    owned = nt.owned_units(ready_rows, remote=not args.no_remote)
-    conflicts = audit_conflicts(unit, owned)
-    for line in conflicts:
-        print(f"ownership: {line}")
-    if unit and conflicts and conflicts[0].startswith("unit ") and not args.force:
-        print("error: another sprint owns this unit; pick another or pass --force", file=sys.stderr)
-        return 2
-    scope = None
-    item = plan.find_item(state, item_id) if item_id else None
-    if item_id:
-        scope = plan.functions_for(item_id, state)
-    elif lane == "near-misses" and state and not args.all:
+    item = plan.find_item(state, item_id) if item_id and state else None
+    scope = plan.functions_for(item_id, state) if item_id else None
+    ready_rows: list[dict] = []
+    owned: set[str] = set()
+    if not (lane == "plan" and item and item.get("data")):
+        try:
+            if getattr(nt.collect, "__module__", "") == "next_target":
+                ready_rows, _ = nt.collect(max_size=0x100000,
+                                           names=set(scope) if (lane == "plan" and scope) else None,
+                                           matched=bundle["matched"] if bundle else None,
+                                           include_opensaga=False)
+            else:
+                ready_rows, _ = nt.collect(max_size=0x100000)
+        except nt.TargetError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        if lane != "plan":
+            owned = nt.owned_units(ready_rows, remote=not args.no_remote)
+            conflicts = audit_conflicts(unit, owned)
+            for line in conflicts:
+                print(f"ownership: {line}")
+            if unit and conflicts and conflicts[0].startswith("unit ") and not args.force:
+                print("error: another sprint owns this unit; pick another or pass --force", file=sys.stderr)
+                return 2
+    if lane == "near-misses" and state and not args.all:
         targets = plan.plan_targets(state=state)
         scope = targets["functions"] + targets["stage"]
         print(f"near misses: plan item {targets['item']}, then the rest of stage {targets['stage_id']} "
@@ -1138,11 +1423,9 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
         code = sf.record_baseline(queue, allow_behind=True, extra=extra)
         if code:
             return code
+    target_brief_lines: list[str] = []
+    target_next_cmds: list[str] = []
     if item_id:
-        sizes = {f["name"]: int(f.get("size") or 0) for f in ready_rows}
-        for line in item_profile(rows, scope or [], sizes, budget_minutes(args),
-                                 matches_per_min(sb.compare(), args.model)):
-            print(line)
         print(f"claim: {plan.claim(item_id)}")
     if strict:
         print(f"claim: {plan.claim(strict['key'])}")
@@ -1159,8 +1442,26 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
     swept = sweep_matched(rows, queue) if lane == "plan" else []
     if swept:
         print(sweep_apply_line(swept).strip())
-    print(f"queue: {len(queue)} names" + (f": {' '.join(queue[:12])}{' ...' if len(queue) > 12 else ''}"
-                                          if queue else ""))
+    if item_id and item and not item.get("data") and item_id != plan.FARM_ID:
+        fn_meta = dict((bundle or {}).get("fn_meta") or {})
+        for r in ready_rows:
+            fn_meta.setdefault(r["name"], [r.get("unit"), int(r.get("size") or 0), None])
+        defined = {r["name"] for r in ready_rows if r.get("defined")}
+        ledger_seeds = (nt.best_ledger_seeds(set(scope or ()))
+                        if getattr(nt.collect, "__module__", "") == "next_target" else {})
+        enriched = plan.item_targets(
+            item, state, fn_meta=fn_meta, sweep_rows=rows, sweep_dir=args.sweep_dir,
+            ledger_seeds=ledger_seeds, defined=defined,
+        )
+        per_min = matches_per_min(_bench_records(), args.model)
+        target_brief_lines, _, target_next_cmds = start_target_brief(
+            item, enriched, rows, budget_minutes(args), per_min,
+        )
+        for line in target_brief_lines:
+            print(line)
+    else:
+        print(f"queue: {len(queue)} names" + (f": {' '.join(queue[:12])}{' ...' if len(queue) > 12 else ''}"
+                                              if queue else ""))
     print("\nNext:")
     if strict:
         for line in strict_steps(strict):
@@ -1175,12 +1476,14 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
     elif lane == "plan" and item_id == plan.FARM_ID:
         for line in farm_port_lines(queue):
             print(line)
+    elif lane == "plan" and target_next_cmds:
+        for line in target_next_cmds:
+            print(line)
     elif lane == "plan":
         swept_names = {r["name"] for r in swept}
         head = next((n for n in queue if n not in swept_names), None)
         first = next((r for r in ready_rows if r["name"] == head), None)
-        src = (first or {}).get("source_path") or "src/UNIT.c"
-        print(f"  python3 tools/next_target.py           # the item's targets, ranked")
+        src = (first or {}).get("source_path") or (f"src/{first['unit']}.c" if first and first.get("unit") else "src/UNIT.c")
         print(f"  python3 tools/score_fn.py {head or 'NAME'} {src} --diff-json")
         print(f"  python3 tools/sprint_finish.py --unit {src} --matched-from-diff --merge "
               "--parked 'FN=score: mismatch; next: idea' --deferred FN ...")

@@ -169,3 +169,68 @@ class SprintOwnershipTests(unittest.TestCase):
         with contextlib.redirect_stdout(buf):
             nt.print_by_unit(rows, args, owned={"a"})
         self.assertEqual(json.loads(buf.getvalue()), [])
+
+
+class CacheInvalidationTests(unittest.TestCase):
+    def test_defined_in_src_cache_invalidates_on_edit_and_delete(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "src"
+            cache = Path(tmp) / "cache"
+            src.mkdir()
+            f = src / "unit.c"
+            f.write_text("void fn_a(void) {\n}\n")
+            with mock.patch.object(nt, "SRC", src), mock.patch.dict(os.environ, {"LSW1_CACHE": str(cache)}):
+                self.assertEqual(nt.defined_in_src(), {"fn_a"})
+                # Modify file with a different size & mtime -> cache must miss and re-parse.
+                f.write_text("void fn_a(void) {\n}\nvoid fn_b(int x) {\n    return;\n}\n")
+                self.assertEqual(nt.defined_in_src(), {"fn_a", "fn_b"})
+                f.unlink()
+                self.assertEqual(nt.defined_in_src(), set())
+
+    def test_ledger_index_and_best_seeds_invalidate_on_new_attempt(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            led = Path(tmp) / "hillclimb"
+            cache = Path(tmp) / "cache"
+            sub = led / "abc123"
+            sub.mkdir(parents=True)
+            (sub / "0001.json").write_text(json.dumps({
+                "function": "Foo", "returncode": 1, "unit": "auto/u",
+                "hypothesis": "try 1", "timestamp": "2026-12-20T00:00:00Z",
+                "report": {"exact_insns": 40, "target_insns": 50, "verdict": "MISMATCH"},
+            }))
+            with mock.patch.object(nt, "LEDGERS", led), mock.patch.dict(os.environ, {"LSW1_CACHE": str(cache)}):
+                self.assertEqual(nt.ledger_state(), (set(), {"Foo": 1}))
+                seeds = nt.best_ledger_seeds({"Foo"})
+                self.assertEqual((seeds["Foo"]["exact"], seeds["Foo"]["target"]), (40, 50))
+                # Add a better attempt -> cache must pick it up immediately.
+                (sub / "0002.json").write_text(json.dumps({
+                    "function": "Foo", "returncode": 0, "unit": "auto/u",
+                    "hypothesis": "try 2", "timestamp": "2026-12-21T00:00:00Z",
+                    "report": {"exact_insns": 50, "target_insns": 50, "verdict": "MATCH"},
+                }))
+                self.assertEqual(nt.ledger_state(), ({"Foo"}, {"Foo": 2}))
+                seeds = nt.best_ledger_seeds({"Foo"})
+                self.assertEqual((seeds["Foo"]["exact"], seeds["Foo"]["hypothesis"]), (50, "try 2"))
+
+    def test_pr_ownership_snapshot_shares_local_branches(self):
+        import subprocess
+        from tools import pr_ownership
+        calls = []
+
+        def fake_run(cmd, **kw):
+            calls.append(cmd)
+            if "--no-merged" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, "t3/plan-frame\norigin/t3/sprint-u\n")
+            if "--show-current" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, "t3/work\n")
+            return subprocess.CompletedProcess(cmd, 0, "")
+
+        with mock.patch.object(pr_ownership.subprocess, "run", side_effect=fake_run):
+            with pr_ownership.snapshot():
+                self.assertEqual(pr_ownership.unmerged_branches(Path("/r"), "t3/plan-"), frozenset({"t3/plan-frame"}))
+                self.assertEqual(pr_ownership.unmerged_branches(Path("/r"), "t3/sprint-"), frozenset({"t3/sprint-u"}))
+                self.assertEqual(pr_ownership.current_branch(Path("/r")), "t3/work")
+                self.assertEqual(pr_ownership.current_branch(Path("/r")), "t3/work")
+        self.assertEqual(len(calls), 2)  # 1 git branch --no-merged + 1 git branch --show-current

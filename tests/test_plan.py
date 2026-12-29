@@ -452,6 +452,102 @@ class ParkFunctionsTest(unittest.TestCase):
         with self.assertRaises(plan.PlanError):
             plan.park_functions(["bare"], Path("/nonexistent"))
 
+    def test_parse_park_reason_splits_score_hypothesis_and_next(self):
+        p = plan.parse_park_reason("retried: Best 44/62 (nudlist): wrong spill; Next: hoist cursor")
+        self.assertTrue(p["retried"])
+        self.assertEqual(p["best"], "44/62")
+        self.assertAlmostEqual(p["closeness"], 44 / 62)
+        self.assertEqual(p["hypothesis"], "Best 44/62 (nudlist): wrong spill")
+        self.assertEqual(p["next_idea"], "hoist cursor")
+
+    def test_park_edit_update_show_and_close_roundtrip(self):
+        import contextlib
+        import io
+        import tomllib
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "plan.toml"
+            path.write_text('revision = 1\n\n[[parked]]\nfunction = "fn_a"\nreason = "best 10/20: old; next: try x"\ncandidates = 5\n')
+            with mock.patch.object(plan, "PLAN", path):
+                # Show
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(plan.main(["--park-show", "fn_a"]), 0)
+                self.assertIn("hypothesis: best 10/20: old", out.getvalue())
+                self.assertIn("next:       try x", out.getvalue())
+                # Update in place without forcing retried
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(plan.main([
+                        "--park-update", "fn_a=best 18/20: closer; next: try y",
+                        "--candidates", "12", "--triage-question", "Which reg?",
+                    ]), 0)
+                row = tomllib.loads(path.read_text())["parked"][0]
+                self.assertEqual(row["reason"], "best 18/20: closer; next: try y")
+                self.assertEqual(row["candidates"], 12)
+                self.assertEqual(row["triage_question"], "Which reg?")
+                # Update metadata only (--retried and clear triage_question)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(plan.main(["--park-update", "fn_a", "--retried", "--triage-question", ""]), 0)
+                row = tomllib.loads(path.read_text())["parked"][0]
+                self.assertTrue(row["reason"].startswith("retried: "))
+                self.assertNotIn("triage_question", row)
+                # Unknown function rejected by --park-update
+                with contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(plan.main(["--park-update", "fn_missing=x"]), 2)
+                # Close removes the row
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(plan.main(["--park-close", "fn_a"]), 0)
+                self.assertEqual(tomllib.loads(path.read_text()).get("parked", []), [])
+
+    def test_compact_json_is_bounded_and_notes_omissions(self):
+        big_plan = json.loads(json.dumps(PLAN))
+        big_plan["parked"] = [{"function": f"p_{i}", "reason": "best 1/2: " + "x" * 200} for i in range(100)]
+        st = state_with(plan_=big_plan)
+        compact = plan.compact_json(st)
+        full = plan.jsonable(st)
+        self.assertEqual(compact["parked_count"], 100)
+        self.assertNotIn("parked", compact)
+        self.assertIn("--full", compact["omitted"])
+        self.assertLess(len(json.dumps(compact)), len(json.dumps(full)) // 4)
+
+    def test_item_targets_ranks_by_best_seed_and_formats_near_100_precisely(self):
+        st = state_with(plan_=dict(PLAN, parked=[
+            {"function": "a2", "reason": "best 10/20: slow; next: split loop"},
+            {"function": "b1", "reason": "best 454/455: one reg; next: swap r9/r11"},
+        ]))
+        item = {"id": "core", "stage": "s1", "units": ["core/a", "core/b"],
+                "functions": ["a2", "b1"], "reopened": ["a2"]}
+        fn_meta = {"a2": ["core/a", 20, 50.0], "b1": ["core/b", 30, 99.8]}
+        ledger = {"b1": {"exact": 454, "target": 455, "ratio": 454 / 455, "verdict": "MISMATCH",
+                         "path": "/l/0001.json", "unit": "core/b", "hypothesis": "h", "timestamp": "", "src_keys": []}}
+        rows = plan.item_targets(item, st, fn_meta=fn_meta, ledger_seeds=ledger, defined=set())
+        self.assertEqual([r["name"] for r in rows], ["b1", "a2"])
+        self.assertIn("99.8%", rows[0]["seed"]["label"])
+        self.assertNotIn("100%", rows[0]["seed"]["label"])
+        self.assertEqual(rows[1]["park"]["next_idea"], "split loop")
+
+    def test_evaluated_bundle_cache_invalidates_on_plan_edit(self):
+        import os
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            plan_path = root / "plan.toml"
+            rep_path = root / "report.json"
+            strict_path = root / "strict_verified.json"
+            cache = root / "cache"
+            plan_path.write_text('revision = 1\n[[stage]]\nid = "s1"\n[[stage.item]]\nid = "it1"\nfunctions = ["a1"]\n')
+            rep_path.write_text(json.dumps({"measures": {"matched_code": "0", "total_code": "16"},
+                                            "units": [{"name": "main/u", "functions": [{"name": "a1", "size": "16"}]}]}))
+            strict_path.write_text(json.dumps({"report": "k", "checked": {}}))
+            with mock.patch.object(plan, "PLAN", plan_path), mock.patch.object(plan, "REPORT", rep_path), \
+                    mock.patch.object(plan, "strict_only", return_value=set()), \
+                    mock.patch.object(plan, "farm_wins", return_value=set()), \
+                    mock.patch.dict(os.environ, {"LSW1_CACHE": str(cache)}):
+                b1 = plan.evaluated_bundle(check_report=False)
+                self.assertEqual(b1["state"]["revision"], 1)
+                plan_path.write_text('revision = 2\n[[stage]]\nid = "s1"\n[[stage.item]]\nid = "it1"\nfunctions = ["a1"]\n')
+                b2 = plan.evaluated_bundle(check_report=False)
+                self.assertEqual(b2["state"]["revision"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
