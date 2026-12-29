@@ -1507,3 +1507,86 @@ void fn_8004BE2C(u8* src, u32* dst, u32 width, u32 height)
 static const char unk_80194C0C[] = "HVQM4 bufa alloc error !\n";
 static const char unk_80194C28[] = "HVQM4 bufv alloc error !\n";
 static const u32 unk_80194C44[1] __attribute__((section(".rodata"))) = { 0 };
+
+extern s32 DVDCancel(void *);
+
+s32 fn_8004B8F0(s32 arg0, s32 arg1, HVQM4DvdStream *arg2)
+{
+    u8 *dst = (u8 *)arg0;
+    s32 total = 0;
+
+    while (total < arg1) {
+        s32 chunk = arg2->nextOffset - arg2->limitOffset;
+        s32 rem = arg1 - total;
+        s32 status;
+
+        if (chunk > rem) {
+            chunk = rem;
+        }
+
+        status = DVDGetCommandBlockStatus(arg2);
+        if (status != arg2->driveStatus) {
+            arg2->driveStatus = status;
+            if (arg2->onStatusChange != NULL) {
+                arg2->onStatusChange(arg2->callbackArg0, arg2->callbackArg1, status);
+            }
+        }
+
+        if (arg2->result == 1) {
+            fn_8004B66C(arg2);
+        }
+        if (arg2->result == -1) {
+            return -1;
+        }
+
+        if (lbl_80408388 != 0) {
+            DVDCancel(arg2);
+            chunk = 0;
+        }
+
+        if (chunk > 0) {
+            s32 nextTotal;
+            if (dst == NULL) {
+                u8 *pos = arg2->readPosition + chunk;
+                u8 *end = arg2->readEnd;
+                u8 *base = arg2->ringBuffer;
+                if (pos >= end) {
+                    pos = base + (pos - end);
+                }
+                arg2->readPosition = pos;
+                nextTotal = total + chunk;
+            } else {
+                u8 *dstEnd = dst + chunk;
+                u8 *src = arg2->readPosition;
+                u8 *base = arg2->ringBuffer;
+                u8 *end = arg2->readEnd;
+                nextTotal = total + chunk;
+                while (dst < dstEnd) {
+                    *dst++ = *src++;
+                    if (src == end) {
+                        src = base;
+                    }
+                }
+                arg2->readPosition = src;
+            }
+            total = nextTotal;
+            arg2->limitOffset += chunk;
+        }
+    }
+
+    if (arg2->result == 1) {
+        fn_8004B66C(arg2);
+    }
+    if (arg2->result == -1) {
+        return -1;
+    } else {
+        s32 status = DVDGetCommandBlockStatus(arg2);
+        if (status != arg2->driveStatus) {
+            arg2->driveStatus = status;
+            if (arg2->onStatusChange != NULL) {
+                arg2->onStatusChange(arg2->callbackArg0, arg2->callbackArg1, status);
+            }
+        }
+    }
+    return total;
+}
