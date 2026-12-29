@@ -1,5 +1,6 @@
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 import unittest.mock
@@ -411,3 +412,240 @@ class ProvenanceTests(unittest.TestCase):
         results = {"a": True, "b": True, "c": True, "old": True, "bad": False}
         self.assertEqual(sprint_finish.verification_provenance(results, ["a", "b", "c"], events),
                          {"a": "automated", "b": "manual", "c": "unlogged", "old": "pre-existing", "bad": "failed"})
+
+
+class ZeroArgFinishTests(unittest.TestCase):
+    def _make_repo(self, tmp: Path):
+        def git(*args):
+            subprocess.run(['git', '-C', str(tmp), '-c', 'user.name=t', '-c', 'user.email=t@t',
+                            '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', *args],
+                           check=True, capture_output=True)
+        git('init', '-q', '-b', 'main')
+        (tmp / 'src').mkdir()
+        (tmp / 'src' / 'u.c').write_text('void old_fn(void) {}\n')
+        (tmp / 'config').mkdir()
+        (tmp / 'config' / 'plan.toml').write_text('revision = 1\n')
+        git('add', '.')
+        git('commit', '-qm', 'init')
+        git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        git('checkout', '-qb', 'feat')
+        (tmp / 'build' / 'GL5E4F').mkdir(parents=True)
+        (tmp / 'work').mkdir()
+        return git
+
+    def _write_report(self, tmp: Path, fns: list[dict], code: int = 100, data: int = 200, secs: list[dict] | None = None):
+        report = {
+            "measures": {
+                "matched_functions": sum(1 for f in fns if (f.get("fuzzy_match_percent") or 0) >= 100),
+                "matched_code": code,
+                "matched_code_percent": 10.0,
+                "matched_data": data,
+                "matched_data_percent": 20.0,
+            },
+            "units": [{"name": "main/u", "functions": fns, "sections": secs or []}],
+        }
+        (tmp / 'build' / 'GL5E4F' / 'report.json').write_text(json.dumps(report))
+
+    def test_zero_arg_code_sprint_infers_unit_queue_matched_parked_and_deferred(self):
+        import io, contextlib
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._make_repo(root)
+            (root / 'src' / 'u.c').write_text('void old_fn(void) {}\nvoid fn_ok(void) {}\n')
+            (root / 'config' / 'plan.toml').write_text(
+                'revision = 1\n\n[[parked]]\nfunction = "fn_park"\n'
+                'reason = "Best 10/12: mismatch. Next: try inline"\ncandidates = 30\n'
+            )
+            queue = ['fn_ok', 'fn_park', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7']
+            baseline = {
+                "lane": "plan", "item": "frame", "unit": None,
+                "functions": 1, "code": 100, "code_percent": 10.0,
+                "data": 200, "data_percent": 20.0,
+                "strict_only_functions": 0, "strict_only_bytes": 0,
+                "matched_names": ["old_fn"], "counted_names": ["old_fn"],
+                "counted_sections": [], "dol_sha1": None, "head": "abc",
+                "queue": queue,
+                "strict_baseline": {n: False for n in queue},
+            }
+            (root / 'work' / 'sprint_baseline.json').write_text(json.dumps(baseline))
+            self._write_report(root, [
+                {"name": "old_fn", "fuzzy_match_percent": 100, "size": 4},
+                {"name": "fn_ok", "fuzzy_match_percent": 100, "size": 16},
+            ], code=116, data=200)
+
+            out = io.StringIO()
+            err = io.StringIO()
+            with unittest.mock.patch.object(sprint_finish, 'ROOT', root), \
+                    unittest.mock.patch.object(sprint_finish, 'BASELINE', root / 'work' / 'sprint_baseline.json'), \
+                    unittest.mock.patch.object(sprint_finish, 'DOL', root / 'build' / 'GL5E4F' / 'main.dol'), \
+                    unittest.mock.patch.object(sprint_finish, 'ORIG_DOL', root / 'orig' / 'main.dol'), \
+                    unittest.mock.patch.object(sprint_finish, 'build_is_fresh', return_value=True), \
+                    unittest.mock.patch.object(sprint_finish, 'verify', return_value=True), \
+                    unittest.mock.patch.object(sprint_finish.strict_gap, 'verified', return_value=set()), \
+                    unittest.mock.patch.object(sprint_finish, 'park_evidence', side_effect=[{'fn_park': 30}, {f'd{i}': None for i in range(1, 8)}]), \
+                    unittest.mock.patch.object(sprint_finish, 'check_plan_validate', return_value={"skipped": False, "ok": True, "warnings": []}), \
+                    unittest.mock.patch('sprint_bench.load', return_value=[]), \
+                    unittest.mock.patch('sprint_bench.finish', return_value=root / 'bench.json') as bench_fin, \
+                    unittest.mock.patch('plan.finish_claims', return_value=['frame']) as claim_fin, \
+                    unittest.mock.patch('plan.unpark_functions', return_value=[]), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = sprint_finish.main([])
+            self.assertEqual(rc, 0, err.getvalue())
+            text = out.getvalue()
+            self.assertIn('PASS: `frame` (1 matched, 1 parked, 7 deferred; build reused', text)
+            self.assertIn('| fn_ok | VERIFIED |', text)
+            self.assertIn('| fn_park | parked Best 10/12', text)
+            self.assertIn('+2 more omitted, pass `--full` to list all', text)
+            self.assertIn('- Gates:', text)
+            bench_fin.assert_called_once()
+            claim_fin.assert_called_once()
+
+    def test_zero_arg_data_sprint_with_empty_queue_succeeds_and_reports_data_delta(self):
+        import io, contextlib
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._make_repo(root)
+            baseline = {
+                "lane": "plan", "item": "rodata", "unit": None,
+                "functions": 1, "code": 100, "code_percent": 10.0,
+                "data": 200, "data_percent": 20.0,
+                "strict_only_functions": 0, "strict_only_bytes": 0,
+                "matched_names": ["old_fn"], "counted_names": ["old_fn"],
+                "counted_sections": [], "dol_sha1": None, "head": "abc",
+                "queue": [], "strict_baseline": {},
+            }
+            (root / 'work' / 'sprint_baseline.json').write_text(json.dumps(baseline))
+            self._write_report(root, [{"name": "old_fn", "fuzzy_match_percent": 100, "size": 4}],
+                               code=100, data=520,
+                               secs=[{"name": ".rodata", "size": 320, "fuzzy_match_percent": 100.0}])
+            out, err = io.StringIO(), io.StringIO()
+            with unittest.mock.patch.object(sprint_finish, 'ROOT', root), \
+                    unittest.mock.patch.object(sprint_finish, 'BASELINE', root / 'work' / 'sprint_baseline.json'), \
+                    unittest.mock.patch.object(sprint_finish, 'DOL', root / 'build' / 'GL5E4F' / 'main.dol'), \
+                    unittest.mock.patch.object(sprint_finish, 'ORIG_DOL', root / 'orig' / 'main.dol'), \
+                    unittest.mock.patch.object(sprint_finish, 'build_is_fresh', return_value=True), \
+                    unittest.mock.patch.object(sprint_finish.strict_gap, 'verified', return_value=set()), \
+                    unittest.mock.patch.object(sprint_finish, 'check_plan_validate', return_value={"skipped": False, "ok": True, "warnings": []}), \
+                    unittest.mock.patch('sprint_bench.load', return_value=[]), \
+                    unittest.mock.patch('sprint_bench.finish', return_value=root / 'bench.json') as bench_fin, \
+                    unittest.mock.patch('plan.finish_claims', return_value=['rodata']), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = sprint_finish.main([])
+            self.assertEqual(rc, 0, err.getvalue())
+            self.assertIn('data 200 → 520 B (+320 B)', out.getvalue())
+            self.assertEqual(bench_fin.call_args.args[0]["data_bytes_delta"], 320)
+
+    def test_zero_arg_still_enforces_hypothesis_floor_and_names_exact_command(self):
+        import io, contextlib
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._make_repo(root)
+            baseline = {
+                "lane": "plan", "item": "frame", "unit": None,
+                "functions": 1, "code": 100, "code_percent": 10.0,
+                "strict_only_functions": 0, "strict_only_bytes": 0,
+                "matched_names": ["old_fn"], "counted_names": ["old_fn"],
+                "dol_sha1": None, "head": "abc",
+                "queue": ["fn_half"], "strict_baseline": {"fn_half": False},
+            }
+            (root / 'work' / 'sprint_baseline.json').write_text(json.dumps(baseline))
+            err = io.StringIO()
+            with unittest.mock.patch.object(sprint_finish, 'ROOT', root), \
+                    unittest.mock.patch.object(sprint_finish, 'BASELINE', root / 'work' / 'sprint_baseline.json'), \
+                    unittest.mock.patch.object(sprint_finish, 'park_evidence', side_effect=[{}, {'fn_half': 7}]), \
+                    contextlib.redirect_stderr(err):
+                rc = sprint_finish.main([])
+            self.assertEqual(rc, 2)
+            self.assertIn('python3 tools/sprint_finish.py --short-handoff REASON', err.getvalue())
+            self.assertIn('fn_half (7)', err.getvalue())
+
+    def test_missing_baseline_and_no_args_names_exact_commands(self):
+        import io, contextlib
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._make_repo(root)
+            err = io.StringIO()
+            with unittest.mock.patch.object(sprint_finish, 'ROOT', root), \
+                    unittest.mock.patch.object(sprint_finish, 'BASELINE', root / 'work' / 'sprint_baseline.json'), \
+                    contextlib.redirect_stderr(err):
+                with self.assertRaises(SystemExit) as cm:
+                    sprint_finish.main([])
+            self.assertEqual(cm.exception.code, 2)
+            self.assertIn('python3 tools/kickoff.py --start --item next --model MODEL', err.getvalue())
+
+    def test_regression_gate_catches_dropped_function_or_section_with_omitted_fuzzy_key(self):
+        base = {"counted_names": ["fn_a", "fn_b"], "counted_sections": ["u:.rodata"]}
+        report = {"units": [{"name": "main/u",
+                             "functions": [{"name": "fn_a", "fuzzy_match_percent": 100.0},
+                                           {"name": "fn_b"}],  # omitted fuzzy_match_percent == 0%
+                             "sections": [{"name": ".rodata"}]}]}  # omitted fuzzy_match_percent == 0%
+        reg = sprint_finish.check_regressions(base, report)
+        self.assertFalse(reg["ok"])
+        self.assertEqual(reg["functions"], ["fn_b (0.0%)"])
+        self.assertEqual(reg["sections"], ["u:.rodata (0.0%)"])
+
+    def test_failed_gate_does_not_close_bench_or_claim(self):
+        import io, contextlib
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._make_repo(root)
+            (root / 'src' / 'u.c').write_text('void old_fn(void) {}\nvoid fn_bad(void) {}\n')
+            baseline = {
+                "lane": "plan", "item": "frame", "unit": None,
+                "functions": 1, "code": 100, "code_percent": 10.0,
+                "strict_only_functions": 0, "strict_only_bytes": 0,
+                "matched_names": ["old_fn"], "counted_names": ["old_fn"],
+                "dol_sha1": None, "head": "abc",
+                "queue": ["fn_bad"], "strict_baseline": {"fn_bad": False},
+            }
+            (root / 'work' / 'sprint_baseline.json').write_text(json.dumps(baseline))
+            self._write_report(root, [{"name": "old_fn", "fuzzy_match_percent": 100, "size": 4}])
+            out, err = io.StringIO(), io.StringIO()
+            with unittest.mock.patch.object(sprint_finish, 'ROOT', root), \
+                    unittest.mock.patch.object(sprint_finish, 'BASELINE', root / 'work' / 'sprint_baseline.json'), \
+                    unittest.mock.patch.object(sprint_finish, 'DOL', root / 'build' / 'GL5E4F' / 'main.dol'), \
+                    unittest.mock.patch.object(sprint_finish, 'ORIG_DOL', root / 'orig' / 'main.dol'), \
+                    unittest.mock.patch.object(sprint_finish, 'build_is_fresh', return_value=True), \
+                    unittest.mock.patch.object(sprint_finish, 'verify', return_value=False), \
+                    unittest.mock.patch.object(sprint_finish.strict_gap, 'verified', return_value=set()), \
+                    unittest.mock.patch.object(sprint_finish, 'check_plan_validate', return_value={"skipped": False, "ok": True, "warnings": []}), \
+                    unittest.mock.patch('sprint_bench.load', return_value=[]), \
+                    unittest.mock.patch('sprint_bench.finish') as bench_fin, \
+                    unittest.mock.patch('plan.finish_claims') as claim_fin, \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = sprint_finish.main([])
+            self.assertEqual(rc, 1)
+            bench_fin.assert_not_called()
+            claim_fin.assert_not_called()
+
+    def test_validate_queue_accepts_capitalized_next_from_plan_toml(self):
+        validate_queue(['a'], [], ['a=Best 10/12: mismatch. Next: inspect loop'])
+
+    def test_git_origin_help_exits_zero(self):
+        res = subprocess.run([sys.executable, str(Path(sprint_finish.__file__).with_name('git_origin.py')), '--help'],
+                             capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0)
+        self.assertIn('usage: git_origin.py', res.stdout)
+
+    def test_parallel_post_build_gates_populates_strict_gap_cache(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._make_repo(root)
+            self._write_report(root, [
+                {"name": "old_fn", "fuzzy_match_percent": 100.0, "size": 4},
+                {"name": "gap_a", "fuzzy_match_percent": 95.0, "size": 16},
+                {"name": "gap_b", "fuzzy_match_percent": 92.0, "size": 12},
+            ], code=100, data=200)
+            # Mock verify & strict_gap.inspect in-process (workers=1 exercises cache + gate integration cleanly)
+            with unittest.mock.patch.object(sprint_finish, 'ROOT', root), \
+                    unittest.mock.patch.object(sprint_finish, 'DOL', root / 'build' / 'GL5E4F' / 'main.dol'), \
+                    unittest.mock.patch.object(sprint_finish, 'ORIG_DOL', root / 'orig' / 'main.dol'), \
+                    unittest.mock.patch.object(sprint_finish, 'verify', return_value=True), \
+                    unittest.mock.patch.object(sprint_finish.strict_gap, 'inspect', return_value=(True, None)), \
+                    unittest.mock.patch.object(sprint_finish, 'check_plan_validate', return_value={"skipped": False, "ok": True, "warnings": []}):
+                out = sprint_finish.run_post_build_gates(['old_fn'], [], None, False, workers=1)
+            self.assertEqual(out["results"], {"old_fn": True})
+            self.assertEqual(out["snap"]["strict_only_functions"], 2)
+            self.assertEqual(out["snap"]["strict_only_bytes"], 28)
+            self.assertTrue(out["plan"]["ok"])
+            self.assertTrue(out["regressions"]["ok"])
