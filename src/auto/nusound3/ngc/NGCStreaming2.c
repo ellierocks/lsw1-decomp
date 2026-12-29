@@ -39,7 +39,7 @@ extern s32 lbl_8040A51C;
 extern s32 lbl_8040A520;
 extern void *lbl_8040A528;
 extern void *lbl_8040A52C;
-extern s32 lbl_8040A530;
+extern volatile u32 lbl_8040A530;
 extern void *lbl_8040A500;
 extern void *lbl_8040A504;
 extern s32 NuFilePos(s32);
@@ -184,12 +184,73 @@ void fn_800475E0(void)
     } while ((s32)sequence <= (s32)&lbl_8040A4FC);
 }
 
-/* Pools of asm-only fn_800476DC and fn_80047978 (retail .rodata 0x801944E4..0x80194570). */
+/* Pools of asm-only fn_80047978 (retail .rodata 0x801944E4..0x80194570). */
 static const char unk_801944E4[] = "../nu2api.legogc/nusound3/ngc/ngc_obj/../NGCStreaming2.c";
-static const u32 unk_80194520[1] __attribute__((section(".rodata"))) = { 0x21000000 };
+static const char unk_80194520[] __attribute__((section(".rodata"))) = "!";
 static const char unk_80194524[] = "Unable to accquire B_voice!";
 static const char unk_80194540[] = "unknown state";
 static const u32 unk_80194550[8] = { 0x43300000, 0, 0x46FA0000, 0x47800000, 0x41E00000, 0, 0x43300000, 0x80000000 };
+
+void ARQPostRequest(void *, u32, u32, u32, u32, u32, u32, void *);
+void fn_80048534(void);
+extern s32 lbl_8040A514;
+extern s32 lbl_8040A524;
+extern volatile s32 lbl_8040831C;
+
+struct ngcstream2_arq_req_s {
+    u32 data[8];
+};
+
+static inline void Stream2ARQCopy(u32 src, u32 dst, u32 len) {
+    struct ngcstream2_arq_req_s req;
+
+    while (lbl_8040831C != 0) {}
+    if (((src + 0x1F) & ~0x1F) != src) {
+        fn_80009948((char *)unk_801944E4, 0x164)((char *)unk_80194520);
+    }
+    if (((dst + 0x1F) & ~0x1F) != dst) {
+        fn_80009948((char *)unk_801944E4, 0x166)((char *)unk_80194520);
+    }
+    lbl_8040831C = 1;
+    ARQPostRequest(&req, 1, 0, 1, src, dst, len, (void *)fn_80048534);
+    while (lbl_8040831C != 0) {}
+}
+
+void fn_800476DC(s32 arg0) {
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        if (lbl_8040A508[i] != 0 && (&lbl_8040A4F8)[i] == lbl_8040A514) {
+            u32 start = lbl_8040A524 * 0x8000;
+            u32 end = start + 0x8000;
+            if (lbl_8040A530 >= start && lbl_8040A530 < end && arg0 == 0) {
+                return;
+            }
+            {
+                u8 *p = (u8 *)(&lbl_8040A500)[i];
+                Stream2ARQCopy((u32)p, lbl_8040A51C + (lbl_8040A524 << 15), 0x8000);
+            }
+            {
+                u8 *p = (u8 *)(&lbl_8040A500)[i];
+                Stream2ARQCopy((u32)(p + 0x8000), lbl_8040A520 + (lbl_8040A524 << 15), 0x8000);
+            }
+            if (lbl_8040A524 == 0 && arg0 == 0) {
+                u8 *buf = (u8 *)(&lbl_8040A500)[i];
+                lbl_802B1230[0] = buf[0];
+                lbl_802B1230[1] = 0;
+                lbl_802B1230[2] = 0;
+                lbl_802B1230[3] = buf[0x8000];
+                lbl_802B1230[4] = 0;
+                lbl_802B1230[5] = 0;
+                lbl_8040A518 = 1;
+            }
+            lbl_8040A508[i] = 0;
+            lbl_8040A524 = 1 - lbl_8040A524;
+            lbl_8040A514++;
+            return;
+        }
+    }
+}
 
 void fn_80048348(s32 *buffer)
 {

@@ -668,10 +668,6 @@ function = "fn_800466E4"
 reason = "Best N/A (draft does not compile) (nusound3, PR 137); generated nested switches contain duplicate case 7 and guessed scalar/array globals. Next: reconstruct the message dispatch directly from target branch labels."
 candidates = 0
 
-[[parked]]
-function = "fn_800476DC"
-reason = "Best 41/167 in final context (49/167 before typed globals) (nusound3, PR 137); paired stream ARQ/frame-buffer layout differs. Next: transfer the first stream helper layout once proven against both targets."
-candidates = 5
 
 [[parked]]
 function = "fn_80047978"
