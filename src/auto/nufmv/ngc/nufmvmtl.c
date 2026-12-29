@@ -131,8 +131,106 @@ inline s32 NuFmvNgc_Alloc(s32 size)
     return allocation;
 }
 
-/* Pool of asm-only fn_8004876C (retail .rodata 0x80194680..0x8019469C). */
-static const char unk_80194680[] = "asend_null alloc error !\n";
+typedef struct GXTexObj {
+    u32 dummy[8];
+} GXTexObj;
+
+extern void *memset();
+extern void GXInitTexObj(GXTexObj *obj, void *image, u16 width, u16 height, s32 format, s32 wrapS,
+                         s32 wrapT, u8 mipmap);
+extern void GXInitTexObjLOD(GXTexObj *obj, s32 minFilt, s32 magFilt, f32 minLod, f32 maxLod,
+                            f32 lodBias, u8 biasClamp, u8 edgeLod, s32 maxAniso);
+extern void GXLoadTexObj(GXTexObj *obj, s32 id);
+extern void VIWaitForRetrace(void);
+extern s32 HVQM4PlayerExControlExit(s32 player);
+extern s32 lbl_8040A534;
+extern u16 lbl_8040A54E;
+extern u16 lbl_8040A552;
+
+/* .bss: retail range, address order (0x802B1240..0x802B1374) */
+GXTexObj lbl_802B1240 __attribute__((section(".bss")));
+static u8 lbl_802B1260[0x100] __attribute__((section(".bss")));
+static u8 lbl_802B1360[0x14] __attribute__((section(".bss")));
+
+extern s32 NuFileOpen(char *, s32);
+extern s32 NuFileRead(s32, void *, s32);
+extern void fn_80005764(s32);
+extern u32 lbl_8040A55C;
+extern void fn_80049A14(void);
+extern void fn_80049AFC(void *, s32, s32);
+extern s32 OSCreateHeap(void *, void *);
+extern s32 OSSetCurrentHeap(s32);
+extern s32 fn_8004A6A4(void *, s32, s32, s32, s32, void *, s32, s32 *);
+extern void NuMemFree(void *, char *, s32);
+extern void *NuMemAlloc(s32, char *, s32);
+extern void OSPanic(char *, s32, char *, ...);
+extern u32 HVQM4PlayerExGetMicroSecPerFrame(s32);
+extern void HVQM4PlayerEx1stFrameFunc(s32, void *, s32);
+extern s32 HVQM4PlayerExStart(s32);
+extern s32 fn_8004AEB4(s32);
+extern s32 lbl_8040A538;
+
+s32 fn_8004876C(void) {
+    u8 hdr[0x20];
+    s32 err;
+    u32 size;
+    s32 fp;
+    s32 player;
+    u32 samples;
+    u32 i;
+
+    lbl_80408350 = 0;
+    size = lbl_8040A560 - lbl_8040A55C;
+    memset((void *)lbl_8040A55C, 0, size);
+    DCFlushRange((void *)lbl_8040A55C, size);
+
+    lbl_8040A564[0] = lbl_8040A55C;
+    lbl_8040A538 = NuFmvNgc_Alloc(0x4000);
+    lbl_8040A53C = OSCreateHeap((void *)lbl_8040A538, (void *)(lbl_8040A538 + 0x4000));
+    OSSetCurrentHeap(lbl_8040A53C);
+
+    fp = NuFileOpen((char *)lbl_802B1260, 0);
+    if (fp == 0) {
+        OSDestroyHeap(lbl_8040A53C);
+        return 0;
+    }
+    NuFileRead(fp, hdr, 0x20);
+    fn_80005764(fp);
+
+    player = fn_8004A6A4(lbl_802B1260, 4, 0x12, 0x2000, -1, fn_80049AFC, 0, &err);
+    lbl_8040A554 = player;
+    if (player == 0) {
+        OSDestroyHeap(lbl_8040A53C);
+        return 0;
+    }
+
+    if (lbl_80408368 != 0) {
+        NuMemFree((void *)lbl_80408368, "../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0x92);
+        lbl_80408368 = 0;
+    }
+
+    samples = ((s32 (*)(s32))HVQM4PlayerExGetAudioSamples)(player);
+    if (samples != 0) {
+        samples *= HVQM4PlayerExGetMicroSecPerFrame(player);
+        samples = (samples / 1000000U) * 4;
+        samples = (samples + 0x1F) & ~0x1F;
+        lbl_80408370 = samples;
+        lbl_80408368 = (s32)NuMemAlloc(samples + 0x20, "../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0xA0);
+        if (lbl_80408368 == 0) {
+            OSPanic("../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0xA2, "asend_null alloc error !\n");
+        }
+        lbl_8040836C = (lbl_80408368 + 0x1F) & ~0x1F;
+        for (i = 0; i < samples; i++) {
+            ((u8 *)lbl_8040836C)[i] = 0;
+        }
+        DCFlushRange((void *)lbl_8040836C, lbl_80408370);
+    }
+
+    HVQM4PlayerEx1stFrameFunc(lbl_8040A554, fn_80049A14, 0);
+    HVQM4PlayerExStart(lbl_8040A554);
+    fn_8004AEB4(lbl_8040A554);
+    return 1;
+}
 
 void fn_800485EC(void)
 {
@@ -269,120 +367,17 @@ block_8:
     }
 }
 
-/* Pool of asm-only fn_80048B04, fn_8004901C, fn_80048E48 (retail .rodata 0x801946E8..0x80194B0C). */
+/* Pool of asm-only fn_80048B04, fn_8004901C (retail .rodata 0x801946E8..0x80194B0C). */
 static const u64 unk_801946E8[4] = { 0x4330000000000000ULL, 0x00000000BF800000ULL, 0x4330000080000000ULL, 0x3F8000003F000000ULL };
 static const char unk_80194708[] = "*** Clearing space for FMV ***\n";
 static const char unk_80194728[] = "Transferred %u bytes from %x to ARAM at %x\n";
 static const char unk_80194754[] = "Memory checksum = %u\n";
 static const char unk_8019476C[] = "*** Restoring space after FMV ***\n";
 static const char unk_80194790[] = "Transferred %u bytes to %x from ARAM at %x\n";
-static const char unk_801947BC[] = "movies/ntsc/test.h4m";
-static const u32 unk_801947D4[2] __attribute__((section(".rodata"))) = { 0x3F800000, 0 };
-static const char unk_801947DC[] = "movies\\ntsc\\intro01.h4m";
-static const char unk_801947F4[] = "movies\\ntsc\\intro02.h4m";
-static const char unk_8019480C[] = "movies\\ntsc\\intro03.h4m";
-static const char unk_80194824[] = "movies\\ntsc\\intro04.h4m";
-static const char unk_8019483C[] = "movies\\ntsc\\intro05.h4m";
-static const char unk_80194854[] = "movies\\ntsc\\intro06.h4m";
-static const char unk_8019486C[] = "movies\\ntsc\\intro07.h4m";
-static const char unk_80194884[] = "movies\\ntsc\\intro08.h4m";
-static const char unk_8019489C[] = "movies\\ntsc\\intro09.h4m";
-static const char unk_801948B4[] = "movies\\ntsc\\intro10.h4m";
-static const char unk_801948CC[] = "movies\\ntsc\\intro11.h4m";
-static const char unk_801948E4[] = "movies\\ntsc\\intro12.h4m";
-static const char unk_801948FC[] = "movies\\ntsc\\intro13.h4m";
-static const char unk_80194914[] = "movies\\ntsc\\intro14.h4m";
-static const char unk_8019492C[] = "movies\\ntsc\\intro15.h4m";
-static const char unk_80194944[] = "movies\\ntsc\\midtro09.h4m";
-static const char unk_80194960[] = "movies\\ntsc\\outro01.h4m";
-static const char unk_80194978[] = "movies\\ntsc\\outro02.h4m";
-static const char unk_80194990[] = "movies\\ntsc\\outro03.h4m";
-static const char unk_801949A8[] = "movies\\ntsc\\outro04.h4m";
-static const char unk_801949C0[] = "movies\\ntsc\\outro05.h4m";
-static const char unk_801949D8[] = "movies\\ntsc\\outro06.h4m";
-static const char unk_801949F0[] = "movies\\ntsc\\outro07.h4m";
-static const char unk_80194A08[] = "movies\\ntsc\\outro08.h4m";
-static const char unk_80194A20[] = "movies\\ntsc\\outro09.h4m";
-static const char unk_80194A38[] = "movies\\ntsc\\outro10.h4m";
-static const char unk_80194A50[] = "movies\\ntsc\\outro11.h4m";
-static const char unk_80194A68[] = "movies\\ntsc\\outro12.h4m";
-static const char unk_80194A80[] = "movies\\ntsc\\outro13.h4m";
-static const char unk_80194A98[] = "movies\\ntsc\\outro14.h4m";
-static const char unk_80194AB0[] = "movies\\ntsc\\outro15.h4m";
-static const char unk_80194AC8[] = "movies\\ntsc\\wardrobe.h4m";
-static const char unk_80194AE4[] = "Failed to create movie mtl %s\n";
-static const u32 unk_80194B04[2] __attribute__((section(".rodata"))) = { 0x3F800000, 0x3F19999A };
 
-typedef struct GXTexObj {
-    u32 dummy[8];
-} GXTexObj;
-
-extern void *memset();
-extern void GXInitTexObj(GXTexObj *obj, void *image, u16 width, u16 height, s32 format, s32 wrapS,
-                         s32 wrapT, u8 mipmap);
-extern void GXInitTexObjLOD(GXTexObj *obj, s32 minFilt, s32 magFilt, f32 minLod, f32 maxLod,
-                            f32 lodBias, u8 biasClamp, u8 edgeLod, s32 maxAniso);
-extern void GXLoadTexObj(GXTexObj *obj, s32 id);
-extern void VIWaitForRetrace(void);
-extern s32 HVQM4PlayerExControlExit(s32 player);
-extern s32 lbl_8040A534;
-extern u16 lbl_8040A54E;
-extern u16 lbl_8040A552;
-
-/* .bss: retail range, address order (0x802B1240..0x802B1374) */
-GXTexObj lbl_802B1240 __attribute__((section(".bss")));
-static u8 lbl_802B1260[0x100] __attribute__((section(".bss")));
-static u8 lbl_802B1360[0x14] __attribute__((section(".bss")));
-
-void fn_80049AFC(void *player, s32 arg1, s32 arg2)
-{
-    lbl_80408350 = arg2;
-}
-
-void fn_80049B04(void)
-{
-    if (lbl_8040A548 != 0) {
-        GXInitTexObj(&lbl_802B1240, (void *)lbl_8040A544, lbl_8040A54E, lbl_8040A552, 6, 0, 0, 0);
-    } else {
-        memset((void *)lbl_8040A544, 0, 0x400);
-        GXInitTexObj(&lbl_802B1240, (void *)lbl_8040A544, 0x10, 0x10, 6, 0, 0, 0);
-    }
-    GXInitTexObjLOD(&lbl_802B1240, 0, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
-    GXLoadTexObj(&lbl_802B1240, 0);
-}
-
-void fn_80049BD8(void)
-{
-    lbl_8040A534 = 0;
-}
-
-void fn_80049BE4(void)
-{
-    s32 i;
-
-    lbl_8040A558 = 1;
-    if (lbl_8040834C == 1) {
-        lbl_8040834C = 0;
-        return;
-    }
-    if (lbl_8040834C == 2) {
-        HVQM4PlayerExControlExit(lbl_8040A554);
-    }
-    while (lbl_8040834C != 0) {
-        for (i = 10; i != 0; i--) {
-            fn_80048998();
-        }
-        VIWaitForRetrace();
-    }
-}
-
-extern s32 NuFileOpen(char *, s32);
-extern s32 NuFileRead(s32, void *, s32);
-extern void fn_80005764(s32);
 extern void fn_80024CD4(void *);
 extern char *strcpy(char *, const char *);
 extern u32 lbl_8040A540;
-extern u32 lbl_8040A55C;
 
 typedef struct {
     u8 pad00[0xBB];
@@ -471,76 +466,81 @@ void *fn_80048E48(char *arg0, u32 *arg1, u32 *arg2) {
     return info;
 }
 
-extern s32 OSCreateHeap(void *, void *);
-extern s32 OSSetCurrentHeap(s32);
-extern s32 fn_8004A6A4(void *, s32, s32, s32, s32, void *, s32, s32 *);
-extern void NuMemFree(void *, char *, s32);
-extern void *NuMemAlloc(s32, char *, s32);
-extern void OSPanic(char *, s32, char *, ...);
-extern u32 HVQM4PlayerExGetMicroSecPerFrame(s32);
-extern void HVQM4PlayerEx1stFrameFunc(s32, void *, s32);
-extern s32 HVQM4PlayerExStart(s32);
-extern s32 fn_8004AEB4(s32);
-extern s32 lbl_8040A538;
+static const char unk_801947DC[] = "movies\\ntsc\\intro01.h4m";
+static const char unk_801947F4[] = "movies\\ntsc\\intro02.h4m";
+static const char unk_8019480C[] = "movies\\ntsc\\intro03.h4m";
+static const char unk_80194824[] = "movies\\ntsc\\intro04.h4m";
+static const char unk_8019483C[] = "movies\\ntsc\\intro05.h4m";
+static const char unk_80194854[] = "movies\\ntsc\\intro06.h4m";
+static const char unk_8019486C[] = "movies\\ntsc\\intro07.h4m";
+static const char unk_80194884[] = "movies\\ntsc\\intro08.h4m";
+static const char unk_8019489C[] = "movies\\ntsc\\intro09.h4m";
+static const char unk_801948B4[] = "movies\\ntsc\\intro10.h4m";
+static const char unk_801948CC[] = "movies\\ntsc\\intro11.h4m";
+static const char unk_801948E4[] = "movies\\ntsc\\intro12.h4m";
+static const char unk_801948FC[] = "movies\\ntsc\\intro13.h4m";
+static const char unk_80194914[] = "movies\\ntsc\\intro14.h4m";
+static const char unk_8019492C[] = "movies\\ntsc\\intro15.h4m";
+static const char unk_80194944[] = "movies\\ntsc\\midtro09.h4m";
+static const char unk_80194960[] = "movies\\ntsc\\outro01.h4m";
+static const char unk_80194978[] = "movies\\ntsc\\outro02.h4m";
+static const char unk_80194990[] = "movies\\ntsc\\outro03.h4m";
+static const char unk_801949A8[] = "movies\\ntsc\\outro04.h4m";
+static const char unk_801949C0[] = "movies\\ntsc\\outro05.h4m";
+static const char unk_801949D8[] = "movies\\ntsc\\outro06.h4m";
+static const char unk_801949F0[] = "movies\\ntsc\\outro07.h4m";
+static const char unk_80194A08[] = "movies\\ntsc\\outro08.h4m";
+static const char unk_80194A20[] = "movies\\ntsc\\outro09.h4m";
+static const char unk_80194A38[] = "movies\\ntsc\\outro10.h4m";
+static const char unk_80194A50[] = "movies\\ntsc\\outro11.h4m";
+static const char unk_80194A68[] = "movies\\ntsc\\outro12.h4m";
+static const char unk_80194A80[] = "movies\\ntsc\\outro13.h4m";
+static const char unk_80194A98[] = "movies\\ntsc\\outro14.h4m";
+static const char unk_80194AB0[] = "movies\\ntsc\\outro15.h4m";
+static const char unk_80194AC8[] = "movies\\ntsc\\wardrobe.h4m";
+static const char unk_80194AE4[] = "Failed to create movie mtl %s\n";
+static const u32 unk_80194B04[2] __attribute__((section(".rodata"))) = { 0x3F800000, 0x3F19999A };
 
-s32 fn_8004876C(void) {
-    u8 hdr[0x20];
-    s32 err;
-    u32 size;
-    s32 fp;
-    s32 player;
-    u32 samples;
-    u32 i;
 
-    lbl_80408350 = 0;
-    size = lbl_8040A560 - lbl_8040A55C;
-    memset((void *)lbl_8040A55C, 0, size);
-    DCFlushRange((void *)lbl_8040A55C, size);
 
-    lbl_8040A564[0] = lbl_8040A55C;
-    lbl_8040A538 = NuFmvNgc_Alloc(0x4000);
-    lbl_8040A53C = OSCreateHeap((void *)lbl_8040A538, (void *)(lbl_8040A538 + 0x4000));
-    OSSetCurrentHeap(lbl_8040A53C);
+void fn_80049AFC(void *player, s32 arg1, s32 arg2)
+{
+    lbl_80408350 = arg2;
+}
 
-    fp = NuFileOpen((char *)lbl_802B1260, 0);
-    if (fp == 0) {
-        OSDestroyHeap(lbl_8040A53C);
-        return 0;
+void fn_80049B04(void)
+{
+    if (lbl_8040A548 != 0) {
+        GXInitTexObj(&lbl_802B1240, (void *)lbl_8040A544, lbl_8040A54E, lbl_8040A552, 6, 0, 0, 0);
+    } else {
+        memset((void *)lbl_8040A544, 0, 0x400);
+        GXInitTexObj(&lbl_802B1240, (void *)lbl_8040A544, 0x10, 0x10, 6, 0, 0, 0);
     }
-    NuFileRead(fp, hdr, 0x20);
-    fn_80005764(fp);
+    GXInitTexObjLOD(&lbl_802B1240, 0, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
+    GXLoadTexObj(&lbl_802B1240, 0);
+}
 
-    player = fn_8004A6A4(lbl_802B1260, 4, 0x12, 0x2000, -1, fn_80049AFC, 0, &err);
-    lbl_8040A554 = player;
-    if (player == 0) {
-        OSDestroyHeap(lbl_8040A53C);
-        return 0;
+void fn_80049BD8(void)
+{
+    lbl_8040A534 = 0;
+}
+
+void fn_80049BE4(void)
+{
+    s32 i;
+
+    lbl_8040A558 = 1;
+    if (lbl_8040834C == 1) {
+        lbl_8040834C = 0;
+        return;
     }
-
-    if (lbl_80408368 != 0) {
-        NuMemFree((void *)lbl_80408368, "../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0x92);
-        lbl_80408368 = 0;
+    if (lbl_8040834C == 2) {
+        HVQM4PlayerExControlExit(lbl_8040A554);
     }
-
-    samples = ((s32 (*)(s32))HVQM4PlayerExGetAudioSamples)(player);
-    if (samples != 0) {
-        samples *= HVQM4PlayerExGetMicroSecPerFrame(player);
-        samples = (samples / 1000000U) * 4;
-        samples = (samples + 0x1F) & ~0x1F;
-        lbl_80408370 = samples;
-        lbl_80408368 = (s32)NuMemAlloc(samples + 0x20, "../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0xA0);
-        if (lbl_80408368 == 0) {
-            OSPanic("../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0xA2, "asend_null alloc error !\n");
+    while (lbl_8040834C != 0) {
+        for (i = 10; i != 0; i--) {
+            fn_80048998();
         }
-        lbl_8040836C = (lbl_80408368 + 0x1F) & ~0x1F;
-        for (i = 0; i < samples; i++) {
-            ((u8 *)lbl_8040836C)[i] = 0;
-        }
-        DCFlushRange((void *)lbl_8040836C, lbl_80408370);
+        VIWaitForRetrace();
     }
-
-    HVQM4PlayerEx1stFrameFunc(lbl_8040A554, fn_80049A14, 0);
-    HVQM4PlayerExStart(lbl_8040A554);
-    fn_8004AEB4(lbl_8040A554);
-    return 1;
 }

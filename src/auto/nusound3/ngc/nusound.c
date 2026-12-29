@@ -426,8 +426,8 @@ block_4:
     root->left = node;
 }
 
-/* Stripped pool and asm-only fn_800450C0 pool + trailing alignment word (retail .rodata 0x80194100..0x80194120). */
-static const u32 unk_80194100[8] = { 0x43300000, 0, 0x467FFC00, 0, 0x43300000, 0, 0x40400000, 0 };
+/* Stripped pool (retail .rodata 0x80194100..0x8019410C); fn_800450C0 emits 0x80194110..0x8019411C. */
+static const u32 unk_80194100[3] = { 0x43300000, 0, 0x467FFC00 };
 
 extern u32 OSGetTick(void);
 extern void fn_80038058();
@@ -462,3 +462,5 @@ void fn_800450C0(struct nusnd_tree_s *node)
         fn_800450C0(node->right);
     }
 }
+
+static const u32 unk_8019411C[1] __attribute__((section(".rodata"))) = { 0 };
