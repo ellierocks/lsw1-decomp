@@ -3363,9 +3363,127 @@ void fn_800E6338(void) {
     }
 }
 
-/* Retail .rodata 0x801A681C..0x801A8DA0 (stripped/unmatched pool). */
-static const u32 unk_801A681C[2401] = {
-    0x3F800000, 0, 0xBF800000, 0xBF666666, 0, 0x40400000, 0x3F800000, 0x41756469,
+struct ObstacleAudioPair {
+    s16 a;
+    s16 b;
+};
+
+extern struct ObstacleAudioPair lbl_801DD294[];
+extern u8 lbl_803E02A1[];
+extern s32 lbl_804096F8;
+extern s32 lbl_8040B228;
+extern s32 lbl_8040B22C;
+void fn_8006D1BC(s32, s32);
+
+void fn_800E595C(s32 track)
+{
+    s32 cueIdx;
+    s32 pairIdx;
+
+    if (track == 0x72) {
+        if (lbl_80409700 != 0) {
+            track = 0x70;
+        }
+        if (track == 0x72) {
+            lbl_80409700 = 1;
+        }
+    }
+    fn_8006E328();
+    lbl_804096F4 = lbl_803E02A1[0];
+
+    cueIdx = 0;
+    while (lbl_801DD10C[cueIdx].id0 != -1 &&
+           lbl_801DD10C[cueIdx].id0 != track &&
+           lbl_801DD10C[cueIdx].id2 != track) {
+        cueIdx++;
+    }
+
+    pairIdx = 0;
+    while (lbl_801DD294[pairIdx].a != -1 &&
+           lbl_801DD294[pairIdx].a != track) {
+        pairIdx++;
+    }
+
+    lbl_8040B218 = -1;
+    lbl_804096F8 = -1;
+    if (lbl_801DD294[pairIdx].a == track && track != -1) {
+        lbl_804096F8 = pairIdx;
+        if (lbl_804096F4 == 0) {
+            if (fn_8006E2C0() == 0xB || fn_8006E2C0() == 0xC || fn_8006E2C0() == 0xD) {
+                fn_8006C9E0(lbl_801DD294[pairIdx].b);
+            } else {
+                fn_8006D1BC(lbl_801DD294[pairIdx].b, 1);
+            }
+            if ((lbl_801DD10C[cueIdx].id0 == track || lbl_801DD10C[cueIdx].id2 == track) && track != -1) {
+                lbl_8040B218 = cueIdx;
+                if (lbl_801DD10C[cueIdx].id0 == track) {
+                    lbl_8040B220 = 0;
+                    lbl_8040B234 = 0;
+                } else {
+                    lbl_8040B234 = 1;
+                    lbl_8040B220 = 1;
+                }
+                lbl_8040B208 = lbl_801DD10C[cueIdx].id2;
+                lbl_8040B224 = 1.0f;
+                lbl_8040B210 = 1;
+                lbl_8040B21C = 1;
+                lbl_8040B22C = 0;
+            }
+            return;
+        }
+    }
+
+    lbl_8040B228 = 1;
+    if (fn_8006E2C0() == 0xB || fn_8006E2C0() == 0xC || fn_8006E2C0() == 0xD) {
+        if (track != -1) {
+            fn_8006C9E0(track);
+        }
+        if ((lbl_801DD10C[cueIdx].id0 == track || lbl_801DD10C[cueIdx].id2 == track) && track != -1) {
+            lbl_8040B218 = cueIdx;
+            if (lbl_801DD10C[cueIdx].id0 == track) {
+                lbl_8040B220 = 0;
+                lbl_8040B234 = 0;
+            } else {
+                lbl_8040B234 = 1;
+                lbl_8040B220 = 1;
+            }
+            lbl_8040B208 = lbl_801DD10C[cueIdx].id2;
+            lbl_8040B224 = 1.0f;
+            lbl_8040B210 = 1;
+            lbl_8040B21C = 1;
+            lbl_8040B22C = 0;
+        }
+    } else {
+        if (track != -1) {
+            fn_8006D1BC(track, 1);
+        }
+        if ((lbl_801DD10C[cueIdx].id0 == track || lbl_801DD10C[cueIdx].id2 == track) && track != -1) {
+            lbl_8040B218 = cueIdx;
+            fn_8006E328();
+            fn_8006E370(0.0f);
+            if (lbl_801DD10C[cueIdx].id0 == track) {
+                lbl_8040B220 = 0;
+                lbl_8040B234 = 0;
+                fn_8006C9E0(lbl_801DD10C[cueIdx].id2);
+            } else {
+                lbl_8040B234 = 1;
+                lbl_8040B220 = 1;
+                fn_8006C9E0(lbl_801DD10C[cueIdx].id0);
+            }
+            lbl_8040B208 = lbl_801DD10C[cueIdx].id2;
+            lbl_8040B224 = 1.0f;
+            lbl_8040B210 = 1;
+            lbl_8040B21C = 1;
+            lbl_8040B22C = 0;
+        } else {
+            lbl_8040B208 = -1;
+        }
+    }
+}
+
+/* Retail .rodata 0x801A6824..0x801A8DA0 (stripped/unmatched pool). */
+static const u32 unk_801A6824[2399] = {
+    0xBF800000, 0xBF666666, 0, 0x40400000, 0x3F800000, 0x41756469,
     0x6F5C5F43, 0x75745363, 0x656E6573, 0x5C47616D, 0x65437562, 0x655C4570, 0x345F414E, 0x6577486F,
     0x70654F75, 0x74726F5F, 0x52000000, 0x41756469, 0x6F5C5F43, 0x75745363, 0x656E6573, 0x5C47616D,
     0x65437562, 0x655C4570, 0x345F414E, 0x6577486F, 0x70654F75, 0x74726F5F, 0x4C000000, 0x41756469,
