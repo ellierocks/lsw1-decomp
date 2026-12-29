@@ -1436,7 +1436,7 @@ candidates = 9
 
 [[parked]]
 function = "FlightSpline_Draw"
-reason = "best 200/288 (was 131/288; exact -0x20b0 frame, 288/288 insns, f28..f31 at 0x2090..0x20a8, 0x2050 double slot; 32 cands): dir(0x8), samples[512](0x18), side/p1/p2(0x2018..0x2038), FS_SetVec4 inline fixes lfs f29(2.0f) and stfs 0x4/8/c(r31), e=samples+numSamples; e[-1]=... matches -0x20b0 and 0x2050; remaining: cr4(mode==3) spills into r23/mfcr instead of staying in cr4 (stmw r19 vs r20) and &samples[0] hoists to r19 before Loop 1; draft work/FlightSpline_Draw/y5_x2_comma.c"
+reason = "best 200/288 (was 131/288; exact -0x20b0 frame, 288/288 insns, f28..f31 at 0x2090..0x20a8, 0x2050 double slot; 32 cands): dir(0x8), samples[512](0x18), side/p1/p2(0x2018..0x2038), FS_SetVec4 inline fixes lfs f29(2.0f) and stfs 0x4/8/c(r31), e=samples+numSamples; e[-1]=... matches -0x20b0 and 0x2050; remaining: cr4(mode==3) spills into r23/mfcr instead of staying in cr4 (stmw r19 vs r20) and &samples[0] hoists to r19 before Loop 1; draft work/FlightSpline_Draw/y5_x2_comma.c; next: keep mode==3 in cr4 across Loop 1 and avoid hoisting &samples[0] into r19"
 candidates = 32
 
 [[parked]]
@@ -2424,5 +2424,5 @@ candidates = 57
 
 [[parked]]
 function = "fn_8014ABAC"
-reason = "best 808/822 (exact 822/822 insns, -0xf8 frame, exact rodata order; 43 cands + 2909 permuter iters): static f32 lbl_802E9C1C[3], ShopDrawPedestalAlpha hardcoding lbl_80404B5C, nested if(item->type==0){if(show_locked)...} in ShopDrawItem/Alpha, and buy_pulse=1.0f in else trigger 0070/008C PRE; remaining: f26<->f27 swap (base_scale pri 0.02158 vs 0.25f pri 0.01740 in global_alloc) + dtk missing @ha reloc at 0070; draft work/fn_8014ABAC/t_fmod_add.c"
+reason = "best 808/822 (exact 822/822 insns, -0xf8 frame, exact rodata order; 43 cands + 2909 permuter iters): static f32 lbl_802E9C1C[3], ShopDrawPedestalAlpha hardcoding lbl_80404B5C, nested if(item->type==0){if(show_locked)...} in ShopDrawItem/Alpha, and buy_pulse=1.0f in else trigger 0070/008C PRE; remaining: f26<->f27 swap (base_scale pri 0.02158 vs 0.25f pri 0.01740 in global_alloc) + dtk missing @ha reloc at 0070; draft work/fn_8014ABAC/t_fmod_add.c; next: check whether an extra use/copy of base_scale or 0.25f flips global_alloc priority in ShopDrawItem"
 candidates = 53
