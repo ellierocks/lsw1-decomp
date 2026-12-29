@@ -74,6 +74,7 @@ import argparse
 import contextlib
 import hashlib
 import io
+import itertools
 import json
 import os
 import re
@@ -581,6 +582,21 @@ def _output_dirs(out: Path) -> list[tuple[tuple[int, int], Path]]:
     return found
 
 
+def keep_outputs(name: str, out: Path) -> Path | None:
+    """Move an earlier run's outputs aside before setup replaces OUT; only --force discards them."""
+    outputs = [p for _, p in _output_dirs(out)]
+    if not outputs:
+        return None
+    base = out.parent.parent / "permute-previous" / name
+    kept = next(d for d in (base / str(i) for i in itertools.count(1)) if not d.exists())
+    kept.mkdir(parents=True)
+    for p in outputs:
+        shutil.move(str(p), kept / p.name)
+    for p in out.glob("base*.c"):
+        shutil.copy2(p, kept / p.name)
+    return kept
+
+
 def parse_permuter_log(raw: bytes) -> dict:
     """Extract summary fields from raw permuter stdout/stderr bytes."""
     base_m = _LOG_BASE.search(raw)
@@ -858,6 +874,10 @@ def main(argv=None) -> int:
     reuse = args.run and not fresh_input and (out / "settings.toml").is_file()
     rep = None
     if not reuse:
+        if args.run and fresh_input and not args.force:
+            kept = keep_outputs(args.name, out)
+            if kept:
+                print(f"kept the previous run's outputs in {_rel(kept)}")
         try:
             meta = setup(args.name, out, args.source, args.compiled_symbol, args.ledger.resolve(),
                          force=bool(args.force or (args.run and fresh_input)), body=args.body)

@@ -352,5 +352,20 @@ class ObjdumpTests(unittest.TestCase):
             self.assertIn("verify_fn MATCH_(unverified_references)", po.dump(meta, Path("c.o"), False))
 
 
+class KeepOutputs(unittest.TestCase):
+    def test_earlier_outputs_survive_a_replaced_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "permute" / "fn"
+            for n in (1, 2):
+                (out / "output-5-1").mkdir(parents=True)
+                (out / "output-5-1" / "source.c").write_text(f"run {n}")
+                (out / "base.c").write_text("base")
+                kept = ps.keep_outputs("fn", out)
+                self.assertEqual((kept / "output-5-1" / "source.c").read_text(), f"run {n}")
+                self.assertTrue((kept / "base.c").is_file())
+            self.assertEqual(len(list(kept.parent.iterdir())), 2)
+            self.assertIsNone(ps.keep_outputs("fn", out))
+
+
 if __name__ == "__main__":
     unittest.main()
