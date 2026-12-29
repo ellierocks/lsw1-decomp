@@ -14,7 +14,7 @@ A work-in-progress decompilation of **LEGO Star Wars: The Video Game** for the N
 
 ## Progress
 
-[![Matched code and symbol naming figures](https://raw.githubusercontent.com/ellierocks767/lsw1-decomp/progress-data/progress.svg)](https://github.com/ellierocks767/lsw1-decomp/tree/progress-data)
+[![Matched code and symbol naming figures](https://raw.githubusercontent.com/ellierocks/lsw1-decomp/progress-data/progress.svg)](https://github.com/ellierocks/lsw1-decomp/tree/progress-data)
 
 CI redraws these figures after each successful build on `main`.
 

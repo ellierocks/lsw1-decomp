@@ -118,7 +118,7 @@ def squash(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", text.lower())
 
 
-REPO = "ellierocks767/lsw1-decomp"
+REPO = "ellierocks/lsw1-decomp"
 
 
 def active_branches(prefix: str, remote: bool = True, include_current: bool = False) -> set[str]:

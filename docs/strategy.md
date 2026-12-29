@@ -128,4 +128,4 @@ byte-identical DOL and the score regression check. Record verified-only work sep
 The [matching workflow](code_matching_workflow.md), [BSS layout policy](build_config.md#bss-layout-policy)
 and [strict-only playbook](strict_only_promotion.md) give the exact gates. Use 180 s permuter
 bursts. Raw experiments stay local. Prior stage decisions and donor details are available in
-[revision 16](https://github.com/ellierocks767/lsw1-decomp/blob/fbae95e3/docs/strategy.md).
+[revision 16](https://github.com/ellierocks/lsw1-decomp/blob/fbae95e3/docs/strategy.md).

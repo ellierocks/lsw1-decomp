@@ -1,6 +1,6 @@
 # AISys antinode shape names
 
-Naming follow-up to [PR #174](https://github.com/ellierocks767/lsw1-decomp/pull/174),
+Naming follow-up to [PR #174](https://github.com/ellierocks/lsw1-decomp/pull/174),
 based on `c39e0e7`, requested by Ellie outside the matching plan. This changes
 names only: **zero new VERIFIED or PROMOTED functions or bytes**.
 Current source and symbols take precedence over historical generated queues.
