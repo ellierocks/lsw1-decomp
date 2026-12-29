@@ -561,8 +561,8 @@ void fn_80030A70(void)
     }
 }
 
-/* Retail .rodata 0x80191fc8..0x801921b0 (stripped/unmatched pool). */
-static const u32 unk_80191FC8[122] = {
+/* Retail .rodata 0x80191fc8..0x80192190 (stripped/unmatched pool). */
+static const u32 unk_80191FC8[114] = {
     0x40000000, 0x42FE0000, 0, 0x47C35000, 0x437F0000, 0, 0x43300000, 0,
     0x437F0000, 0x3F800000, 0x3F800000, 0x437F0000, 0x43300000, 0, 0x437F0000, 0,
     0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
@@ -577,11 +577,62 @@ static const u32 unk_80191FC8[122] = {
     0x745F6765, 0x6E2E6800, 0x44697370, 0x6C617920, 0x6C697374, 0x20627566, 0x66657220, 0x6F766572,
     0x666C6F77, 0x2E000000, 0, 0x3F000000, 0xBF000000, 0x3F800000, 0x534B494E, 0,
     0x44FFE000, 0x44FFE000, 0x43300000, 0x80000000, 0x3B808081, 0x42415400, 0x44FFE000, 0x44FFE000,
-    0x3F800000, 0x3F800000, 0x3F000000, 0, 0x3ECCCCCD, 0x3F4CCCCD, 0x40C91687, 0x4622F983,
-    0x3F333333, 0x3DCCCCCD,
+    0x3F800000, 0x3F800000,
 };
 
-extern void fn_8003083C(s32, f32, f32);
+void *NuCameraGetViewMtx(void);
+f32 NuSinApprox(s32);
+f32 fn_8000C038(void);
+void fn_8000E76C(struct numtx_s *, void *);
+void NuRandSeed(s32);
+
+void fn_8003083C(s32 arg0, f32 farg0, f32 farg1) {
+    struct nuvec_s v;
+    struct numtx_s mtx;
+    struct nuvec_s scale;
+    f32 speed;
+    f32 amp;
+    s32 i;
+    struct nuvec_s *out;
+    f32 *py;
+
+    scale.x = 0.5f;
+    scale.y = 0.5f;
+    scale.z = 0.5f;
+    fn_8000E76C(&mtx, NuCameraGetViewMtx());
+    NuMtxScale(&mtx, &scale);
+    speed = farg1 * *(f32 *)((u8 *)arg0 + 0xDC);
+    amp = farg0 * *(f32 *)((u8 *)arg0 + 0xE8);
+    mtx._23 = 0.0f;
+    mtx._13 = 0.0f;
+    mtx._03 = 0.0f;
+    NuRandSeed(0x11);
+
+    {
+        f32 k0 = 0.4f;
+        f32 k_d = 0.8f;
+        f32 k1 = 6.284f;
+        f32 k2 = 10430.378f;
+        (void)k_d;
+        out = (struct nuvec_s *)lbl_8021FA28;
+        py = &out->y;
+        for (i = 0; i < 32; i++) {
+            v.x = speed * (fn_8000C038() * k0 + 0.8f) + fn_8000C038() * k1;
+            v.x = NuSinApprox((s32)(v.x * k2)) * amp;
+            v.y = 0.0f;
+
+            v.z = speed * (fn_8000C038() * k0 + 0.7f) + fn_8000C038() * k1;
+            v.z = NuSinApprox((s32)(v.z * k2)) * amp;
+
+            NuVecMtxTransformH(&out[i], &v, &mtx);
+            *py = v.x * *(f32 *)((u8 *)arg0 + 0xE8) * 0.5f;
+            py += 3;
+        }
+    }
+}
+
+static const u32 unk_801921AC[1] __attribute__((section(".rodata"))) = { 0x3DCCCCCD };
+
 extern void DCFlushRange(void *, u32);
 
 struct ngc_30a98_s {
@@ -1002,5 +1053,5 @@ void NuCameraClipTestExtents(void) {
     }
 }
 
-static const u32 unk_801923DC[1] = { 0 };
+static const u32 unk_801923DC[1] __attribute__((section(".rodata"))) = { 0 };
 

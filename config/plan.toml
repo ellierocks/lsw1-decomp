@@ -913,11 +913,6 @@ reason = "Best 120/158 (ngc_mtl); sweep-only draft still guesses state and helpe
 candidates = 3
 
 [[parked]]
-function = "fn_8003083C"
-reason = "Best 36/116 (ngc_mtl); sweep-only draft has guessed camera/math helper signatures. Next: Check each helper against GC and model the input geometry and wave/frame state."
-candidates = 13
-
-[[parked]]
 function = "fn_80032AB0"
 reason = "Best 56/129 (ngc_mtl); prototype repairs compile the texture draft, but texture/TLUT layouts remain raw offsets. Next: Use GXTexture.h and GC access widths to recover texture format, palette and LOD fields."
 candidates = 8
