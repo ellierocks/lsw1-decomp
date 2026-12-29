@@ -893,5 +893,114 @@ static const char unk_80192330[] = "Misaligned texture palette data";
 static const char unk_80192350[] = "Invalid alpha mode";
 static const u32 unk_80192364[20] = { 0, 0x43300000, 0x80000000, 0xBF000000, 0x42FE0000, 0x437F0000, 0x427C0000, 0x3F800000, 0, 0x3D4CCCCD, 0x3D088889, 0x3C888889, 0, 0x3DCCCCCD, 0x3F800000, 0x43300000, 0x80000000, 0, 0xBF000000, 0x437F0000 };
 static const char unk_801923B4[] = "No textures left\n";
-static const u32 unk_801923C8[6] = { 0, 0x42480000, 0x43160000, 0x3F800000, 0x43480000, 0 };
+
+struct ngc_gxcolor_s {
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 a;
+};
+
+void GXBegin(s32, s32, u16);
+void GXClearVtxDesc(void);
+void GXLoadPosMtxImm(void *, s32);
+void GXSetAlphaCompare(s32, s32, s32, s32, s32);
+void GXSetBlendMode(s32, s32, s32, s32);
+void GXSetChanCtrl(s32, u8, s32, s32, u32, s32, s32);
+void GXSetChanMatColor(s32, struct ngc_gxcolor_s);
+void GXSetNumTevStages(u8);
+void GXSetNumTexGens(u8);
+void GXSetProjection(void *, s32);
+void GXSetTevOp(s32, s32);
+void GXSetTevOrder(s32, s32, s32, s32);
+void GXSetVtxAttrFmt(s32, s32, s32, s32, s32);
+void GXSetVtxDesc(s32, s32);
+void GXSetZCompLoc(s32);
+void GXSetZMode(s32, s32, s32);
+void fn_80031524(void);
+void fn_800316D4(void *);
+extern s32 lbl_80407EF8;
+
+static inline void gx_pos3f(f32 x, f32 y, f32 z) {
+    volatile f32 *p = (volatile f32 *)0xCC010000;
+    p[-0x2000] = x;
+    p[-0x2000] = y;
+    p[-0x2000] = z;
+}
+
+static inline void gx_col4(s8 r, s8 g, s8 b, s8 a) {
+    volatile s8 *p = (volatile s8 *)0xCC010000;
+    p[-0x8000] = r;
+    p[-0x8000] = g;
+    p[-0x8000] = b;
+    p[-0x8000] = a;
+}
+
+static inline void gx_tex2f(f32 u, f32 v) {
+    volatile f32 *p = (volatile f32 *)0xCC010000;
+    p[-0x2000] = u;
+    p[-0x2000] = v;
+}
+
+void NuCameraClipTestExtents(void) {
+    f32 unused_mtx[3][4];
+    struct ngc_gxcolor_s col;
+    void *tex;
+
+    (void)unused_mtx;
+    if (lbl_80407EFC != 0 && (tex = lbl_80407F08) != NULL) {
+        fn_80031524();
+        lbl_80407EF8 = 1;
+        fn_800316D4(tex);
+        lbl_80407EF8 = 0;
+
+        GXSetZMode(0, 7, 0);
+        GXSetBlendMode(0, 1, 0, 0xF);
+        GXSetAlphaCompare(7, 0, 0, 7, 0);
+        GXSetZCompLoc(1);
+
+        col.r = 0xFF;
+        col.g = 0xFF;
+        col.b = 0xFF;
+        col.a = 0xFF;
+        GXSetChanCtrl(4, 0, 0, 0, 0, 0, 2);
+        GXSetChanMatColor(4, col);
+
+        GXSetTevOrder(0, 0, 0, 4);
+        GXSetTevOp(0, 0);
+        GXSetNumTexGens(1);
+        GXSetNumTevStages(1);
+
+        GXSetProjection(lbl_8021FC40, 1);
+        GXLoadPosMtxImm(lbl_8021FC80, 0);
+        GXClearVtxDesc();
+        GXSetVtxDesc(9, 1);
+        GXSetVtxAttrFmt(0, 9, 1, 4, 0);
+        GXSetVtxDesc(0xB, 1);
+        GXSetVtxAttrFmt(0, 0xB, 1, 5, 0);
+        GXSetVtxDesc(0xD, 1);
+        GXSetVtxAttrFmt(0, 0xD, 1, 4, 0);
+
+        GXBegin(0x80, 0, 4);
+        gx_pos3f(0.0f, 50.0f, 0.0f);
+        gx_col4(-1, -1, -1, -1);
+        gx_tex2f(0.0f, 0.0f);
+
+        gx_pos3f(150.0f, 50.0f, 0.0f);
+        gx_col4(-1, -1, -1, -1);
+        gx_tex2f(1.0f, 0.0f);
+
+        gx_pos3f(150.0f, 200.0f, 0.0f);
+        gx_col4(-1, -1, -1, -1);
+        gx_tex2f(1.0f, 1.0f);
+
+        gx_pos3f(0.0f, 200.0f, 0.0f);
+        gx_col4(-1, -1, -1, -1);
+        gx_tex2f(0.0f, 1.0f);
+
+        fn_80031524();
+    }
+}
+
+static const u32 unk_801923DC[1] = { 0 };
 

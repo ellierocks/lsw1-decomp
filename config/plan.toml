@@ -983,12 +983,6 @@ reason = "Best 629/1061 (ngc_mtl); large sweep-only GX setup draft still misrepr
 candidates = 6
 
 [[parked]]
-function = "NuCameraClipTestExtents"
-reason = "Best 79/157 (ngc_mtl); misleading name: GC submits a GX quad; generated C loses repeated FIFO writes. Next: Reconstruct all volatile FIFO stores and widths from assembly; reject donor bounding-box clipping and leave boundaries fixed."
-candidates = 6
-
-
-[[parked]]
 function = "fn_800340E0"
 reason = "Best 276/623 (ngc_video); repaired duplicate m2c case compiles, but nested controller branches retain guessed saved-register identities, integer views of float state and a GPR boolean instead of CR4. Next: reconstruct the controller state machine using PADStatus and float arrays, then replace the reused equality temporary with the original condition; keep gameplay names unassigned."
 candidates = 0
