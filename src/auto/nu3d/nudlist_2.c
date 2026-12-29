@@ -771,7 +771,7 @@ void fn_80011864(u8 *arg0) {
     }
 }
 
-s32 fn_80011EC4(u8 *, s32, s32, s32, s32);
+s32 fn_80011EC4(u8 *, s32, s32, s32 *, s32);
 s32 fn_8001C00C();
 s32 fn_8001C110();
 extern s32 lbl_8018F860[];
@@ -1140,3 +1140,256 @@ static const u32 unk_8018F1F4[456] = {
     0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74,
     0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100,
 };
+
+extern void NuStrCat(char *, char *);
+extern s32 (*fn_80009970(char *, s32))();
+extern void fn_8002C240(u8 *, s32);
+extern s32 fn_8002C244(u8 *, char *);
+extern int sprintf(char *, const char *, ...);
+extern char lbl_8018F5D4[];
+extern char lbl_8018F5F0[];
+extern char lbl_8018F60C[];
+extern char lbl_8018F614[];
+extern char lbl_8018F628[];
+extern char lbl_8018F63C[];
+extern char lbl_8018F650[];
+extern char lbl_8018F664[];
+extern char lbl_8018F678[];
+extern char lbl_8018F68C[];
+extern char lbl_8018F6A0[];
+extern char lbl_8018F6B4[];
+extern char lbl_8018F6C8[];
+extern char lbl_8018F6DC[];
+extern char lbl_8018F6F0[];
+extern char lbl_8018F704[];
+extern char lbl_8018F718[];
+extern char lbl_8018F72C[];
+extern char lbl_8018F740[];
+extern char lbl_8018F754[];
+extern char lbl_8018F768[];
+extern char lbl_8018F77C[];
+extern char lbl_8018F790[];
+extern char lbl_8018F7A4[];
+extern char lbl_8018F7B8[];
+extern char lbl_8018F7CC[];
+extern char lbl_8018F7E0[];
+extern char lbl_8018F7F4[];
+extern char lbl_8018F808[];
+extern char lbl_8018F81C[];
+extern char lbl_8018F834[];
+extern char lbl_8018F83C[];
+extern char lbl_8018F844[];
+extern s32 lbl_80407B8C;
+
+s32 fn_80011EC4(u8 *arg0, s32 arg1, s32 arg2, s32 *arg3, s32 arg4) {
+    char buf[256];
+    char tmp[256];
+    s32 show;
+    s32 i;
+
+    buf[0] = 0;
+    if (arg4 != 0) {
+        if (arg0[1] == 0) {
+            sprintf(buf, lbl_8018F5D4);
+        } else {
+            sprintf(buf, lbl_8018F5F0);
+        }
+    }
+    sprintf(tmp, lbl_8018F60C, arg1);
+    NuStrCat(buf, tmp);
+    switch (arg0[0]) {
+    case 0x87: sprintf(tmp, lbl_8018F614); break;
+    case 0x80: sprintf(tmp, lbl_8018F628); break;
+    case 0x81: sprintf(tmp, lbl_8018F63C); break;
+    case 0x82: sprintf(tmp, lbl_8018F650); break;
+    case 0x93: sprintf(tmp, lbl_8018F664); break;
+    case 0x97: sprintf(tmp, lbl_8018F678); break;
+    case 0x9F: sprintf(tmp, lbl_8018F68C); break;
+    case 0x8F: sprintf(tmp, lbl_8018F6A0); break;
+    case 0x83: sprintf(tmp, lbl_8018F6B4); break;
+    case 0x90: sprintf(tmp, lbl_8018F6C8); break;
+    case 0x84: sprintf(tmp, lbl_8018F6DC); break;
+    case 0x85: sprintf(tmp, lbl_8018F6F0); break;
+    case 0x86: sprintf(tmp, lbl_8018F704); break;
+    case 0x88: sprintf(tmp, lbl_8018F718); break;
+    case 0x8C: sprintf(tmp, lbl_8018F72C); break;
+    case 0x8D: sprintf(tmp, lbl_8018F740); break;
+    case 0x8B: sprintf(tmp, lbl_8018F754); break;
+    case 0x94: sprintf(tmp, lbl_8018F768); break;
+    case 0x9A: sprintf(tmp, lbl_8018F77C); break;
+    case 0x95: sprintf(tmp, lbl_8018F790); break;
+    case 0x9B: sprintf(tmp, lbl_8018F7A4); break;
+    case 0x9C: sprintf(tmp, lbl_8018F7B8); break;
+    case 0x9D: sprintf(tmp, lbl_8018F7CC); break;
+    case 0x9E: sprintf(tmp, lbl_8018F7E0); break;
+    case 0xA0: sprintf(tmp, lbl_8018F7F4); break;
+    case 0x8E: sprintf(tmp, lbl_8018F808); break;
+    default:
+        if (fn_8002C244(arg0, tmp) != 0) {
+            sprintf(tmp, lbl_8018F81C);
+        }
+        break;
+    }
+    NuStrCat(buf, tmp);
+    sprintf(tmp, lbl_8018F834, *(s32 *)(arg0 + 4));
+    NuStrCat(buf, tmp);
+    if (arg2 == 0) {
+        show = 1;
+    } else {
+        show = 0;
+        for (i = 0; i < arg2; i++) {
+            if (arg3[i] == arg0[0]) {
+                show = 1;
+                break;
+            }
+        }
+    }
+    if (lbl_80407B8C > 0 && show != 0) {
+        if (arg4 != 0) {
+            fn_8001C00C(buf);
+            fn_8001C00C(lbl_8018F83C);
+            if (arg0[1] == 0) {
+                fn_8001C00C(lbl_8018F844);
+            }
+        } else {
+            fn_80009970(lbl_8018F3E0, 0xBD3)(buf);
+        }
+    }
+    if (arg4 != 0) {
+        fn_8002C240(arg0, arg4);
+    }
+}
+
+typedef union {
+    void *voidptr;
+    u32 intaddr;
+    u32 *u32ptr;
+    struct nudlist_cmd_s *cmdptr;
+    struct nudlist_node2_s *nodeptr;
+} dl_variptr_t;
+extern dl_variptr_t *lbl_8040ACF0;
+struct nudlist_cmd_u8_s {
+    u8 op;
+    u8 len;
+    u8 pad2[2];
+    s32 arg;
+};
+
+struct nudlist_node2_s {
+    u32 f0;
+    struct nudlist_cmd_u8_s *cmds;
+    struct nudlist_node2_s *next;
+    u8 padC[8];
+    u32 flags;
+    u8 pad18[4];
+    struct nudlist_mtlbuf_s *mtl;
+    u16 count;
+    u16 first;
+};
+
+struct nudlist_state2_s {
+    u8 pad0[0x504];
+    s32 f504;
+    struct nudlist_node2_s *f508;
+    u32 *f50c[8];
+    s32 f52c;
+};
+
+s32 fn_80010C30(void)
+{
+    struct nudlist_state2_s *state = (struct nudlist_state2_s *)&lbl_801B0F88;
+    dl_variptr_t *vp = lbl_8040ACF0;
+    s32 count = 0;
+    u32 *list;
+    struct nudlist_node2_s *node;
+    s32 ret;
+
+    list = (u32 *)((vp->intaddr + 3) & ~3);
+    vp->u32ptr = list;
+    vp->intaddr = (u32)list + (state->f504 + 1) * 4;
+
+    node = state->f508;
+    while (node != NULL) {
+        s32 zero = 0;
+        if (node->mtl != NULL && (node->mtl->flags & 0x08000000)) {
+            if (node->mtl->flags & 0x40000000) {
+                struct nudlist_node2_s *copy;
+                s32 n = 0;
+                s32 i;
+
+                copy = (struct nudlist_node2_s *)((vp->intaddr + 3) & ~3);
+                vp->intaddr = (u32)copy + 0x24;
+                copy->f0 = node->f0;
+                copy->cmds = (struct nudlist_cmd_u8_s *)vp->voidptr;
+                copy->mtl = node->mtl;
+                copy->flags |= 0x40000000;
+
+                for (i = 0; i < node->count; i++) {
+                    struct fn_800127D8_outer *o = node->mtl->items[node->first + i];
+                    if (o->f14 != o->f10) {
+                        u8 *cmd;
+                        struct fn_800127D8_inner *p;
+
+                        if (o->info[8] == 0x80) {
+                            *(struct nudlist_pair_s *)&copy->cmds[n] = *(struct nudlist_pair_s *)(o->info + 8);
+                        } else {
+                            *(struct nudlist_pair_s *)&copy->cmds[n] = *(struct nudlist_pair_s *)(o->info + 0x18);
+                        }
+                        n++;
+
+                        cmd = (u8 *)o->f10;
+                        while ((s32)cmd != o->f14) {
+                            switch (cmd[1]) {
+                            case 3:
+                                *(struct nudlist_pair_s *)&copy->cmds[n] = *(struct nudlist_pair_s *)cmd;
+                                n++;
+                                cmd += 8;
+                                break;
+                            case 0:
+                                cmd += 8;
+                                break;
+                            case 1:
+                                cmd = *(u8 **)(cmd + 4);
+                                break;
+                            }
+                        }
+
+                        o->f14 = o->f10;
+                        p = o->inner;
+                        p->f8 = 0;
+                        p->f14 = -1;
+                        p->f20 = -1;
+                        p->f24 = -1;
+                        p->f26 = -1;
+                        p->f28 = -1;
+                        p->f1e = -1;
+                    }
+                }
+
+                copy->cmds[n].len = 4;
+                copy->cmds[n].arg = zero;
+                copy->cmds[n].op = 0x84;
+                n++;
+                vp->intaddr += n * 8;
+                list[count + 1] = (u32)copy;
+                count++;
+            }
+        } else if (!(node->flags & 0x40000000)) {
+            if (node->mtl == NULL || (node->mtl->flags & 0x60000000)) {
+                list[count + 1] = (u32)node;
+                count++;
+                node->flags |= 0x40000000;
+            }
+        }
+        node = node->next;
+    }
+
+    if (count != 0) {
+        list[0] = count;
+        state->f50c[state->f52c] = list;
+        ret = state->f52c++;
+    } else {
+        ret = -1;
+    }
+    return ret;
+}

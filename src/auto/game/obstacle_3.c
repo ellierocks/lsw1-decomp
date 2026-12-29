@@ -2791,7 +2791,7 @@ extern char *lbl_80408B88;
 static const struct {
     u32 head[71];
     struct NULOCALIZEDSTRINGS_s table;
-    u32 tail[15];
+    u32 tail[2];
 } unk_801A5A30 = {
     {
         0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
@@ -2867,10 +2867,151 @@ static const struct {
         { NULL, 0 },
     } },
     {
-        0x25732025, 0x69000000, 0, 0x41F00000, 0x43000000, 0x41E00000, 0x3F000000, 0x3F800000,
-        0, 0x43300000, 0, 0x3F400000, 0x40A00000, 0x3FE00000, 0,
+        0x25732025, 0x69000000,
     },
 };
 
 /* .bss: retail range, address order (tools/bss_promote.py) */
 s32 lbl_802E18B4[0x40 / sizeof(s32)] __attribute__((section(".bss")));
+
+typedef struct Fn800E2D08Mtx {
+    s32 w[16];
+} Fn800E2D08Mtx;
+
+extern void *NuCameraGetViewMtx(void);
+extern void fn_8000D134(void *, void *, void *);
+extern s32 fn_8001FBB0(u32);
+extern f32 fn_800203AC(s32);
+extern f32 fn_800203C8(s32, u16 *);
+extern f32 fn_8002043C(s32, u16 *, s32, void *, f32, f32, f32, f32, f32, f32, f32);
+extern void fn_8002CB8C(s32);
+extern void fn_8002CB94(s32, f32, f32);
+extern void fn_8002CC74(s32, f32, f32, f32);
+extern void fn_8002CD00(s32, s32);
+extern void fn_8002CD0C(s32, void *);
+extern void fn_8002CDCC(s32, u16 *);
+extern void fn_8007BD64(char *, u16 *);
+
+extern Fn800E2D08Mtx lbl_801B0F08;
+extern s32 lbl_80408FE0;
+extern f32 lbl_804096C0;
+extern f32 lbl_804096C4;
+extern f32 lbl_804096C8;
+extern f32 lbl_804096CC;
+extern s32 lbl_804096D0;
+extern u32 lbl_804096D4;
+extern u32 lbl_804096D8;
+extern s32 lbl_804096DC;
+extern s32 lbl_804096E0;
+extern s32 lbl_8040B194;
+
+void fn_800E2D08(s32 arg0, s32 arg1, f32 farg0, f32 farg1)
+{
+    char buf1[0x400];
+    char buf2[0x400];
+    Fn800E2BA4Out lines;
+    Fn800E2D08Mtx mtx;
+    u16 glyphs[0x400];
+    s32 index;
+    s32 color;
+    s32 font;
+    f32 alpha;
+    f32 y;
+    f32 fade;
+    f32 scale;
+    u32 red;
+    u32 green;
+    s32 low;
+    s32 n;
+
+    if (lbl_80408C88 != 0 && lbl_804096DC != 0) {
+        n = 0;
+        index = n;
+        y = 0.0f;
+        mtx = lbl_801B0F08;
+        if (arg1 != 0 || !(lbl_80408CA0 >= 30.0f)) {
+            fn_800E2BA4(arg0, &index, &lines, buf1, buf2);
+            if (lbl_804096E0 == 0) {
+                lbl_80408CA0 += farg0;
+            }
+            if (arg1 != 0 && lbl_80408CA0 >= 30.0f) {
+                lbl_80408CA0 = 0.0f;
+            }
+            fn_8000D134(mtx.w, lbl_802E18B4, NuCameraGetViewMtx());
+            fn_8002CB8C(lbl_80408C88);
+            fn_8002CD0C(lbl_80408C88, mtx.w);
+            fn_8001FBB0(4);
+            alpha = 128.0f;
+            low = lbl_804096D0;
+            red = lbl_804096D4;
+            green = lbl_804096D8;
+            if (arg1 == 0) {
+                if (lbl_80408CA0 >= 30.0f) {
+                    return;
+                }
+                if (lbl_80408CA0 >= 28.0f) {
+                    fade = 1.0f - (lbl_80408CA0 - 28.0f) * 0.5f;
+                    alpha *= fade;
+                    red = (u32)(s32)((f32)red * fade);
+                    green = (u32)(s32)((f32)green * fade);
+                }
+            }
+            scale = farg1;
+            color = ((s32)(alpha * scale) << 24) | ((green << 16) & 0xFF0000)
+                | ((red << 8) & 0xFF00) | (low & 0xFF);
+            y = lbl_80408CA0 * 0.75f - 5.0f;
+            fn_8002CD00(lbl_80408C88, color);
+            if (lbl_80408FE0 != 0 || lbl_8040B194 == 0) {
+                if (lines.x0 != NULL) {
+                    fn_8002CB94(lbl_80408C88, lbl_804096C0, lbl_804096C4);
+                    fn_8007BD64(lines.x0, glyphs);
+                    fn_8002CC74(lbl_80408C88, -fn_800203C8(lbl_80408C88, glyphs) * 0.5f, y, 0.0f);
+                    fn_8002CDCC(lbl_80408C88, glyphs);
+                    y += fn_800203AC(lbl_80408C88) * 1.75f;
+                }
+                if (lines.x4 != NULL) {
+                    fn_8002CB94(lbl_80408C88, lbl_804096C0, 2.0f * lbl_804096C4);
+                    fn_8007BD64(lines.x4, glyphs);
+                    fn_8002CC74(lbl_80408C88, -fn_800203C8(lbl_80408C88, glyphs) * 0.5f, y, 0.0f);
+                    fn_8002CDCC(lbl_80408C88, glyphs);
+                    y += fn_800203AC(lbl_80408C88) * 1.75f;
+                }
+            }
+            if (lines.x8 != NULL) {
+                fn_8002CB94(lbl_80408C88, lbl_804096C0, lbl_804096C4);
+                fn_8007BD64(lines.x8, glyphs);
+                font = lbl_80408C88;
+                fn_8002CC74(font, -fn_800203C8(font, glyphs) * 0.5f, y, 0.0f);
+                fn_8002CDCC(lbl_80408C88, glyphs);
+                y += fn_800203AC(lbl_80408C88) * 1.75f;
+            }
+            if (lines.xC != NULL) {
+                fn_8002CB94(lbl_80408C88, lbl_804096C0, 2.0f * lbl_804096C4);
+                fn_8007BD64(lines.xC, glyphs);
+                font = lbl_80408C88;
+                fn_8002CC74(font, -fn_800203C8(font, glyphs) * 0.5f, y, 0.0f);
+                fn_8002CDCC(lbl_80408C88, glyphs);
+                y += fn_800203AC(lbl_80408C88) * 1.75f;
+            }
+            if (index != -1) {
+                n = 5;
+                fn_8002CB94(lbl_80408C88, lbl_804096C0, lbl_804096C4);
+                scale = 0.5f;
+                do {
+                    if (((char **)&lbl_803DED88)[index] != NULL) {
+                        fn_8007BD64(((char **)&lbl_803DED88)[index], glyphs);
+                        y = y + fn_8002043C(lbl_80408C88, glyphs, color, mtx.w,
+                                            -lbl_804096C8 * scale, y, 0.0f,
+                                            lbl_804096C0, lbl_804096C4, lbl_804096C8, lbl_804096CC);
+                        y = y + fn_800203AC(lbl_80408C88);
+                    }
+                    n -= 1;
+                    index += 1;
+                } while (n != 0);
+            }
+        }
+    }
+}
+
+/* Trailing .rodata alignment pad (retail .rodata 0x801A5D64..0x801A5D68). */
+static const u32 __attribute__((section(".rodata"))) unk_801A5D64[1] = { 0 };

@@ -911,9 +911,6 @@ static const u32 unk_801AFC50[19] = {
     0x6D706C65, 0x6D656E74, 0x65642100,
 };
 
-static const char unk_801AFC9C[] = "Sniper%d";
-static const u32 unk_801AFCA8[2] __attribute__((section(".rodata"))) = { 0x3F000000, 0 };
-
 struct sniper_s {
     struct pod_vec_s pos;
     struct pod_vec_s target_pos;
@@ -943,6 +940,27 @@ void fn_8000DD40(struct sniper_mtx_s *, u16);
 void fn_8000E3C0(struct sniper_mtx_s *, u16);
 s32 AddBolt(void *, struct pod_vec_s *, struct sniper_mtx_s *, f32, f32, f32, f32, s8, u16);
 u32 NuRandInt(void);
+
+s32 fn_8014D0A8(void) {
+    char name[16];
+    ShopSpline *spline;
+    s32 i;
+
+    lbl_8040B2D8 = 0;
+    if (lbl_8040B108 != 0) {
+        sprintf(name, "Sniper%d", lbl_8040B108);
+        spline = NuSplineFind(*(void **)((s8 *)lbl_80409410 + 0x1C0), name);
+        if (spline != NULL) {
+            for (i = 0; i < spline->count && lbl_8040B2D8 < 10; i += 2) {
+                lbl_804071B4[lbl_8040B2D8].pos = *(struct pod_vec_s *)(spline->data + i * spline->stride);
+                lbl_804071B4[lbl_8040B2D8].target_pos = *(struct pod_vec_s *)(spline->data + (i + 1) * spline->stride);
+                lbl_804071B4[lbl_8040B2D8].timer = lbl_80409C9C * 0.5f + fn_8000C038() * lbl_80409C9C;
+                lbl_804071B4[lbl_8040B2D8].lock_timer = 0.0f;
+                lbl_8040B2D8++;
+            }
+        }
+    }
+}
 
 s32 fn_8014D1F8(void) {
     struct pod_vec_s d;

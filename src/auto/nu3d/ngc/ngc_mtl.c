@@ -666,16 +666,118 @@ void fn_80030A98(u32 *buf, struct ngc_30a98_s *arg1, s32 arg2, struct ngc_30a98_
     *arg3->vtx = out;
 }
 
-/* Retail .rodata 0x801921b4..0x80192278 (stripped/unmatched pool). */
-static const u32 unk_801921B4[49] = {
+/* Retail .rodata 0x801921b4..0x80192270 (stripped/unmatched pool). */
+static const u32 unk_801921B4[47] = {
     0, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F,
     0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C,
     0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763,
     0x2F6E7533, 0x642F6E75, 0x646C6973, 0x745F6765, 0x6E2E6800, 0x44697370, 0x6C617920, 0x6C697374,
     0x20627566, 0x66657220, 0x6F766572, 0x666C6F77, 0x2E000000, 0x43300000, 0, 0,
-    0x4B7FFFFF, 0x43300000, 0x80000000, 0x3C800000, 0x47800000, 0x3F800000, 0x42FE0000, 0,
-    0,
+    0x4B7FFFFF, 0x43300000, 0x80000000, 0x3C800000, 0x47800000, 0x3F800000, 0x42FE0000,
 };
+
+extern void GXSetZCompLoc(u8);
+extern void GXSetZMode(u8, s32, u8);
+extern void GXSetAlphaCompare(s32, u8, s32, s32, u8);
+extern void GXSetBlendMode(s32, s32, s32, s32);
+extern void GXSetChanMatColor(s32, NgcColor);
+extern void GXSetFog(s32, f32, f32, f32, f32, NgcColor);
+extern void GXSetNumTexGens(u8);
+extern void GXSetNumTevStages(u8);
+extern void GXSetTevKAlphaSel(s32, s32);
+extern void GXSetTevDirect(s32);
+extern void GXSetCullMode(s32);
+
+extern u8 lbl_8040ADC4;
+extern u8 lbl_8040ADB9;
+extern s32 lbl_8040ADBC;
+extern u8 lbl_8040ADB8;
+extern s32 lbl_8040ADC0;
+extern u8 lbl_8040ADC5;
+extern s32 lbl_8040ADC8;
+extern s32 lbl_8040ADCC;
+extern s32 lbl_8040ADD0;
+extern s8 lbl_8040ADD4;
+extern s32 lbl_8040ADD8;
+extern NgcColor lbl_8040A3A4;
+extern s32 lbl_8040A3AC;
+extern u8 lbl_8040ADDC;
+extern s32 lbl_8040A3C0;
+extern u8 lbl_8040ADDD;
+extern s32 lbl_80340510[3];
+extern s32 lbl_8034051C[3];
+extern u8 lbl_8040A3B4[1];
+extern u8 lbl_8040A3B5[1];
+extern u8 lbl_8040A3B6[1];
+extern s32 lbl_8040A3A0;
+
+void fn_80031524(void)
+{
+    NgcColor white;
+
+    white.r = 0xFF;
+    white.g = 0xFF;
+    white.b = 0xFF;
+    white.a = 0xFF;
+
+    lbl_8040ADC4 = 1;
+    lbl_8040ADB0 = NULL;
+    GXSetZCompLoc(1);
+
+    lbl_8040ADB9 = 0;
+    lbl_8040ADBC = 7;
+    lbl_8040ADB8 = 0;
+    GXSetZMode(0, 7, 0);
+
+    lbl_8040ADC0 = 7;
+    lbl_8040ADC5 = 0;
+    GXSetAlphaCompare(7, 0, 0, 7, 0);
+
+    lbl_8040ADCC = 4;
+    lbl_8040ADC8 = 5;
+    lbl_8040ADD0 = 1;
+    GXSetBlendMode(1, 4, 5, 0);
+
+    lbl_8040ADD4 = -1;
+    lbl_8040ADB4 = 0;
+    lbl_8040A3A8 = NULL;
+    lbl_8040ADD8 = 0;
+    GXSetChanMatColor(4, white);
+
+    lbl_8040A3A4 = white;
+    lbl_8040A3B0 = 0;
+    lbl_8040A3AC = 0;
+    GXSetFog(0, 0.0f, 0.0f, 0.0f, 0.0f, white);
+
+    lbl_8040A3C0 = 0;
+    lbl_8040ADDD = 1;
+    lbl_8040ADDC = 1;
+    GXSetNumTexGens(1);
+    GXSetNumTevStages(lbl_8040ADDC);
+
+    GXSetTevKColor(0, white);
+    lbl_8040ADE1[0] = white.a;
+    GXSetTevKAlphaSel(0, 0x1C);
+
+    lbl_80340510[0] = 0;
+    lbl_8034051C[0] = 0;
+    lbl_80340510[1] = 0;
+    lbl_8034051C[1] = 0;
+    lbl_80340510[2] = 0;
+    lbl_8034051C[2] = 0;
+
+    GXSetTevDirect(0);
+    GXSetTevDirect(1);
+    GXSetTevDirect(2);
+
+    lbl_8040A3B4[0] = 0;
+    lbl_8040A3B5[0] = 0;
+    lbl_8040A3B6[0] = 0;
+    GXSetCullMode(0);
+    lbl_8040A3A0 = 0;
+}
+
+static const u32 unk_80192274[1] __attribute__((section(".rodata"))) = { 0 };
 
 void fn_80032768(void) {
     NgcLightObj sp8;
@@ -945,30 +1047,15 @@ static const char unk_80192350[] = "Invalid alpha mode";
 static const u32 unk_80192364[20] = { 0, 0x43300000, 0x80000000, 0xBF000000, 0x42FE0000, 0x437F0000, 0x427C0000, 0x3F800000, 0, 0x3D4CCCCD, 0x3D088889, 0x3C888889, 0, 0x3DCCCCCD, 0x3F800000, 0x43300000, 0x80000000, 0, 0xBF000000, 0x437F0000 };
 static const char unk_801923B4[] = "No textures left\n";
 
-struct ngc_gxcolor_s {
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-};
-
 void GXBegin(s32, s32, u16);
 void GXClearVtxDesc(void);
 void GXLoadPosMtxImm(void *, s32);
-void GXSetAlphaCompare(s32, s32, s32, s32, s32);
-void GXSetBlendMode(s32, s32, s32, s32);
 void GXSetChanCtrl(s32, u8, s32, s32, u32, s32, s32);
-void GXSetChanMatColor(s32, struct ngc_gxcolor_s);
-void GXSetNumTevStages(u8);
-void GXSetNumTexGens(u8);
 void GXSetProjection(void *, s32);
 void GXSetTevOp(s32, s32);
 void GXSetTevOrder(s32, s32, s32, s32);
 void GXSetVtxAttrFmt(s32, s32, s32, s32, s32);
 void GXSetVtxDesc(s32, s32);
-void GXSetZCompLoc(s32);
-void GXSetZMode(s32, s32, s32);
-void fn_80031524(void);
 void fn_800316D4(void *);
 extern s32 lbl_80407EF8;
 
@@ -995,7 +1082,7 @@ static inline void gx_tex2f(f32 u, f32 v) {
 
 void NuCameraClipTestExtents(void) {
     f32 unused_mtx[3][4];
-    struct ngc_gxcolor_s col;
+    NgcColor col;
     void *tex;
 
     (void)unused_mtx;
@@ -1054,4 +1141,3 @@ void NuCameraClipTestExtents(void) {
 }
 
 static const u32 unk_801923DC[1] __attribute__((section(".rodata"))) = { 0 };
-

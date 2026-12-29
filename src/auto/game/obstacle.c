@@ -2586,14 +2586,99 @@ void fn_800DF0D0(s32 arg0) {
     fn_80044FD4();
 }
 
-/* Retail .rodata 0x801A56C8..0x801A5824 (stripped/unmatched pool). */
-static const u32 unk_801A56C8[87] = {
+/* Retail .rodata 0x801A56C8..0x801A5768 (stripped/unmatched pool). */
+static const u32 unk_801A56C8[40] = {
     0x47000000, 0x3F800000, 0x46800000, 0x47400000, 0x43300000, 0x80000000, 0x3CCCCCCD, 0x3E800000,
     0x40000000, 0x3F000000, 0x47800000, 0x400F5C29, 0x452AA000, 0x3FEF5C29, 0x45AAA800, 0x47000000,
     0x3F800000, 0x46800000, 0x47400000, 0, 0x43300000, 0x80000000, 0x3CCCCCCD, 0x3E800000,
     0x40000000, 0x3F000000, 0x47800000, 0x400F5C29, 0x452AA000, 0x3FEF5C29, 0x45AAA800, 0,
     0x3F800000, 0, 0x43300000, 0x80000000, 0x37800080, 0x3E800000, 0x3F400000, 0x3DCCCCCD,
-    0, 0x3F000000, 0x43000000, 0x3F800000, 0x3F333333, 0x3FD9999A, 0x25690000, 0x3F000000,
+};
+
+extern void fn_800D8B70(void);
+extern void fn_8007B298(char *text, f32 x, f32 y, f32 scale, f32 r, f32 g, f32 b, s32 a7, u8 u8_0, u8 u8_1, u8 u8_2, f32 f6, s32 i8, void *p, s32 i10, s32 i11);
+extern f32 lbl_80409650;
+extern f32 lbl_80409648;
+extern f32 lbl_8040964C;
+extern Fn801034C4Entry *lbl_80409570;
+extern f32 lbl_80409578;
+extern s32 lbl_8040A6D8;
+
+struct fn_800DCFC4_cfg_s {
+    u8 pad0[2];
+    u8 f2;
+    u8 pad3;
+    u8 f4;
+    s8 f5;
+    u8 pad6[0x62];
+    u8 f68;
+};
+
+void fn_800DCFC4(struct fn_800DCFC4_cfg_s *cfg, s32 sel, f32 alpha)
+{
+    s32 ids[2];
+    s32 count;
+    s32 i;
+    f32 spacing;
+    f32 y;
+
+    ids[1] = -1;
+    if (cfg->f2 != 0) {
+        ids[0] = 0x37;
+    } else {
+        ids[0] = 0x39;
+        if (cfg->f4 != 0) {
+            ids[1] = 0x37;
+        }
+    }
+
+    spacing = lbl_80409650;
+    if (ids[1] == -1) {
+        y = lbl_80409648;
+        count = 1;
+    } else {
+        if (cfg->f68 != 0 && cfg->f5 == 0) {
+            Fn801034C4Entry *entry = fn_800D9878(0x2AA);
+            if (entry != NULL) {
+                lbl_80409570 = entry;
+                lbl_80409578 = alpha;
+                fn_800D8B70();
+                lbl_80409570 = NULL;
+                lbl_80409578 = 0.0f;
+            }
+            y = lbl_8040964C;
+        } else {
+            y = lbl_80409648;
+        }
+        count = 2;
+        y -= spacing * 0.5f;
+    }
+
+    for (i = 0; i < count; i++) {
+        u8 r, g, b;
+        if (sel != 0 && lbl_8040A6D8 == i) {
+            if (lbl_8040AF10 != 0) {
+                r = lbl_80408A8B;
+                g = lbl_80408A8C;
+                b = lbl_80408A8D;
+            } else {
+                r = lbl_80408A8E;
+                g = lbl_80408A8F;
+                b = lbl_80408A90;
+            }
+        } else {
+            r = lbl_80408A88;
+            g = lbl_80408A89;
+            b = lbl_80408A8A;
+        }
+        fn_8007B298(((char **)&lbl_803DED88)[ids[i]], 0.0f, y, 1.0f, 0.7f, 0.7f, 0.7f, 0, r, g, b, 1.7f, 1, NULL, 0, (s32)(alpha * 128.0f));
+        y += spacing;
+    }
+}
+
+/* Retail .rodata 0x801A5780..0x801A5824 (stripped/unmatched pool). */
+static const u32 unk_801A5780[41] = {
+    0x25690000, 0x3F000000,
     0x2569202F, 0x20256900, 0x25692525, 0, 0x31303025, 0, 0x506F6458, 0x5F507572,
     0x70437279, 0x73486974, 0, 0x4570315F, 0x355F5761, 0x6C6C4C69, 0x6768744F, 0x6E000000,
     0x24000000, 0x25692F25, 0x69000000, 0xBDCCCCCD, 0x3F000000, 0xBF400000, 0, 0x3F800000,

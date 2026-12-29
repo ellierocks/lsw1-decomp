@@ -578,11 +578,6 @@ candidates = 2
 
 
 [[parked]]
-function = "fn_8006ECF0"
-reason = "Best 140/243 (rtl, PR 136); Menu callback/control-flow registers and frame differ. Next: Type menu/item layouts and settle the existing wrapper's return/signature together from GC live `r3` evidence. Repaired spurious draft arguments without changing the accepted wrapper."
-candidates = 0
-
-[[parked]]
 function = "fn_8006F0BC"
 reason = "Best 39/71 (rtl, PR 136); SDA address formation, outer mode switch and shared failure block differ. Next: Recover the two address-taken small-data object types and reproduce the switch tree."
 candidates = 6
@@ -652,10 +647,6 @@ function = "fn_80044668"
 reason = "Best 54/286 (nusound3, PR 137); large loader/request draft has guessed record and stack layouts. Next: identify data headers and recursive request arguments before scheduling."
 candidates = 2
 
-[[parked]]
-function = "fn_800450C0"
-reason = "Best 54/61 (nusound3, PR 137); clock-address load and unsigned-to-float literal relocation differ, with one extra instruction. Next: recover the SDK bus-clock access and exact constant pool reference."
-candidates = 0
 
 [[parked]]
 function = "fn_800460C4"
@@ -716,10 +707,6 @@ function = "fn_80010120"
 reason = "Best 225/708 (nudlist, PR 141); Manager queue/list maintenance has substantial structure and length differences. Next: extend GC-confirmed manager fields and repair byte versus pointer increments."
 candidates = 8
 
-[[parked]]
-function = "fn_80010C30"
-reason = "Best 38/178 (nudlist, PR 141); After fixing the invalid output-count dereference, command flattening still differs substantially. Next: type linked records and correct 8-byte traversal/copy strides."
-candidates = 0
 
 [[parked]]
 function = "fn_80010EF8"
@@ -746,20 +733,12 @@ function = "fn_800119C8"
 reason = "Best 146/319 (nudlist, PR 141); Render dispatch/matrix/material calls and frame layout differ. Next: recover omitted call operands against GC and review branch-heavy JP evidence."
 candidates = 12
 
-[[parked]]
-function = "fn_80011EC4"
-reason = "Best 288/343 (nudlist, PR 141); Diagnostic command decoder uses the wrong scratch-frame shape (342 versus 343 instructions). Next: recover the sprintf buffer extent and switch-local lifetimes."
-candidates = 0
 
 [[parked]]
 function = "fn_80012514"
 reason = "Best 44/62, 59 vs 62 instructions (nudlist_mtlbuf_s typed loop, feedback-eval sprint; candidate in work/fn_80012514/best_44of62.c). Target keeps three extra copies (mr r4,r9; mr r5,r0; mr r6,r0) for the two mark pointers and the current byte. Next: index marks[page][i] with a separate pointer temp, or an inline bit-apply helper."
 candidates = 13
 
-[[parked]]
-function = "fn_8002B54C"
-reason = "Best 68/267 (nudlist, PR 141); Repaired float loads, colour word and byte-padding stores compile, but frame/vertex math remains structurally different. Next: use proper vertex and temporary vector structs."
-candidates = 0
 
 [[parked]]
 function = "fn_8002B978"
@@ -801,20 +780,7 @@ function = "fn_80039D74"
 reason = "Best 3/16 (aggregate return) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); an explicit output/input-pointer variant reached 9/16 but regressed its caller to 34/56, so it was rejected; statement-order, union and u64-copy probes did not solve it. Next: Recover the original packet/cursor aggregate and template-copy helper while keeping the hidden-return ABI in callers."
 candidates = 1
 
-[[parked]]
-function = "fn_80039E78"
-reason = "Best 20/77 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); the repaired body; the generated aggregate/pointer expressions do not compile. Next: Model the 64-byte local DMA payload and update-address writes before permutation."
-candidates = 0
 
-[[parked]]
-function = "fn_80039FAC"
-reason = "Best N/A (draft does not compile) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated aggregate/pointer expressions do not compile. Next: Model the 64-byte local DMA payload and update-address writes before permutation."
-candidates = 0
-
-[[parked]]
-function = "fn_8004876C"
-reason = "Best 97/139 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated draft. Next: Replace integer player/buffer guesses with GC-confirmed API and ownership views."
-candidates = 0
 
 [[parked]]
 function = "fn_80048B04"
@@ -826,10 +792,6 @@ function = "fn_8004901C"
 reason = "Best 356/608 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated draft. Next: Replace integer player/buffer guesses with GC-confirmed API and ownership views."
 candidates = 20
 
-[[parked]]
-function = "fn_80048E48"
-reason = "Best N/A (draft does not compile) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); the generated draft references an undeclared stack temporary. Next: Reconstruct the movie descriptor and out-parameter call shape from GC."
-candidates = 0
 
 [[parked]]
 function = "fn_80071E9C"
@@ -871,10 +833,6 @@ function = "fn_80013CDC"
 reason = "Not attempted beyond the sweep draft (95/260 exact). It is the 0x410 text print loop around the fn_80013B28 glyph draw and the fn_8001394C '#' code parser. Next: write it after fn_80013B28 matches, reusing the nutxtfont_s/nutxtglyph_s layout and the '#h/#d/digits#' parsing shape from fn_8001394C."
 candidates = 11
 
-[[parked]]
-function = "fn_80014EC0"
-reason = "Not attempted (ReadScript, 0x30C; the sweep draft fails to compile). Next: port CrashWOC NuTexAnimReadScript's parse loop with the LSW1 nufpar offsets (word 0x30A, line 0x50C) and the fn_80009948 error idiom used by the label handlers."
-candidates = 0
 
 [[parked]]
 function = "NuTexAnimEnvProc"
@@ -902,10 +860,6 @@ function = "NuMtxInvRSS"
 reason = "Best 59/98 (ngc_mtl); misleading name: GC interpolates packed s16 vertex triples, not a matrix inverse. Next: Model four arguments and six-byte vertex records; confirm frame selection and scale2048 against GC."
 candidates = 11
 
-[[parked]]
-function = "fn_80031524"
-reason = "Best 103/108 (ngc_mtl); white GXColor union fixes aggregate codegen; call-argument and cache-store scheduling remain after 1200 order variants and bounded permuter work. Next: Inspect integer argument live ranges around GXSetZMode/GXSetBlendMode and byte cache stores."
-candidates = 1200
 
 [[parked]]
 function = "fn_8002D770"
@@ -989,13 +943,9 @@ candidates = 0
 
 [[parked]]
 function = "fn_800369C0"
-reason = "Best 144/228 (ngc_video); repaired byte/halfword bitmap accesses compile, but language/image switches and the framebuffer copy loops retain raw pointer views and five extra instructions. Next: type the bitmap header and payload against GC accesses, then rewrite the switch/copy loops without speculative gameplay names."
+reason = "retried: best 226/228 (28 distinct candidates + 12.6k permuter): recovered all language/error switches (incl. empty cases 3..5 in cases 4/6 and case 4 in SJIS), clear loop, and 2x2 RLE byte-offset decoder (work/fn_800369C0/try16.c); only add r9,r0,r9 vs r9,r9,r0 and cmpwi r4,0 vs srawi scheduling differ; next: inspect ProDG RTL for lum*3 shift-add operand order"
 candidates = 0
 
-[[parked]]
-function = "fn_800374C8"
-reason = "Best 77/121 (ngc_video); unsigned primitive switch and byte dirty-bit repair compile, but allocator/cursor aliasing, owner offsets and an inlined helper argument move differ. Next: recover the owner/dirty-table and allocation-cursor views, then reconstruct the inline helper that moves arg2 into r4."
-candidates = 0
 
 
 [[parked]]
@@ -1121,7 +1071,7 @@ candidates = 43
 
 [[parked]]
 function = "AddDynamicCreature"
-reason = "best 345/431: early float zero uses a GPR and changes saved register allocation; next: reproduce the float lifetime and model default initialization before fn_800A3650"
+reason = "retried: best 409/431 (exact 431 insns, work/AddDynamicCreature/try4.c): prologue/epilogue, f31=0.0f, all 6 rodata constants, hp order, group row copy, and 01BC..06B8 match 100%; only 00F8..01B8 15-stmt init block scheduling/regalloc remains; next: exact statement order + fF24 bitfield clear placement in 00F8..01B8"
 candidates = 122
 
 [[parked]]
@@ -1293,10 +1243,6 @@ function = "fn_8004B2B0"
 reason = "best 53/79: loop reg alloc (data r12 vs r10, walker r10 vs r11, zero in r0 vs r28); next: permuter, different node/walker split"
 candidates = 10
 
-[[parked]]
-function = "fn_8004B8F0"
-reason = "best 99/113: reg alloc in copy loop (end/ring/limit r10/r8/r11) and li r30 placement; next: permuter from work/hc/best_fn_8004B8F0.c"
-candidates = 15
 
 [[parked]]
 function = "fn_8013C8E8"
@@ -1409,10 +1355,6 @@ function = "ResetAICreatures"
 reason = "best 118/126: loop-bound lwz order, 0x20c store vs lwz sched, 454/mulli order; next: permuter on best.c"
 candidates = 8
 
-[[parked]]
-function = "fn_800A5A3C"
-reason = "best 104/138: 0xFFFF const CSE'd/buf base kept in reg, cr save, extsh/lha on s16 compare, frame +8; next: restructure sel loop (goto loop form), permuter on best.c"
-candidates = 0
 
 [[parked]]
 function = "ProcessSpaceLevel"
@@ -1519,10 +1461,6 @@ function = "Shop_DrawSubMenuTitle"
 reason = "best 55/61: branch chain matches (if/else idx, a=(s32)..., y local); only fmr f6,f5 chain + li/lfs scheduling differ; 180s permuter no zero; next: struct-typed float args or long permuter"
 candidates = 9
 
-[[parked]]
-function = "fn_8014D0A8"
-reason = "best 46/84 (9 candidates): loop CFG matches via goto form but target hoists base, base+0x18, base+0x1c into r29/r27/r28 and keeps spl in r31/i in r30; next: variant_search on index/pointer expression forms, permuter"
-candidates = 10
 
 
 [[parked]]
@@ -1684,10 +1622,6 @@ function = "fn_800E1850"
 reason = "best 242/303: fixed-stride minikit models and signed angle updates fit the retail length, but loop allocation and matrix-copy scheduling differ; next: separate the outer index, inner countdown and model byte offset live ranges and compare the resulting matrix-copy registers"
 candidates = 10
 
-[[parked]]
-function = "fn_800DCFC4"
-reason = "retried: Best 126/129 (268 distinct compiled candidates): two signed predicates on the same selection put the raw compare in CR4 and preserve IDs at stack 0x10, but emit an extra branch and schedule the ID cursor copy early; a single zero test instead spills the hoisted CC pseudo through mfcr/mtcrf. Next: trace why one use makes ProDG choose the GPR class and look for an equivalent source form whose second use disappears after allocation."
-candidates = 302
 
 [[parked]]
 function = "fn_800DF360"
@@ -2045,10 +1979,6 @@ function = "fn_80085A50"
 reason = "best 705/921 (prior pass; 657/921 this run): restored full-width file reader returns and byte store at the connection start, but the 0x170 frame retains an extra cursor-null spill at 0x114; next: carry the independent end-pointer predicate across the path loop as a single condition while retaining byte counts"
 candidates = 392
 
-[[parked]]
-function = "fn_80086A04"
-reason = "best 532/765: typed stack buffers, four-argument nested loader and distinct >5, >6, >12 version gates compile; the 0x2a0 frame still spills gate values at 0x244 and 0x248; next: shorten the lifetimes of the version predicates and check the two smallest record loops by stride"
-candidates = 279
 
 [[parked]]
 function = "AISysCharacterTestPathCnx"
@@ -2270,10 +2200,6 @@ function = "fn_800A647C"
 reason = "best 116/316: stack frame/reg alloc (needs r25-r31 saved, obj in r30), planes use vel ptr CSE; next: tune local layout, float temp ordering, permuter"
 candidates = 10
 
-[[parked]]
-function = "ResetAICreature"
-reason = "best 189/349 insns: frame 0x68 vs 0x48 and 3 extra saved regs (reduce locals; vec copy via regs, v/zero stack layout); next: restructure locals, permuter"
-candidates = 0
 
 [[parked]]
 function = "fn_800D05E0"
@@ -2351,10 +2277,6 @@ function = "fn_8012184C"
 reason = "best 298/535: typed NUFORCEOBJECT draft; saves r23-r31 not r22-r31, missing li r29,0, reverse-loop -1.0 reloaded; next: keep s32 one=1 live so GCC saves r22 without extra FPRs"
 candidates = 7
 
-[[parked]]
-function = "fn_800E2D08"
-reason = "best 315/348: compiling typed draft, struct 4x4 copy matches; index zero in r0 not r30, CR in r31 not r30, matrix ptr r26 not r27; next: keep index in a saved GPR through the store so mfcr reuses r30"
-candidates = 138
 
 [[parked]]
 function = "fn_800BF2CC"
@@ -2368,7 +2290,7 @@ candidates = 125
 
 [[parked]]
 function = "fn_800A39A8"
-reason = "best 372/524: compiling typed draft with integer vec copies; first mismatch is arg3 in r26 not r29; next: keep arg3 live so GCC reuses r29 for the later -1 halfword stores"
+reason = "retried: best 513/524 (exact 524 insns, work/fn_800A39A8/try7.c): inlining SetPlayerOnSurface + fn_800ABB94 matched 058C..05C0 and double 0x440 store at 06C0..0720; only r25/r26 swap (&posA8 vs &pos90) and 046C sth 0x1066 order remain; next: break global-alloc tie on &posA8/&pos90 and match f27E/f1068/f1066 store order"
 candidates = 1590
 
 [[parked]]

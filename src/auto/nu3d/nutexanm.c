@@ -644,3 +644,114 @@ static const u32 unk_8018FF28[21] = {
 /* .bss: retail range, address order (tools/bss_promote.py) */
 char lbl_8020A558[64][21] __attribute__((section(".bss")));
 char lbl_8020AA98[256][21] __attribute__((section(".bss")));
+
+extern void *memset();
+extern void *NuFParCreate(const char *fname);
+extern void NuFParPushCom(void *fp, void *comtab);
+extern s32 fn_80006398(void *fp);
+extern s32 NuWaterRender(void *fp);
+extern void NuMemAllocFn(void *fp);
+extern u8 lbl_801B14E8[];
+
+struct nutexanimprog_load_s {
+    struct nutexanimprog_load_s *succ; /* 0x000 */
+    struct nutexanimprog_load_s *prev; /* 0x004 */
+    char name[32];                     /* 0x008 */
+    s32 on_sig[32];                    /* 0x028 */
+    s32 off_sig[32];                   /* 0x0A8 */
+    u32 on_mask;                       /* 0x128 */
+    u32 off_mask;                      /* 0x12C */
+    s16 xdef_ids[32];                  /* 0x130 */
+    s16 xdef_addrs[32];                /* 0x170 */
+    s32 xdef_cnt;                      /* 0x1B0 */
+    s16 eop;                           /* 0x1B4 */
+    u8 dynalloc : 1;                   /* 0x1B6 */
+    s16 mask;                          /* 0x1B8 */
+    s16 code[1];                       /* 0x1BA */
+};
+
+struct nufpar_min_s {
+    u8 pad0[0x30A];
+    char wbuff[0x100];
+};
+
+typedef union {
+    void *voidptr;
+    u32 intaddr;
+    struct nutexanimprog_load_s *prog;
+} variptr_t;
+
+struct nutexanimprog_s *fn_80014EC0(const char *fname, variptr_t *buff, variptr_t *buffend)
+{
+    struct nufpar_min_s *fp;
+    variptr_t p;
+    struct nutexanimprog_load_s *prog;
+    u32 end;
+    s32 i;
+    s32 len;
+    u32 tmp;
+
+    end = buffend->intaddr;
+    if (buff != NULL) {
+        p.voidptr = buff->voidptr;
+        p.intaddr = (p.intaddr + 3) & ~3;
+    } else {
+        p.voidptr = NuMemAlloc(0x400, (s32 *)lbl_8018FC1C, 0x358);
+        end = p.intaddr + 0x3FF;
+    }
+
+    memset(lbl_8020A558, 0, sizeof(lbl_8020A558));
+    lbl_8040A2F0 = 0;
+    prog = NULL;
+
+    fp = (struct nufpar_min_s *)NuFParCreate(fname);
+    if (fp != NULL) {
+        prog = p.prog;
+        NuFParPushCom(fp, lbl_801B14E8);
+        if ((u32)(prog + 1) >= end) {
+            fn_80009948((s32 *)lbl_8018FC1C, 0x366)(unk_8018FDB0, fname);
+        }
+        if (prog != NULL) {
+            for (i = 0; i < 32; i++) {
+                prog->on_sig[i] = prog->off_sig[i] = -1;
+            }
+            prog->eop = 0;
+            prog->name[0] = 0;
+            prog->dynalloc = 0;
+            prog->on_mask = 0;
+            prog->off_mask = 0;
+            prog->xdef_cnt = 0;
+            prog->mask = 1;
+        }
+        lbl_8040A2F8 = (struct nutexanimprog_s *)prog;
+        while (fn_80006398(fp) != 0) {
+            len = NuFParGetWord(fp);
+            if (len != 0) {
+                if (NuWaterRender(fp) == 0 && fp->wbuff[0] != 0) {
+                    if (fp->wbuff[len - 1] == ':') {
+                        fp->wbuff[len - 1] = 0;
+                        lbl_80312D50[LabTabFind(fp->wbuff)] = lbl_8040A2F8->eop;
+                    }
+                }
+            }
+            if ((u32)&prog->code[prog->eop] >= end) {
+                fn_80009948((s32 *)lbl_8018FC1C, 0x37A)(unk_8018FDB0, fname);
+            }
+        }
+        tmp = (u32)&p.prog->code[p.prog->eop];
+        p.intaddr = tmp;
+        if (buff != NULL) {
+            buff->intaddr = tmp;
+        }
+        NuMemAllocFn(fp);
+        fn_80014274((struct nutexanimprog_s *)prog);
+        prog->succ = (struct nutexanimprog_load_s *)lbl_80407BF0;
+        if (lbl_80407BF0 != NULL) {
+            lbl_80407BF0->prev = (struct nutexanimprog_s *)prog;
+        }
+        prog->prev = NULL;
+        lbl_80407BF0 = (struct nutexanimprog_s *)prog;
+    }
+
+    return (struct nutexanimprog_s *)prog;
+}

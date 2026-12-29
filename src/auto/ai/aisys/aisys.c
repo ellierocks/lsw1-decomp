@@ -941,10 +941,417 @@ void fn_800868B4(void *arg0, void *arg1)
 }
 
 /* Retail pool retained from unreconstructed or stripped definitions. */
-static const char unk_8019C788[] = "levels\\%s\\%s\\%s.ai2";
-static const u32 unk_8019C79C[2] __attribute__((section(".rodata"))) = { 0x64656661, 0x756C7400 };
-static const char unk_8019C7A4[] = "levels\\%s\\%s";
-static const u32 unk_8019C7B4[7] = { 0x3F800000, 0, 0, 0x3F800000, 0x3F800000, 0, 0x4622F983 };
+extern char *strcpy(char *, const char *);
+extern void AIScriptLoadScriptTxt(char *, u32 *, u32 *, void *);
+extern s32 NuSpecialFind(void *, void *, char *, s32);
+extern s32 fn_8006F0BC(char *, s32);
+extern s32 fn_8006F1D8(void);
+extern f32 fn_8006F28C(void);
+extern s32 fn_8006F37C(void);
+extern s16 fn_8006F55C(void);
+extern s8 fn_8006F71C(void);
+extern void fn_8006F7E0(s32);
+extern void fn_8006F7E8(void *, s32);
+extern void fn_8006F8A8();
+extern void *fn_80085A50(s32, void *, u32 *, u32 *);
+extern int sprintf(char *, const char *, ...);
+extern u32 strlen(const char *);
+
+extern u8 lbl_80408CE0;
+extern u8 lbl_80408CE1;
+extern u8 lbl_80408CE2;
+extern f32 lbl_80408CE4;
+extern f32 lbl_80408CE8;
+extern f32 lbl_80408CF8;
+extern s32 (*lbl_80408D34)(void *, s32, void *, u32 *, u32 *);
+
+struct ai_loc_s {
+    char name[16];      /* 0x00 */
+    f32 pos[3];         /* 0x10 */
+    f32 size[3];        /* 0x1C */
+    u16 rot;            /* 0x28 */
+    u8 pad2A[0x0E];     /* 0x2A..0x37 */
+};                      /* 0x38 */
+
+struct ai_cnx_s { u8 pad[0x28]; };
+struct ai_mesh_s {
+    u8 pad0[0x7C];
+    struct ai_cnx_s *cnx;
+};
+
+struct ai_net_s {
+    u8 pad0[4];
+    struct ai_mesh_s **meshes;
+    struct ai_mesh_s *curMesh;
+};
+
+struct ai_gizmo_s {
+    char name[16];      /* 0x00 */
+    f32 pos[3];         /* 0x10 */
+    s32 rot;            /* 0x1C */
+    struct ai_mesh_s *mesh; /* 0x20 */
+    void *cnx;          /* 0x24 */
+    u8 dir;             /* 0x28 */
+    u8 pad29[7];        /* 0x29 */
+    f32 f30;            /* 0x30 */
+    f32 f34;            /* 0x34 */
+    s32 f38;            /* 0x38 */
+};                      /* 0x3C */
+
+struct ai_char_s {
+    char name[16];      /* 0x00 */
+    u8 pad10[16];       /* 0x10 */
+    char script[16];    /* 0x20 */
+    f32 pos[3];         /* 0x30 */
+    s32 rot;            /* 0x3C */
+    struct ai_mesh_s *mesh; /* 0x40 */
+    void *cnx;          /* 0x44 */
+    u8 dir;             /* 0x48 */
+    u8 pad49[0x0F];     /* 0x49 */
+    s32 f58;            /* 0x58 */
+    u8 pad5C;           /* 0x5C */
+    u8 typeId;          /* 0x5D */
+    u8 f5E;             /* 0x5E */
+    u8 f5F;             /* 0x5F */
+    s32 f60;            /* 0x60 */
+    f32 f64;            /* 0x64 */
+    f32 f68;            /* 0x68 */
+    f32 f6C;            /* 0x6C */
+    f32 f70;            /* 0x70 */
+    f32 f74;            /* 0x74 */
+    f32 f78;            /* 0x78 */
+    struct ai_loc_s *f7C;   /* 0x7C */
+    struct ai_loc_s *f80;   /* 0x80 */
+    struct ai_gizmo_s *f84; /* 0x84 */
+    u8 f88;             /* 0x88 */
+    u8 f89;             /* 0x89 */
+    u8 f8A;             /* 0x8A */
+    u8 f8B;             /* 0x8B */
+    f32 f8C;            /* 0x8C */
+    f32 f90;            /* 0x90 */
+    f32 f94;            /* 0x94 */
+    f32 f98;            /* 0x98 */
+    f32 f9C;            /* 0x9C */
+    f32 fA0;            /* 0xA0 */
+    f32 fA4;            /* 0xA4 */
+};                      /* 0xA8 */
+
+struct ai_obs_s {
+    f32 pos[3];         /* 0x00 */
+    f32 r0;             /* 0x0C */
+    f32 y0;             /* 0x10 */
+    f32 dy0;            /* 0x14 */
+    f32 y1;             /* 0x18 */
+    f32 dy1;            /* 0x1C */
+    u8 special[0x0C];   /* 0x20 */
+    f32 off[3];         /* 0x2C */
+    s32 f38;            /* 0x38 */
+    s32 f3C;            /* 0x3C */
+    f32 f40;            /* 0x40 */
+    f32 f44;            /* 0x44 */
+    s8 f48;             /* 0x48 */
+    u8 f49;             /* 0x49 */
+    u8 f4A;             /* 0x4A */
+    s8 f4B;             /* 0x4B */
+};                      /* 0x4C */
+
+struct ai_sys_s {
+    void *buf;              /* 0x0000 */
+    u32 bufEnd;             /* 0x0004 */
+    s32 bufSize;            /* 0x0008 */
+    struct ai_net_s *net;   /* 0x000C */
+    s32 charCount;          /* 0x0010 */
+    struct ai_char_s *chars;/* 0x0014 */
+    u8 pad18[8];            /* 0x0018 */
+    s32 gizmoCount;         /* 0x0020 */
+    struct ai_gizmo_s *gizmos; /* 0x0024 */
+    s32 locCount;           /* 0x0028 */
+    struct ai_loc_s *locs;  /* 0x002C */
+    u8 pad30[0x1340];       /* 0x0030 */
+    s32 obsCount;           /* 0x1370 */
+    struct ai_obs_s *obs;   /* 0x1374 */
+    u8 pad1378[0x10];       /* 0x1378 */
+    void *scene;            /* 0x1388 */
+};                          /* 0x138C */
+
+static inline void *AISysAlloc(u32 *current, u32 *end, u32 size)
+{
+    u32 result = 0;
+    if (current && end) {
+        if (*current + size < *end) {
+            result = (*current + 15) & ~15;
+            *current = result + size;
+        } else {
+            fn_80009948((char *)str_SourceFile_AISysC, 0x3BD)((char *)str_AISysBufferAlloc_LevelBufferTooSmall);
+        }
+    } else {
+        fn_80009948((char *)str_SourceFile_AISysC, 0x3C1)((char *)str_AISysBufferAlloc_NoBuffer);
+    }
+    return (void *)result;
+}
+
+void *fn_80086A04(u32 *arg0, u32 *arg1, s32 arg2, void *arg3, char *arg4, char *arg5, char *arg6)
+{
+    char typeName[0x20];
+    char refName[0x10];
+    char fname[0x80];
+    char dir[0x80];
+    char sname[0x100];
+    u32 cur;
+    struct ai_sys_s *sys;
+    s32 i;
+    u16 cnxIdx;
+    struct ai_loc_s *loc;
+
+    fn_8006F8A8(1);
+    sprintf(fname, "levels\\%s\\%s\\%s.ai2", arg4, arg6, arg5);
+    sys = (struct ai_sys_s *)AISysAlloc(arg0, arg1, sizeof(struct ai_sys_s));
+    if (sys != NULL) {
+        memset(sys, 0, sizeof(struct ai_sys_s));
+        sys->bufSize = arg2;
+        sys->buf = AISysAlloc(arg0, arg1, arg2);
+        sys->bufEnd = *arg0;
+        ((void *(*)(void *, s32, u32))memset)(sys->buf, 0, arg2);
+        cur = (u32)sys->buf;
+        fn_8006F7E0(1);
+        if (fn_8006F0BC(fname, 0) != 0) {
+            s32 ver = fn_8006F37C();
+            sys->scene = arg3;
+            sys->net = (struct ai_net_s *)fn_80085A50(ver, arg3, &cur, &sys->bufEnd);
+            if (ver > 3) {
+                sys->locCount = fn_8006F37C();
+                if (sys->locCount != 0) {
+                    sys->locs = (struct ai_loc_s *)AISysAlloc(&cur, &sys->bufEnd, sys->locCount * sizeof(struct ai_loc_s));
+                    for (i = 0; i < sys->locCount; i++) {
+                        loc = &sys->locs[i];
+                        fn_8006F7E8(loc->name, 0x10);
+                        loc->pos[0] = fn_8006F28C();
+                        loc->pos[1] = fn_8006F28C();
+                        loc->pos[2] = fn_8006F28C();
+                        loc->size[0] = fn_8006F28C();
+                        loc->size[1] = fn_8006F28C();
+                        loc->size[2] = fn_8006F28C();
+                        loc->rot = fn_8006F55C();
+                        fn_8006F71C();
+                        fn_8006F71C();
+                    }
+                }
+            }
+            if (sys->net != NULL) {
+                if (ver > 5) {
+                    sys->gizmoCount = fn_8006F37C();
+                    if (sys->gizmoCount != 0) {
+                            sys->gizmos = (struct ai_gizmo_s *)AISysAlloc(&cur, &sys->bufEnd, sys->gizmoCount * sizeof(struct ai_gizmo_s));
+                        for (i = 0; i < sys->gizmoCount; i++) {
+                            struct ai_gizmo_s *g = &sys->gizmos[i];
+                            u8 meshIdx;
+                            fn_8006F7E8(g->name, 0x10);
+                            g->pos[0] = fn_8006F28C();
+                            g->pos[1] = fn_8006F28C();
+                            g->pos[2] = fn_8006F28C();
+                            g->rot = fn_8006F55C();
+                            meshIdx = fn_8006F71C();
+                            g->mesh = sys->net->meshes[meshIdx];
+                            g->dir = fn_8006F71C();
+                            cnxIdx = fn_8006F55C();
+                            g->cnx = &g->mesh->cnx[cnxIdx];
+                            g->f30 = fn_8006F28C();
+                            g->f34 = fn_8006F28C();
+                            if (ver > 0xE) {
+                                g->f38 = fn_8006F37C();
+                            }
+                        }
+                    }
+                }
+                sys->charCount = fn_8006F37C();
+                if (sys->charCount != 0) {
+                    sys->chars = (struct ai_char_s *)AISysAlloc(&cur, &sys->bufEnd, sys->charCount * sizeof(struct ai_char_s));
+                    for (i = 0; i < sys->charCount; i++) {
+                        struct ai_char_s *ch = &sys->chars[i];
+                        u8 meshIdx;
+                        fn_8006F7E8(ch->name, 0x10);
+                        fn_8006F7E8(ch->script, 0x10);
+                        if (strlen(ch->script) == 0) {
+                            strcpy(ch->script, "default");
+                        }
+                        if (ver > 0xD) {
+                            fn_8006F7E8(typeName, 0x20);
+                        } else {
+                            fn_8006F7E8(typeName, 0x10);
+                        }
+                        if ((u8 (*)(char *))lbl_80408D14 != NULL) {
+                            ch->typeId = ((u8 (*)(char *))lbl_80408D14)(typeName);
+                        }
+                        ch->pos[0] = fn_8006F28C();
+                        ch->pos[1] = fn_8006F28C();
+                        ch->pos[2] = fn_8006F28C();
+                        ch->rot = fn_8006F55C();
+                        ch->f5E = fn_8006F71C();
+                        ch->f5F = fn_8006F71C();
+                        ch->f60 = fn_8006F37C();
+                        ch->f64 = fn_8006F28C();
+                        ch->f68 = fn_8006F28C();
+                        ch->f58 = fn_8006F37C();
+                        meshIdx = fn_8006F71C();
+                        ch->mesh = sys->net->meshes[meshIdx];
+                        ch->dir = fn_8006F71C();
+                        cnxIdx = fn_8006F55C();
+                        ch->cnx = &ch->mesh->cnx[cnxIdx];
+                        if (ver > 2) {
+                            ch->f6C = fn_8006F28C();
+                            ch->f70 = fn_8006F28C();
+                            ch->f74 = fn_8006F28C();
+                            ch->f78 = fn_8006F28C();
+                        }
+                        if (ver > 3 && fn_8006F37C() != 0) {
+                            s32 j;
+                            fn_8006F7E8(refName, 0x10);
+                            for (j = 0; j < sys->locCount; j++) {
+                                loc = &sys->locs[j];
+                                if (NuStrICmp(refName, loc->name) == 0) {
+                                    ch->f80 = loc;
+                                    break;
+                                }
+                            }
+                        }
+                        if (ver > 5 && fn_8006F37C() != 0) {
+                            s32 j;
+                            fn_8006F7E8(refName, 0x10);
+                            for (j = 0; j < sys->gizmoCount; j++) {
+                                struct ai_gizmo_s *g = &sys->gizmos[j];
+                                if (NuStrICmp(refName, g->name) == 0) {
+                                    ch->f84 = g;
+                                    break;
+                                }
+                            }
+                        }
+                        if (ver > 7) {
+                            ch->f88 = fn_8006F71C();
+                            ch->f89 = fn_8006F71C();
+                            ch->f8A = fn_8006F71C();
+                            ch->f8B = fn_8006F71C();
+                            ch->f8C = fn_8006F28C();
+                            ch->f90 = fn_8006F28C();
+                        } else {
+                            ch->f88 = lbl_80408CE0;
+                            ch->f89 = lbl_80408CE1;
+                            ch->f8A = lbl_80408CE2;
+                            ch->f8C = lbl_80408CE4;
+                            ch->f90 = lbl_80408CE8;
+                        }
+                        if (ver > 9) {
+                            ch->f94 = fn_8006F28C();
+                        } else {
+                            ch->f94 = lbl_80408CF8;
+                        }
+                        if (ch->f8B == 1) {
+                            s32 j;
+                            fn_8006F7E8(refName, 0x10);
+                            for (j = 0; j < sys->locCount; j++) {
+                                loc = &sys->locs[j];
+                                if (NuStrICmp(refName, loc->name) == 0) {
+                                    ch->f7C = loc;
+                                    break;
+                                }
+                            }
+                        }
+                        if (ver > 0xA) {
+                            ch->f98 = fn_8006F28C();
+                            ch->f9C = fn_8006F28C();
+                            ch->fA0 = fn_8006F28C();
+                            ch->fA4 = fn_8006F28C();
+                            fn_8006F37C();
+                        } else {
+                            if ((f32 (*)(u8))lbl_80408D3C != NULL) {
+                                ch->f98 = ((f32 (*)(u8))lbl_80408D3C)(ch->typeId);
+                            } else {
+                                ch->f98 = 1.0f;
+                            }
+                            if ((f32 (*)(u8))lbl_80408D40 != NULL) {
+                                ch->f9C = ((f32 (*)(u8))lbl_80408D40)(ch->typeId);
+                            } else {
+                                ch->f9C = 1.0f;
+                            }
+                            if ((f32 (*)(u8))lbl_80408D44 != NULL) {
+                                ch->fA0 = ((f32 (*)(u8))lbl_80408D44)(ch->typeId);
+                            } else {
+                                ch->fA0 = 1.0f;
+                            }
+                            if ((f32 (*)(u8))lbl_80408D48 != NULL) {
+                                ch->fA4 = ((f32 (*)(u8))lbl_80408D48)(ch->typeId);
+                            } else {
+                                ch->fA4 = 1.0f;
+                            }
+                        }
+                    }
+                }
+                if (ver > 0xC) {
+                    sys->obsCount = fn_8006F37C();
+                    if (sys->obsCount != 0) {
+                            sys->obs = (struct ai_obs_s *)AISysAlloc(&cur, &sys->bufEnd, sys->obsCount * sizeof(struct ai_obs_s));
+                        for (i = 0; i < sys->obsCount; i++) {
+                            struct ai_obs_s *o = &sys->obs[i];
+                            s8 slen;
+                            o->f48 = 1;
+                            o->pos[0] = fn_8006F28C();
+                            o->pos[1] = fn_8006F28C();
+                            o->pos[2] = fn_8006F28C();
+                            o->r0 = fn_8006F28C(); o->f40 = o->r0; o->f44 = o->r0;
+                            o->y0 = fn_8006F28C();
+                            o->y1 = fn_8006F28C();
+                            o->dy1 = o->y1 - o->pos[1];
+                            o->dy0 = o->y0 - o->pos[1];
+                            if (ver > 0xE) {
+                                o->f38 = fn_8006F37C();
+                                o->f40 = fn_8006F28C();
+                                o->f44 = fn_8006F28C();
+                                o->f4A = fn_8006F71C();
+                                fn_8006F71C();
+                                fn_8006F71C();
+                            } else {
+                                fn_8006F71C();
+                                fn_8006F71C();
+                                fn_8006F71C();
+                            }
+                            o->f49 = fn_8006F71C();
+                            slen = fn_8006F71C();
+                            if (slen != 0) {
+                                fn_8006F7E8(sname, slen);
+                                if (NuSpecialFind(arg3, o->special, sname, 1) != 0) {
+                                    o->f4B = 1;
+                                } else {
+                                    o->f4B = 0;
+                                }
+                                o->off[0] = fn_8006F28C();
+                                o->off[1] = fn_8006F28C();
+                                o->off[2] = fn_8006F28C();
+                                if (ver > 0xE) {
+                                    o->f3C = fn_8006F37C();
+                                }
+                            }
+                        }
+                    }
+                }
+                if (ver > 6 && lbl_80408D34 != NULL) {
+                    lbl_80408D34(sys, ver, arg3, arg0, arg1);
+                }
+            }
+            fn_8006F1D8();
+        }
+        sprintf(dir, "levels\\%s\\%s", arg4, arg6);
+        AIScriptLoadScriptTxt(dir, arg0, arg1, sys);
+        if (sys != NULL && sys->net != NULL) {
+            struct ai_mesh_s *m = sys->net->meshes[0];
+            if (m != NULL && m != sys->net->curMesh) {
+                sys->net->curMesh = m;
+            }
+        }
+    }
+    fn_8006F8A8(0);
+    return sys;
+}
+
+static const u32 unk_8019C7B8[6] = { 0, 0, 0x3F800000, 0x3F800000, 0, 0x4622F983 };
 static const u8 str_AISysInitialise[] = "Initialise";
 
 void AISysProcessCharacter(void *system, struct aiprocessowner_s *object,

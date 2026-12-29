@@ -33,6 +33,111 @@ extern char lbl_80192E68[];
 
 
 
+extern void (*fn_80009948(char*, s32))();
+extern void (*fn_80009970(char*, s32))();
+
+typedef struct nudmapart_s {
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 w;
+    f32 u;
+    f32 v;
+    f32 s;
+    f32 t;
+} nudmapart_s;
+
+/* Retail .rodata 0x80192EA4..0x80192EF0 (stripped/unmatched pool). */
+static const u32 unk_80192EA4[19] = {
+    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
+    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
+    0x6D706C65, 0x6D656E74, 0x65642100,
+};
+
+void *fn_80039E78(void *arg0, s32 *arg1)
+{
+    nudmacursor_s cursor;
+    nudmacursor_s out;
+    u32 *p;
+    nudmapart_s *v;
+    s32 i;
+    union {
+        u64 ull;
+        u32 u[2];
+        u8 pad[0x40];
+    } tag;
+
+    cursor.address = (u32)arg0;
+    out = fn_80039D74(cursor, 0, 0x60418000);
+    p = (u32 *)out.address;
+    tag.ull = 0x8020ULL;
+    *p++ = tag.u[0];
+    *p++ = tag.u[1];
+    *p++ = 0x35353531;
+    *p++ = 5;
+    v = (nudmapart_s *)p;
+    for (i = 0; i < 32; i++) {
+        v->x = 1.0f;
+        v->y = 2.0f;
+        v->z = 3.0f;
+        v->u = 4.0f;
+        v->v = 5.0f;
+        v->s = 6.0f;
+        v->w = -1.0f;
+        v->t = 128.0f;
+        v++;
+    }
+    p = (u32 *)v;
+    *p++ = 0x17000000;
+    cursor.address = (u32)p;
+    out = fn_80039DB4(cursor);
+    p = (u32 *)out.address;
+    *arg1 = (u32)p - (u32)arg0;
+    return arg0;
+}
+
+void *fn_80039FAC(void *arg0, s32 *arg1)
+{
+    nudmacursor_s cursor;
+    nudmacursor_s out;
+    u32 *p;
+    nudmapart_s *v;
+    s32 i;
+    union {
+        u64 ull;
+        u32 u[2];
+        u8 pad[0x40];
+    } tag;
+
+    cursor.address = (u32)arg0;
+    out = fn_80039D74(cursor, 0, 0x60418000);
+    p = (u32 *)out.address;
+    tag.ull = 0x8020ULL;
+    *p++ = tag.u[0];
+    *p++ = tag.u[1];
+    *p++ = 0x35353531;
+    *p++ = 5;
+    v = (nudmapart_s *)p;
+    for (i = 0; i < 32; i++) {
+        v->x = 1.0f;
+        v->y = 2.0f;
+        v->z = 3.0f;
+        v->u = 4.0f;
+        v->v = 5.0f;
+        v->s = 6.0f;
+        v->w = -1.0f;
+        v->t = 128.0f;
+        v++;
+    }
+    p = (u32 *)v;
+    *p++ = 0x17000000;
+    cursor.address = (u32)p;
+    out = fn_80039DB4(cursor);
+    p = (u32 *)out.address;
+    *arg1 = (u32)p - (u32)arg0;
+    return arg0;
+}
+
 void fn_8003A0E0(s32 list, s32 count)
 {
     s32 index;
@@ -54,22 +159,6 @@ void fn_8003A0E0(s32 list, s32 count)
         } while (list >= base);
     }
 }
-
-
-
-
-extern void (*fn_80009948(char*, s32))();
-extern void (*fn_80009970(char*, s32))();
-
-/* Pool of asm-only fn_80039E78, fn_80039FAC (retail .rodata 0x80192EF0..0x80192F30). */
-/* Retail .rodata 0x80192EA4..0x80192EF0 (stripped/unmatched pool). */
-static const u32 unk_80192EA4[19] = {
-    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
-    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
-    0x6D706C65, 0x6D656E74, 0x65642100,
-};
-
-static const u32 unk_80192EF0[16] = { 0x3F800000, 0x40000000, 0x40400000, 0x40800000, 0x40A00000, 0x40C00000, 0xBF800000, 0x43000000, 0x3F800000, 0x40000000, 0x40400000, 0x40800000, 0x40A00000, 0x40C00000, 0xBF800000, 0x43000000 };
 
 u32 fn_8003A134(u32 address, u32* sizeOut)
 {
