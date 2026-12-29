@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Reuse the verified outputs of a complete build with the same content key.
 
-Run via build.sh, which records a receipt after a fresh build passes the retail
-comparison. Other worktrees can copy that build using reflinks or regular copies.
-An old build without a receipt is not evidence of what went into its objects.
+Run via build.sh, which saves a snapshot after a fresh build passes the retail
+comparison. Other worktrees copy it using reflinks or regular copies. Snapshots live
+in the shared cache because a worktree's own build changes as soon as someone uses it.
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import json
 import os
 import platform
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -22,7 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PRODUCT = Path("build/GL5E4F")
-RECEIPT = Path("build/.seed-GL5E4F.json")
+RECEIPT = Path("receipt.json")
+KEEP = 4  # snapshots; about 52 MB each, shared with the worktrees on btrfs
 DEPS_SIG = b"# ninjadeps\n"
 SKIP_SUFFIX = {".o", ".elf", ".dol", ".a", ".bin", ".exe", ".png", ".jpg"}
 INPUTS = (
@@ -91,11 +93,13 @@ def input_changes(repo: Path) -> str:
 def input_keys(repo: Path) -> tuple[str, str]:
     env = sorted((name, value) for name, value in os.environ.items()
                  if name.startswith(("WIBO", "WINE", "LD_", "PYTHON", "LC_"))
-                 or name in {"PATH", "LANG", "TZ", "SOURCE_DATE_EPOCH"})
+                 or name in {"LANG", "TZ", "SOURCE_DATE_EPOCH"})
+    # The tools PATH finds, not PATH itself: each agent harness adds its own directories.
+    host_tools = [os.path.realpath(shutil.which(name) or "") for name in ("python3", "ninja", "sh")]
     changes = hashlib.sha256()
     inputs = tree_key(repo, INPUTS, follow_links=True, changes=changes)
-    host = (sys.executable, sys.version, platform.machine())
-    key = hashlib.sha256(json.dumps([1, host, env, inputs]).encode()).hexdigest()
+    host = (sys.version, platform.machine(), host_tools)
+    key = hashlib.sha256(json.dumps([2, host, env, inputs]).encode()).hexdigest()
     return key, changes.hexdigest()
 
 
@@ -186,11 +190,17 @@ def rewrite_tree(root: Path, old: bytes, new: bytes) -> int:
     return changed
 
 
-def worktrees(repo: Path) -> list[Path]:
-    out = subprocess.run(["git", "-C", str(repo), "worktree", "list", "--porcelain", "-z"],
-                         capture_output=True, check=True)
-    return [Path(os.fsdecode(field[len(b"worktree "):])) for field in out.stdout.split(b"\0")
-            if field.startswith(b"worktree ")]
+def store_root() -> Path:
+    return Path(os.environ.get("LSW1_CACHE", Path.home() / ".cache" / "lsw1")) / "builds"
+
+
+def copy_build(src: Path, dst: Path) -> None:
+    """Copy the build products and manifests; never hardlink, which would share later writes."""
+    (dst / "build").mkdir()
+    subprocess.run(["cp", "-a", "--reflink=auto", *(src / p for p in GENERATED), dst],
+                   check=True, capture_output=True)
+    subprocess.run(["cp", "-a", "--reflink=auto", src / PRODUCT, dst / PRODUCT],
+                   check=True, capture_output=True)
 
 
 def empty_product(repo: Path) -> bool:
@@ -217,18 +227,31 @@ def check_dependencies(repo: Path) -> None:
             raise ValueError(f"unkeyed Ninja input: {path}")
 
 
-def record(repo: Path, key: str, changes: str) -> None:
-    if input_keys(repo) != (key, changes):
+def record(repo: Path, key: str, changes: str, store: Path | None = None) -> None:
+    """Snapshot REPO's build under KEY, if its inputs stayed the same throughout."""
+    store = store or store_root()
+    if (store / key).exists():
         return
     for name in ("config.json", "main.dol", "report.json"):
         if not (repo / PRODUCT / name).is_file():
             return
     check_dependencies(repo)
-    outputs = tree_key(repo, (PRODUCT, *GENERATED))
-    with tempfile.TemporaryDirectory(dir=repo / "build") as scratch:
-        path = Path(scratch) / "receipt"
-        path.write_text(json.dumps({"inputs": key, "outputs": outputs}))
-        path.replace(repo / RECEIPT)
+    store.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=store, prefix=".tmp-") as scratch:
+        stage = Path(scratch) / "build"
+        stage.mkdir()
+        copy_build(repo, stage)
+        outputs = tree_key(stage, (PRODUCT, *GENERATED))
+        if outputs != tree_key(repo, (PRODUCT, *GENERATED)) or input_keys(repo) != (key, changes):
+            return
+        (stage / RECEIPT).write_text(json.dumps({"inputs": key, "outputs": outputs,
+                                                 "root": str(repo.resolve())}))
+        os.utime(stage)
+        stage.rename(store / key)
+    snapshots = sorted((p for p in store.iterdir() if re.fullmatch(r"[0-9a-f]{64}", p.name)),
+                       key=lambda p: p.stat().st_mtime, reverse=True)
+    for old in snapshots[KEEP:]:
+        shutil.rmtree(old, ignore_errors=True)
 
 
 def restamp(root: Path, stamp: int) -> None:
@@ -259,59 +282,52 @@ def restamp(root: Path, stamp: int) -> None:
     path.write_text("\n".join(lines) + "\n")
 
 
-def seed(repo: Path, key: str, stamp: int, donor: Path | None = None,
-         changes: str | None = None) -> bool:
-    if not empty_product(repo):
+def seed(repo: Path, key: str, stamp: int, changes: str, store: Path | None = None) -> bool:
+    snapshot = (store or store_root()) / key
+    if not empty_product(repo) or not snapshot.is_dir():
         return False
     (repo / "build").mkdir(exist_ok=True)
-    for candidate in (worktrees(repo) if donor is None else [donor]):
-        if candidate.resolve() == repo.resolve():
-            continue
-        try:
-            receipt = json.loads((candidate / RECEIPT).read_text())
-            if receipt["inputs"] != key:
-                continue
-            with tempfile.TemporaryDirectory(dir=repo / "build") as scratch:
-                stage = Path(scratch)
-                (stage / "build").mkdir()
-                # Stage the whole copy independently before changing this checkout.
-                subprocess.run(["cp", "-a", "--reflink=auto", *(candidate / p for p in GENERATED),
-                                stage], check=True, capture_output=True)
-                subprocess.run(["cp", "-a", "--reflink=auto", candidate / PRODUCT, stage / PRODUCT],
-                               check=True, capture_output=True)
-                if tree_key(stage, (PRODUCT, *GENERATED)) != receipt["outputs"]:
-                    continue
-                old, new = os.fsencode(candidate.resolve()), os.fsencode(repo.resolve())
-                rewrite_tree(stage / PRODUCT, old, new)
-                for name in MANIFESTS:
-                    path = stage / name
-                    path.write_bytes(replace_prefix(path.read_bytes(), old, new))
-                path = stage / ".ninja_deps"
-                version, records = parse_deps(path.read_bytes())
-                path.write_bytes(encode_deps(version, rewrite_prefix(records, old, new)))
-                unchanged = (input_changes(repo) == changes if changes is not None
-                             else input_keys(repo)[0] == key)
-                if not unchanged or not empty_product(repo):
-                    return False
-                restamp(stage, stamp)
-                # Install the logs and manifests first. A failed setup cannot
-                # expose a partially copied product, and Ninja regenerates the
-                # manifests and missing outputs on the fallback path.
-                for name in GENERATED:
-                    (stage / name).replace(repo / name)
-                (stage / PRODUCT).replace(repo / PRODUCT)
-            print(f"seed: copied {PRODUCT} from {candidate}", file=sys.stderr)
-            return True
-        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
-            # A donor can disappear or change while it is copied.
-            continue
-    return False
+    try:
+        receipt = json.loads((snapshot / RECEIPT).read_text())
+        if receipt["inputs"] != key:
+            return False
+        with tempfile.TemporaryDirectory(dir=repo / "build") as scratch:
+            stage = Path(scratch)
+            # Stage the whole copy independently before changing this checkout.
+            copy_build(snapshot, stage)
+            if tree_key(stage, (PRODUCT, *GENERATED)) != receipt["outputs"]:
+                # Damaged: drop it so the build that follows can replace it.
+                shutil.rmtree(snapshot, ignore_errors=True)
+                return False
+            old, new = os.fsencode(receipt["root"]), os.fsencode(repo.resolve())
+            rewrite_tree(stage / PRODUCT, old, new)
+            for name in MANIFESTS:
+                path = stage / name
+                path.write_bytes(replace_prefix(path.read_bytes(), old, new))
+            path = stage / ".ninja_deps"
+            version, records = parse_deps(path.read_bytes())
+            path.write_bytes(encode_deps(version, rewrite_prefix(records, old, new)))
+            if input_changes(repo) != changes or not empty_product(repo):
+                return False
+            restamp(stage, stamp)
+            # Install the logs and manifests first. A failed setup cannot
+            # expose a partially copied product, and Ninja regenerates the
+            # manifests and missing outputs on the fallback path.
+            for name in GENERATED:
+                (stage / name).replace(repo / name)
+            (stage / PRODUCT).replace(repo / PRODUCT)
+        os.utime(snapshot)  # recently used, so pruning keeps it
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        # Damaged, or pruned by another worktree while it was copied.
+        shutil.rmtree(snapshot, ignore_errors=True)
+        return (repo / PRODUCT).exists()
+    print(f"seed: copied {PRODUCT} from the build cache", file=sys.stderr)
+    return True
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=ROOT)
-    parser.add_argument("--donor", type=Path)
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--prepare", action="store_true",
                         help="seed or print the input key for recording a fresh build")
@@ -328,7 +344,7 @@ def main(argv=None) -> int:
                 return 0
             stamp = time.time_ns()
             key, changes = input_keys(repo)
-            if seed(repo, key, stamp, args.donor, changes):
+            if seed(repo, key, stamp, changes):
                 if args.prepare:
                     print("seeded")
             elif args.prepare:

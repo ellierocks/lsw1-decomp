@@ -74,34 +74,38 @@ class SeedTests(unittest.TestCase):
         dest = tmp / "dest"
         subprocess.check_call(["git", "-C", str(donor), "worktree", "add", "--detach", str(dest), "HEAD"])
         with patch.object(sb, "INPUTS", ("src", "build.ninja")):
+            store = tmp / "store"
             key, changes = sb.input_keys(donor)
-            self.assertFalse(sb.seed(dest, key, time.time_ns(), donor))
-            sb.record(donor, key, changes)
+            dest_changes = sb.input_changes(dest)
+            self.assertFalse(sb.seed(dest, key, time.time_ns(), dest_changes, store))
+            sb.record(donor, key, changes, store)
+            # Later work in the donor must not spoil the snapshot.
+            (donor / sb.PRODUCT / "strict_verified.json").write_text("{}")
             source = dest / "src/foo.c"
             original_mtime = source.stat().st_mtime_ns
             source.write_text("int foo(void) { return 9; }\n")
             os.utime(source, ns=(original_mtime, original_mtime))
-            self.assertFalse(sb.seed(dest, sb.input_keys(dest)[0], time.time_ns(), donor))
+            self.assertFalse(sb.seed(dest, sb.input_keys(dest)[0], time.time_ns(), sb.input_changes(dest), store))
             source.write_text("int foo(void) { return 1; }\n")
 
-            alias = donor / sb.PRODUCT / "alias.txt"
-            alias.symlink_to(donor / "src/foo.c")
-            self.assertFalse(sb.seed(dest, key, time.time_ns(), donor))
-            alias.unlink()
-
-            donor_object = donor / sb.PRODUCT / "obj/foo.o"
-            donor_object.unlink()
-            self.assertFalse(sb.seed(dest, key, time.time_ns(), donor))
-            self.assertFalse((dest / sb.PRODUCT).exists())
-            donor_object.write_bytes(before)
-            os.utime(donor_object, ns=(mtime, mtime))
+            # A damaged snapshot is refused and dropped, and the next build replaces it.
+            for damage in ("alias", "missing"):
+                saved = store / key / sb.PRODUCT
+                if damage == "alias":
+                    (saved / "alias.txt").symlink_to(donor / "src/foo.c")
+                else:
+                    (saved / "obj/foo.o").unlink()
+                self.assertFalse(sb.seed(dest, key, time.time_ns(), sb.input_changes(dest), store))
+                self.assertFalse((dest / sb.PRODUCT).exists())
+                self.assertFalse((store / key).exists())
+                sb.record(donor, key, changes, store)
             # Pre-existing bootstrap manifests must not block seeding.
             (dest / "objdiff.json").write_text("stale")
             (dest / ".ninja_log").write_text("# ninja log v7\n")
             dest_key, dest_changes = sb.input_keys(dest)
             self.assertEqual(dest_key, key)
-            self.assertFalse(sb.seed(dest, dest_key, time.time_ns(), donor, changes))
-            self.assertTrue(sb.seed(dest, dest_key, time.time_ns(), donor, dest_changes))
+            self.assertFalse(sb.seed(dest, dest_key, time.time_ns(), changes, store))
+            self.assertTrue(sb.seed(dest, dest_key, time.time_ns(), dest_changes, store))
             self.assertEqual((dest / "objdiff.json").read_text(), "{}")
 
         self.assertEqual((donor / "build/GL5E4F/obj/foo.o").read_bytes(), before)
@@ -131,6 +135,18 @@ class SeedTests(unittest.TestCase):
         with patch.object(sb, "INPUTS", ("missing_tool",)):
             self.assertEqual(sb.main(["--repo", str(tmp), "--prepare"]), 0)
 
+    def test_key_ignores_path_directories_that_hold_no_build_tool(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        (tmp / "src").mkdir()
+        with patch.object(sb, "INPUTS", ("src",)):
+            key = sb.input_keys(tmp)[0]
+            with patch.dict(os.environ, PATH=f"{tmp}{os.pathsep}{os.environ['PATH']}"):
+                self.assertEqual(sb.input_keys(tmp)[0], key)
+                (tmp / "ninja").write_text("#!/bin/sh\n")
+                (tmp / "ninja").chmod(0o755)
+                self.assertNotEqual(sb.input_keys(tmp)[0], key)
+
     def test_unkeyed_ninja_input_is_rejected_by_record(self):
         if not shutil.which("ninja") or not shutil.which("gcc"):
             self.skipTest("needs ninja and gcc")
@@ -156,8 +172,8 @@ class SeedTests(unittest.TestCase):
         with patch.object(sb, "INPUTS", ("src", "build.ninja")):
             key, changes = sb.input_keys(tmp)
             with self.assertRaisesRegex(ValueError, "unkeyed Ninja input"):
-                sb.record(tmp, key, changes)
-        self.assertFalse((tmp / sb.RECEIPT).exists())
+                sb.record(tmp, key, changes, tmp / "store")
+        self.assertFalse((tmp / "store").exists())
 
 
 if __name__ == "__main__":
