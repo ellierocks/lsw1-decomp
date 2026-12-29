@@ -697,11 +697,6 @@ reason = "Best 40/116 (nudlist, PR 141); Camera bounds tests and packed-map load
 candidates = 2
 
 [[parked]]
-function = "fn_8000F65C"
-reason = "Best 64/121 (nudlist, PR 141); Scratch-frame size and two input-buffer walks differ. Next: recover the real scratch arrays instead of scalar stack placeholders."
-candidates = 6
-
-[[parked]]
 function = "fn_8000F9FC"
 reason = "retried: best 191/199: 10-arg signature keeps n24 in r10 and flag at stack 0x3c; info loop needs hoisted 1/0/-0x73 and a memory barrier for stb/stb/stw order; remaining mulli r12 vs addi r4 schedule and srawi/mr/cmpwi copies; next: keep n+7 live in r4 across the fill loop without stealing the info-loop registers"
 candidates = 62

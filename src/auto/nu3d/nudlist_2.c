@@ -522,6 +522,80 @@ struct nudlist_vis_s* fn_8000F488(struct nudlist_scene_s* scene, void* buf)
     return vis;
 }
 
+s32 NuAnimCurveSetApplyToJoint2(void *, void *, void *, s32, void *, f32);
+s32 NuAnimCurveSetLoad(void *, void *, void *, s32);
+extern s32 lbl_80407B80;
+
+struct nudlist_visnode_s {
+    u8 pad0[0x10];
+    u8 bounds[0x10];
+    struct nudlist_visnode_s *children[8];
+    s32 numChildren;
+    s32 count1;
+    s32 *list1;
+    s32 count2;
+    s32 *list2;
+    u8 pad54[4];
+    f32 radius;
+};
+
+struct nudlist_visstack_s {
+    struct nudlist_visnode_s *node;
+    s32 childIdx;
+};
+
+static inline void mark_vis_list(u8 *arg0, s32 *p, s32 count, s32 mask) {
+    s32 i;
+    for (i = 0; i < count; i++) {
+        s32 idx = p[i];
+        arg0[idx >> 2] |= (mask << ((idx % 4) << 1));
+    }
+}
+
+s32 fn_8000F65C(s32 arg0_i, s32 arg1_i, s32 arg2) {
+    u8 *arg0 = (u8 *)arg0_i;
+    struct nudlist_visnode_s *node = (struct nudlist_visnode_s *)arg1_i;
+    struct nudlist_visstack_s stack[128];
+    s32 outFlags;
+    s32 depth = 0;
+
+    if (node != NULL && arg2 != 0) {
+        stack[0].node = node;
+        stack[0].childIdx = 0;
+        do {
+            s32 res;
+            node = stack[depth].node;
+            res = NuAnimCurveSetApplyToJoint2(node, node->bounds, lbl_801B0F08, 1, &outFlags, node->radius);
+            if (res != 0) {
+                if (res == 1) {
+                    if (lbl_80407B80 != 0) {
+                        NuAnimCurveSetLoad(node, node->bounds, lbl_801B0F08, 0xFF0000FF);
+                    }
+                    mark_vis_list(arg0, node->list1, node->count1, 1);
+                    depth--;
+                } else {
+                    s32 childIdx;
+                    mark_vis_list(arg0, node->list2, node->count2, 2);
+                    if (node->numChildren == 0 && lbl_80407B80 != 0) {
+                        NuAnimCurveSetLoad(node, node->bounds, lbl_801B0F08, 0xFF00FF00);
+                    }
+                    childIdx = stack[depth].childIdx;
+                    stack[depth].childIdx = childIdx + 1;
+                    if (childIdx != node->numChildren) {
+                        depth++;
+                        stack[depth].childIdx = 0;
+                        stack[depth].node = node->children[childIdx];
+                    } else {
+                        depth--;
+                    }
+                }
+            } else {
+                depth--;
+            }
+        } while (depth >= 0);
+    }
+}
+
 struct nudlist_mtlbuf_s {
     u8 pad0[0x10];
     s32 bits;
