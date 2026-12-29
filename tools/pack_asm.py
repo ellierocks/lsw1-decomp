@@ -136,7 +136,7 @@ def refresh(name: str, task: Path) -> bool:
 def create(name: str, out_root: Path) -> None:
     """Write OUT_ROOT/NAME with ls1_task_pack.py (quietly; a failure leaves no asm.s)."""
     subprocess.run([sys.executable, str(ROOT / "tools" / "ls1_task_pack.py"), name,
-                    "--out-dir", str(out_root)], cwd=ROOT, capture_output=True)
+                    "--out-dir", str(out_root), "--quiet", "--no-score"], cwd=ROOT, capture_output=True)
 
 
 def ensure_asm(name: str, out_root: Path, make: bool = True, *, asm_only: bool = False) -> Path:

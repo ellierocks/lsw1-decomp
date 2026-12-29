@@ -18,15 +18,18 @@ bash tools/bootstrap.sh
 tools/build-quiet
 ```
 
-Inspect checkout state and the plan's next free item, then claim and start it on
-a fresh branch cut from `origin/main` (for example `t3/plan-ID`; use
-`--off-plan "REASON"` outside the active plan and record the reason in the PR):
+On a fresh branch cut from `origin/main` (for example `t3/plan-ID`), claim and
+start an item. This prints its functions cheapest first, their best saved
+scores, the last idea for each and the exact next command, so there is no need
+to run `plan.py` or `next_target.py`, or open `config/plan.toml`, as well:
 
 ```sh
-python3 tools/kickoff.py
-python3 tools/kickoff.py --start --item ID --model MODEL   # or --item next
-python3 tools/next_target.py                               # claimed item's functions
+python3 tools/kickoff.py --start --item next --model MODEL   # or --item ID
 ```
+
+`python3 tools/kickoff.py` alone shows the checkout and the recommended item
+without claiming it. Use `--off-plan "REASON"` outside the active plan and
+record the reason in the PR.
 
 Work the whole item queue, cheapest/closest first rather than address order.
 
@@ -36,20 +39,22 @@ Work the whole item queue, cheapest/closest first rather than address order.
 - **Stale sweep on the item's units:** refresh with
   `python3 tools/sweep.py --unit UNIT --apply` (and
   `python3 tools/sweep_permute.py --apply` for near misses).
-- **Quick function lookup** (unit, callers/callees, data xrefs, objdiff status,
-  park history, twins): `python3 tools/lsw1_session.py lookup NAME`.
+- **Park notes:** `python3 tools/plan.py --park-show NAME`.
 
 ## 2. Draft and inspect
 
-Write the task pack (`asm.s`, `context.md`, `donor_evidence.md` under ignored
-`work/NAME/`) and an m2c draft (plus Ghidra/JP PC references when available;
-add `--no-ghidra` to skip Ghidra, or pass several names with
-`--no-ghidra --print` to draft a wave):
+One command prints what you need to start: annotated assembly with constants
+decoded, callee prototypes, externs and struct fields it touches, matched
+siblings, and the best saved draft with its first difference. It also writes
+the full files to ignored `work/NAME/`:
 
 ```sh
-python3 tools/ls1_task_pack.py NAME --out-dir work
-python3 tools/draft_fn.py NAME
+python3 tools/ls1_task_pack.py NAME      # --max-asm N for more assembly
+python3 tools/draft_fn.py NAME           # only if there is no draft yet
 ```
+
+`draft_fn.py` adds an m2c draft plus Ghidra/JP PC references. `--no-ghidra`
+skips Ghidra; several names with `--no-ghidra --print` draft a wave.
 
 Recover structure from the target assembly before tuning C: base registers,
 offsets, access widths, local struct sizes, reused floats, literal vs `.rodata`
@@ -69,10 +74,12 @@ strict match:
 ```sh
 python3 tools/score_fn.py NAME src/UNIT.c
 python3 tools/score_fn.py NAME src/UNIT.c --body work/NAME/try.c --diff-json --apply
+python3 tools/score_fn.py NAME src/UNIT.c --body a.c --body b.c   # several at once
 ```
 
-Change one hypothesis per attempt, guided by the first mismatch (`--diff-json`
-for compact ranges, `--diff` for the full listing). On close mismatches, check
+Change one hypothesis per candidate, guided by the first mismatch (`--diff-json`
+for compact ranges, `--diff` for the mismatched rows, `--full-diff` for
+everything). Score independent ideas together with repeated `--body`. On close mismatches, check
 common ProDG shapes first: embedded struct base pointer (`T *p = &base->sub;`),
 float barrier (`asm("" : "+f"(x));`), callee return type (`void` vs `s32`),
 `const` on `.rodata` externs, and storing in both `if`/`else` arms instead of a
@@ -86,7 +93,9 @@ python3 tools/mismatch_classify.py NAME src/UNIT.c --body work/NAME/try.c
 ## 4. Search
 
 Seed every search with a compiling candidate. Port any winner back into
-`src/UNIT.c` and accept it with `verify_fn.py`.
+`src/UNIT.c` and accept it with `verify_fn.py`. Each search prints a short
+summary and stops by itself (120 s; the permuter at 180 s, or after 60 s without
+progress), so don't wrap it in `timeout` or `tail`. Finding no match exits 0.
 
 ```sh
 # Cheap rewrites (decl order, ternary/if-else, signedness, do/while wraps, volatile locals)
@@ -95,8 +104,9 @@ python3 tools/variant_search.py NAME src/UNIT.c --body work/NAME/try.c
 # Independent store/load order (--auto, or /* order: begin/end */; --climb for >7 stmts; --const-locals)
 python3 tools/order_search.py NAME src/UNIT.c --body work/NAME/try.c --auto
 
-# Close plateau mutations (keep bursts <= ~180 s; leave tools/permute_long.sh until Ellie asks)
-python3 tools/permute_setup.py NAME --body work/NAME/try.c --run -- --stop-on-zero --best-only
+# Close plateau mutations: sets up, runs and strict-checks the best result
+# (log in work/permute/NAME/permuter.log; leave tools/permute_long.sh until Ellie asks)
+python3 tools/permute_setup.py NAME --body work/NAME/try.c --run
 ```
 
 ## 5. Record, verify or park
@@ -129,19 +139,17 @@ python3 tools/plan.py --park "FN=best N/M: <mismatch>; next: <hypothesis>"
 ## 6. Finish and open the PR
 
 Commit your own source, header and `config/plan.toml` changes first (never
-commit `work/` or retail binaries). Run the finish gate to sync with
-`origin/main`, rebuild once, strict-verify matched functions and generate the
-PR record:
+commit `work/` or retail binaries). Then run the finish gate:
 
 ```sh
-python3 tools/sprint_finish.py FN1 FN2 --unit UNIT --rebase \
-  --parked "FN3=best N/M: <mismatch>; next: <hypothesis>"
+python3 tools/sprint_finish.py --rebase     # --merge once commits are pushed
 ```
 
-- Use `--rebase` before first push, `--merge` once commits are pushed.
-- `--matched-from-diff` with `--unit src/UNIT.c` collects newly defined
-  functions since the merge base; `--deferred FN ...` lists untouched or
-  unfinished queue items.
+It works out the matched, parked and unfinished functions itself, rebuilds only
+if needed, runs every check and prints the PR record, so don't run the build,
+`verify_fn.py`, `dol_compare.py` or `matching_progress.py` separately first. If a
+check fails, it prints the command to run.
+
 - Pass `--short-park REASON` or `--short-handoff REASON` if parking or
   deferring an attempted function under 25 distinct candidates.
 - Run `python3 tools/verify_unit.py UNIT --build --functions` only when every
