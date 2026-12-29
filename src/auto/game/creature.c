@@ -2743,3 +2743,309 @@ void fn_800A5A3C(char *obj) {
         resetIdleHelper(obj, 0);
     }
 }
+
+extern void AISysCharacterSetPath(void *, void *);
+extern void AISysCharacterSetPathCnx(void *, void *, void *, u8);
+
+extern struct CRVEC_s lbl_803E04C4;
+
+struct cr_ai_char_sub_s {
+    u8 pad0[0xC2];
+    u8 hp;
+    u8 fC3;
+};
+
+struct cr_ai_chardef_s {
+    u8 pad0[0x20];
+    struct cr_ai_char_sub_s *sub;
+};
+
+struct cr_ai_path6_s {
+    u32 w[6];
+}; /* 0x18 */
+
+struct cr_ai_pathinfo_s {
+    void *path;
+    void *cnx;
+    u8 dir;
+};
+
+struct cr_ai_respawn_s {
+    u8 pad0[0x10];
+    struct CRVEC_s pos;          /* 0x10 */
+    s32 angle;                   /* 0x1C */
+    struct cr_ai_pathinfo_s pathInfo; /* 0x20 */
+};
+
+struct cr_ai_entry_s {
+    u8 pad0[0x20];
+    char scriptName[0x10];       /* 0x20 */
+    struct CRVEC_s pos;          /* 0x30 */
+    s32 angle;                   /* 0x3C */
+    struct cr_ai_pathinfo_s pathInfo; /* 0x40 */
+    u8 pad4C[0xC];
+    u32 flags58;                 /* 0x58 */
+    u8 pad5C[3];
+    u8 perRow;                   /* 0x5F */
+    u8 pad60[4];
+    f32 xSpacing;                /* 0x64 */
+    f32 zSpacing;                /* 0x68 */
+    u8 pad6C[0x2C];
+    f32 viewDist;                /* 0x98 */
+    f32 hearDist;                /* 0x9C */
+    f32 maxViewH;                /* 0xA0 */
+    f32 minViewH;                /* 0xA4 */
+}; /* 0xA8 */
+
+struct cr_aisys_s {
+    u8 pad0[0x14];
+    struct cr_ai_entry_s *entries;
+};
+
+struct cr_ai_group_row_s {
+    struct cr_ai_path6_s pathInfo; /* 0x00 */
+    struct CRVEC_s pos;            /* 0x18 */
+    s32 angle;                     /* 0x24 */
+    s32 f28;                       /* 0x28 */
+    u8 pad2C;
+    u8 f2D;                        /* 0x2D */
+    u8 pad2E[2];
+    u32 f30;                       /* 0x30 */
+}; /* 0x34 */
+
+struct cr_ai_group_s {
+    u8 pad0[0x4C];
+    u32 mask4C;                    /* 0x4C */
+    u32 pad50;
+    struct cr_ai_group_row_s rows[4]; /* 0x54 */
+};
+
+struct cr_ai_pkt_s {
+    u8 pad0[0x7D6];
+    u8 f7D6;
+    u8 f7D7;
+};
+
+struct cr_ai_obj_s {
+    u8 pad0[8];
+    u8 f08[0x58];                  /* 0x08 */
+    void *f60;                     /* 0x60 */
+    struct cr_ai_chardef_s *charData; /* 0x64 */
+    u8 pad68[4];
+    struct CRVEC_s pos;            /* 0x6C */
+    struct CRVEC_s vel;            /* 0x78 */
+    u8 pad84[0xC];
+    struct CRVEC_s pos90;          /* 0x90 */
+    struct CRVEC_s pos9C;          /* 0x9C */
+    struct CRVEC_s posA8;          /* 0xA8 */
+    u8 padB4[4];
+    f32 fB8;                       /* 0xB8 */
+    u8 padBC[0x108];
+    struct CRVEC_s pos1C4;         /* 0x1C4 */
+    u8 pad1D0[0x3C];
+    u32 f20C;                      /* 0x20C */
+    u8 pad210[0x10];
+    f32 f220;                      /* 0x220 */
+    u8 pad224[0x10];
+    f32 f234;                      /* 0x234 */
+    f32 f238;                      /* 0x238 */
+    f32 f23C;                      /* 0x23C */
+    f32 f240;                      /* 0x240 */
+    u8 pad244[0x3A];
+    u16 f27E;                      /* 0x27E */
+    u8 pad280[5];
+    s8 f285;                       /* 0x285 */
+    u8 pad286[9];
+    u8 f28F;                       /* 0x28F */
+    u8 pad290[0x10];
+    u8 f2A0[0x80];                 /* 0x2A0 */
+    struct CRVEC_s pos320;         /* 0x320 */
+    f32 f32C;                      /* 0x32C */
+    u8 pad330[0x10];
+    s16 f340;                      /* 0x340 */
+    u8 pad342[4];
+    u8 entryIdx;                   /* 0x346 */
+    u8 pad347[0x49];
+    struct cr_ai_group_s *group;   /* 0x390 */
+    u8 groupIdx;                   /* 0x394 */
+    u8 groupCol;                   /* 0x395 */
+    u8 groupRow;                   /* 0x396 */
+    u8 pad397[0x15];
+    struct cr_ai_path6_s pathInfo; /* 0x3AC */
+    u8 pad3C4[0x14];
+    s32 f3D8;                      /* 0x3D8 */
+    u8 pad3DC[0x28];
+    struct cr_ai_respawn_s *respawn; /* 0x404 */
+    u8 pad408[2];
+    u8 f40A;                       /* 0x40A */
+    u8 f40B;                       /* 0x40B */
+    u8 f40C;                       /* 0x40C */
+    u8 pad40D[0x33];
+    u32 f440;                      /* 0x440 */
+    u8 pad444[0x10];
+    s32 f454;                      /* 0x454 */
+    u8 pad458[0xA94];
+    struct cr_ai_pkt_s *pkt;       /* 0xEEC */
+    u8 padEF0[0x34];
+    u32 fF24;                      /* 0xF24 */
+    u8 padF28[0x2C];
+    struct nuvec_s fF54;           /* 0xF54 */
+    u8 padF60[0xBC];
+    f32 f101C;                     /* 0x101C */
+    u8 pad1020[0x46];
+    u16 f1066;                     /* 0x1066 */
+    u16 f1068;                     /* 0x1068 */
+    u8 pad106A[0xA];
+    s16 f1074;                     /* 0x1074 */
+    u8 pad1076[2];
+    s16 f1078;                     /* 0x1078 */
+    u8 pad107A[0xA];
+    u8 f1084;                      /* 0x1084 */
+    u8 f1085;                      /* 0x1085 */
+    u8 pad1086[4];
+    u8 f108A;                      /* 0x108A */
+    u8 f108B;                      /* 0x108B */
+    f32 f108C;                     /* 0x108C */
+};
+
+static inline s32 cr_set_on_surface(struct cr_ai_obj_s *arg0, s32 arg1) {
+    s32 res = 0;
+    if (!((*(u32 *)(*(u8 **)((u8 *)lbl_80409410 + 0x1A8) + 4)) & 0x20) && arg0->f220 != 2000000.0f) {
+        if (arg0->f1074 == 0xF) {
+            f32 dy = arg0->f101C * arg0->fB8;
+            arg0->pos.y -= dy;
+            arg0->pos90.y -= dy;
+        }
+        if (arg1 == 2) {
+            f32 y2 = (*(f32 *)((u8 *)arg0 + 0x18C) - arg0->f101C * arg0->fB8) + 0.1f;
+            arg0->pos90.y = y2;
+            arg0->pos.y = y2;
+            arg0->posA8.y = y2;
+        }
+        if (arg1 == 0 || !(arg0->f101C * arg0->fB8 + arg0->pos.y > arg0->f220 + 0.1f)) {
+            f32 y = (arg0->f220 - arg0->f101C * arg0->fB8) + 0.1f;
+            res = 1;
+            arg0->pos.y = y;
+            arg0->posA8.y = y;
+            arg0->pos90.y = y;
+        }
+        arg0->vel.y = -1.0f;
+    }
+    return res;
+}
+
+void ResetAICreature(struct cr_ai_obj_s *obj, struct cr_aisys_s *aisys)
+{
+    if (obj != NULL && aisys != NULL) {
+        struct cr_ai_chardef_s *cd;
+        struct cr_ai_entry_s *entry;
+        struct nuvec_s off;
+        s32 angle;
+        struct cr_ai_pathinfo_s *pinfo;
+        void *portal;
+        s16 room;
+
+        fn_800A3650(obj);
+        fn_800A3224((char *)obj);
+        ((void (*)(void *, s32))fn_801261FC)(obj, 0);
+        ResetPlayerContexts(obj->pkt);
+
+        cd = obj->charData;
+        obj->f1084 = cd->sub->hp;
+        obj->f1085 = obj->f1084;
+        obj->pkt->f7D6 = cd->sub->fC3;
+        obj->pkt->f7D7 = 4;
+
+        entry = &aisys->entries[obj->entryIdx];
+        if (entry->flags58 & 1) {
+            obj->f440 |= 0x01000000;
+        } else {
+            obj->f440 &= ~0x01000000;
+        }
+        obj->f440 &= ~0x00001000;
+
+        obj->f234 = entry->viewDist;
+        obj->f238 = entry->hearDist;
+        obj->f23C = entry->maxViewH;
+        obj->f240 = entry->minViewH;
+
+        off.x = entry->xSpacing * (f32)((s32)(obj->groupCol + 1) >> 1);
+        if (obj->groupCol & 1) {
+            off.x = -off.x;
+        }
+        off.y = 0.0f;
+        off.z = -entry->zSpacing * (f32)(u32)obj->groupRow;
+
+        if (obj->f454 != 0 && obj->respawn != NULL) {
+            struct cr_ai_respawn_s *r;
+            angle = obj->respawn->angle;
+            NuVecRotateY(&off, &off, angle);
+            NuVecAdd((struct nuvec_s *)&obj->pos, &off, (struct nuvec_s *)&obj->respawn->pos);
+            r = obj->respawn;
+            obj->respawn = NULL;
+            pinfo = &r->pathInfo;
+        } else {
+            angle = entry->angle;
+            NuVecRotateY(&off, &off, angle);
+            NuVecAdd((struct nuvec_s *)&obj->pos, &off, (struct nuvec_s *)&entry->pos);
+            pinfo = &entry->pathInfo;
+        }
+
+        obj->pos9C = lbl_803E04C4 = obj->pos90 = obj->posA8 = obj->pos;
+        obj->vel = lbl_801D5964;
+        InitPlayerShadow(obj);
+
+        cr_set_on_surface(obj, 0);
+
+        obj->f27E = (u16)angle;
+        obj->f1066 = (u16)angle;
+        obj->f1068 = (u16)angle;
+        NuVecRotateAxis(&obj->fF54, (u16)angle, 1.0f);
+        AISysCharacterSetPath(obj->f2A0, pinfo->path);
+        AISysCharacterSetPathCnx(obj->f2A0, &obj->pos, pinfo->cnx, pinfo->dir);
+        obj->f28F = 0;
+        AIScriptProcessorInit(*(void **)((u8 *)lbl_80409410 + 0x2E8), obj->f2A0, obj->f2A0, entry, entry->scriptName, 0, 1, 0, 0);
+        obj->f40B = 0;
+        obj->f40A = 0xFF;
+        obj->f340 = -1;
+        AISysGetCharacterPathPos(*(void **)((u8 *)lbl_80409410 + 0x2E8), obj, obj->f2A0, 0xFF, obj->f285);
+        fn_80095558(obj->f08, 1);
+        fn_800955A8(obj->f60, obj->f08);
+
+        obj->pos320 = obj->pos;
+        obj->f32C = 0.0f;
+        obj->f3D8 = 0;
+        obj->f108C = 0.0f;
+        obj->f440 &= ~0x40;
+        obj->fF24 |= 0x60;
+        obj->f108A = 0;
+        obj->f108B = 0;
+
+        portal = *(void **)((u8 *)lbl_80409410 + 0x1C0);
+        if (portal != NULL) {
+            room = NuPortalWhichRoom(portal, &obj->pos90);
+        } else {
+            room = -1;
+        }
+        obj->f1078 = room;
+        obj->f20C |= 0x80000;
+        obj->f454++;
+        obj->f40C = 2;
+
+        if (obj->group != NULL) {
+            struct cr_ai_group_row_s *row;
+            obj->group->mask4C |= (u32)(1ULL << obj->groupIdx);
+            row = &obj->group->rows[obj->groupRow];
+            row->f2D |= (u32)(1ULL << (obj->groupIdx - obj->groupRow * entry->perRow));
+            if (obj->groupCol == 0) {
+                row->pos = obj->pos;
+                row->pathInfo = obj->pathInfo;
+                row->angle = obj->f27E;
+                row->f30 &= ~0x40000000;
+                row->f28 = 0;
+            }
+        }
+
+        obj->pos1C4 = obj->pos;
+    }
+}
