@@ -1097,7 +1097,7 @@ candidates = 6
 
 [[parked]]
 function = "Menu_Open"
-reason = "retried: best 204/205: only stw r10, 0xb8(r31) scheduled 7 slots early at 014C vs 016C after 530+ manual/order_search candidates and 2846 permuter iters; next: inspect struct field alias or split block around 0xB8 store"
+reason = "retried: best 204/205: also tested typed MenuFrame2 (s32 unk54/unk90), store reorder around lbl_80408A20=1 (moving unkB8 past 0x54/prev16 shifts stw r10,0xb8(r31) from slot 83->85 right before lbl_80408A20), and gMenuStack direct access; next: inspect why sched2 floats 0xb8 above lbl_80408A20 while keeping 0xbc below"
 candidates = 3
 
 [[parked]]
@@ -1631,7 +1631,7 @@ candidates = 5
 
 [[parked]]
 function = "fn_800BBAE4"
-reason = "retried: best 194/203: exact 203 insns, 0070..0328 exact, only lis r10, lbl_803EAEC4@ha hoisted above if(!lbl_803EAF84[0]) in target after 5591 permuter iters; next: check if lbl_803EAEC4 is accessed via a base pointer before the guard"
+reason = "retried: best 194/203: tested IntroUpdateAt (190/203), && guard, and local objs ptr (194/203); exact 203 insns, 0070..0328 exact, only lis r10, lbl_803EAEC4@ha hoisted above if(!lbl_803EAF84[0]) remains; next: inspect ForceObjsReadyAt taking pointer arg or sibling callers in levels_3.c"
 candidates = 7
 
 [[parked]]
@@ -1694,7 +1694,7 @@ candidates = 21
 
 [[parked]]
 function = "Menu_Unknown5_BuildOptions"
-reason = "retried: best 77/82: exact 82 insns, only lbl_803DED88 vs lbl_803E0298 hoist order at 0030/0040 and lfs f31 at 0088 vs 009C (or 3-reg cycle r24/r25/r26 in d1_b at 76/82); next: 30s permuter burst on work/Menu_Unknown5_BuildOptions/t_d1_b.c"
+reason = "retried: best 77/82 (t_c1.c) / 76/82 (t_d1_b.c): 45s permuter (4498 iters) on t_d1_b.c stalled because focus only covered loop preheader 005C..0068; next: permute full loop body to flip 3-reg cycle (r24,r25,r26)=(0x4330,1.0f,0.5f)"
 candidates = 37
 
 [[parked]]
@@ -2270,5 +2270,5 @@ candidates = 53
 
 [[parked]]
 function = "fn_800CA4AC"
-reason = "not attempted past initial pack/probe (stopped at 79% five-hour quota); sweep draft is clean straight-line code using already-typed lbl_801DC074 and lbl_801D68E0; next: build try1 from sweep draft"
+reason = "best 442/492 (work/fn_800CA4AC/t3_p1_s32_clamp.c; 436/492 exact 492 insns in t_c_rgb_order.c): 001C..0544 and 05F4..078C exact (4-arg fn_800E2D08, numtx_s copies, s32 crawl=0, f29/f30 blinkTimer/vol, .rodata words 57..67 of unk_801A4C34); only 054C..05EC 6-float color packing for fn_80027668 differs (retail keeps 6 fctiwz ints in callee-saved r26..r31 driving stmw r23/-0x58 frame and puts oris 0x8000 on g1/g2); next: recover exact 6-float color-packing idiom/macro keeping r26..r31 live before shifts"
 candidates = 14
