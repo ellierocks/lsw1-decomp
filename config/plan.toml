@@ -682,10 +682,6 @@ function = "fn_80047978"
 reason = "Best N/A (draft does not compile) (nusound3, PR 137); duplicate case 7 and incompatible scalar/array assignments in generated message dispatch. Next: reconstruct the switch boundaries from GC rather than deleting a label."
 candidates = 0
 
-[[parked]]
-function = "fn_800456D8"
-reason = "retried: best 61/63: stack buf[0x100] at 0x8 and ARQ req[0x20] at 0x108, countdown zero from buf+0xFF, callback kept in a local; remaining addi r3 of req scheduled before the zero loop; next: delay the request pointer until after the flag store without hoisting it"
-candidates = 14
 
 [[parked]]
 function = "fn_800457D4"
