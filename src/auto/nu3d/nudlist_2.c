@@ -1113,3 +1113,137 @@ s32 fn_80011EC4(u8 *arg0, s32 arg1, s32 arg2, s32 *arg3, s32 arg4) {
         fn_8002C240(arg0, arg4);
     }
 }
+
+typedef union {
+    void *voidptr;
+    u32 intaddr;
+    u32 *u32ptr;
+    struct nudlist_cmd_s *cmdptr;
+    struct nudlist_node2_s *nodeptr;
+} dl_variptr_t;
+extern dl_variptr_t *lbl_8040ACF0;
+struct nudlist_cmd_u8_s {
+    u8 op;
+    u8 len;
+    u8 pad2[2];
+    s32 arg;
+};
+
+struct nudlist_node2_s {
+    u32 f0;
+    struct nudlist_cmd_u8_s *cmds;
+    struct nudlist_node2_s *next;
+    u8 padC[8];
+    u32 flags;
+    u8 pad18[4];
+    struct nudlist_mtlbuf_s *mtl;
+    u16 count;
+    u16 first;
+};
+
+struct nudlist_state2_s {
+    u8 pad0[0x504];
+    s32 f504;
+    struct nudlist_node2_s *f508;
+    u32 *f50c[8];
+    s32 f52c;
+};
+
+s32 fn_80010C30(void)
+{
+    struct nudlist_state2_s *state = (struct nudlist_state2_s *)&lbl_801B0F88;
+    dl_variptr_t *vp = lbl_8040ACF0;
+    s32 count = 0;
+    u32 *list;
+    struct nudlist_node2_s *node;
+    s32 ret;
+
+    list = (u32 *)((vp->intaddr + 3) & ~3);
+    vp->u32ptr = list;
+    vp->intaddr = (u32)list + (state->f504 + 1) * 4;
+
+    node = state->f508;
+    while (node != NULL) {
+        s32 zero = 0;
+        if (node->mtl != NULL && (node->mtl->flags & 0x08000000)) {
+            if (node->mtl->flags & 0x40000000) {
+                struct nudlist_node2_s *copy;
+                s32 n = 0;
+                s32 i;
+
+                copy = (struct nudlist_node2_s *)((vp->intaddr + 3) & ~3);
+                vp->intaddr = (u32)copy + 0x24;
+                copy->f0 = node->f0;
+                copy->cmds = (struct nudlist_cmd_u8_s *)vp->voidptr;
+                copy->mtl = node->mtl;
+                copy->flags |= 0x40000000;
+
+                for (i = 0; i < node->count; i++) {
+                    struct fn_800127D8_outer *o = node->mtl->items[node->first + i];
+                    if (o->f14 != o->f10) {
+                        u8 *cmd;
+                        struct fn_800127D8_inner *p;
+
+                        if (o->info[8] == 0x80) {
+                            *(struct nudlist_pair_s *)&copy->cmds[n] = *(struct nudlist_pair_s *)(o->info + 8);
+                        } else {
+                            *(struct nudlist_pair_s *)&copy->cmds[n] = *(struct nudlist_pair_s *)(o->info + 0x18);
+                        }
+                        n++;
+
+                        cmd = (u8 *)o->f10;
+                        while ((s32)cmd != o->f14) {
+                            switch (cmd[1]) {
+                            case 3:
+                                *(struct nudlist_pair_s *)&copy->cmds[n] = *(struct nudlist_pair_s *)cmd;
+                                n++;
+                                cmd += 8;
+                                break;
+                            case 0:
+                                cmd += 8;
+                                break;
+                            case 1:
+                                cmd = *(u8 **)(cmd + 4);
+                                break;
+                            }
+                        }
+
+                        o->f14 = o->f10;
+                        p = o->inner;
+                        p->f8 = 0;
+                        p->f14 = -1;
+                        p->f20 = -1;
+                        p->f24 = -1;
+                        p->f26 = -1;
+                        p->f28 = -1;
+                        p->f1e = -1;
+                    }
+                }
+
+                copy->cmds[n].len = 4;
+                copy->cmds[n].arg = zero;
+                copy->cmds[n].op = 0x84;
+                n++;
+                vp->intaddr += n * 8;
+                list[count + 1] = (u32)copy;
+                count++;
+            }
+        } else if (!(node->flags & 0x40000000)) {
+            if (node->mtl == NULL || (node->mtl->flags & 0x60000000)) {
+                list[count + 1] = (u32)node;
+                count++;
+                node->flags |= 0x40000000;
+            }
+        }
+        node = node->next;
+    }
+
+    if (count != 0) {
+        list[0] = count;
+        state->f50c[state->f52c] = list;
+        ret = state->f52c++;
+    } else {
+        ret = -1;
+    }
+    return ret;
+}
