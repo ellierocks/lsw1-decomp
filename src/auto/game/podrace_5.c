@@ -949,6 +949,84 @@ extern void *memset(void *, s32, u32);
 /* Pool of asm-only fn_8014D5A0 (retail .rodata 0x801AFCE4..0x801AFCF8). */
 static const u32 unk_801AFCE4[5] = { 0, 0x40A00000, 0x49F42400, 0x3F800000, 0x42C80000 };
 
+f32 fn_8005A470(struct pod_vec_s *, s32, f32, f32);
+s32 fn_8012C994(void *, struct pod_vec_s *, f32);
+f32 NuVecXZDist(struct pod_vec_s *, struct pod_vec_s *, struct pod_vec_s *);
+void NuVecScale(struct pod_vec_s *, struct pod_vec_s *, f32);
+s32 fn_8008FB18(struct pod_vec_s *, struct pod_vec_s *, s32, f32, f32);
+u32 NuRandInt(void);
+extern f32 lbl_80409CC4;
+extern u32 lbl_80409CC8;
+extern f32 lbl_80407A00[];
+
+struct d5a0_state_s {
+    u8 pad0[0x70C];
+    f32 scale;
+    u8 pad710[4];
+    void *boxes[10];
+    s16 count;
+};
+
+struct d5a0_ent_s {
+    s32 active;
+    struct pod_vec_s pos;
+    f32 f10;
+    f32 f14;
+    u16 f18;
+    u16 f1A;
+};
+
+s32 fn_8014D5A0(f32 *arg0) {
+    struct pod_vec_s start;
+    struct pod_vec_s delta;
+    struct pod_vec_s pos;
+    f32 ground_y;
+    s32 i;
+    f32 dist;
+    struct d5a0_ent_s *ent;
+
+    ground_y = fn_8005A470((struct pod_vec_s *)arg0, -1, 0.0f, 5.0f);
+    if (ground_y == 2000000.0f) {
+        ground_y = arg0[1];
+    }
+
+    pos.x = arg0[0];
+    pos.y = ground_y + lbl_80409CC4 * ((struct d5a0_state_s *)lbl_804072F4)->scale;
+    pos.z = arg0[2];
+
+    for (i = 0; i < ((struct d5a0_state_s *)lbl_804072F4)->count; i++) {
+        if (fn_8012C994(((struct d5a0_state_s *)lbl_804072F4)->boxes[i], &pos, ((struct d5a0_state_s *)lbl_804072F4)->scale * lbl_80409CC0) != 0) {
+            return 0;
+        }
+    }
+
+    dist = NuVecXZDist(&pos, (struct pod_vec_s *)((u8 *)lbl_80409004 + 0x90), &delta);
+    if (dist > 0.0f) {
+        NuVecScale(&delta, &delta, 1.0f / dist);
+        start = *(struct pod_vec_s *)((u8 *)lbl_80409004 + 0x90);
+        start.y += 100.0f;
+        if (fn_8008FB18(&start, &delta, 0, 0.0f, lbl_80407A00[0] * lbl_80409CC0 + dist) != 0) {
+            return 0;
+        }
+    }
+
+    ent = (struct d5a0_ent_s *)lbl_80407300;
+    for (i = 0; i < 0x40; i++, ent++) {
+        if (ent->active == 0) {
+            ent->active = 1;
+            ent->pos = pos;
+            ent->f14 = 0.0f;
+            if (lbl_80409CC8 != 0) {
+                ent->f18 = NuRandInt() % lbl_80409CC8;
+            }
+            ent->f1A = NuRandInt();
+            lbl_8040B2DC++;
+            return (s32)ent;
+        }
+    }
+    return 0;
+}
+
 void fn_8014D7C8(void)
 {
     struct pod_vec_s diff;

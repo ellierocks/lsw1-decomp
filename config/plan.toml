@@ -1557,10 +1557,6 @@ function = "fn_8014D0A8"
 reason = "best 46/84 (9 candidates): loop CFG matches via goto form but target hoists base, base+0x18, base+0x1c into r29/r27/r28 and keeps spl in r31/i in r30; next: variant_search on index/pointer expression forms, permuter"
 candidates = 10
 
-[[parked]]
-function = "fn_8014D5A0"
-reason = "best 90/138 (12 candidates): CFG/stack match; arg0->r31/i->r30/pp->r29 allocation and f30 vs reloaded CE4 for e->scale differ; next: permuter/variant_search on pointer-walk forms (work/hc/pod_d5a0_b.c)"
-candidates = 16
 
 [[parked]]
 function = "PodraceLoadSplineSettings"
