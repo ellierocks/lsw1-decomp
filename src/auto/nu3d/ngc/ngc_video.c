@@ -931,3 +931,109 @@ void fn_80037364(void *arg0)
     }
     GXCallDisplayList((*(s32 *)((s8 *)(arg0) + (4))), (*(s32 *)((s8 *)(arg0) + (8))));
 }
+
+typedef struct {
+    u8 pad00[0x58];
+    u8 *dirtyTables[4];
+    s32 curTable;
+    u8 pad6C[8];
+    u32 flags;
+} NgcOwner;
+
+typedef struct {
+    s8 op;
+    u8 arg0;
+    u8 pad[2];
+    s32 arg1;
+} NgcCmd;
+
+typedef struct {
+    NgcOwner *owner;
+    s32 idx;
+    u8 pad08[0x1C];
+    NgcCmd *cmd;
+} NgcDl;
+
+typedef struct {
+    u8 pad00[0xCC];
+    NgcDl *dl;
+} NgcMtl;
+
+typedef struct {
+    s32 count;
+    u32 data;
+    u32 pad8;
+} NgcPrimHdr;
+
+typedef union {
+    u32 addr;
+    NgcPrimHdr *hdr;
+    u8 *byte;
+    u16 *half;
+} NgcVariPtr;
+
+extern NgcDl lbl_801B143C[];
+extern u8 lbl_803127F0[];
+extern void fn_8000FFF8(NgcDl *, NgcMtl *);
+extern void fn_8002D770(NgcDl *, void *);
+extern void fn_8002BF48(NgcDl *, s32);
+
+static inline void ngc_emit_cmd(NgcDl *dl, s8 op, u8 arg0, s32 arg1) {
+    dl->cmd->op = op;
+    dl->cmd->arg0 = arg0;
+    dl->cmd->arg1 = arg1;
+    dl->cmd++;
+}
+
+void fn_800374C8(u32 arg0, s32 arg1, NgcMtl *arg2) {
+    u8 prim;
+    NgcDl *dl;
+    NgcVariPtr *cur;
+    NgcVariPtr hdr;
+
+    switch (arg0) {
+    case 0:
+        prim = 0x90;
+        break;
+    case 1:
+        prim = 0x98;
+        break;
+    case 2:
+        prim = 0xA8;
+        break;
+    case 3:
+        prim = 0xB0;
+        break;
+    case 4:
+        prim = 0x80;
+        break;
+    }
+
+    if (arg2->dl == NULL) {
+        dl = lbl_801B143C;
+        fn_8000FFF8(dl, arg2);
+        fn_8002D770(dl, lbl_803127F0);
+    } else {
+        dl = arg2->dl;
+        dl->owner->flags |= 0x40000000;
+        hdr.addr = 0;
+        dl->owner->dirtyTables[dl->owner->curTable][dl->idx / 8] |= 1 << (dl->idx % 8);
+        fn_8002D770(dl, lbl_803127F0);
+    }
+
+    fn_8002BF48(dl, 1);
+    cur = (NgcVariPtr *)lbl_8040ACF0;
+    cur->addr = (cur->addr + 3) & ~3;
+    hdr = *cur;
+    lbl_8040A408 = (s32 *)hdr.hdr;
+    cur->addr += 0xC;
+    hdr.hdr->count = arg1;
+    cur->addr = (cur->addr + 0x1F) & ~0x1F;
+    hdr.hdr->data = cur->addr;
+    lbl_8040A410 = (union ngc_video_cursor_u *)cur;
+    *lbl_8040A410->byte++ = 0;
+    *lbl_8040A410->byte++ = prim;
+    *lbl_8040A410->half++ = 0;
+    ngc_emit_cmd(dl, -0x6D, 3, (s32)lbl_8040A408);
+    lbl_8040A40C = 0;
+}
