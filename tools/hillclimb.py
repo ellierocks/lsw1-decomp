@@ -114,6 +114,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('action', choices=['try', 'status'])
     ap.add_argument('function')
+    ap.add_argument('--json', action='store_true',
+                    help='try: emit the ledger summary and return the verifier exit code '
+                         '(human output returns 0 for a recorded mismatch). Status always prints JSON.')
     ap.add_argument('--unit', required=True, help='configured comparison unit, e.g. numath/nuvec')
     ap.add_argument('--source', action='append', default=[],
                     help='snapshot an edited source/header; does not select what is compiled')
@@ -237,8 +240,20 @@ def main(argv=None):
                 json.dump(record, stream, indent=2)
                 stream.write('\n')
             summary = summarize(attempts + [record], args.patience)
-            print(json.dumps(dict(identity, **summary, ledger=str(directory)), indent=2))
-            return code
+            if args.json:
+                print(json.dumps(dict(identity, **summary, ledger=str(directory)), indent=2))
+                return code
+            if len(attempts) + 1 >= args.max_attempts and summary['state'] != 'VERIFIED':
+                summary['state'] = 'PARK'
+            if measured is None:
+                print(f"{args.function} #{record['attempt']} ERROR · see {directory}/{record['attempt']:04d}.json",
+                      file=sys.stderr)
+                return code or 2
+            print(f"{args.function} #{record['attempt']} {report['verdict']} "
+                  f"exact={report['exact_insns']}/{report['target_insns']} score={measured} "
+                  f"best=#{summary['best_attempt']} {summary['state']} "
+                  f"stale={summary['without_improvement']}/{args.patience}")
+            return 0 if code == 1 else code
     except (OSError, ValueError) as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2
