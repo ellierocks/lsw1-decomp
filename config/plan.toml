@@ -1246,8 +1246,8 @@ candidates = 14
 
 [[parked]]
 function = "fn_8009DCE8"
-reason = "best 232/291: exact -0x38 frame and subfic r5, r3, 0x2800 matched; 0.1f vs 43300000 lis order and f9/f11 regalloc shift (same quirk as fn_8009E310); next: check how sw/sh float cast and 0.1f are written"
-candidates = 6
+reason = "best 269/291 (98.59% objdiff, exact 291/291 insns and -0x38 frame, 67+ candidates + 60s permuter): solved 0.1f vs 43300000 order via local sw/sh cast + fade=fsw*0.1f and col[0..3] store order; remaining: shared f=sw/sh allocates to f9 instead of f13 because &0xC local_alloc coalesces (1-p) into t (f13) rather than f0, plus one stw 0x10 / li r6 swap at +0xA8; next: run permuter over whole function (unfocused) or inspect RTL for why (1-p) takes f0 in &0xC."
+candidates = 67
 
 [[parked]]
 function = "fn_80059C44"
@@ -2114,11 +2114,6 @@ function = "AISysCharacterTestPathCnx"
 reason = "best 415/771: typed vector copies and shared-endpoint masking recover instruction runs, but only r20 onward are saved and the frame is 0xa8 versus 0xb0; next: recover the radius-clamp flag and geometry temporary lifetimes across the shared distance-test tails"
 candidates = 316
 
-
-[[parked]]
-function = "fn_8007AC80"
-reason = "best 204/273: text and glyph stack arrays now have the retail extents, but color setup and span loop scheduling still differ. Next: isolate the shared glyph conversion and reproduce the independent color and text span cursors."
-candidates = 5
 
 [[parked]]
 function = "fn_8007B298"
