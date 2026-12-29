@@ -7304,22 +7304,184 @@ done:
 #undef p
 }
 
-/* Retail .rodata 0x801A282C..0x801A2860 (stripped/unmatched pool + pointer table at 0x801A2834). */
+/* Retail .rodata 0x801A282C..0x801A2840 (stripped/unmatched pool + pointer table at 0x801A2834). */
 extern u8 lbl_801D6544[];
 extern u8 lbl_801D6584[];
 extern u8 lbl_801D65C4[];
 static const struct {
     u32 head[2];
     const void *ptrs[3];
-    u32 tail[8];
 } unk_801A282C = {
     { 0, 0x3F000000 },
     { lbl_801D6544, lbl_801D6584, lbl_801D65C4 },
-    {
-        0x70686173, 0x6525645F, 0x25640000, 0x40400000, 0,
-        0, 0x43300000, 0x80000000,
-    },
 };
+u8 *AddDynamicCreature(s32, void *, u32, char *, s32, s32, s32);
+
+struct JediBPhaseEnt {
+    s32 charId;
+    char *aiName;
+};
+
+struct JediBPhaseTable {
+    struct JediBPhaseEnt *p[3];
+};
+extern const struct JediBPhaseTable lbl_801A2834;
+
+struct JediBLoc {
+    u8 pad0[0x10];
+    struct nuvec_s pos;
+    s32 dir;
+    u8 extra[0x1C];
+};
+
+struct JediBEntFull {
+    u8 pad0[0x10];
+    s32 unk10;
+    u8 *unk14;
+    u8 pad18[4];
+    struct JediBLoc loc;
+    s32 unk58;
+    u32 b31 : 1;
+    u32 b30 : 1;
+    u32 b29 : 1;
+    u32 b28 : 1;
+    u32 b27 : 1;
+    u32 rest : 27;
+};
+
+struct JediBMsg {
+    u8 pad0[0x28];
+    f32 val;
+};
+
+struct JediBStartState {
+    struct JediBEntFull ents[0x100];
+    struct JediBEntFull ents2[8];
+    s16 count;
+    s16 count2;
+    s16 phase;
+    s16 unk6306;
+    f32 timer;
+    u8 pad630C[0x63AC - 0x630C];
+    struct JediBMsg *msg0;
+    struct JediBMsg *msg1;
+    struct JediBMsg *msg2;
+    struct JediBMsg *msg3;
+    struct JediBMsg *msg4;
+    struct JediBMsg *msg5;
+    s16 ids[6];
+    u8 done[6];
+    u8 pad63D6[2];
+    s32 unk63D8;
+    f32 unk63DC;
+    u8 pad63E0[8];
+    u32 flags;
+};
+
+void JediB_StartPhase(void)
+{
+#define st ((struct JediBStartState *)lbl_802DA798)
+    struct JediBPhaseTable phases = lbl_801A2834;
+    char buf[0x10];
+
+    if (st->phase + 1 > 3 && st->timer < 3.0f) {
+        st->timer += lbl_80408E9C;
+        return;
+    }
+
+    st->phase++;
+    if (st->phase == 6) {
+        st->phase = 7;
+    }
+
+    switch (st->phase) {
+    case 1:
+    case 2:
+    case 3:
+    {
+        struct JediBPhaseEnt *p = phases.p[st->phase - 1];
+        while (p != NULL && p->charId != -1 && st->count2 <= 7) {
+            struct JediBLoc *loc;
+            sprintf(buf, "phase%d_%d", st->phase, st->count2 + 1);
+            loc = (struct JediBLoc *)AIPathFindLocator(lbl_80409410->unk2E8, (s32 *)buf);
+            if (loc != NULL) {
+                st->ents2[st->count2].loc = *loc;
+                st->ents2[st->count2].unk14 = AddDynamicCreature(p->charId, &loc->pos, (u32)loc->dir, p->aiName, (s32)loc->extra, 0, 1);
+                if (st->ents2[st->count2].unk14 != NULL) {
+                    st->ents2[st->count2].unk10 = p->charId;
+                    *(struct JediBLoc **)(st->ents2[st->count2].unk14 + 0x39C) = loc;
+                    *(u32 *)(st->ents2[st->count2].unk14 + 0xF24) |= 0x10;
+                    *(void (**)(s32))(st->ents2[st->count2].unk14 + 0xEF4) = fn_800C267C;
+                    st->count2++;
+                }
+            }
+            p++;
+        }
+        break;
+    }
+    case 4:
+    case 5:
+    case 6:
+    {
+        s32 k;
+        s32 i;
+        memset(st->done, 0, 6);
+        for (k = 0; k < st->count; k++) {
+            st->ents[k].b28 = 0;
+            st->ents[k].b27 = 0;
+        }
+        for (i = 0; i < 6; i++) {
+            s32 type;
+            k = NuRand(0) % st->count;
+            switch (st->phase) {
+            case 4:
+                type = 0x40;
+                break;
+            case 5:
+                if (i <= 2) {
+                    type = 0x40;
+                } else {
+                    type = 0x3E;
+                }
+                break;
+            case 6:
+            default:
+                if (i <= 2) {
+                    type = 1;
+                } else {
+                    type = 0x3E;
+                }
+                break;
+            }
+            while (st->ents[k].b28 || !st->ents[k].b30 || st->ents[k].unk10 == type) {
+                k++;
+                if (k >= st->count) {
+                    k = 0;
+                }
+            }
+            if (st->ents[k].unk14 != NULL) {
+                fn_800D05E0(st->ents[k].unk14);
+                st->ents[k].unk14 = NULL;
+                st->ents[k].b31 = 0;
+            }
+            st->ents[k].unk10 = type;
+            st->ids[i] = (s16)st->ents[k].unk10;
+            st->ents[k].b28 = 1;
+        }
+        st->unk63DC = 0.0f;
+        break;
+    }
+    case 7:
+        break;
+    }
+
+    st->msg0->val = (f32)st->phase;
+    st->msg2->val = (f32)st->count2;
+    st->msg1->val = 0.0f;
+    st->timer = 0.0f;
+    st->unk6306 = 1;
+#undef st
+}
 
 void fn_800C2D14(void) {
 #define p ((struct c2d14_s *)lbl_802DA798)
