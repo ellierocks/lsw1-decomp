@@ -488,19 +488,20 @@ class RepairDraftTest(unittest.TestCase):
     def test_final_repairs_start_from_completed_pipeline(self):
         from unittest import mock
         def first(body, *args):
-            return body + "first"
+            return [body, body + "first"]
         def second(body, *args):
-            return body + "second"
+            return [body + "first", body + "second"]
         scores = {"basefirst": 6, "basesecond": 8}
         with mock.patch.object(sweep.sweep_repairs, "stage", return_value=(first, second)), \
                 mock.patch.object(sweep, "score_draft", side_effect=lambda n, s, b:
-                                  ({"verdict": "MISMATCH", "exact": scores[b], "target": 10}, b)), \
+                                  ({"verdict": "MISMATCH", "exact": scores[b], "target": 10}, b)) as score, \
                 mock.patch.object(sweep, "try_variants", side_effect=lambda n, s, r, b: (r, b)):
             result, body = sweep.final_repairs("f", "u.c",
                 {"verdict": "MISMATCH", "exact": 7, "target": 10}, "base", "", "")
         self.assertEqual(result["exact"], 8)
         self.assertEqual(body, "basesecond")
         self.assertTrue(result["second"])
+        self.assertEqual(score.call_args_list, [mock.call("f", "u.c", alt) for alt in scores])
 
     def test_strip_tmp(self):
         res = sweep.strip_tmp({"verdict": "COMPILE-ERROR",
@@ -866,3 +867,119 @@ class SizedDerefsTest(unittest.TestCase):
     def test_sized_deref_casts_to_the_load_width(self):
         self.assertIn("*(u8 *)((", self.run_m2c(True))
         self.assertNotIn("*(u8 *)", self.run_m2c(False))
+
+
+class M2CWorkerTest(unittest.TestCase):
+    def _make_fake_m2c(self, root):
+        pkg = root / "m2c"
+        pkg.mkdir()
+        (pkg / "__init__.py").write_text("")
+        (pkg / "types.py").write_text("DEBUG_REPR_IDS = {}\n")
+        (pkg / "c_types.py").write_text(
+            "def _build_typemap(*args, **kwargs): return {}\n"
+        )
+        (pkg / "main.py").write_text(
+            "import os, time\n"
+            "from pathlib import Path\n"
+            "from . import types\n"
+            "class Arch: pass\n"
+            "def build_typemap(paths, arch, use_cache=True):\n"
+            "    return {'text': paths[0].read_text() if paths else '', 'mutated': False}\n"
+            "def parse_flags(argv):\n"
+            "    return list(argv)\n"
+            "def run(argv):\n"
+            "    mode = argv[-1]\n"
+            "    if mode == 'crash':\n"
+            "        os._exit(1)\n"
+            "    if mode == 'hang':\n"
+            "        time.sleep(30)\n"
+            "    if mode == 'fail':\n"
+            "        return 1\n"
+            "    ctx = [Path(argv[argv.index('--context') + 1])] if '--context' in argv else []\n"
+            "    tm = build_typemap(ctx, Arch(), True)\n"
+            "    was_mutated = tm['mutated']\n"
+            "    tm['mutated'] = True\n"
+            "    types.DEBUG_REPR_IDS[object()] = len(types.DEBUG_REPR_IDS)\n"
+            "    sized = os.environ.get('M2C_SIZED_DEREFS', '')\n"
+            "    print(f'pid={os.getpid()} sized={sized} mut={was_mutated} dbg={len(types.DEBUG_REPR_IDS)} ctx={tm[\"text\"].strip()}')\n"
+            "    return 0\n"
+        )
+        script = root / "m2c.py"
+        script.write_text("#!/usr/bin/env python3\n")
+        return script
+
+    def tearDown(self):
+        sweep._close_m2c_workers()
+
+    def test_reuses_worker_without_leaking_state_and_reloads_changed_context(self):
+        import os
+        import sys
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            script = self._make_fake_m2c(root)
+            ctx = root / "ctx.i"
+            ctx.write_text("int a;\n")
+            cmd = [sys.executable, str(script), "--context", str(ctx), "ok"]
+            with mock.patch.dict(os.environ, {"M2C_SIZED_DEREFS": "1"}):
+                first = sweep.run_m2c(cmd, ctx, sized=False).strip()
+                second = sweep.run_m2c(cmd, ctx, sized=True).strip()
+                third = sweep.run_m2c(cmd, ctx, sized=False).strip()
+                ctx.write_text("long b;\n")
+                fourth = sweep.run_m2c(cmd, ctx, sized=False).strip()
+            pids = {line.split()[0] for line in (first, second, third, fourth)}
+            self.assertEqual(len(pids), 1)
+            self.assertIn("sized= mut=False dbg=1 ctx=int a;", first)
+            self.assertIn("sized=1 mut=False dbg=1 ctx=int a;", second)
+            self.assertIn("sized= mut=False dbg=1 ctx=int a;", third)
+            self.assertIn("sized= mut=False dbg=1 ctx=long b;", fourth)
+
+    def test_crash_and_hang_fail_only_that_draft_and_respawn_worker(self):
+        import sys
+        import tempfile
+        import time
+        from pathlib import Path
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            script = self._make_fake_m2c(root)
+            good = [sys.executable, str(script), "ok"]
+            before = sweep.run_m2c(good, None, sized=False).strip()
+            self.assertTrue(before.startswith("pid="))
+            self.assertEqual(sweep.run_m2c([sys.executable, str(script), "crash"], None, sized=False), "")
+            after_crash = sweep.run_m2c(good, None, sized=False).strip()
+            self.assertTrue(after_crash.startswith("pid="))
+            self.assertNotEqual(before.split()[0], after_crash.split()[0])
+            t0 = time.monotonic()
+            with mock.patch.object(sweep, "M2C_TIMEOUT", 0.25):
+                self.assertEqual(sweep.run_m2c([sys.executable, str(script), "hang"], None, sized=False), "")
+            self.assertLess(time.monotonic() - t0, 3.0)
+            after_hang = sweep.run_m2c(good, None, sized=False).strip()
+            self.assertTrue(after_hang.startswith("pid="))
+            self.assertNotEqual(after_crash.split()[0], after_hang.split()[0])
+
+    def test_best_draft_stops_drafting_after_strict_match(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ctx = root / "ctx.i"
+            ctx.write_text("int x;\n")
+            prepared = (root / "asm_m2c.s", "glabel f\nblr\n")
+            with mock.patch.object(sweep, "prepare_draft", return_value=prepared), \
+                    mock.patch.object(sweep, "unit_context", return_value=ctx), \
+                    mock.patch.object(sweep, "draft", return_value=("ok", "void f(void) {}\n")) as draft, \
+                    mock.patch.object(sweep, "repair_draft",
+                                      return_value=({"verdict": "MATCH", "exact": 1, "target": 1}, "void f(void) {}\n")), \
+                    mock.patch.object(sweep, "try_variants", side_effect=lambda n, s, r, b: (r, b)), \
+                    mock.patch.object(sweep, "final_repairs", side_effect=lambda n, s, r, b, a, u: (r, b)):
+                res, body = sweep.best_draft({"name": "f", "source": "src/u.c"})
+            self.assertEqual(res["verdict"], "MATCH")
+            self.assertEqual(body, "void f(void) {}\n")
+            draft.assert_called_once_with("f", None, sized=False, prepared=prepared)

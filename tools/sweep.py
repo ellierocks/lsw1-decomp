@@ -55,11 +55,13 @@ so a sweep.py change needs no invalidation. `--no-cache` bypasses both.
 from __future__ import annotations
 
 import argparse
+import atexit
 import hashlib
 import json
 import multiprocessing
 import os
 import re
+import select
 import subprocess
 import sys
 import tempfile
@@ -68,6 +70,7 @@ import time
 import traceback
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
+from typing import Iterator
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -120,22 +123,11 @@ def unit_context(source: str) -> Path | None:
             except OSError:
                 r = None
             if r is not None and r.returncode == 0:
-                out.write_text(r.stdout)
-                warm_m2c_cache(out)
+                write_atomic(out, r.stdout, required=True)
                 _CONTEXTS[source] = out
             else:
                 _CONTEXTS[source] = None
         return _CONTEXTS[source]
-
-
-def warm_m2c_cache(context: Path) -> None:
-    """Build m2c's typemap cache (CONTEXT.m2c) once, so parallel drafts load it instead of
-    each re-parsing the context (0.67 s -> 0.14 s per draft). m2c validates it by a hash of
-    the context text, so a stale cache is rebuilt rather than used."""
-    warm = context.with_suffix(".warm.s")
-    warm.write_text("glabel warm\nblr\n")
-    subprocess.run([sys.executable, str(draft_fn.m2c_dir() / "m2c.py"), "-t", draft_fn.TARGET,
-                    "--context", str(context), str(warm)], capture_output=True)
 
 
 def m2c_cmd(context: Path | None = None, sized: bool = False, stack_structs: bool = False) -> list[str]:
@@ -149,24 +141,256 @@ def m2c_cmd(context: Path | None = None, sized: bool = False, stack_structs: boo
     return cmd
 
 
-def m2c_output(cmd: list[str], asm: Path, context: Path | None, sized: bool = False) -> str:
-    """m2c's C for ASM ('' on failure), cached in CACHE_ROOT/m2c by m2c commit, flags
-    (SIZED included; `--stack-structs` is already in CMD), asm and the context's
-    declarations. Function bodies are not part of the key: m2c keeps the signature only.
-    sweep.py's own post-processing still reruns."""
-    h = hashlib.sha256(m2c_version().encode())
-    # The full context is the default. --narrow-cache drops function bodies: m2c keeps
-    # the signature only, and a body that fails to parse would otherwise be a stale hit.
-    if context and NARROW_CACHE:
-        ctx_key = context_digest(context)
+M2C_TIMEOUT = 120
+_M2C_WORKER_CODE = """
+import contextlib, fcntl, functools, hashlib, io, json, os, pickle, sys
+from pathlib import Path
+
+script = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(script.parent))
+from m2c import c_types, main as api, types as m2c_types
+
+base_recursion = sys.getrecursionlimit()
+orig_build_typemap = api.build_typemap
+digests = {}
+
+
+def digest_file(path: Path) -> str:
+    st = path.stat()
+    key = (path, st.st_ino, st.st_mtime_ns, st.st_size)
+    if key not in digests:
+        digests[key] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return digests[key]
+
+
+@functools.lru_cache(maxsize=4)
+def cached_typemap(arch_type, paths_and_digests, use_cache: bool) -> bytes:
+    arch = arch_type()
+    paths = [Path(p) for p, _ in paths_and_digests]
+    if not paths:
+        typemap = orig_build_typemap([], arch, use_cache=use_cache)
+    elif len(paths) == 1 and use_cache:
+        try:
+            with paths[0].with_name(f"{paths[0].name}.lock").open("a") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                typemap = orig_build_typemap(paths, arch, use_cache=True)
+        except OSError:
+            typemap = orig_build_typemap(paths, arch, use_cache=True)
     else:
-        ctx_key = file_digest(context) if context else ""
-    for part in (" ".join(cmd[2:-1] if context else cmd[2:]) + (" sized" if sized else ""), asm.read_text(),
-                 ctx_key):
-        h.update(len(part).to_bytes(8, "little") + part.encode())
-    digest = h.hexdigest()
-    path = CACHE_ROOT / "m2c" / digest[:2] / f"{digest}.c"
+        typemap = orig_build_typemap(paths, arch, use_cache=use_cache)
+    # m2c's own lru_cache keys on each new arch instance; clear it so old TypeMaps do not accumulate.
+    if hasattr(c_types, "_build_typemap") and hasattr(c_types._build_typemap, "cache_clear"):
+        c_types._build_typemap.cache_clear()
+    return pickle.dumps(typemap, protocol=pickle.HIGHEST_PROTOCOL)
+
+
+def build_typemap_isolated(paths, arch, use_cache):
+    key = tuple((str(p), digest_file(p)) for p in paths)
+    return pickle.loads(cached_typemap(type(arch), key, bool(use_cache)))
+
+
+api.build_typemap = build_typemap_isolated
+proto_fd = os.dup(1)
+os.dup2(2, 1)
+proto_out = os.fdopen(proto_fd, "w", encoding="utf-8")
+
+for line in sys.stdin:
+    req = json.loads(line)
+    out_buf, err_buf = io.StringIO(), io.StringIO()
+    if req["sized"]:
+        os.environ["M2C_SIZED_DEREFS"] = "1"
+    else:
+        os.environ.pop("M2C_SIZED_DEREFS", None)
+    sys.setrecursionlimit(min(2**31 - 1, 10 * base_recursion))
+    try:
+        with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
+            try:
+                code = api.run(api.parse_flags(req["argv"]))
+            except SystemExit as exc:
+                code = exc.code
+            except Exception:
+                code = 1
+    finally:
+        m2c_types.DEBUG_REPR_IDS.clear()
+        sys.setrecursionlimit(base_recursion)
+        os.environ.pop("M2C_SIZED_DEREFS", None)
+    proto_out.write(json.dumps({"code": 0 if not code else 1, "out": "" if code else out_buf.getvalue()}) + "\\n")
+    proto_out.flush()
+"""
+
+
+def m2c_worker_available(script: Path) -> bool:
+    """Whether SCRIPT is a fetched m2c checkout that can run in a persistent helper."""
+    return os.name == "posix" and (script.parent / "m2c" / "main.py").is_file()
+
+
+class _M2CWorker:
+    """One persistent m2c subprocess per sweep worker: reuses Python, m2c imports and
+    parsed typemaps across drafts while isolating crashes, OOMs and hangs to one draft."""
+
+    def __init__(self, script: Path) -> None:
+        self.script = script.resolve()
+        self.pid = os.getpid()
+        self.proc: subprocess.Popen | None = subprocess.Popen(
+            [sys.executable, "-c", _M2C_WORKER_CODE, str(self.script)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            bufsize=0,
+        )
+
+    def alive(self) -> bool:
+        return self.pid == os.getpid() and self.proc is not None and self.proc.poll() is None
+
+    def close(self, *, force: bool = True) -> None:
+        if self.pid != os.getpid():
+            return
+        proc = self.proc
+        if proc is None:
+            return
+        self.proc = None
+        for stream in (proc.stdin, proc.stdout):
+            if stream is not None:
+                try:
+                    stream.close()
+                except OSError:
+                    pass
+        if not force and proc.poll() is None:
+            try:
+                proc.wait(timeout=2)
+                return
+            except subprocess.TimeoutExpired:
+                pass
+        if proc.poll() is None:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+        try:
+            proc.wait(timeout=5)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+    def run(self, argv: list[str], sized: bool, timeout: float) -> tuple[str, str]:
+        """Run one draft; returns ('ok', text), ('send-error', '') or ('failed', '')."""
+        if not self.alive() or self.proc is None or self.proc.stdin is None or self.proc.stdout is None:
+            return "send-error", ""
+        payload = (json.dumps({"argv": argv, "sized": sized}) + "\n").encode("utf-8")
+        try:
+            view = memoryview(payload)
+            while view:
+                written = self.proc.stdin.write(view)
+                if not written:
+                    return "send-error", ""
+                view = view[written:]
+        except OSError:
+            return "send-error", ""
+        fd = self.proc.stdout.fileno()
+        deadline = time.monotonic() + timeout
+        chunks: list[bytes] = []
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return "failed", ""
+            ready, _, _ = select.select([fd], [], [], remaining)
+            if not ready:
+                return "failed", ""
+            try:
+                chunk = os.read(fd, 65536)
+            except OSError:
+                return "failed", ""
+            if not chunk:
+                return "failed", ""
+            chunks.append(chunk)
+            if b"\n" in chunk:
+                break
+        try:
+            reply = json.loads(b"".join(chunks).decode("utf-8"))
+        except ValueError:
+            return "failed", ""
+        return "ok", "" if reply.get("code") else reply.get("out", "")
+
+
+_M2C_LOCAL = threading.local()
+_M2C_ALL_WORKERS: list[_M2CWorker] = []
+_M2C_WORKERS_LOCK = threading.Lock()
+
+
+def _close_m2c_workers() -> None:
+    with _M2C_WORKERS_LOCK:
+        workers = list(_M2C_ALL_WORKERS)
+        _M2C_ALL_WORKERS.clear()
+    for worker in workers:
+        worker.close(force=False)
+
+
+atexit.register(_close_m2c_workers)
+
+
+def _drop_m2c_worker(worker: _M2CWorker) -> None:
+    if getattr(_M2C_LOCAL, "worker", None) is worker:
+        _M2C_LOCAL.worker = None
+    with _M2C_WORKERS_LOCK:
+        if worker in _M2C_ALL_WORKERS:
+            _M2C_ALL_WORKERS.remove(worker)
+    worker.close(force=True)
+
+
+def _get_m2c_worker(script: Path) -> _M2CWorker:
+    resolved = script.resolve()
+    worker = getattr(_M2C_LOCAL, "worker", None)
+    if worker is not None and worker.alive() and worker.script == resolved:
+        return worker
+    if worker is not None:
+        _drop_m2c_worker(worker)
+    worker = _M2CWorker(resolved)
+    _M2C_LOCAL.worker = worker
+    with _M2C_WORKERS_LOCK:
+        _M2C_ALL_WORKERS.append(worker)
+    return worker
+
+
+def run_m2c(cmd: list[str], context: Path | None, sized: bool) -> str:
+    """Run one draft in this sweep worker's persistent m2c helper process."""
+    script = Path(cmd[1])
+    if not m2c_worker_available(script):
+        env = {**os.environ, "M2C_SIZED_DEREFS": "1"} if sized else {
+            k: v for k, v in os.environ.items() if k != "M2C_SIZED_DEREFS"}
+        try:
+            result = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=M2C_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            return ""
+        return "" if result.returncode else result.stdout
+    for attempt in range(2):
+        worker = _get_m2c_worker(script)
+        status, out = worker.run(cmd[2:], sized, M2C_TIMEOUT)
+        if status == "ok":
+            return out
+        _drop_m2c_worker(worker)
+        if status != "send-error" or attempt == 1:
+            return ""
+    return ""
+
+
+def m2c_output(cmd: list[str], asm: Path, context: Path | None, sized: bool = False) -> str:
+    """m2c's C for ASM ('' on failure), keyed by m2c version, flags, asm and context.
+
+    The flags include SIZED and any `--stack-structs` in CMD. The opt-in narrow key
+    excludes function bodies. sweep.py's post-processing reruns on cache hits."""
+    path = None
     if USE_CACHE:
+        h = hashlib.sha256(m2c_version().encode())
+        # The full context includes bodies that could cause a parse error. The
+        # opt-in narrow key hashes just the declarations m2c uses for typing.
+        if context and NARROW_CACHE:
+            ctx_key = context_digest(context)
+        else:
+            ctx_key = file_digest(context) if context else ""
+        for part in (" ".join(cmd[2:-1] if context else cmd[2:]) + (" sized" if sized else ""), asm.read_text(),
+                     ctx_key):
+            h.update(len(part).to_bytes(8, "little") + part.encode())
+        digest = h.hexdigest()
+        path = CACHE_ROOT / "m2c" / digest[:2] / f"{digest}.c"
         try:
             cached = path.read_text()
         except OSError:
@@ -174,10 +398,10 @@ def m2c_output(cmd: list[str], asm: Path, context: Path | None, sized: bool = Fa
         else:
             CACHE_STATS["m2c_hit"] += 1
             return cached
-    env = {**os.environ, "M2C_SIZED_DEREFS": "1"} if sized else None
-    r = subprocess.run(cmd + [str(asm.resolve())], capture_output=True, text=True, env=env)
-    out = "" if r.returncode or not r.stdout.strip() else r.stdout
-    if USE_CACHE and out:
+    out = run_m2c(cmd + [str(asm.resolve())], context, sized)
+    if not out.strip():
+        return ""
+    if path is not None:
         write_atomic(path, out)
     return out
 
@@ -214,20 +438,28 @@ def file_digest(path: Path) -> str:
     return _DIGESTS[key]
 
 
+def prepare_draft(name: str) -> tuple[Path, str] | None:
+    """Refresh and prepare the assembly once for all of this target's drafts."""
+    asm = pack_asm.ensure_asm(name, OUT, asm_only=True)
+    if not asm.is_file() or not (text := asm.read_text()).strip():
+        return None
+    m2c_in = asm.with_name("asm_m2c.s")
+    m2c_in.write_text(prepare_asm(text))
+    return m2c_in, text
+
+
 def draft(name: str, context: Path | None = None, sized: bool = False,
-          stack_structs: bool = False) -> tuple[str, str]:
+          stack_structs: bool = False, *, prepared: tuple[Path, str] | None = None) -> tuple[str, str]:
     """(status, C body) for NAME; status is 'ok', 'no-asm', 'm2c-failed' or 'unhandled'.
 
     SIZED sets M2C_SIZED_DEREFS (tools/patches/m2c-sized-derefs.patch): `*(a + b)` derefs
     keep their load width as `*(u8 *)(a + b)`, which the C types may otherwise lose.
     STACK_STRUCTS passes `--stack-structs`, which emits the inferred frame struct. A
     failing run returns 'm2c-failed' and the caller keeps the draft it already has."""
-    task = OUT / name
-    asm = pack_asm.ensure_asm(name, OUT, asm_only=True)  # created when missing, refreshed from the build when stale
-    if not asm.is_file() or not asm.read_text().strip():
+    prepared = prepared or prepare_draft(name)
+    if prepared is None:
         return "no-asm", ""
-    m2c_in = task / "asm_m2c.s"
-    m2c_in.write_text(prepare_asm(asm.read_text()))
+    m2c_in, asm = prepared
     cmd = m2c_cmd(context, sized, stack_structs)
     raw = m2c_output(cmd, m2c_in, context, sized)
     if not raw:
@@ -239,20 +471,9 @@ def draft(name: str, context: Path | None = None, sized: bool = False,
         body = type_derefs(expand_macros(out))
     except ValueError:
         return "m2c-failed", ""
-    body = draft_fn.clean(body, name, asm.read_text())
+    body = draft_fn.clean(body, name, asm)
     body = body.replace('#include "types.h"\n', "", 1).strip() + "\n"
     return "ok", body
-
-
-def queue_stack_struct_draft(name: str, context: Path | None, drafts: list) -> None:
-    """Append one `--stack-structs` draft to DRAFTS.
-
-    Each item is `(context, (status, body), from_stack)`. An m2c error, or text already
-    queued, appends nothing: the existing drafts stay the candidates."""
-    got = draft(name, context, stack_structs=True)
-    if got[0] != "ok" or any(got == item[1] for item in drafts):
-        return
-    drafts.append((context, got, True))
 
 
 CONFLICT = re.compile(r"conflicting types for [`'‘](\w+)|redefinition of [`'‘](\w+)|"
@@ -842,14 +1063,15 @@ def note_cache_hit(name: str, res: dict) -> None:
         pass  # verdicts cached before strip_tmp keep the name
 
 
-def write_atomic(path: Path, text: str) -> None:
+def write_atomic(path: Path, text: str, *, required: bool = False) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}")
         tmp.write_text(text)
         tmp.replace(path)
     except OSError:
-        pass
+        if required:
+            raise
 
 
 SCORE_TIMEOUT = 120
@@ -984,30 +1206,41 @@ def repair_draft(name: str, source: str, body: str, asm_text: str, unit_text: st
 STACK_STRUCTS = False  # set by --stack-structs
 
 
+def draft_candidates(
+    name: str, ctx: Path | None, prepared: tuple[Path, str],
+) -> Iterator[tuple[Path | None, tuple[str, str], bool]]:
+    """Yield distinct drafts in score order. A MATCH can end drafting immediately."""
+    seen = set()
+    for context in [None, ctx] if ctx is not None else [None]:
+        for sized in (False, True):
+            got = draft(name, context, sized=sized, prepared=prepared)
+            if got not in seen:
+                seen.add(got)
+                yield context, got, False
+    if STACK_STRUCTS:
+        got = draft(name, ctx, stack_structs=True, prepared=prepared)
+        if got[0] == "ok" and got not in seen:
+            yield ctx, got, True
+
+
 def best_draft(t: dict) -> tuple[dict, str | None]:
     """(score, text) of T's best draft."""
     name, source = t["name"], t["source"]
+    prepared = prepare_draft(name)
+    if prepared is None:
+        return {"verdict": "NO-ASM"}, ""
+    _, asm = prepared
     best = None
     ctx = unit_context(source)
     unit_text = (ctx or ROOT / source).read_text(errors="replace")
-    drafts = []
-    for context in [None] + ([ctx] if ctx else []):
-        plain = draft(name, context)
-        drafts.append((context, plain, False))
-        sized = draft(name, context, sized=True)
-        if sized != plain:  # scored only where the width casts change the draft
-            drafts.append((context, sized, False))
-    if STACK_STRUCTS:
-        queue_stack_struct_draft(name, ctx, drafts)  # one extra run; errors are not queued
-    for context, (status, body), from_stack in drafts:
+    for context, (status, body), from_stack in draft_candidates(name, ctx, prepared):
         if status != "ok":
             res = {"verdict": status.upper()}
         else:
-            res, body = repair_draft(name, source, body, (OUT / name / "asm.s").read_text(), unit_text)
+            res, body = repair_draft(name, source, body, asm, unit_text)
             res["context"] = context is not None
             res, body = try_variants(name, source, res, body)
-            res, body = final_repairs(name, source, res, body,
-                                      (OUT / name / "asm.s").read_text(), unit_text)
+            res, body = final_repairs(name, source, res, body, asm, unit_text)
         if best is None or better(res, best[0]):
             if from_stack:
                 res["stack_structs"] = True  # kept only when this draft scores strictly better
@@ -1062,13 +1295,15 @@ def final_repairs(name: str, source: str, res: dict, body: str,
     start from the same completed draft and cannot lower its score, even indirectly.
     """
     base = body
+    seen = {base}
     for rewrite in sweep_repairs.stage("final"):
         alternatives = rewrite(base, name, asm, unit)
         if isinstance(alternatives, str):
             alternatives = [alternatives]
         for alt in alternatives:
-            if alt == base:
+            if alt in seen:
                 continue
+            seen.add(alt)
             candidate, alt = score_draft(name, source, alt)
             candidate, alt = try_variants(name, source, candidate, alt)
             if better(candidate, res):
@@ -1249,6 +1484,8 @@ def main(argv=None) -> int:
         previous = kept_rows(json.loads((OUT / "results.json").read_text()), args.unit, todo)
     OUT.mkdir(parents=True, exist_ok=True)
     rows = []
+    if USE_CACHE:
+        m2c_version()  # resolved once here; the forked workers inherit it
     import order_search
     order_search.search_symbols()  # parsed once here; the forked workers inherit it
     with sweep_pool(args.j) as pool:
