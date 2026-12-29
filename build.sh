@@ -19,7 +19,7 @@ if [[ ! -f build/tools/dtk_patched ]]; then
 fi
 python3 configure.py
 # Shared-toolchain worktrees: keep ninja from refetching tools other worktrees are running.
-# This can touch the shared toolchain directory, so it runs before the seed restamps objects.
+# Record the downloaded tools in this checkout's log without touching the shared files.
 if [[ -L build/tools && -z ${LSW1_REFRESH:-} ]]; then
     python3 tools/ninja_mark_tools.py --primary "$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
 fi

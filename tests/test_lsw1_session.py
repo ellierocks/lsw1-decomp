@@ -142,7 +142,8 @@ class SessionTest(Fixture):
         self.assertEqual(saved.digests, self.s.digests)
 
         self.bump(self.root / "build/GL5E4F/report.json", json.dumps(report(gamma=75.0)))
-        percent = lsw1_session.answer(lsw1_session.Session(self.root), {"op": "lookup", "function": "Gamma"})
+        with mock.patch.object(lsw1_session.Session, "_load_asm", side_effect=AssertionError("parsed again")):
+            percent = lsw1_session.answer(lsw1_session.Session(self.root), {"op": "lookup", "function": "Gamma"})
         self.assertNotEqual(percent, first[0])
 
         (self.root / "build/GL5E4F" / lsw1_session.CACHE_NAME).write_bytes(b"cut short")

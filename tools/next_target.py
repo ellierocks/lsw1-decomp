@@ -35,6 +35,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pr_ownership  # noqa: E402
 import shared_work  # noqa: E402
 import verify_fn as vf  # noqa: E402
 
@@ -118,9 +119,6 @@ def squash(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", text.lower())
 
 
-REPO = "ellierocks/lsw1-decomp"
-
-
 def active_branches(prefix: str, remote: bool = True, include_current: bool = False) -> set[str]:
     """Names (without PREFIX) of active PREFIX* branches, excluding the current one unless
     INCLUDE_CURRENT.
@@ -139,13 +137,7 @@ def active_branches(prefix: str, remote: bool = True, include_current: bool = Fa
     except (OSError, subprocess.TimeoutExpired):
         pass
     if remote:
-        try:
-            out = subprocess.run(["gh", "pr", "list", "--repo", REPO, "--state", "open", "--json", "headRefName",
-                                  "--jq", ".[].headRefName"], cwd=ROOT, capture_output=True, text=True,
-                                 timeout=15)
-            heads.update(out.stdout.split() if out.returncode == 0 else [])
-        except (OSError, subprocess.TimeoutExpired):
-            pass
+        heads.update(pr_ownership.open_pr_heads(ROOT) or ())
     try:
         cur = subprocess.run(["git", "branch", "--show-current"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     except OSError:
@@ -386,6 +378,7 @@ def print_yield(rows):
         print("* objdiff proxy. Rank applies park penalties to expected B/min.")
 
 
+@pr_ownership.snapshot()
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--max-size", type=lambda s: int(s, 0), default=None,

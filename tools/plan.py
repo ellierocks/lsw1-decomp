@@ -59,6 +59,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import farm_yield  # noqa: E402
+import pr_ownership  # noqa: E402
 import retail_report  # noqa: E402
 import shared_work  # noqa: E402
 
@@ -479,18 +480,6 @@ def record_stale(rec: dict, root: Path | None = None, open_heads: set[str] | Non
     return None
 
 
-def open_pr_heads() -> set[str] | None:
-    """Head branch names of the repository's open PRs, or None when gh cannot answer."""
-    import next_target as nt
-    try:
-        out = subprocess.run(["gh", "pr", "list", "--repo", nt.REPO, "--state", "open", "--limit", "200",
-                              "--json", "headRefName", "--jq", ".[].headRefName"],
-                             cwd=ROOT, capture_output=True, text=True, timeout=15)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    return set(out.stdout.split()) if out.returncode == 0 else None
-
-
 def read_records(root: Path | None = None, open_heads: set[str] | None = None,
                  now: float | None = None) -> list[dict]:
     out = []
@@ -514,13 +503,14 @@ def plan_branches(remote: bool = True) -> dict[str, str]:
     return {name: "branch or PR" for name in nt.active_branches(PLAN_PREFIX, remote=remote, include_current=True)}
 
 
+@pr_ownership.snapshot()
 def claims(state: dict, remote: bool = True, root: Path | None = None, records: list[dict] | None = None,
            branches: dict[str, str] | None = None, sprints: set[str] | None = None) -> dict:
     """{"items": {item: {"by", "mine"}}, "stale": [records]} from claim records, t3/plan-* branches
     and PRs, and legacy t3/sprint-* branches owning one of an item's units."""
     root = (root or ROOT).resolve()
     me, branch = str(root), current_branch(root)
-    records = read_records(root, open_pr_heads() if remote else None) if records is None else records
+    records = read_records(root, pr_ownership.open_pr_heads(root) if remote else None) if records is None else records
     branches = plan_branches(remote) if branches is None else branches
     if sprints is None:
         import next_target as nt

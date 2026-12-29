@@ -7,13 +7,13 @@ primary checkout. Ninja 1.12+ compares the *recorded* output mtime with its inpu
 entries still look stale and the next ninja build re-downloads the tools into the shared
 directories, which fails with "Text file busy" while other worktrees run them.
 
-This appends one log entry per shared tool output, with the primary checkout's command hash (a
-changed pin still differs and triggers a fetch) and the output's current mtime. It is idempotent:
-entries are only appended when the latest recorded mtime is older than an input.
+Download edges use restat, so the local log can record the input's mtime without touching the
+shared output. A changed command hash (for example a pin bump) still triggers a fetch.
 """
 from __future__ import annotations
 
 import argparse
+import filecmp
 import os
 from pathlib import Path
 
@@ -39,6 +39,9 @@ def read_log(path: Path) -> dict[str, list[str]]:
 
 def mark(repo: Path, primary: Path) -> list[str]:
     """Append current entries for stale shared tools; return the outputs marked."""
+    for source in INPUTS:
+        if not filecmp.cmp(repo / source, primary / source, shallow=False):
+            return []
     log = repo / ".ninja_log"
     ours = read_log(log)
     theirs = read_log(primary / ".ninja_log")
@@ -47,15 +50,14 @@ def mark(repo: Path, primary: Path) -> list[str]:
     lines: list[str] = []
     for out in TOOLS:
         target = repo / out
-        if not target.exists() or out not in theirs:
+        if out not in theirs or not target.exists() or not (primary / out).exists():
+            continue
+        if not target.samefile(primary / out):
             continue
         cur = ours.get(out)
         if cur and cur[4] == theirs[out][4] and int(cur[2]) >= newest_input:
             continue
-        mtime = os.stat(target).st_mtime_ns
-        if mtime < newest_input:
-            os.utime(target)  # follows the symlink into the shared toolchain
-            mtime = os.stat(target).st_mtime_ns
+        mtime = max(os.stat(target).st_mtime_ns, newest_input)
         lines.append("\t".join(["0", "0", str(mtime), out, theirs[out][4]]))
     if lines:
         text = log.read_text(errors="replace") if log.is_file() else ""

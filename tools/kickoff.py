@@ -62,6 +62,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import next_target as nt  # noqa: E402
 import plan  # noqa: E402
+import pr_ownership  # noqa: E402
 import retail_report  # noqa: E402
 import sprint_bench as sb  # noqa: E402
 import sprint_finish as sf  # noqa: E402
@@ -433,6 +434,7 @@ def recommend(sweep: dict, near: dict, unit: dict | None, blocker: dict | None,
 
 # --- report ---------------------------------------------------------------------------------
 
+@pr_ownership.snapshot()
 def gather(sweep_dir: Path, remote: bool) -> dict:
     rows, meta, mtime = load_sweep(sweep_dir)
     try:
@@ -616,7 +618,7 @@ def strict_pick(args) -> dict | None:
     import rodata_promote as rp
     units = rl.group(rl.gap_rows())
     leads = {r["unit"]: r for r in rp.boundary_rows()}
-    records = plan.read_records(ROOT, None if args.no_remote else plan.open_pr_heads())
+    records = plan.read_records(ROOT, None if args.no_remote else pr_ownership.open_pr_heads(ROOT))
     me = str(ROOT.resolve())
     claimed = {r["item"] for r in records if not r.get("stale") and r.get("worktree") != me}
     row, why = strict_choose(units, leads, all_parked(), claimed, args.unit, args.source_only, args.force)
@@ -1066,6 +1068,7 @@ MODEL_ERROR = ("error: name the model for the bench record: --model ID (the exac
                "recorded as 'unknown'")
 
 
+@pr_ownership.snapshot()
 def start(lane: str, unit: str | None, names: list[str], args, item_id: str | None = None) -> int:
     if problem := build_state()["problem"]:
         print(f"error: {problem}; run tools/build-quiet, then rerun kickoff", file=sys.stderr)
@@ -1329,6 +1332,7 @@ def unattended(args) -> int:
             return 2
 
 
+@pr_ownership.snapshot()
 def unattended_locked(args, ranking) -> int:
     base = json.loads(sf.BASELINE.read_text()) if sf.BASELINE.is_file() else {}
     run = base.get("unattended")
