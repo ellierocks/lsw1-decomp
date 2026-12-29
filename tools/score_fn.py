@@ -13,7 +13,7 @@ keeping and `verify_fn.py --build --strict-symbols` for acceptance.
 
 Output is one line: verdict, score (lower is better, same order as
 hillclimb.py), exact instructions and the first difference. `--diff` adds the
-side-by-side TARGET/MINE listing (mismatched rows marked `!!`). `--diff-json`
+bounded TARGET/MINE hunks (`!!` marks differences, `--full-diff` shows every row). `--diff-json`
 prints that same first `!!` row, then a compact summary of
 `objdiff-cli diff --format json` (mismatch ranges, a kind for each difference,
 and the first differing block). If objdiff-cli is missing or fails,
@@ -22,6 +22,8 @@ acceptance; `verify_fn.py --strict-symbols` is.
 `--body FILE`
 scores FILE in place of NAME's definition without editing SOURCE (`--apply`
 writes it back on a strict MATCH), so one unit source can host many trials.
+Repeat `--body` to compare candidates, e.g. `--body a.c --body b.c --diff`.
+The first lowest score wins the diff and exit code (2 if all fail).
 When SOURCE has no definition of NAME yet, the body is appended instead, so a
 new function never needs a placeholder or a cleanup pass after a plateau. Top-level
 `extern` declarations and `struct NAME { ... };` definitions in the body that SOURCE already
@@ -58,6 +60,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -481,13 +484,28 @@ def merge_static_helpers(text: str, body: str) -> tuple[str, str, list[str]]:
     return text, body, moved
 
 
-def splice_body(text: str, name: str, body: str) -> str:
+@dataclass
+class _BodyNotes:
+    declarations: set[str] = field(default_factory=set)
+    helpers: set[str] = field(default_factory=set)
+
+    def show(self, full=False):
+        parts = []
+        for label, names in (("reused SOURCE declarations", self.declarations),
+                             ("replaced static helpers", self.helpers)):
+            if names:
+                detail = ", ".join(sorted(names)) if full else str(len(names))
+                parts.append(f"{label}: {detail}")
+        if parts:
+            hint = "" if full else " (score_fn.py --full-diff lists names)"
+            print("note: " + ", ".join(parts) + hint, file=sys.stderr)
+
+
+def splice_body(text: str, name: str, body: str, *, full=False, notes: _BodyNotes | None = None) -> str:
     from variant_search import VariantError, find_function
     body = body.strip("\n")
     text = function_extern(text, name, body)
     text, body, moved = merge_static_helpers(text, body)
-    if moved:
-        print(f"note: body helpers replaced SOURCE's definitions in place: {', '.join(moved)}", file=sys.stderr)
     # Keep offsets intact while hiding definitions in literal disabled branches.
     # A parked draft under #if 0 must not swallow the replacement candidate.
     lines = text.splitlines(keepends=True)
@@ -529,8 +547,11 @@ def splice_body(text: str, name: str, body: str) -> str:
             if ident in later and not _declares(masked[:start], ident):
                 forwards.append(later.pop(ident).rstrip())
     body, dropped = drop_redeclared(context, body)
-    if dropped:
-        print(f"note: dropped body declarations SOURCE already has: {', '.join(dropped)}", file=sys.stderr)
+    if notes is None:
+        _BodyNotes(set(dropped), set(moved)).show(full)
+    else:
+        notes.declarations.update(dropped)
+        notes.helpers.update(moved)
     body = body.strip("\n")
     if forwards:
         body = "\n".join(forwards) + "\n\n" + body
@@ -539,13 +560,56 @@ def splice_body(text: str, name: str, body: str) -> str:
     return text.rstrip("\n") + "\n\n" + body + "\n"
 
 
-def _verifier_listing(report, target, mine, target_path: Path, obj: Path) -> list[str]:
-    """Render the existing strict comparison, disassembling only for display."""
+DIFF_BYTES = 3072
+
+
+def _verifier_listing(report, target, mine, target_path: Path, obj: Path, full=False) -> list[str]:
+    """Use the strict alignment. Offsets are function-relative, like dtk's loc_X labels."""
     notes: list[str] = []
     tdis = vf.disassemble(target_path, target, notes, "target")
     mdis = vf.disassemble(obj, mine, notes, "mine")
-    return [row for row in vf.render(report, target, mine, tdis, mdis, full=False)
-            if row.startswith(("   ", "!!"))]
+
+    def labels(dis):
+        return {int(label, 16) for asm in dis or () for label in re.findall(r"\bloc_([0-9A-F]+)\b", asm)}
+
+    tlabels, mlabels = labels(tdis), labels(mdis)
+
+    def cell(func, dis, i, destinations):
+        if i is None:
+            return "-"
+        asm = dis[i] if dis is not None else f"{func.insns[i].word:08X}"
+        offset = 4 * i
+        address = f"loc_{offset:X}:" if offset in destinations else f"{offset:04X}"
+        return f"{address} {asm}"
+
+    rows = report.rows
+    changes = {i for i, row in enumerate(rows) if row[2] not in ("ok", "mapped")}
+    lines = [f"   {'TARGET':<32} MINE"]
+    size = len(lines[0]) + 1
+    shown = mismatches = 0
+    previous = -1
+    for i, (ti, mi, kind, _) in enumerate(rows):
+        if not full and not any(j in changes for j in (i - 1, i, i + 1)):
+            continue
+        left, right = cell(target, tdis, ti, tlabels), cell(mine, mdis, mi, mlabels)
+        mark = {"ok": "  ", "mapped": "~ "}.get(kind, "!!")
+        line = f"{mark} {left:<32} {right}"
+        if i in changes:
+            line += f" [{kind}]"
+        gap = i > previous + 1
+        size += len(line.encode()) + 1 + (4 if gap else 0)
+        if not full and size > DIFF_BYTES - 96:
+            break
+        if gap:
+            lines.append("...")
+        lines.append(line)
+        previous = i
+        shown += 1
+        mismatches += i in changes
+    if shown < len(rows):
+        lines.append(f"... omitted {len(rows) - shown} rows ({len(changes) - mismatches} mismatches)"
+                     " · --full-diff shows all")
+    return lines
 
 
 def _compact_diff(name: str, compiled_symbol: str | None, target: Path,
@@ -588,13 +652,15 @@ def main(argv=None, *, load_symbols=None, reducer=None) -> int:
                          "is still logged to an open bench run (tagged by $LSW1_BENCH_SOURCE)")
     ap.add_argument("--no-bench", action="store_true",
                     help="do not log this attempt to the open bench run (tests and replays of old logs)")
-    ap.add_argument("--body", type=Path, metavar="FILE",
+    ap.add_argument("--body", type=Path, metavar="FILE", action="append", default=[],
                     help="score FILE (a full definition of NAME, plus any new externs above it) in place of "
-                         "NAME's definition in SOURCE; SOURCE itself is not edited unless --apply")
+                         "NAME's definition in SOURCE; repeat for best-of-many scoring")
     ap.add_argument("--apply", action="store_true",
                     help="with --body: write the replacement into SOURCE when the result is a strict MATCH")
     ap.add_argument("--diff", action="store_true",
                     help="also print the verifier's side-by-side listing (mismatched rows plus context)")
+    ap.add_argument("--full-diff", action="store_true",
+                    help="show every aligned row and list reused declarations")
     ap.add_argument("--diff-json", action="store_true",
                     help="print a compact objdiff JSON summary instead of the --diff listing; "
                          "fall back to that listing if objdiff-cli is unavailable")
@@ -618,14 +684,86 @@ def main(argv=None, *, load_symbols=None, reducer=None) -> int:
         ap.error("--diagnostics-dir and --cc1-native require --compiler prodg or sn")
     if args.apply and not args.body:
         ap.error("--apply needs --body")
-    if args.body and not args.body.is_file():
-        ap.error(f"--body file not found: {args.body}")
+    if args.full_diff:
+        args.diff = True
+        if args.diff_json:
+            ap.error("--full-diff and --diff-json are alternatives")
+    bodies = args.body
+    for body in bodies:
+        if not body.is_file():
+            ap.error(f"--body file not found: {body}")
+    if len(bodies) > 1 and (args.apply or args.json or args.o or args.diagnostics_dir):
+        ap.error("multiple bodies cannot be combined with --apply, --json, -o or --diagnostics-dir")
     missing = missing_toolchain(args.compiler)
     if missing:
         names = ", ".join(str(p) for p in missing)
         print(f"error: toolchain not bootstrapped (missing {names}).\n"
               "Run: bash tools/bootstrap.sh", file=sys.stderr)
         return vf.EXIT_ERROR
+    if len(bodies) <= 1:
+        args.body = bodies[0] if bodies else None
+        return _score_one(args, extra, load_symbols, reducer)
+
+    with tempfile.TemporaryDirectory(prefix="score_batch_") as tmp:
+        best = None
+        notes = _BodyNotes()
+        for body in bodies:
+            args.body = body
+            # Keep the incumbent object for disassembly only after all scores are in.
+            args.o = Path(tmp) / "trial.o"
+            trial = _score_one(args, extra, load_symbols, None, notes)
+            if trial is None:
+                continue
+            if best is None or trial.score < best.score:
+                best = trial
+                if args.diff or args.diff_json:
+                    args.o.replace(Path(tmp) / "best.o")
+        notes.show(args.full_diff)
+        if best is None:
+            return vf.EXIT_ERROR
+        print(f"best: {best.body}{best.first}")
+        if best.code and (args.diff or args.diff_json):
+            print(_listing(args, *best.comparison, Path(tmp) / "best.o"))
+        return best.code
+
+
+@dataclass
+class _Trial:
+    body: Path
+    score: list
+    code: int
+    first: str
+    comparison: tuple
+
+
+def _first_difference(rep):
+    if not rep["differences"]:
+        return ""
+    first = rep["differences"][0]
+    where = ""
+    if first.get("index_t") is not None:
+        where = f" @{first['index_t']}"
+    elif first.get("index_m") is not None:
+        where = f" @mine {first['index_m']}"
+    return f"  first: {first['kind']}{where}: {first.get('detail', '')}"
+
+
+def _listing(args, report, target, mine, target_path, obj):
+    rows = _verifier_listing(report, target, mine, target_path, obj, args.full_diff)
+    listing = "\n".join(rows)
+    if args.diff_json:
+        text, err = _compact_diff(args.name, args.compiled_symbol, target_path, obj)
+        if text:
+            first = next((row for row in rows if row.startswith("!!")), None)
+            strict = "first mismatch: " + first if first else "first mismatch: no strict instruction row"
+            return strict + "\n" + text
+        return ("note: objdiff compact diff unavailable "
+                f"({err}); showing score_fn.py --diff\n{listing}")
+    return listing
+
+
+def _score_one(args, extra, load_symbols, reducer, notes=None):
+    batch = notes is not None
     started = time.monotonic()
     log = not args.no_bench and not args.compile_only
     phases: dict[str, float] = {}
@@ -635,7 +773,7 @@ def main(argv=None, *, load_symbols=None, reducer=None) -> int:
         replaced = None
         if args.body:
             replaced = splice_body(source.read_text(), args.compiled_symbol or args.name,
-                                   args.body.read_text())
+                                   args.body.read_text(), full=args.full_diff, notes=notes)
             source = Path(tmp) / source.name
             source.write_text(replaced)
         try:
@@ -696,26 +834,32 @@ def main(argv=None, *, load_symbols=None, reducer=None) -> int:
             if err:
                 if key and reduced:  # the reduced unit compiled what the full one rejects
                     reducer.record(key, False)
-                print(f"error: compile failed\n{err}", file=sys.stderr)
+                if batch:
+                    print(f"{args.body}: ERROR {err.splitlines()[-1]} (rerun alone for full diagnostics)")
+                else:
+                    print(f"error: compile failed\n{err}", file=sys.stderr)
                 if args.apply:
                     print(f"not applied to {args.source}: the candidate does not compile", file=sys.stderr)
                 if log:
                     bench_note(args.name, "ERROR", seconds=time.monotonic() - started, error=error_class(err),
                                stage="compile", **attempt)
-                return vf.EXIT_ERROR
+                return None if batch else vf.EXIT_ERROR
             if args.compile_only:
                 return 0
             try:
                 result = verified(obj)
             except vf.VERIFY_ERRORS as exc:
-                print(f"error: {exc}", file=sys.stderr)
+                if batch:
+                    print(f"{args.body}: ERROR {' '.join(str(exc).splitlines())}")
+                else:
+                    print(f"error: {exc}", file=sys.stderr)
                 if args.apply:
                     print(f"not applied to {args.source}: the verifier returned ERROR", file=sys.stderr)
                 if log:
                     bench_note(args.name, "ERROR", seconds=time.monotonic() - started,
                                codegen=codegen_hash(obj, symbol),
                                error=error_class("verify: " + str(exc)), stage="verify", **attempt)
-                return vf.EXIT_ERROR
+                return None if batch else vf.EXIT_ERROR
             if key and reducer.agrees(key) is not False:
                 reducer.record(key, reports_agree(reduced, result))
             if same and result[0] == vf.EXIT_UNVERIFIED:
@@ -724,18 +868,8 @@ def main(argv=None, *, load_symbols=None, reducer=None) -> int:
         code, rep, codegen, report, target, mine, target_path = result
         mismatch_class = classify_note(report, target, mine) if log and report.diffs else None
         listing = ""
-        if not args.json and code != 0 and (args.diff or args.diff_json):
-            rows = _verifier_listing(report, target, mine, target_path, obj)
-            listing = "\n".join(rows)
-            if args.diff_json:
-                text, err = _compact_diff(args.name, args.compiled_symbol, target_path, obj)
-                if text:
-                    first = next((row for row in rows if row.startswith("!!")), None)
-                    strict = "first mismatch: " + first if first else "first mismatch: no strict instruction row"
-                    listing = strict + "\n" + text
-                else:
-                    listing = ("note: objdiff compact diff unavailable "
-                               f"({err}); showing score_fn.py --diff\n{listing}")
+        if not batch and not args.json and code != 0 and (args.diff or args.diff_json):
+            listing = _listing(args, report, target, mine, target_path, obj)
     rep["score"] = score(rep)
     if attempt.get("unit"):
         rep["reduced_unit"] = True
@@ -746,11 +880,13 @@ def main(argv=None, *, load_symbols=None, reducer=None) -> int:
                    seconds=time.monotonic() - started, codegen=codegen, exit=code,
                    score=(list(rep["score"]) if isinstance(rep["score"], (list, tuple)) else rep["score"]),
                    mismatch_class=mismatch_class, **attempt)
+    if batch:
+        print(f"{args.body}: {rep['verdict']} score={rep['score']} exact={rep['exact_insns']}/{rep['target_insns']}")
+        return _Trial(args.body, rep["score"], code, _first_difference(rep), (report, target, mine, target_path))
     if args.json:
         print(json.dumps(rep, indent=2))
         return apply_result(args, replaced, code, rep, sys.stderr)
-    first = rep["differences"][0] if rep["differences"] else None
-    detail = f"  first: {first['kind']} @{first.get('index_t')}: {first.get('detail', '')}" if first else ""
+    detail = _first_difference(rep)
     print(f"{rep['verdict']}  score={rep['score']}  exact={rep['exact_insns']}/{rep['target_insns']}"
           f"  mine_insns={rep['mine_insns']}{detail}{timer_suffix()}")
     from sprint_metrics import near_miss

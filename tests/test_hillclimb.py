@@ -72,9 +72,19 @@ class HillclimbTests(unittest.TestCase):
                  mock.patch.object(hc.opensaga, 'lookup', return_value=no_hit), \
                  mock.patch.object(hc.subprocess, 'run', return_value=proc), \
                  mock.patch.object(hc.subprocess, 'check_output', return_value='head\n'), \
-                 mock.patch('builtins.print'):
+                 contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(hc.main(['try', 'foo', '--unit', 'foo', '--source', 'source.c',
-                                          '--hypothesis', 'baseline']), 1)
+                                          '--hypothesis', 'baseline']), 0)
+                self.assertEqual(len(out.getvalue().splitlines()), 1)
+                self.assertIn('foo #1 MISMATCH exact=2/4', out.getvalue())
+                self.assertIn('best=#1 ITERATE', out.getvalue())
+                with contextlib.redirect_stdout(io.StringIO()) as machine:
+                    self.assertEqual(hc.main(['try', 'foo', '--unit', 'foo', '--source', 'source.c',
+                                              '--hypothesis', 'retry', '--json']), 1)
+                summary = json.loads(machine.getvalue())
+                self.assertEqual(summary['best_attempt'], 1)
+                self.assertEqual(summary['attempts'], 2)
+                self.assertIn('ledger', summary)
             record = json.loads(next((root / 'work/hillclimb').glob('*/*.json')).read_text())
             self.assertIn('no OpenSaga name hit at r1', record['opensaga']['review_note'])
 
@@ -100,7 +110,7 @@ class HillclimbTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     hc.main(args[:-2])
                 run.assert_not_called()
-                self.assertEqual(hc.main(args), 1)
+                self.assertEqual(hc.main(args), 0)
                 self.assertIn('--strict-symbols', run.call_args.args[0])
                 self.assertIn('--build', run.call_args.args[0])
                 run.return_value = subprocess.CompletedProcess([], 2, '{}', 'compile failed')
@@ -127,7 +137,7 @@ class HillclimbTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     hc.main(resumed)
                 run.assert_not_called()
-                self.assertEqual(hc.main(resumed + ['--max-attempts', '4']), 1)
+                self.assertEqual(hc.main(resumed + ['--max-attempts', '4']), 0)
             self.assertEqual([p.read_bytes() for p in records], original_records)
             self.assertEqual(len(list((root / 'work/hillclimb').glob('*/*.json'))), 3)
             # A changed context (main moved on) starts a fresh comparable series in the same
@@ -138,7 +148,7 @@ class HillclimbTests(unittest.TestCase):
                  mock.patch.object(hc.subprocess, 'run', return_value=proc), \
                  mock.patch.object(hc.subprocess, 'check_output', return_value='head\n'), \
                  mock.patch('builtins.print'):
-                self.assertEqual(hc.main(args), 1)
+                self.assertEqual(hc.main(args), 0)
             records = sorted((root / 'work/hillclimb').glob('*/*.json'))
             self.assertEqual(len(records), 4)
             self.assertEqual(json.loads(records[-1].read_text())['attempt'], 4)
@@ -198,7 +208,7 @@ class CandidateRecordingTests(unittest.TestCase):
                      mock.patch.object(hc.subprocess, 'check_output', return_value='head\n'), \
                      mock.patch('builtins.print'):
                     self.assertEqual(hc.main(['try', 'foo', '--unit', 'unit', mode, 'scratch.c',
-                                              '--hypothesis', 'unapplied experiment']), 1)
+                                              '--hypothesis', 'unapplied experiment']), 0)
                 command = run.call_args.args[0]
                 self.assertIn(str(root / 'tools/score_fn.py'), command)
                 self.assertEqual('--body' in command, mode == '--body')
