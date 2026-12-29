@@ -81,6 +81,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass
@@ -89,15 +90,37 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import jobs as shared_jobs  # noqa: E402
 MARK = re.compile(r"^[ \t]*/\*\s*order:\s*(begin|end|decl)\s*\*/[ \t]*\n?", re.M)
 CONST_ASSIGN = re.compile(r"^(?P<lhs>[^=;]*[^=!<>+\-*/%&|^])=\s*(?P<const>-?(?:0[xX][0-9a-fA-F]+|\d+))\s*;$",
                           re.S)
 DEFAULT_LIMIT = math.factorial(7)
 DEFAULT_BUDGET = 2000
+DEFAULT_TIMEOUT = 120.0
 # Consecutive ERROR scores after which a search stops: by then the variants are not testing
 # hypotheses, the seed or its types are (docs/workflow_gaps.md#11-search-attempts-mostly-fail-to-compile).
 DEFAULT_MAX_ERROR_RUN = 64
 WARN_ERROR_RATE = 0.2
+
+
+def _rel(path: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def _format_count(n: int) -> str:
+    return f"~{n:.2g}" if n >= 10**9 else str(n)
+
+
+def _format_orders(orders: tuple[tuple[int, ...], ...]) -> str:
+    changed = [(i, list(o)) for i, o in enumerate(orders) if tuple(range(len(o))) != o]
+    if not changed:
+        return "unchanged"
+    if len(orders) <= 3:
+        return f"orders={[list(o) for o in orders]}"
+    return "changed=" + ", ".join(f"#{i}:{o}" for i, o in changed)
 
 
 class SearchError(Exception):
@@ -601,13 +624,14 @@ def score_source(name: str, text: str, extra: list[str], tmpdir: Path, index: in
 
 
 def search(template: Template, scorer, *, const_locals: bool, jobs: int, limit: int, log=None,
-           max_error_run: int = DEFAULT_MAX_ERROR_RUN):
+           max_error_run: int = DEFAULT_MAX_ERROR_RUN, timeout: float = 0.0):
     """Score the source order, then every variant (in parallel batches); stop at the first strict
-    MATCH or after MAX_ERROR_RUN compile errors in a row."""
+    MATCH, after MAX_ERROR_RUN compile errors in a row, or after TIMEOUT seconds."""
     total = count(template, const_locals)
     if total > limit:
         raise SearchError(f"{total} variants exceed --limit {limit}; use --climb, shrink the blocks "
                           "or raise --limit")
+    deadline = (time.monotonic() + timeout) if timeout and timeout > 0 else None
     it = candidates(template, const_locals)
     orders, variant = next(it)  # source order, no shared locals
     text = render(template, orders, variant)
@@ -620,6 +644,9 @@ def search(template: Template, scorer, *, const_locals: bool, jobs: int, limit: 
     guard = ErrorGuard(max_error_run)
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
         while not stopped and not (best["report"].get("returncode") == 0 and best["report"]["verdict"] == "MATCH"):
+            if deadline is not None and time.monotonic() >= deadline:
+                stopped = f"time limit ({timeout:g}s)"
+                break
             batch = list(itertools.islice(it, max(1, jobs) * 4))
             if not batch:
                 break
@@ -670,52 +697,67 @@ def kick(orders: tuple[tuple[int, ...], ...], rng: random.Random, n: int):
 
 
 def climb(template: Template, scorer, *, jobs: int, budget: int, seed: int = 0, log=None,
-          max_error_run: int = DEFAULT_MAX_ERROR_RUN):
+          max_error_run: int = DEFAULT_MAX_ERROR_RUN, timeout: float = 0.0):
     """Best-improvement hill climb over statement orders with random restarts from the best."""
     if all(len(b.statements) < 2 for b in template.blocks):
         raise SearchError("--climb needs a block with at least two statements")
+    deadline = (time.monotonic() + timeout) if timeout and timeout > 0 else None
     rng = random.Random(seed)
     seen: dict[tuple, dict | None] = {}
     state = {"tried": 0, "errors": 0, "best": None, "stopped": None}
     guard = ErrorGuard(max_error_run)
     pool = ThreadPoolExecutor(max_workers=max(1, jobs))
+    chunk = max(1, jobs) * 4
 
     def evaluate(cands: list[tuple]) -> list[tuple[tuple, dict | None]]:
         cands = [c for c in dict.fromkeys(cands) if c not in seen][:max(0, budget - state["tried"])]
-        texts = [render(template, c, ()) for c in cands]
-        reps = list(pool.map(lambda a: scorer(a[1], a[0]), enumerate(texts, state["tried"])))
         out = []
-        for c, text, rep in zip(cands, texts, reps):
-            state["tried"] += 1
-            if guard.add(rep) and not state["stopped"]:
-                state["stopped"] = f"{guard.run} compile errors in a row"
-            if rep.get("verdict") == "ERROR":
-                state["errors"] += 1
-                rep = None
-            seen[c] = rep
-            out.append((c, rep))
-            best = state["best"]
-            if rep and (best is None or rep["score"] < best["score"]):
-                state["best"] = {"score": rep["score"], "orders": c, "variant": (), "text": text, "report": rep}
-                if log:
-                    log(f"[{state['tried']}/{budget}] {rep['verdict']} score={rep['score']} "
-                        f"exact={rep['exact_insns']}/{rep['target_insns']}")
+        for off in range(0, len(cands), chunk):
+            if deadline is not None and time.monotonic() >= deadline:
+                state["stopped"] = f"time limit ({timeout:g}s)"
+                break
+            batch = cands[off:off + chunk]
+            texts = [render(template, c, ()) for c in batch]
+            reps = list(pool.map(lambda a: scorer(a[1], a[0]), enumerate(texts, state["tried"])))
+            for c, text, rep in zip(batch, texts, reps):
+                state["tried"] += 1
+                if guard.add(rep) and not state["stopped"]:
+                    state["stopped"] = f"{guard.run} compile errors in a row"
+                if rep.get("verdict") == "ERROR":
+                    state["errors"] += 1
+                    rep = None
+                seen[c] = rep
+                out.append((c, rep))
+                best = state["best"]
+                if rep and (best is None or rep["score"] < best["score"]):
+                    state["best"] = {"score": rep["score"], "orders": c, "variant": (), "text": text, "report": rep}
+                    if log:
+                        log(f"[{state['tried']}/{budget}] {rep['verdict']} score={rep['score']} "
+                            f"exact={rep['exact_insns']}/{rep['target_insns']}")
+            if state["stopped"] or matched():
+                break
         return out
 
     def matched() -> bool:
         b = state["best"]
         return bool(b and b["report"].get("returncode") == 0 and b["report"]["verdict"] == "MATCH")
 
+    kicks = 0
     try:
         start = tuple(tuple(range(len(b.statements))) for b in template.blocks)
         evaluate([start])
         if seen[start] is None:
             raise SearchError(f"the unmodified source does not compile, so the search would test nothing: "
                               f"{(guard.common() or ('no diagnostic',))[0]}")
-        cur, cur_score, kicks = start, seen[start]["score"], 0
+        cur, cur_score = start, seen[start]["score"]
         while state["tried"] < budget and not matched() and not state["stopped"]:
+            if deadline is not None and time.monotonic() >= deadline:
+                state["stopped"] = f"time limit ({timeout:g}s)"
+                break
             neighbours = list(moves(cur))
             evaluate(neighbours)
+            if state["stopped"] or matched():
+                break
             # Already-seen neighbours count too, so a revisited region still climbs.
             scored = [(c, seen[c]) for c in neighbours if seen.get(c)]
             nxt = min(scored, key=lambda cr: cr[1]["score"], default=None)
@@ -734,12 +776,10 @@ def climb(template: Template, scorer, *, jobs: int, budget: int, seed: int = 0, 
             if seen.get(cand) is None:
                 continue
             cur, cur_score = cand, seen[cand]["score"]
-            if log:
-                log(f"[{state['tried']}/{budget}] plateau; kick {kicks} from the best order")
     finally:
         pool.shutdown()
     return {"total": budget, "tried": state["tried"], "errors": state["errors"], "best": state["best"],
-            "stopped": state["stopped"], "warning": guard.report(state["tried"])}
+            "stopped": state["stopped"], "warning": guard.report(state["tried"]), "kicks": kicks}
 
 
 def confirmed(result: dict, full_scorer) -> bool:
@@ -766,9 +806,10 @@ def search_confirmed(run, scorer, full_scorer) -> dict:
 
 def print_outcome(result: dict) -> None:
     """The tried/errors line, then why the search stopped early and the error-rate warning."""
-    print(f"tried {result['tried']}/{result['total']} variants, {result['errors']} compile errors")
+    kicks = f", {result['kicks']} kicks" if result.get("kicks") else ""
+    print(f"tried {result['tried']}/{result['total']} variants, {result['errors']} compile errors{kicks}")
     if result.get("stopped"):
-        print(f"stopped: {result['stopped']} (--max-error-run)")
+        print(f"stopped: {result['stopped']}")
     if result.get("warning"):
         print(f"warning: {result['warning']}", file=sys.stderr)
 
@@ -779,8 +820,10 @@ def main(argv=None) -> int:
     ap.add_argument("source", type=Path, help="candidate C file with order markers, or the unit source with --body/--auto")
     ap.add_argument("--const-locals", action="store_true",
                     help="also try a shared s32 local for repeated assigned constants")
-    ap.add_argument("-j", "--jobs", type=int, default=1, help="parallel compiles")
-    ap.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="refuse larger searches (default 7!)")
+    ap.add_argument("-j", "--jobs", type=int, default=None,
+                    help="parallel compiles (default: shared jobs.default_jobs())")
+    ap.add_argument("--limit", type=int, default=DEFAULT_LIMIT,
+                    help="exhaustive search cap (default 7!); larger searches fall back to --climb")
     ap.add_argument("-o", "--output", type=Path, help="write the best variant here")
     ap.add_argument("--compiled-symbol", help="passed to score_fn.py")
     ap.add_argument("--compiler", choices=("prodg", "sdk"), help="passed to score_fn.py")
@@ -799,15 +842,19 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=0, help="with --climb: random seed for plateau kicks")
     ap.add_argument("--max-error-run", type=int, default=DEFAULT_MAX_ERROR_RUN,
                     help=f"stop after this many compile errors in a row (default {DEFAULT_MAX_ERROR_RUN}; 0: never)")
+    ap.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT,
+                    help=f"wall-clock limit in seconds (default {DEFAULT_TIMEOUT:g}; 0: no limit)")
     args = ap.parse_args(argv)
     if args.climb and args.const_locals:
         ap.error("--climb does not combine with --const-locals; run the exhaustive search on the "
                  "climbed order instead")
+    jobs = args.jobs if args.jobs is not None else shared_jobs.default_jobs()
     try:
         text = args.source.read_text()
         if args.body:
             from score_fn import splice_body
-            text = splice_body(text, args.name, args.body.read_text())
+            with contextlib.redirect_stderr(io.StringIO()):
+                text = splice_body(text, args.name, args.body.read_text())
         body_span = None
         if args.auto and not MARK.search(text):
             blocks, *body_span = auto_blocks(text, args.compiled_symbol or args.name)
@@ -823,19 +870,13 @@ def main(argv=None) -> int:
     if args.compiled_symbol:
         extra += ["--compiled-symbol", args.compiled_symbol]
     extra += compiler_args(args.compiler, args.source)
-    with tempfile.TemporaryDirectory(prefix="order_search_") as tmp, search_workers(args.jobs) as workers:
+    with tempfile.TemporaryDirectory(prefix="order_search_") as tmp, search_workers(jobs) as workers:
         def scorer(text, index):
             return score_source(args.name, text, extra, Path(tmp), index, workers=workers, reduce=True)
 
         def full_scorer(text, index):
             return score_source(args.name, text, extra, Path(tmp), index, workers=workers)
 
-        def run(scorer):
-            if args.climb:
-                return climb(template, scorer, jobs=args.jobs, budget=args.budget, seed=args.seed, log=print,
-                             max_error_run=args.max_error_run)
-            return search(template, scorer, const_locals=args.const_locals, jobs=args.jobs,
-                          limit=args.limit, log=print, max_error_run=args.max_error_run)
         if body_span and not args.climb and count(template, args.const_locals) > args.limit:
             try:
                 seed = check_seed(scorer, text)
@@ -845,19 +886,40 @@ def main(argv=None) -> int:
             diffs, target = seed.get("differences") or [], seed.get("target_insns") or 0
             frac = (diffs[0].get("index_t") or 0) / target if diffs and target else 0.0
             pick = nearest_block(template.blocks, tuple(body_span), frac)
-            print(f"auto: {len(template.blocks)} runs exceed --limit together; searching the one nearest the "
-                  f"first difference (@{diffs[0].get('index_t') if diffs else 0}/{target}); --climb searches "
-                  "them all")
+            print(f"auto: {len(template.blocks)} runs exceed --limit; searching nearest to first diff "
+                  f"(@{diffs[0].get('index_t') if diffs else 0}/{target}); --climb searches all")
             template = Template(text, [template.blocks[pick]], None)
         total = count(template, args.const_locals)
-        sizes = ", ".join(str(len(b.statements)) for b in template.blocks)
-        mode = f"; climbing with a budget of {args.budget}" if args.climb else ""
-        print(f"{len(template.blocks)} block(s) of {sizes} statements; {total} variants{mode}")
+        use_climb = args.climb
+        climb_budget = args.budget
+        if not use_climb and not args.const_locals and total > args.limit:
+            use_climb = True
+            climb_budget = args.limit
+            print(f"note: {_format_count(total)} variants exceed --limit {args.limit}; "
+                  f"climbing with budget {climb_budget}")
+        lens = [len(b.statements) for b in template.blocks]
+        if len(lens) <= 8:
+            sizes = "of " + ", ".join(str(n) for n in lens) + " statements"
+        else:
+            sizes = f"({min(lens)}..{max(lens)} stmts, {sum(lens)} total)"
+        mode = f"; climbing (budget {climb_budget})" if use_climb else ""
+        print(f"{len(template.blocks)} block(s) {sizes}; {_format_count(total)} variants{mode}")
         if body_span:
-            for b in template.blocks:
+            shown = template.blocks if args.dry_run else template.blocks[:3]
+            for b in shown:
                 print(f"  block: {b.statements[0]} ... {b.statements[-1]}")
+            if not args.dry_run and len(template.blocks) > 3:
+                print(f"  ... (+{len(template.blocks) - 3} more blocks; pass --dry-run to list all)")
         if args.dry_run:
             return 0
+
+        def run(scorer):
+            if use_climb:
+                return climb(template, scorer, jobs=jobs, budget=climb_budget, seed=args.seed, log=print,
+                             max_error_run=args.max_error_run, timeout=args.timeout)
+            return search(template, scorer, const_locals=args.const_locals, jobs=jobs,
+                          limit=args.limit, log=print, max_error_run=args.max_error_run, timeout=args.timeout)
+
         try:
             result = search_confirmed(run, scorer, full_scorer)
         except SearchError as e:
@@ -878,18 +940,18 @@ def main(argv=None) -> int:
         only = draft.replace(old, only, 1) if old and old in draft else only
     out.write_text(only or best["text"])
     rep = best["report"]
-    locals_ = ", ".join(c for _, c in best["variant"]) or "none"
+    rel_out = _rel(out)
+    locals_s = f" shared locals={', '.join(c for _, c in best['variant']) or 'none'}" if args.const_locals or best["variant"] else ""
     print(f"best: {rep['verdict']} score={best['score']} exact={rep['exact_insns']}/{rep['target_insns']} "
-          f"orders={[list(o) for o in best['orders']]} shared locals={locals_}")
-    print(f"wrote {out}")
+          f"{_format_orders(best['orders'])}{locals_s}")
+    print(f"wrote {rel_out}")
     if rep["verdict"] == "MATCH" and rep["returncode"] == 0:
         if only:
-            print(f"Apply it: python3 tools/score_fn.py {args.name} {args.source} --body {out} --apply, then "
+            print(f"Apply it: python3 tools/score_fn.py {args.name} {args.source} --body {rel_out} --apply, then "
                   "accept with verify_fn.py --build --strict-symbols.")
         else:
             print("Port it into the unit source, then accept with verify_fn.py --build --strict-symbols.")
-        return 0
-    return 1
+    return 0
 
 
 if __name__ == "__main__":

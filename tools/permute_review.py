@@ -44,13 +44,34 @@ TOKEN = re.compile(r"""
 """, re.X)
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 PREPROC = re.compile(r"^[ \t]*#(?:[^\n\\]|\\.)*", re.M)
+PERM_CALL = re.compile(r"\bPERM_(?:RANDOMIZE|LINESWAP)\s*\(")
 STORAGE = {"static", "inline", "__inline", "__inline__", "extern", "register", "const", "volatile"}
 KEYWORDS = {"if", "while", "for", "switch", "return", "sizeof", "case", "else", "do", "goto"}
 NOT_DECL = KEYWORDS | {"break", "continue", "default"}
 IDENT = re.compile(r"[A-Za-z_]\w*$")
 
 
+def strip_perm_macros(text: str) -> str:
+    """Drop PERM_RANDOMIZE(...) and PERM_LINESWAP(...) wrappers, keeping their bodies."""
+    while True:
+        match = PERM_CALL.search(text)
+        if not match:
+            return text
+        depth = 0
+        for i in range(match.end() - 1, len(text)):
+            if text[i] == "(":
+                depth += 1
+            elif text[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    text = text[:match.start()] + text[match.end():i] + text[i + 1:]
+                    break
+        else:
+            return text
+
+
 def tokenize(text: str) -> list[str]:
+    text = strip_perm_macros(text)
     text = COMMENT.sub(" ", text)
     text = PREPROC.sub(" ", text)
     return TOKEN.findall(text)
@@ -240,8 +261,50 @@ def expand_declaration(stmt: list[str], end: str) -> list[str]:
     return [t for part in parts for t in typ + part + [end]]
 
 
+def strip_trailing_commas(toks: list[str]) -> list[str]:
+    """Drop trailing commas before `}` so `{ a, b, }` matches `{ a, b }`."""
+    return [t for i, t in enumerate(toks) if not (t == "," and i + 1 < len(toks) and toks[i + 1] == "}")]
+
+
+def _attr_end(toks: list[str], i: int) -> int | None:
+    """Index past `__attribute__((...))` starting at I, or None."""
+    if toks[i] not in ("__attribute__", "__attribute") or i + 1 >= len(toks) or toks[i + 1] != "(":
+        return None
+    depth = 0
+    for j in range(i + 1, len(toks)):
+        if toks[j] == "(":
+            depth += 1
+        elif toks[j] == ")":
+            depth -= 1
+            if depth == 0:
+                return j + 1
+    return None
+
+
+def canonicalize_attributes(toks: list[str]) -> list[str]:
+    """Move top-level `__attribute__(...)` in a declaration header right before `=`/`{`/`;`."""
+    stop = next((k for k, t in enumerate(toks) if t in ("=", "{", ";")), len(toks))
+    body, attrs, i, depth = [], [], 0, 0
+    while i < stop:
+        if depth == 0 and (end := _attr_end(toks, i)) is not None and end <= stop:
+            attrs.append(toks[i:end])
+            i = end
+            continue
+        t = toks[i]
+        if t in ("(", "["):
+            depth += 1
+        elif t in (")", "]"):
+            depth = max(0, depth - 1)
+        body.append(t)
+        i += 1
+    if not attrs:
+        return toks
+    attrs.sort()
+    return body + [t for a in attrs for t in a] + toks[stop:]
+
+
 def normalize(toks: list[str]) -> list[str]:
-    return strip_parens(split_declarators(toks))
+    return strip_trailing_commas(strip_parens(split_declarators(toks)))
 
 
 def sort_leading_qualifiers(toks: list[str]) -> list[str]:
@@ -353,6 +416,26 @@ def is_function_def(toks: list[str]) -> bool:
     return bool(h) and h[-1] == ")" and "=" not in h and h[0] != "typedef"
 
 
+def _strip_brackets_and_attrs(toks: list[str]) -> list[str]:
+    """Drop `[...]` array bounds and `__attribute__(...)` clauses before classifying a header."""
+    out: list[str] = []
+    i = 0
+    while i < len(toks):
+        if (end := _attr_end(toks, i)) is not None:
+            i = end
+            continue
+        if toks[i] == "[":
+            depth = 1
+            i += 1
+            while i < len(toks) and depth:
+                depth += (toks[i] == "[") - (toks[i] == "]")
+                i += 1
+            continue
+        out.append(toks[i])
+        i += 1
+    return out
+
+
 def classify(toks: list[str]) -> tuple[str, str]:
     h = header(toks)
     if not h:
@@ -368,17 +451,16 @@ def classify(toks: list[str]) -> tuple[str, str]:
         names = [t for t in h if is_ident(t)]
         return "typedef", names[-1] if names else " ".join(h)
     eq = h.index("=") if "=" in h else len(h)
-    pre = h[:eq]
+    pre = _strip_brackets_and_attrs(h[:eq])
     if "(" in pre:
         i = pre.index("(")
         if i + 2 < len(pre) and pre[i + 1] == "*" and is_ident(pre[i + 2]):
             return "var", pre[i + 2]  # function pointer variable
-        if i and is_ident(pre[i - 1]):
+        if i and is_ident(pre[i - 1]) and pre[i - 1] not in KEYWORDS:
             return ("def" if is_function_def(toks) else "proto"), pre[i - 1]
-    if pre[0] in ("struct", "union", "enum") and "{" in toks and len(pre) <= 2:
+    if pre and pre[0] in ("struct", "union", "enum") and "{" in toks and len(pre) <= 2:
         return pre[0], " ".join(pre)
-    cut = pre.index("[") if "[" in pre else len(pre)
-    names = [t for t in pre[:cut] if is_ident(t)]
+    names = [t for t in pre if is_ident(t)]
     return "var", names[-1] if names else " ".join(h)
 
 
@@ -387,8 +469,8 @@ def parse(text: str) -> list[Item]:
 
 
 def item_text(item: Item) -> str:
-    toks = item.toks
-    return format_text(sort_leading_qualifiers(normalize(toks)))
+    toks = canonicalize_attributes(normalize(item.toks))
+    return format_text(sort_leading_qualifiers(toks))
 
 
 def declaration_diff(base: str, out: str, name: str) -> list[dict]:
@@ -586,6 +668,45 @@ def render(name: str, label: str, base: str, out: str) -> tuple[str, dict]:
     lines.append(f"-- suspicious ({len(flags)})")
     lines += [f"  ! {f}" for f in flags] or ["  none"]
     return "\n".join(lines), {"changes": changes, "diff": diff, "flags": flags}
+
+
+def short_review(name: str, base: str, out: str, *, max_diff_lines: int = 30,
+                 max_decls: int = 6, cmd_hint: str | None = None) -> list[str]:
+    """Compact review lines for post-run summaries (declarations, truncated body diff, flags)."""
+    hint = cmd_hint or f"python3 tools/permute_review.py {name}"
+    changes = declaration_diff(base, out, name)
+    diff = body_diff(base, out, name)
+    flags = suspicious(base, out, name, changes)
+    lines: list[str] = []
+    if changes:
+        lines.append(f"decls: {len(changes)} change(s)")
+        for ch in changes[:max_decls]:
+            kind = KIND_LABEL.get(ch["kind"], ch["kind"])
+            lines.append(f"  ~ {ch['name']} [{kind}]")
+            for t in ch["removed"][:2]:
+                one = " ".join(t.split())
+                lines.append("    - " + (one[:137] + "..." if len(one) > 140 else one))
+            for t in ch["added"][:2]:
+                one = " ".join(t.split())
+                lines.append("    + " + (one[:137] + "..." if len(one) > 140 else one))
+        if len(changes) > max_decls:
+            lines.append(f"  ... (+{len(changes) - max_decls} more declaration changes; run `{hint}`)")
+    if max_diff_lines > 0:
+        if diff is None:
+            lines.append(f"diff: function {name} not found in base.c or source.c")
+        elif not diff:
+            note = " (change is in declarations above)" if changes else " (identical after normalisation)"
+            lines.append(f"diff: none{note}")
+        else:
+            hunks = diff[2:]  # drop --- base.c / +++ source.c header
+            lines.append("diff:")
+            for ln in hunks[:max_diff_lines]:
+                lines.append(f"  {ln}")
+            if len(hunks) > max_diff_lines:
+                lines.append(f"  ... (+{len(hunks) - max_diff_lines} more diff lines; run `{hint}`)")
+    for flag in flags:
+        lines.append(f"suspicious: ! {flag}")
+    return lines
 
 
 def placement(name: str, source: str, rel: str, addresses: dict[str, int]) -> list[str]:

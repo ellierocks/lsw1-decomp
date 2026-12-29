@@ -161,6 +161,173 @@ class SetupTests(unittest.TestCase):
         self.assertIsNone(ps._mismatch_mine_index([(0, 0, "ok", "")]))
 
 
+class RunSummaryTests(unittest.TestCase):
+    def _make_fake_permuter(self, root: Path, script: str) -> Path:
+        checkout = root / "fake_permuter"
+        checkout.mkdir(parents=True, exist_ok=True)
+        (checkout / "permuter.py").write_text(script)
+        return checkout
+
+    def _make_work_dir(self, root: Path, name: str = "fn_test") -> Path:
+        out = root / "work" / "permute" / name
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "base.c").write_text(f"int {name}(int a) {{\n    return a;\n}}\n")
+        (out / "settings.toml").write_text(f'func_name = "{name}"\n')
+        (out / "permute.json").write_text(json.dumps({"name": name, "compiled_symbol": None}) + "\n")
+        return out
+
+    def test_parse_permuter_log_extracts_stats_and_improvements(self):
+        raw = (b"Loading...\n[fn] base score = 500\n"
+               b"iteration 1, 0 errors, score = 600\r"
+               b"[fn] found new best score! (300 vs 500)\n"
+               b"wrote to /tmp/output-300-1\n"
+               b"iteration 40, 2 errors, score = inf\b\b\b\r"
+               b"[fn] found new best score! (0 vs 500)\n"
+               b"wrote to /tmp/output-0-1\n"
+               b"iteration 50, 5 errors, score = 0\n"
+               b"Found zero score! Exiting.\n")
+        parsed = ps.parse_permuter_log(raw)
+        self.assertEqual(parsed["base_score"], 500)
+        self.assertEqual(parsed["iterations"], 50)
+        self.assertEqual(parsed["errors"], 5)
+        self.assertEqual(parsed["improvements"], [300, 0])
+        self.assertTrue(parsed["found_zero"])
+
+    def test_build_permuter_args_defaults_and_overrides(self):
+        with mock.patch.object(ps.shared_jobs, "default_jobs", return_value=4):
+            got = ps.build_permuter_args([], None, stream=False)
+            self.assertEqual(got, ["-j", "4", "--stop-on-zero", "--best-only", "--better-only"])
+            custom = ps.build_permuter_args(["-j", "2", "--better-only"], None, stream=False)
+            self.assertEqual(custom, ["-j", "2", "--better-only", "--stop-on-zero"])
+            streamed = ps.build_permuter_args(["-j", "2", "--stop-on-zero", "--best-only"], None, stream=True)
+            self.assertEqual(streamed, ["-j", "2", "--stop-on-zero", "--best-only"])
+
+    def test_run_permuter_logs_raw_output_and_prints_summary_with_strict_diff(self):
+        import contextlib
+        import io
+
+        script = """import pathlib, sys
+out = pathlib.Path(sys.argv[1])
+print("[fn_test] base score = 200", flush=True)
+print("iteration 1, 0 errors, score = 300", flush=True)
+print("[fn_test] found new best score! (0 vs 200)", flush=True)
+d = out / "output-0-1"
+d.mkdir()
+(d / "source.c").write_text("int fn_test(int a) {\\n    return a + 1;\\n}\\n")
+(d / "score.txt").write_text("0\\n")
+print("iteration 10, 1 errors, score = 0", flush=True)
+print("Found zero score! Exiting.", flush=True)
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            checkout = self._make_fake_permuter(root, script)
+            out = self._make_work_dir(root)
+            strict = {"verdict": "MATCH", "score": [0, 0, 0, -2, 0], "exact_insns": 2,
+                      "target_insns": 2, "mine_insns": 2, "returncode": 0}
+            buf = io.StringIO()
+            with mock.patch.object(ps, "ROOT", root), \
+                    mock.patch.object(ps, "permuter_checkout", return_value=checkout), \
+                    mock.patch.object(ps, "strict_score_candidate", return_value=(strict, None)), \
+                    contextlib.redirect_stdout(buf):
+                rc = ps.run_permuter(out, [], jobs=2, timeout=30, stall=10, poll_interval=0.05)
+            self.assertEqual(rc, 0)
+            text = buf.getvalue()
+            self.assertIn("base=200", text)
+            self.assertIn("best=0", text)
+            self.assertIn("improvements=1 (0)", text)
+            self.assertIn("iters=10", text)
+            self.assertIn("errors=1 (10.0%)", text)
+            self.assertIn("stopped=matched (score 0)", text)
+            self.assertIn("work/permute/fn_test/permuter.log", text)
+            self.assertIn("work/permute/fn_test/output-0-1/source.c", text)
+            self.assertIn("strict: MATCH", text)
+            self.assertIn("+  return a + 1;", text)
+            self.assertNotIn("iteration 1, 0 errors", text)
+            self.assertIn("iteration 10, 1 errors", (out / "permuter.log").read_text())
+
+    def test_run_permuter_stops_on_stall_and_timeout_cleanly(self):
+        import contextlib
+        import io
+
+        script = """import signal, sys, time
+signal.signal(signal.SIGINT, lambda *a: (print("Exiting.", flush=True), sys.exit(0)))
+print("[fn_test] base score = 300", flush=True)
+i = 0
+while True:
+    i += 1
+    print(f"iteration {i}, 0 errors, score = 300", flush=True)
+    time.sleep(0.05)
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            checkout = self._make_fake_permuter(root, script)
+            out = self._make_work_dir(root)
+            for label, kwargs, expect in (
+                ("stall", {"timeout": 10.0, "stall": 0.25}, "stopped=stalled"),
+                ("timeout", {"timeout": 0.25, "stall": 0.0}, "stopped=timeout"),
+            ):
+                buf = io.StringIO()
+                with mock.patch.object(ps, "ROOT", root), \
+                        mock.patch.object(ps, "permuter_checkout", return_value=checkout), \
+                        contextlib.redirect_stdout(buf):
+                    rc = ps.run_permuter(out, [], jobs=1, poll_interval=0.05, **kwargs)
+                self.assertEqual(rc, 0, label)
+                self.assertIn(expect, buf.getvalue(), label)
+                self.assertIn("output: none", buf.getvalue(), label)
+
+    def test_run_permuter_propagates_permuter_error_exit_code(self):
+        import contextlib
+        import io
+
+        script = """import sys
+print("Unable to compile base.c", file=sys.stderr)
+sys.exit(1)
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            checkout = self._make_fake_permuter(root, script)
+            out = self._make_work_dir(root)
+            out_buf, err_buf = io.StringIO(), io.StringIO()
+            with mock.patch.object(ps, "ROOT", root), \
+                    mock.patch.object(ps, "permuter_checkout", return_value=checkout), \
+                    contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
+                rc = ps.run_permuter(out, [], jobs=1, timeout=10, stall=10, poll_interval=0.05)
+            self.assertEqual(rc, 1)
+            self.assertIn("stopped=permuter error (exit 1)", out_buf.getvalue())
+            self.assertIn("Unable to compile base.c", err_buf.getvalue())
+
+    def test_main_one_command_body_and_run_replaces_existing_dir(self):
+        import contextlib
+        import io
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out = self._make_work_dir(root)
+            body = root / "try.c"
+            body.write_text("int fn_test(int a) { return a; }\n")
+            seen = {}
+
+            def fake_setup(name, out_dir, source, compiled_symbol, ledger, force, body=None):
+                seen["force"] = force
+                seen["body"] = body
+                return {"name": name, "base_source": "u.c + --body try.c", "target_object": "t.o",
+                        "focus": "function", "focus_regions": 0, "m2c_names": [], "fast_compile": True}
+
+            rep = {"verdict": "MISMATCH", "score": [1, 1, 0, -1, 0], "exact_insns": 1,
+                   "target_insns": 2, "mine_insns": 2}
+            with mock.patch.object(ps, "ROOT", root), \
+                    mock.patch.object(ps.score_fn, "missing_toolchain", return_value=[]), \
+                    mock.patch.object(ps, "setup", side_effect=fake_setup), \
+                    mock.patch.object(ps, "base_score", return_value=rep), \
+                    mock.patch.object(ps, "run_permuter", return_value=0) as run_mock, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                rc = ps.main(["fn_test", "--body", str(body), "--out", str(out), "--run"])
+            self.assertEqual(rc, 0)
+            self.assertTrue(seen["force"])
+            self.assertEqual(seen["body"], body)
+            run_mock.assert_called_once()
+
+
 class ObjdumpTests(unittest.TestCase):
     def test_accepted_requires_verified_mappings(self):
         mine = SimpleNamespace(insns=[SimpleNamespace(ref=ref(".rodata+0x8"))])
@@ -183,6 +350,21 @@ class ObjdumpTests(unittest.TestCase):
             self.assertNotIn(po.SENTINEL, po.dump(meta, Path("c.o"), False))
         with mock.patch.object(po, "candidate_rows", return_value=(["blr"], "MATCH (unverified references)")):
             self.assertIn("verify_fn MATCH_(unverified_references)", po.dump(meta, Path("c.o"), False))
+
+
+class KeepOutputs(unittest.TestCase):
+    def test_earlier_outputs_survive_a_replaced_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "permute" / "fn"
+            for n in (1, 2):
+                (out / "output-5-1").mkdir(parents=True)
+                (out / "output-5-1" / "source.c").write_text(f"run {n}")
+                (out / "base.c").write_text("base")
+                kept = ps.keep_outputs("fn", out)
+                self.assertEqual((kept / "output-5-1" / "source.c").read_text(), f"run {n}")
+                self.assertTrue((kept / "base.c").is_file())
+            self.assertEqual(len(list(kept.parent.iterdir())), 2)
+            self.assertIsNone(ps.keep_outputs("fn", out))
 
 
 if __name__ == "__main__":

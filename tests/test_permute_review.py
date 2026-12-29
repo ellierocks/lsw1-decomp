@@ -113,6 +113,43 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(pr.declaration_diff(BASE, out, "target"), [])
         self.assertEqual(pr.omitted_definitions(BASE, out, "target"), 1)
 
+    def test_trailing_commas_sizeof_bounds_and_attribute_order_are_not_diffs(self):
+        base = """
+typedef unsigned int u32;
+typedef signed int s32;
+s32 lbl_bss[0x10 / sizeof(s32)] __attribute__((section(".bss")));
+static const u32 __attribute__((section(".rodata"))) unk_arr[3] = {
+    0x3F800000, 0, 1,
+};
+void target(void) {
+    PERM_RANDOMIZE(
+    lbl_bss[0] = unk_arr[0];
+    )
+}
+"""
+        out = """
+typedef unsigned int u32;
+typedef signed int s32;
+s32 lbl_bss[(0x10 / sizeof(s32))] __attribute__((section(".bss")));
+const static u32 unk_arr[3] __attribute__((section(".rodata"))) = {
+    0x3F800000, 0, 1
+};
+void target(void) {
+    lbl_bss[0] = unk_arr[0];
+}
+"""
+        self.assertEqual(pr.declaration_diff(base, out, "target"), [])
+        self.assertEqual(pr.body_diff(base, out, "target"), [])
+
+    def test_short_review_truncates_long_diffs_and_keeps_flags(self):
+        base = "extern volatile s32 g;\nvoid target(void) {\n" + "".join(f"    g = {i};\n" for i in range(12)) + "}\n"
+        out = "extern s32 g;\nvoid target(void) {\n" + "".join(f"    g = {i + 100};\n" for i in range(12)) + "}\n"
+        lines = pr.short_review("target", base, out, max_diff_lines=5, cmd_hint="permute_review.py target")
+        text = "\n".join(lines)
+        self.assertIn("decls: 1 change(s)", text)
+        self.assertIn("more diff lines; run `permute_review.py target`", text)
+        self.assertIn("suspicious: ! volatile removed", text)
+
 
 class BodyTests(unittest.TestCase):
     def test_body_diff_shows_only_changed_lines(self):

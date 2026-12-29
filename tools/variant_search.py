@@ -38,21 +38,27 @@ Use `order_search.py` for statement order and `permute_setup.py` for everything 
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import itertools
 import json
 import math
 import re
 import sys
 import tempfile
+import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import jobs as shared_jobs  # noqa: E402
 import order_search as osr  # noqa: E402
 
 ROOT = osr.ROOT
 DEFAULT_LIMIT = 2000
+DEFAULT_TIMEOUT = 120.0
 MAX_DECLS = 6
 MAX_DO_WHILE = 16
 SIGN_PAIRS = {"s32": "u32", "u32": "s32", "s16": "u16", "u16": "s16", "s8": "u8", "u8": "s8"}
@@ -62,6 +68,15 @@ TERNARY_RE = re.compile(r"^(?P<indent>[ \t]+)(?P<lhs>[^=?;{}()]+?)\s=\s(?P<cond>
                         r"(?P<a>[^?:;{}]+?)\s:\s(?P<b>[^?:;{}]+?);[ \t]*$")
 IF_RE = re.compile(r"^(?P<indent>[ \t]+)if \(.*\{[ \t]*$")
 TYPE_RE = re.compile(r"\b(s32|u32|s16|u16|s8|u8)\b")
+
+
+def summarize_dims(dims: list[Dimension]) -> str:
+    """Group dimension names by kind (`16 sign-local, 8 do-while, 1 decl-order`)."""
+    counts: Counter[str] = Counter()
+    for d in dims:
+        kind = re.split(r"[@\[]", d.name, maxsplit=1)[0]
+        counts[kind] += 1
+    return ", ".join(f"{n} {k}" for k, n in counts.items()) or "none"
 
 
 class VariantError(Exception):
@@ -287,12 +302,13 @@ def render(fn: Function, dims: list[Dimension], body_lines: list[str], choice: t
 
 
 def search(name: str, text: str, scorer, *, jobs: int, limit: int, max_changes: int = 2, log=None,
-           max_error_run: int = osr.DEFAULT_MAX_ERROR_RUN):
+           max_error_run: int = osr.DEFAULT_MAX_ERROR_RUN, timeout: float = 0.0):
     """Score the unmodified function, then its variants fewest-changes first.
 
     A rewrite option that does not compile on its own is not combined with others: its
     combinations are skipped (counted in `pruned`), since they fail the same way. The
-    search stops at the first strict MATCH or after MAX_ERROR_RUN compile errors in a row."""
+    search stops at the first strict MATCH, after MAX_ERROR_RUN compile errors in a row,
+    or after TIMEOUT seconds."""
     fn = find_function(text, name)
     dims, body_lines = build_dimensions(fn)
     dims += sign_param_dims(fn)
@@ -300,8 +316,8 @@ def search(name: str, text: str, scorer, *, jobs: int, limit: int, max_changes: 
         raise VariantError(f"{name} has no cheap variants (no leading locals, ternary stores or integer types)")
     total = count(dims, max_changes)
     truncated = total > limit
-    if truncated and log:
-        log(f"{total} variants exceed --limit {limit}; trying the first {limit} (fewest changes first)")
+    cap = min(total, limit)
+    deadline = (time.monotonic() + timeout) if timeout and timeout > 0 else None
     it = combos(dims, max_changes)
     seed_choice = next(it)
     seed_text = render(fn, dims, body_lines, seed_choice)
@@ -311,7 +327,7 @@ def search(name: str, text: str, scorer, *, jobs: int, limit: int, max_changes: 
         raise VariantError(str(e)) from None
     best = {"score": rep["score"], "changes": [], "text": seed_text, "report": rep}
     if log:
-        log(f"[1/{total}] seed {rep['verdict']} score={rep['score']} "
+        log(f"[1/{cap}] seed {rep['verdict']} score={rep['score']} "
             f"exact={rep['exact_insns']}/{rep['target_insns']}")
     tried, errors, stopped = 1, 0, None
     broken: set[tuple[int, int]] = set()  # (dimension, option) that fails to compile alone
@@ -328,6 +344,9 @@ def search(name: str, text: str, scorer, *, jobs: int, limit: int, max_changes: 
     remaining = itertools.islice(viable(), max(0, limit - 1))
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
         while not stopped and not (best["report"].get("returncode") == 0 and best["report"]["verdict"] == "MATCH"):
+            if deadline is not None and time.monotonic() >= deadline:
+                stopped = f"time limit ({timeout:g}s)"
+                break
             batch = list(itertools.islice(remaining, max(1, jobs) * 4))
             if not batch:
                 break
@@ -347,7 +366,7 @@ def search(name: str, text: str, scorer, *, jobs: int, limit: int, max_changes: 
                     changes = [d.name for d, k in zip(dims, choice) if k]
                     best = {"score": rep["score"], "changes": changes, "text": variant, "report": rep}
                     if log:
-                        log(f"[{tried}/{total}] {rep['verdict']} score={rep['score']} "
+                        log(f"[{tried}/{cap}] {rep['verdict']} score={rep['score']} "
                             f"exact={rep['exact_insns']}/{rep['target_insns']} changes={changes or 'none'}")
     return {"total": total, "tried": tried, "errors": errors, "best": best, "pruned": pruned["n"],
             "truncated": truncated, "dimensions": [d.name for d in dims], "stopped": stopped,
@@ -398,7 +417,7 @@ def screening_source(text: str, name: str) -> str:
 
 
 def screen_search(name, text, full_score, reduced_score, *, finalists, jobs, limit,
-                  max_changes, max_error_run):
+                  max_changes, max_error_run, timeout: float = 0.0):
     """Rank reduced builds and choose the winner exclusively from full-unit reports."""
     original = find_function(text, name)
     reduced = find_function(screening_source(text, name), name)
@@ -420,7 +439,7 @@ def screen_search(name, text, full_score, reduced_score, *, finalists, jobs, lim
         return {**report, "returncode": 3} if report["returncode"] == 0 else report
 
     result = search(name, text, score_variant, jobs=jobs, limit=limit,
-                    max_changes=max_changes, max_error_run=max_error_run)
+                    max_changes=max_changes, max_error_run=max_error_run, timeout=timeout)
     ranked = sorted(provisional, key=lambda index: (provisional[index][0]["score"], index))
     seen = set()
     selected = []
@@ -465,7 +484,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("name", help="retail function name in symbols.txt (also the C function name)")
     ap.add_argument("source", type=Path, help="C file containing the draft")
-    ap.add_argument("-j", "--jobs", type=int, default=1, help="parallel compiles")
+    ap.add_argument("-j", "--jobs", type=int, default=None,
+                    help="parallel compiles (default: shared jobs.default_jobs())")
     ap.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="try at most this many variants, fewest changes first (default 2000)")
     ap.add_argument("--max-changes", type=int, default=2,
                     help="change at most this many dimensions at once (default 2)")
@@ -479,17 +499,21 @@ def main(argv=None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="list the dimensions and variant count, then exit")
     ap.add_argument("--max-error-run", type=int, default=osr.DEFAULT_MAX_ERROR_RUN,
                     help=f"stop after this many compile errors in a row (default {osr.DEFAULT_MAX_ERROR_RUN}; 0: never)")
+    ap.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT,
+                    help=f"wall-clock limit in seconds (default {DEFAULT_TIMEOUT:g}; 0: no limit)")
     ap.add_argument("--screen-finalists", type=int, metavar="N",
                     help="opt in to reduced ProDG builds, then score up to N distinct finalists "
                          "in the full unit, in addition to the seed and screening errors")
     args = ap.parse_args(argv)
     if args.screen_finalists is not None and (args.screen_finalists < 1 or args.compiler == "sdk"):
         ap.error("--screen-finalists requires a positive count and ProDG")
+    jobs = args.jobs if args.jobs is not None else shared_jobs.default_jobs()
     try:
         text = args.source.read_text()
         if args.body:
             from score_fn import splice_body
-            text = splice_body(text, args.name, args.body.read_text())
+            with contextlib.redirect_stderr(io.StringIO()):
+                text = splice_body(text, args.name, args.body.read_text())
         fn = find_function(text, args.name)
         dims, _ = build_dimensions(fn)
         dims += sign_param_dims(fn)
@@ -497,9 +521,11 @@ def main(argv=None) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 2
     total = count(dims, args.max_changes)
-    print(f"{len(dims)} dimension(s), {total} variants: {', '.join(d.name for d in dims) or 'none'}")
     if args.dry_run:
+        print(f"{len(dims)} dimension(s), {total} variants: {', '.join(d.name for d in dims) or 'none'}")
         return 0
+    cap_note = f" (limit {args.limit}, fewest changes first)" if total > args.limit else ""
+    print(f"{len(dims)} dims ({summarize_dims(dims)}), {total} variants{cap_note}")
     extra = ["-I", str(args.source.resolve().parent)]
     for inc in args.includes:
         extra += ["-I", inc]
@@ -509,7 +535,7 @@ def main(argv=None) -> int:
     if args.screen_finalists and compiler[:2] == ["--compiler", "sdk"]:
         ap.error("--screen-finalists requires ProDG")
     extra += compiler
-    with tempfile.TemporaryDirectory(prefix="variant_search_") as tmp, osr.search_workers(args.jobs) as workers:
+    with tempfile.TemporaryDirectory(prefix="variant_search_") as tmp, osr.search_workers(jobs) as workers:
         def scorer(variant, index):
             return osr.score_source(args.name, variant, extra, Path(tmp), index, source="variant_search", workers=workers)
         try:
@@ -518,16 +544,17 @@ def main(argv=None) -> int:
                     return osr.score_source(args.name, variant, [*extra, "--no-queue"], Path(tmp), index,
                                             source="variant_search", workers=workers)
                 result = screen_search(args.name, text, scorer, reduced_scorer, finalists=args.screen_finalists,
-                                       jobs=args.jobs, limit=args.limit, max_changes=args.max_changes,
-                                       max_error_run=args.max_error_run)
+                                       jobs=jobs, limit=args.limit, max_changes=args.max_changes,
+                                       max_error_run=args.max_error_run, timeout=args.timeout)
             else:
                 def fast_scorer(variant, index):
                     return osr.score_source(args.name, variant, extra, Path(tmp), index, source="variant_search",
                                             workers=workers, reduce=True)
 
                 def run(score):
-                    return search(args.name, text, score, jobs=args.jobs, limit=args.limit,
-                                  max_changes=args.max_changes, log=print, max_error_run=args.max_error_run)
+                    return search(args.name, text, score, jobs=jobs, limit=args.limit,
+                                  max_changes=args.max_changes, log=print, max_error_run=args.max_error_run,
+                                  timeout=args.timeout)
                 result = osr.search_confirmed(run, fast_scorer, scorer)
         except VariantError as e:
             print(f"error: {e}", file=sys.stderr)
@@ -547,13 +574,16 @@ def main(argv=None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(best["text"])
     rep = best["report"]
-    changes = f" changes={best['changes'] or 'none'}" if "changes" in best else ""
+    rel_out = osr._rel(out)
+    if "changes" in best:
+        changes = f" changes={best['changes']}" if best["changes"] else " unchanged"
+    else:
+        changes = ""
     print(f"best: {rep['verdict']} score={best['score']} exact={rep['exact_insns']}/{rep['target_insns']}{changes}")
-    print(f"wrote {out}")
+    print(f"wrote {rel_out}")
     if rep["verdict"] == "MATCH" and rep["returncode"] == 0:
         print("Port it into the unit source, then accept with verify_fn.py --build --strict-symbols.")
-        return 0
-    return 1
+    return 0
 
 
 if __name__ == "__main__":
