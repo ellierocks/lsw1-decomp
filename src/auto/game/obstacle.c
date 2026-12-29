@@ -2663,3 +2663,84 @@ static u8 lbl_802E0C94[0x30] __attribute__((section(".bss")));
 static u8 lbl_802E0CC4[0x10] __attribute__((section(".bss")));
 static u8 lbl_802E0CD4[0x4] __attribute__((section(".bss")));
 static u8 lbl_802E0CD8[0x28C] __attribute__((section(".bss")));
+
+extern void fn_800D8B70(void);
+extern void fn_8007B298(char *text, f32 x, f32 y, f32 scale, f32 r, f32 g, f32 b, s32 a7, u8 u8_0, u8 u8_1, u8 u8_2, f32 f6, s32 i8, void *p, s32 i10, s32 i11);
+extern f32 lbl_80409650;
+extern f32 lbl_80409648;
+extern f32 lbl_8040964C;
+extern Fn801034C4Entry *lbl_80409570;
+extern f32 lbl_80409578;
+extern s32 lbl_8040A6D8;
+
+struct fn_800DCFC4_cfg_s {
+    u8 pad0[2];
+    u8 f2;
+    u8 pad3;
+    u8 f4;
+    s8 f5;
+    u8 pad6[0x62];
+    u8 f68;
+};
+
+void fn_800DCFC4(struct fn_800DCFC4_cfg_s *cfg, s32 sel, f32 alpha)
+{
+    s32 ids[2];
+    s32 count;
+    s32 i;
+    f32 spacing;
+    f32 y;
+
+    ids[1] = -1;
+    if (cfg->f2 != 0) {
+        ids[0] = 0x37;
+    } else {
+        ids[0] = 0x39;
+        if (cfg->f4 != 0) {
+            ids[1] = 0x37;
+        }
+    }
+
+    spacing = lbl_80409650;
+    if (ids[1] == -1) {
+        y = lbl_80409648;
+        count = 1;
+    } else {
+        if (cfg->f68 != 0 && cfg->f5 == 0) {
+            Fn801034C4Entry *entry = fn_800D9878(0x2AA);
+            if (entry != NULL) {
+                lbl_80409570 = entry;
+                lbl_80409578 = alpha;
+                fn_800D8B70();
+                lbl_80409570 = NULL;
+                lbl_80409578 = 0.0f;
+            }
+            y = lbl_8040964C;
+        } else {
+            y = lbl_80409648;
+        }
+        count = 2;
+        y -= spacing * 0.5f;
+    }
+
+    for (i = 0; i < count; i++) {
+        u8 r, g, b;
+        if (sel != 0 && lbl_8040A6D8 == i) {
+            if (lbl_8040AF10 != 0) {
+                r = lbl_80408A8B;
+                g = lbl_80408A8C;
+                b = lbl_80408A8D;
+            } else {
+                r = lbl_80408A8E;
+                g = lbl_80408A8F;
+                b = lbl_80408A90;
+            }
+        } else {
+            r = lbl_80408A88;
+            g = lbl_80408A89;
+            b = lbl_80408A8A;
+        }
+        fn_8007B298(((char **)&lbl_803DED88)[ids[i]], 0.0f, y, 1.0f, 0.7f, 0.7f, 0.7f, 0, r, g, b, 1.7f, 1, NULL, 0, (s32)(alpha * 128.0f));
+        y += spacing;
+    }
+}
