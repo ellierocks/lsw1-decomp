@@ -240,6 +240,41 @@ class ClimbTests(unittest.TestCase):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 os_.main(["f", str(src), "--climb", "--const-locals"])
 
+    def test_main_falls_back_to_climb_when_over_limit_and_exits_zero_on_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "c.c"
+            out_path = Path(tmp) / "best.c"
+            src.write_text(BIG)
+            out = io.StringIO()
+            with mock.patch.object(os_, "search_workers", return_value=contextlib.nullcontext()), \
+                    mock.patch.object(os_, "score_source", return_value=report("MISMATCH", 2)), \
+                    contextlib.redirect_stdout(out):
+                rc = os_.main(["f", str(src), "--limit", "10", "-j", "1", "-o", str(out_path)])
+            self.assertEqual(rc, 0)
+            text = out.getvalue()
+            self.assertIn("exceed --limit 10; climbing with budget 10", text)
+            self.assertNotIn("plateau; kick", text)
+            self.assertIn("unchanged", text)
+            self.assertTrue(out_path.is_file())
+
+    def test_timeout_stops_search_and_climb_cleanly(self):
+        import time
+        t = os_.parse(BIG)
+
+        def slow_scorer(text, index):
+            time.sleep(0.03)
+            return report("MISMATCH", 1)
+
+        res = os_.climb(t, slow_scorer, jobs=1, budget=500, timeout=0.08)
+        self.assertIn("time limit", res["stopped"])
+        self.assertLess(res["tried"], 500)
+
+    def test_format_helpers_compact_huge_counts_and_many_blocks(self):
+        self.assertEqual(os_._format_count(720), "720")
+        self.assertTrue(os_._format_count(10**20).startswith("~1e+20"))
+        self.assertEqual(os_._format_orders(((0, 1), (0, 1, 2))), "unchanged")
+        self.assertEqual(os_._format_orders(((0, 1), (0, 1), (0, 1), (1, 0))), "changed=#3:[1, 0]")
+
 
 if __name__ == "__main__":
     unittest.main()

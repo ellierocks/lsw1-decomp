@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
 """Write a decomp-permuter directory for one function, scored by the strict verifier.
 
-    python3 tools/permute_setup.py fn_8000A64C            # writes work/permute/fn_8000A64C/
-    python3 tools/permute_setup.py fn_8000A64C --run -- --stop-on-zero   # reuses the directory
+    python3 tools/permute_setup.py fn_8000A64C --body work/fn_8000A64C/try.c --run
+    python3 tools/permute_setup.py fn_8000A64C            # setup only (work/permute/fn_8000A64C/)
+
+One command sets up and runs: passing `--run` with `--body` or `--source` refreshes the
+work directory automatically and runs the permuter with `--stop-on-zero --best-only
+--better-only`, a 180 s time limit (`--timeout`), and a 60 s stall cutoff (`--stall`).
+Raw permuter progress goes to `work/permute/NAME/permuter.log`; stdout gets a short
+summary (base/best score, improvements, iterations, error rate, stop reason, strict
+verdict and a short diff of the best candidate). Pass `--stream` (used by
+`permute_long.sh`) to stream raw permuter output instead.
 
 The directory holds:
 
@@ -63,18 +71,24 @@ permuter into the shared cache; DECOMP_PERMUTER overrides the checkout.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
+import io
 import json
 import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import jobs as shared_jobs  # noqa: E402
+import permute_review  # noqa: E402
 import prodg_cc  # noqa: E402
 import score_fn  # noqa: E402
 import shared_work  # noqa: E402
@@ -92,6 +106,13 @@ PERM_CALL = re.compile(r"\bPERM_(?:RANDOMIZE|LINESWAP)\s*\(")
 # fn_800A1EE8, fn_80006398 and NuPPLoadBuffer). Weight 5 brought that share down
 # to 0.05–0.08 on the same bases, the largest of 8, 6 and 5 that stays near 5%.
 PERM_TEMP_FOR_EXPR = 5
+DEFAULT_TIMEOUT = 180.0
+DEFAULT_STALL = 60.0
+DEFAULT_DIFF_LINES = 30
+_LOG_BASE = re.compile(rb"base score = (\d+)")
+_LOG_ITER = re.compile(rb"iteration (\d+), (\d+) errors,(?: (\d+) permuter failures,)?\s*score = (\d+|inf)")
+_LOG_NEW_BEST = re.compile(rb"found new best score! \((\d+) vs (\d+)\)")
+_LOG_FOUND_ZERO = re.compile(rb"Found zero score!")
 
 
 def permuter_checkout() -> Path:
@@ -467,7 +488,8 @@ def setup(name: str, out: Path, source: Path | None, compiled_symbol: str | None
     if text is None:
         text = source.read_text()
     if body is not None:
-        text = score_fn.splice_body(text, compiled_symbol or name, body.read_text())
+        with contextlib.redirect_stderr(io.StringIO()):
+            text = score_fn.splice_body(text, compiled_symbol or name, body.read_text())
         rel_body = body.resolve()
         provenance += f" + --body {rel_body.relative_to(ROOT) if rel_body.is_relative_to(ROOT) else rel_body}"
     text, focus_kind = auto_focus(text, name, compiled_symbol, source.parent, target)
@@ -540,7 +562,114 @@ def warnings(rep: dict, meta: dict) -> list[str]:
     return out
 
 
-def run_permuter(out: Path, extra: list[str]) -> int:
+def _rel(path: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def _output_dirs(out: Path) -> list[tuple[tuple[int, int], Path]]:
+    found = []
+    for p in out.glob("output-*"):
+        if not p.is_dir() or not (p / "source.c").is_file():
+            continue
+        score = permute_review.output_score(p)
+        if score is not None:
+            found.append((score, p))
+    found.sort(key=lambda item: item[0])
+    return found
+
+
+def parse_permuter_log(raw: bytes) -> dict:
+    """Extract summary fields from raw permuter stdout/stderr bytes."""
+    base_m = _LOG_BASE.search(raw)
+    base = int(base_m.group(1)) if base_m else None
+    iters = errors = internal_errors = None
+    for m in _LOG_ITER.finditer(raw):
+        iters = int(m.group(1))
+        errors = int(m.group(2))
+        internal_errors = int(m.group(3)) if m.group(3) else 0
+    improvements: list[int] = []
+    for m in _LOG_NEW_BEST.finditer(raw):
+        val = int(m.group(1))
+        if not improvements or val < improvements[-1]:
+            improvements.append(val)
+    found_zero = bool(_LOG_FOUND_ZERO.search(raw))
+    # Clean non-progress tail lines for error reporting.
+    text = raw.decode("utf-8", errors="replace").replace("\r", "\n")
+    tail = []
+    for line in text.splitlines():
+        clean = re.sub(r"\x08+", "", line).strip()
+        if not clean or clean.startswith("iteration ") or clean == "Exiting.":
+            continue
+        tail.append(clean)
+    return {"base_score": base, "iterations": iters, "errors": errors or 0,
+            "internal_errors": internal_errors or 0, "improvements": improvements,
+            "found_zero": found_zero, "tail": tail[-12:]}
+
+
+def _has_jobs_flag(extra: list[str]) -> bool:
+    return any(a in ("-j", "-J") or a.startswith("-j") for a in extra)
+
+
+def build_permuter_args(extra: list[str], jobs: int | None, *, stream: bool) -> list[str]:
+    """Assemble permuter.py arguments, filling sensible defaults for quiet agent runs."""
+    args = list(extra)
+    if stream:
+        if jobs is not None and not _has_jobs_flag(args):
+            args += ["-j", str(jobs)]
+        return args
+    if not _has_jobs_flag(args):
+        args += ["-j", str(jobs if jobs is not None else shared_jobs.default_jobs())]
+    if "--stop-on-zero" not in args:
+        args.append("--stop-on-zero")
+    if "--best-only" not in args and "--better-only" not in args:
+        args += ["--best-only", "--better-only"]
+    return args
+
+
+def _terminate_group(proc: subprocess.Popen, *, sigint_grace: float = 5.0,
+                     sigterm_grace: float = 3.0) -> None:
+    """Stop a permuter process group cleanly (SIGINT first avoids semaphore leaks)."""
+    for sig, grace in ((signal.SIGINT, sigint_grace), (signal.SIGTERM, sigterm_grace), (signal.SIGKILL, None)):
+        if proc.poll() is not None:
+            return
+        try:
+            os.killpg(proc.pid, sig)
+        except OSError:
+            return
+        try:
+            proc.wait(timeout=grace)
+            return
+        except subprocess.TimeoutExpired:
+            continue
+
+
+def strict_score_candidate(out: Path, source: Path) -> tuple[dict | None, str | None]:
+    """Score a candidate source.c strictly with score_fn.py --json --no-queue."""
+    try:
+        meta = json.loads((out / "permute.json").read_text())
+    except (OSError, ValueError) as exc:
+        return None, f"cannot read permute.json: {exc}"
+    args = [meta["name"], str(source), "--json", "--no-queue"]
+    if meta.get("compiled_symbol"):
+        args += ["--compiled-symbol", meta["compiled_symbol"]]
+    r = subprocess.run([sys.executable, str(ROOT / "tools" / "score_fn.py"), *args],
+                       cwd=ROOT, capture_output=True, text=True,
+                       env=dict(os.environ, LSW1_BENCH_SOURCE="permuter"))
+    try:
+        rep = json.loads(r.stdout)
+    except json.JSONDecodeError:
+        return None, (r.stderr or r.stdout).strip()[-400:] or f"score_fn exited {r.returncode}"
+    rep["returncode"] = r.returncode
+    return rep, None
+
+
+def run_permuter(out: Path, extra: list[str], *, jobs: int | None = None,
+                 timeout: float = DEFAULT_TIMEOUT, stall: float = DEFAULT_STALL,
+                 stream: bool = False, diff_lines: int = DEFAULT_DIFF_LINES,
+                 poll_interval: float = 0.5) -> int:
     checkout = permuter_checkout()
     if not (checkout / "permuter.py").is_file():
         print(f"error: decomp-permuter not found at {checkout}; run bash tools/fetch_permuter.sh",
@@ -548,7 +677,148 @@ def run_permuter(out: Path, extra: list[str]) -> int:
         return 2
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(SHIM), env.get("PYTHONPATH")]))
-    return subprocess.call([sys.executable, str(checkout / "permuter.py"), str(out), *extra], env=env)
+    perm_args = build_permuter_args(extra, jobs, stream=stream)
+    cmd = [sys.executable, str(checkout / "permuter.py"), str(out), *perm_args]
+    if stream:
+        return subprocess.call(cmd, env=env)
+
+    env["PYTHONUNBUFFERED"] = "1"
+    before = {p.name for _, p in _output_dirs(out)}
+    log_path = out / "permuter.log"
+    started = time.monotonic()
+    last_progress = started
+    saw_base = False
+    best_run_score: int | None = None
+    stop_reason: str | None = None
+    with log_path.open("wb") as log_file:
+        proc = subprocess.Popen(cmd, env=env, stdout=log_file, stderr=subprocess.STDOUT,
+                                stdin=subprocess.DEVNULL, start_new_session=True)
+        try:
+            while proc.poll() is None:
+                now = time.monotonic()
+                if not saw_base:
+                    try:
+                        with log_path.open("rb") as f:
+                            head = f.read(8192)
+                        m = _LOG_BASE.search(head)
+                        if m:
+                            saw_base = True
+                            base_seen = int(m.group(1))
+                            best_run_score = base_seen if best_run_score is None else min(best_run_score, base_seen)
+                            last_progress = now
+                    except OSError:
+                        pass
+                for (score, _), p in _output_dirs(out):
+                    if p.name in before:
+                        continue
+                    if best_run_score is None or score < best_run_score:
+                        best_run_score = score
+                        last_progress = now
+                if timeout > 0 and (now - started) >= timeout:
+                    stop_reason = f"timeout ({timeout:g}s)"
+                    _terminate_group(proc)
+                    break
+                if stall > 0 and (now - last_progress) >= stall:
+                    stop_reason = f"stalled ({stall:g}s without improvement)"
+                    _terminate_group(proc)
+                    break
+                time.sleep(poll_interval)
+        except KeyboardInterrupt:
+            stop_reason = "interrupted"
+            _terminate_group(proc)
+        proc.wait()
+
+    elapsed = time.monotonic() - started
+    parsed = parse_permuter_log(log_path.read_bytes() if log_path.is_file() else b"")
+    all_outs = _output_dirs(out)
+    new_outs = [(s, p) for s, p in all_outs if p.name not in before]
+    best_new = new_outs[0] if new_outs else None
+    base_val = parsed["base_score"]
+    # Improvement trajectory from log and any new strictly-better outputs.
+    improvements = list(parsed["improvements"])
+    if best_new and (base_val is None or best_new[0][0] < base_val):
+        if not improvements or best_new[0][0] < improvements[-1]:
+            improvements.append(best_new[0][0])
+    if best_new:
+        best_val = best_new[0][0] if base_val is None else min(base_val, best_new[0][0])
+    else:
+        best_val = base_val
+
+    matched_zero = parsed["found_zero"] or (best_new is not None and best_new[0][0] == 0)
+    if matched_zero:
+        stop_reason = "matched (score 0)"
+        rc = 0
+    elif stop_reason == "interrupted":
+        rc = 130
+    elif stop_reason is not None:
+        rc = 0
+    elif proc.returncode == 0:
+        stop_reason = "finished (exhausted)"
+        rc = 0
+    else:
+        stop_reason = f"permuter error (exit {proc.returncode})"
+        rc = proc.returncode or 2
+
+    iters = parsed["iterations"]
+    errors = parsed["errors"]
+    if iters is None:
+        iter_s = "n/a"
+        err_s = "n/a"
+    else:
+        iter_s = f"{iters:,}"
+        pct = (100.0 * errors / iters) if iters else 0.0
+        err_s = f"{errors:,} ({pct:.1f}%)"
+    imp_s = f"{len(improvements)} ({' -> '.join(str(x) for x in improvements)})" if improvements else "0"
+    print(f"permuter: base={base_val if base_val is not None else '?'}  "
+          f"best={best_val if best_val is not None else '?'}  "
+          f"improvements={imp_s}  iters={iter_s}  errors={err_s}  "
+          f"elapsed={elapsed:.1f}s  stopped={stop_reason}")
+    print(f"log: {_rel(log_path)}")
+
+    if rc not in (0, 130):
+        if parsed["tail"]:
+            print("\n".join(parsed["tail"]), file=sys.stderr)
+        return rc
+
+    if best_new and (base_val is None or best_new[0][0] < base_val or best_new[0][0] == 0):
+        cand_dir = best_new[1]
+        cand_src = cand_dir / "source.c"
+        print(f"output: {_rel(cand_src)}")
+        rep, err = strict_score_candidate(out, cand_src)
+        if rep is not None:
+            print(f"strict: {rep['verdict']}  score={rep.get('score')}  "
+                  f"exact={rep.get('exact_insns')}/{rep.get('target_insns')}  mine_insns={rep.get('mine_insns')}")
+        else:
+            print(f"strict: ERROR ({err})")
+        if diff_lines > 0:
+            try:
+                meta = json.loads((out / "permute.json").read_text())
+                sym = meta.get("compiled_symbol") or meta["name"]
+                meta_name = meta["name"]
+                base_file = out / "base_plain.c" if (out / "base_plain.c").is_file() else out / "base.c"
+                lines = permute_review.short_review(
+                    sym, base_file.read_text(errors="replace"), cand_src.read_text(errors="replace"),
+                    max_diff_lines=diff_lines,
+                    cmd_hint=f"python3 tools/permute_review.py {meta_name} {cand_dir.name}")
+                for ln in lines:
+                    print(ln)
+            except (OSError, ValueError, KeyError):
+                pass
+        if rep is not None and rep.get("verdict") == "MATCH" and rep.get("returncode") == 0:
+            try:
+                meta_name = json.loads((out / "permute.json").read_text())["name"]
+            except (OSError, ValueError, KeyError):
+                meta_name = out.name
+            print(f"next: port {_rel(cand_src)} into the unit source, then verify_fn.py {meta_name} "
+                  "--build --strict-symbols")
+    elif best_new:
+        print(f"output: {_rel(best_new[1] / 'source.c')} (tied base score {base_val})")
+    elif all_outs:
+        prior_score, prior_dir = all_outs[0]
+        print(f"output: none new (prior best: score {prior_score[0]} at {_rel(prior_dir / 'source.c')})")
+    else:
+        print("output: none")
+    return rc
 
 
 def main(argv=None) -> int:
@@ -563,6 +833,16 @@ def main(argv=None) -> int:
     ap.add_argument("--ledger", type=Path, default=shared_work.ledger_dir())
     ap.add_argument("--force", action="store_true", help="replace an existing directory")
     ap.add_argument("--run", action="store_true", help="start the permuter; arguments after -- pass through")
+    ap.add_argument("-j", "--jobs", type=int,
+                    help="permuter workers for --run (default: shared jobs.default_jobs())")
+    ap.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT,
+                    help=f"wall-clock limit in seconds for --run (default {DEFAULT_TIMEOUT:g}; 0: no limit)")
+    ap.add_argument("--stall", type=float, default=DEFAULT_STALL,
+                    help=f"stop --run after this many seconds without improvement (default {DEFAULT_STALL:g}; 0: never)")
+    ap.add_argument("--stream", action="store_true",
+                    help="stream raw permuter output directly instead of logging to permuter.log")
+    ap.add_argument("--diff-lines", type=int, default=DEFAULT_DIFF_LINES,
+                    help=f"max body diff lines printed after --run (default {DEFAULT_DIFF_LINES}; 0: skip)")
     args, extra = ap.parse_known_args(argv)
     if extra and extra[0] == "--":
         extra = extra[1:]
@@ -573,12 +853,14 @@ def main(argv=None) -> int:
     if missing:
         print("error: toolchain not bootstrapped; run bash tools/bootstrap.sh", file=sys.stderr)
         return 2
-    rel = out.relative_to(ROOT) if out.is_relative_to(ROOT) else out
-    reuse = args.run and not args.force and not args.body and (out / "settings.toml").is_file()
+    rel = _rel(out)
+    fresh_input = bool(args.force or args.body or args.source)
+    reuse = args.run and not fresh_input and (out / "settings.toml").is_file()
+    rep = None
     if not reuse:
         try:
-            meta = setup(args.name, out, args.source, args.compiled_symbol, args.ledger.resolve(), args.force,
-                         args.body)
+            meta = setup(args.name, out, args.source, args.compiled_symbol, args.ledger.resolve(),
+                         force=bool(args.force or (args.run and fresh_input)), body=args.body)
             rep = base_score(out)
         except (vf.ToolError, ValueError, OSError) as e:
             print(f"error: {e}", file=sys.stderr)
@@ -595,8 +877,12 @@ def main(argv=None) -> int:
         for w in warnings(rep, meta):
             print(f"warning: {w}")
     if args.run:
-        return run_permuter(out, extra)
-    print(f"next: python3 tools/permute_setup.py {args.name} --run -- --stop-on-zero")
+        if rep is not None and rep.get("verdict") == "MATCH" and not args.stream:
+            print("base is already a strict MATCH; skipping permuter.")
+            return 0
+        return run_permuter(out, extra, jobs=args.jobs, timeout=args.timeout, stall=args.stall,
+                            stream=args.stream, diff_lines=args.diff_lines)
+    print(f"next: python3 tools/permute_setup.py {args.name} --run")
     return 0
 
 

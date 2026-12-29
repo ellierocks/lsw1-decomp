@@ -300,6 +300,40 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(values, [0, 1, -1, 8, 9, 3, 4, 5])
         self.assertEqual(vs.default_case_dims(["    default:"]), [])
 
+    def test_timeout_stops_search_cleanly(self):
+        import time
+
+        def slow_scorer(text, index):
+            time.sleep(0.03)
+            return report("MISMATCH", 1)
+
+        res = vs.search("f", SOURCE, slow_scorer, jobs=1, limit=500, timeout=0.08)
+        self.assertIn("time limit", res["stopped"])
+        self.assertLess(res["tried"], 500)
+
+    def test_main_exits_zero_on_mismatch_and_summarizes_dims(self):
+        import contextlib
+        import io
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "c.c"
+            out_path = Path(tmp) / "best.c"
+            src.write_text(SOURCE)
+            buf = io.StringIO()
+            with mock.patch.object(vs.osr, "search_workers", return_value=contextlib.nullcontext()), \
+                    mock.patch.object(vs.osr, "score_source", return_value=report("MISMATCH", 2)), \
+                    contextlib.redirect_stdout(buf):
+                rc = vs.main(["f", str(src), "--limit", "3", "-j", "1", "-o", str(out_path)])
+            self.assertEqual(rc, 0)
+            text = buf.getvalue()
+            self.assertIn("dims (", text)
+            self.assertIn("unchanged", text)
+            self.assertNotIn("variants exceed --limit", text)
+            self.assertTrue(out_path.is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

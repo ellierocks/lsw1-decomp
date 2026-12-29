@@ -221,7 +221,7 @@ if [ "$inner" = 0 ]; then
         for t in "${targets[@]}"; do
             [ -d "$pdir/$t" ] || echo "  note: $pdir/$t missing; the queue runs permute_setup.py $t first"
             echo "  $t: timeout -k 60 min(${hours}h, time left) nice -n 10 python3 tools/permute_setup.py" \
-                "$t --run -- -j $njobs --stop-on-zero --best-only >> $pdir/$t/overnight.log"
+                "$t --run --timeout 0 --stall 0 --stream -- -j $njobs --stop-on-zero --best-only >> $pdir/$t/overnight.log"
         done
         echo "files: $backlog $queue_targets $queue_log $queue_summary"
         exit 0
@@ -400,7 +400,7 @@ run_target() {
         read -r -a jobcmd <<<"$PERMUTE_LONG_JOB_CMD"
         jobcmd+=("$t" "$njobs")
     else
-        jobcmd=(python3 tools/permute_setup.py "$t" --run -- -j "$njobs" --stop-on-zero --best-only)
+        jobcmd=(python3 tools/permute_setup.py "$t" --run --timeout 0 --stall 0 --stream -- -j "$njobs" --stop-on-zero --best-only)
     fi
     local guard=()
     [ -z "$stall" ] || guard=(stall_guard "$t" "$(awk -v m="$stall" -v s="$hour_secs" 'BEGIN { printf "%.3f", m * s / 60 }')")
