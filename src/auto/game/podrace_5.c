@@ -914,6 +914,100 @@ static const u32 unk_801AFC50[19] = {
 static const char unk_801AFC9C[] = "Sniper%d";
 static const u32 unk_801AFCA8[3] = { 0x3F000000, 0, 0 };
 
+struct sniper_s {
+    struct pod_vec_s pos;
+    struct pod_vec_s target_pos;
+    f32 timer;
+    f32 lock_timer;
+};
+
+struct sniper_mtx_s {
+    f32 m[16];
+};
+
+extern s32 lbl_8040B2D8;
+extern struct sniper_s lbl_804071B4[];
+extern f32 lbl_80409CA8;
+extern f32 lbl_80409CA4;
+extern f32 lbl_80409CA0;
+extern f32 lbl_80409C9C;
+extern s32 lbl_80409CAC;
+extern f32 lbl_804091B8;
+extern f32 lbl_804091BC;
+extern u16 lbl_8040B120;
+extern u16 lbl_8040B05C;
+extern s32 lbl_80409008;
+void fn_800BA584(struct pod_vec_s *, struct pod_vec_s *, struct pod_vec_s *, f32, struct pod_vec_s *);
+f32 NuVecDist(struct pod_vec_s *, struct pod_vec_s *, struct pod_vec_s *);
+void fn_8000DD40(struct sniper_mtx_s *, u16);
+void fn_8000E3C0(struct sniper_mtx_s *, u16);
+s32 AddBolt(void *, struct pod_vec_s *, struct sniper_mtx_s *, f32, f32, f32, f32, s8, u16);
+u32 NuRandInt(void);
+
+s32 fn_8014D1F8(void) {
+    struct pod_vec_s d;
+    struct pod_vec_s aim;
+    struct sniper_mtx_s mtx;
+    struct sniper_s *s = lbl_804071B4;
+    s32 i;
+    s32 j;
+    u8 *pl;
+
+    for (i = 0; i < lbl_8040B2D8; i++, s++) {
+        s32 in_range = 0;
+        for (j = 0; j < 2; j++) {
+            pl = (u8 *)gPlayer1Pointer[j];
+            if (pl != NULL && (*(u32 *)(pl + 0x20C) & 0x80080000) == 0x80080000) {
+                f32 dsq;
+                d.x = *(f32 *)(pl + 0x90) - s->target_pos.x;
+                d.z = *(f32 *)(pl + 0x98) - s->target_pos.z;
+                dsq = d.x * d.x + d.z * d.z;
+                if (dsq < lbl_80409CA8 * lbl_80409CA8) {
+                    in_range = 1;
+                    if (dsq < lbl_80409CA4 * lbl_80409CA4) {
+                        s->lock_timer = lbl_80409CA0;
+                    }
+                }
+            }
+        }
+        lbl_804071B4[i].timer += lbl_80408E9C;
+        if (in_range && lbl_804071B4[i].timer >= lbl_80409C9C) {
+            f32 dist;
+            lbl_804071B4[i].timer = 0.0f;
+            if (s->lock_timer > 0.0f) {
+                if (lbl_80409008 != 0) {
+                    lbl_80409CAC = (lbl_80409CAC == 0);
+                } else {
+                    lbl_80409CAC = 0;
+                }
+                if (lbl_80409CAC != 0) {
+                    pl = (u8 *)lbl_80409008;
+                } else {
+                    pl = (u8 *)lbl_80409004;
+                }
+                fn_800BA584(&s->pos, (struct pod_vec_s *)(pl + 0x90), (struct pod_vec_s *)(pl + 0x78), lbl_804091B8, &aim);
+                NuVecAdd(&aim, &aim, &s->pos);
+                s->lock_timer -= lbl_80408E9C;
+                if (s->lock_timer < 0.0f) {
+                    s->lock_timer = 0.0f;
+                }
+            } else {
+                aim.x = 0.0f;
+                aim.y = 0.0f;
+                aim.z = lbl_80409CA4 * fn_8000C038();
+                NuVecRotateY(&aim, &aim, NuRandInt());
+                NuVecAdd(&aim, &aim, &lbl_804071B4[i].target_pos);
+            }
+            dist = NuVecDist(&aim, &lbl_804071B4[i].pos, &d);
+            lbl_8040B120 = fn_8000ABDC(d.x, d.z);
+            lbl_8040B05C = fn_8000ABDC(-d.y, dist);
+            fn_8000DD40(&mtx, lbl_8040B05C);
+            fn_8000E3C0(&mtx, lbl_8040B120);
+            AddBolt(NULL, &lbl_804071B4[i].pos, &mtx, lbl_804091B8, lbl_804091BC, 0.0f, 0.0f, 6, 0);
+        }
+    }
+}
+
 void PodraceCreateMine(void) {
     s32 *mines;
     s32 i;
