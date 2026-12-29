@@ -8617,8 +8617,8 @@ static const char * const unk_801A2E48[10] = {
     unk_801A2E20, unk_801A2E28, unk_801A2E30, unk_801A2E38, unk_801A2E40,
 };
 
-/* Retail .rodata 0x801A2E70..0x801A4F20 (stripped/unmatched pool). */
-static const u32 unk_801A2E70[1463] = {
+/* Retail .rodata 0x801A2E70..0x801A2FD8 (stripped/unmatched pool). */
+static const u32 unk_801A2E70[90] = {
     0x46696E61, 0x6C466967, 0x68740000, 0x646F6F72, 0x5F666967, 0x68740000,
     0, 0x3F800000, 0x426F6E75, 0x734C6576, 0x656C436F, 0x6D706C65, 0x74650000, 0x4C5F3100,
     0x4C5F3200, 0x4C5F3300, 0x4C5F3400, 0x4C5F3500, 0x455F3100, 0x455F3200, 0x455F3300, 0x455F3400,
@@ -8630,8 +8630,205 @@ static const u32 unk_801A2E70[1463] = {
     0x436F756E, 0x74657242, 0x5F256400, 0, 0x5461626C, 0x655F0000, 0x436F756E, 0x74657241,
     0x5F000000, 0x4D61696E, 0x526F6F6D, 0x5F426569, 0x6E675365, 0x72766564, 0, 0x3F800000,
     0x70617274, 0x79000000, 0x44657874, 0x65725F4F, 0x72696769, 0x6E000000, 0x64657874, 0x65720000,
-    0x77616974, 0x72657373, 0, 0, 0x5461626C, 0x6525645F, 0x25640000, 0x5461626C,
-    0x655F2564, 0, 0, 0, 0x43300000, 0x80000000, 0x5F6F6666, 0,
+    0x77616974, 0x72657373, 0, 0,
+};
+
+struct MapEMsg {
+    u8 pad0[0x28];
+    f32 val;
+};
+
+struct MapEState {
+    void *areas[5];
+    void *paths[5];
+    u8 pad28[0x28];
+    s16 curRoom;
+    s16 spawnCount;
+    s16 tableCount;
+    s16 pad56;
+    f32 f58;
+    void *partner;
+    void *f60;
+    void *caller;
+    struct MapEMsg *roomMsg;
+    s32 f6c;
+    s32 ids[4];
+    s32 vals[4];
+    void *tables[8];
+};
+
+struct MapEPathNode {
+    u8 pad0[4];
+    struct nuvec_s pos;
+    u8 pad10[0x48];
+};
+
+struct MapEPathEdge {
+    u8 a;
+    u8 b;
+    u8 pad2[0x26];
+};
+
+struct MapEPath {
+    u8 pad0[0x12];
+    u16 edgeCount;
+    u8 pad14[0x64];
+    struct MapEPathNode *nodes;
+    struct MapEPathEdge *edges;
+};
+
+struct MapEAISys {
+    u8 pad0[0xC];
+    struct {
+        u8 pad0[8];
+        struct MapEPath *path;
+    } *curPath;
+};
+
+extern s32 lbl_801D68CC[];
+extern char lbl_801A2FA8[];
+s32 fn_8012C994(void *, s32, f32);
+s32 AISysSetLevelPath(void *, void *);
+void AISysCharacterSetPath(void *, void *);
+u32 NuRandInt(void);
+u8 *AddDynamicCreature(s32, void *, u32, char *, s32, s32, s32);
+
+static inline void MapE_GetRandomPos(struct nuvec_s *out)
+{
+    struct MapEPath *path = ((struct MapEAISys *)lbl_80409410->unk2E8)->curPath->path;
+    if (path->edgeCount != 0) {
+        struct MapEPathEdge *edge = &path->edges[NuRandInt() % path->edgeCount];
+        struct nuvec_s *pa = &path->nodes[edge->a].pos;
+        struct nuvec_s *pb = &path->nodes[edge->b].pos;
+        NuVecSub(out, pb, pa);
+        NuVecScale(out, out, fn_8000C038());
+        NuVecAdd(out, out, pa);
+    }
+}
+
+void MapEGoneThroughDoor(void)
+{
+    struct nuvec_s pos;
+    s16 avail[0x85];
+    char buf[0x20];
+    s32 room = -1;
+    s32 i;
+    s32 j;
+    u8 *obj;
+
+    for (i = 0; i < 5; i++) {
+        if (fn_8012C994(((struct MapEState *)lbl_803ED35C)->areas[i], lbl_803E8284[*(s8 *)((u8 *)lbl_80409004 + 0x284)], 0.0f) != 0) {
+            room = i;
+            break;
+        }
+    }
+    if (room == -1) {
+        return;
+    }
+    if (room == ((struct MapEState *)lbl_803ED35C)->curRoom) {
+        return;
+    }
+    ((struct MapEState *)lbl_803ED35C)->curRoom = room;
+
+    {
+        s16 *av = avail;
+        if (((struct MapEState *)lbl_803ED35C)->paths[(s16)room] != NULL) {
+            if (AISysSetLevelPath((void *)lbl_80409410->unk2E8, ((struct MapEState *)lbl_803ED35C)->paths[(s16)room]) != 0) {
+                for (i = 0; i < 8; i++) {
+                    obj = (u8 *)gPlayer1Pointer[i];
+                    if (obj != NULL && *(s32 *)(obj + 0x20C) < 0) {
+                        AISysCharacterSetPath(obj + 0x2A0, ((struct MapEAISys *)lbl_80409410->unk2E8)->curPath->path);
+                        AISysGetCharacterPathPos((void *)lbl_80409410->unk2E8, obj, obj + 0x2A0, 0xFF, *(s8 *)(obj + 0x285));
+                    }
+                }
+            }
+        }
+
+        for (i = 0; i < 0x85; i++) {
+            av[i] = (*(s16 **)((u8 *)lbl_80408DF0 + 0x1C))[i];
+        }
+        {
+            s32 k;
+            u8 *c = (u8 *)lbl_80409430;
+            for (k = 0; k < lbl_8040B058; k++, c += 0x1098) {
+                if (*(s32 *)(c + 0x20C) < 0) {
+                    av[*(s16 *)(c + 0x1074)] = -1;
+                }
+            }
+        }
+        av[0x6A] = -1;
+        av[0x49] = -1;
+        av[0x5E] = -1;
+        av[1] = -1;
+        av[0x7F] = -1;
+
+        obj = (u8 *)lbl_80409430;
+        for (i = 0; i < lbl_8040B058; i++, obj += 0x1098) {
+            if (*(s32 *)(obj + 0x20C) < 0 && *(s8 *)(obj + 0x284) == -1 && *(u8 *)(obj + 0x346) == 0xFF) {
+                *(s32 *)(obj + 0xEF4) = 0;
+                fn_800D05E0(obj);
+            }
+        }
+
+        ((struct MapEState *)lbl_803ED35C)->spawnCount = 0;
+        ((struct MapEState *)lbl_803ED35C)->partner = NULL;
+        ((struct MapEState *)lbl_803ED35C)->f60 = NULL;
+        ((struct MapEState *)lbl_803ED35C)->caller = NULL;
+        SetAIMessage(lbl_80408F58, (char *)lbl_801A2F4C, ((struct MapEState *)lbl_803ED35C)->f6c, 0.0f);
+
+        for (i = 0; i < lbl_801D68CC[((struct MapEState *)lbl_803ED35C)->curRoom]; i++) {
+            s32 pool[0x85];
+            s32 *pp = pool;
+            s32 n = 0;
+            s32 chosen;
+            for (j = 0; j < 0x85; j++) {
+                if (av[j] != -1) {
+                    pp[n++] = j;
+                }
+            }
+            if (n != 0) {
+                chosen = pool[NuRandInt() % (u32)n];
+            } else {
+                chosen = -1;
+            }
+            if (chosen == -1) {
+                break;
+            }
+            MapE_GetRandomPos(&pos);
+            obj = AddDynamicCreature(chosen, &pos, NuRandInt() & 0xFFFF, lbl_801A2FA8, 0, 0, 0);
+            if (obj != NULL) {
+                *(void (**)(void))(obj + 0xEF4) = fn_800CF198;
+                *(u32 *)(obj + 0x105C) |= 1;
+                {
+                    s16 *ep = &av[chosen];
+                    *ep = -1;
+                }
+                ((struct MapEState *)lbl_803ED35C)->spawnCount++;
+            }
+        }
+    }
+
+    if (((struct MapEState *)lbl_803ED35C)->roomMsg != NULL) {
+        ((struct MapEState *)lbl_803ED35C)->roomMsg->val = (f32)((struct MapEState *)lbl_803ED35C)->curRoom;
+    }
+    ((struct MapEState *)lbl_803ED35C)->tableCount = 0;
+    for (i = 0; i < 8; i++) {
+        if (((struct MapEState *)lbl_803ED35C)->curRoom != 0) {
+            sprintf(buf, "Table%d_%d", ((struct MapEState *)lbl_803ED35C)->curRoom, i);
+        } else {
+            sprintf(buf, "Table_%d", i);
+        }
+        ((struct MapEState *)lbl_803ED35C)->tables[i] = AIPathFindLocator(lbl_80409410->unk2E8, (s32 *)buf);
+        if (((struct MapEState *)lbl_803ED35C)->tables[i] == NULL) {
+            break;
+        }
+        ((struct MapEState *)lbl_803ED35C)->tableCount++;
+    }
+}
+
+/* Retail .rodata 0x801A3000..0x801A455C (stripped/unmatched pool). */
+static const u32 unk_801A3000[1363] = {
+    0x5F6F6666, 0,
     0x5F6F6E00, 0x65703100, 0x65703200, 0x65703300, 0x6C6F636B, 0x5F325F6F, 0x66660000, 0x6C6F636B,
     0x5F325F6F, 0x6E000000, 0x6C6F636B, 0x5F335F6F, 0x66660000, 0x6C6F636B, 0x5F335F6F, 0x6E000000,
     0x66616465, 0x5F77696E, 0x646F7731, 0, 0x66616465, 0x5F77696E, 0x646F7732, 0,
