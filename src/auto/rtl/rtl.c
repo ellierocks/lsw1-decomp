@@ -817,3 +817,117 @@ static const u32 unk_80199834[97] = {
 
 /* .bss: retail range, address order (tools/bss_promote.py) */
 u32 lbl_802C4EC8[0x14 / sizeof(u32)] __attribute__((section(".bss")));
+
+extern void fn_800140EC(void *);
+extern void fn_80014248(u32);
+extern void fn_80025C38(s32, s32, s32, s32, u32, u32);
+extern void fn_80027A48(s32, s32, s32, s32, u32, u32);
+extern void fn_80027EA4(s32, s32, s32, const char *, ...);
+extern s32 lbl_8040A614;
+extern s32 lbl_8040AD04;
+extern s32 lbl_8040AD14;
+
+struct rtl_item_s {
+    struct rtl_item_s *next;
+    u8 pad04[0x38];
+    s32 (*draw)(s32, struct rtl_item_s *, s32, s32, s32, s32);
+};
+
+struct rtl_menu_s {
+    struct rtl_item_s *first;
+    u8 pad04[4];
+    struct rtl_item_s *sel;
+    struct rtl_item_s *top;
+    struct rtl_item_s *cur;
+    s32 x;
+    s32 y;
+    s32 w;
+    s32 h;
+    void *font;
+    u8 pad28[4];
+    const char *title;
+    u8 pad30[4];
+    struct rtl_menu_s *child;
+};
+
+s32 fn_8006ECF0(struct rtl_menu_s *menu)
+{
+    s32 y;
+    s32 h;
+
+    y = menu->y;
+    if (menu->font != NULL) {
+        fn_800140EC(menu->font);
+    }
+
+    if (menu->title != NULL) {
+        s32 ty, toff;
+        h = (lbl_8040AD04 + (lbl_8040AD04 >> 2)) >> 3;
+        ty = y << 3;
+        toff = (((h << 3) - lbl_8040AD04) >> 1) + lbl_8040AD14;
+        fn_80025C38(menu->x << 4, ty, menu->w << 4, h << 3, 0x80000000, lbl_802C4EC8[lbl_80408758]);
+        y += h;
+        fn_80014248(0x80FFFFFF);
+        fn_80027EA4((menu->x + 1) << 4, ty + toff, 0, menu->title);
+    }
+
+    if (menu->top != NULL) {
+        struct rtl_item_s *item = menu->top;
+        s32 scrollDown = 0;
+        if (menu->sel != NULL) {
+            scrollDown = 1;
+        }
+
+        if (item != menu->first) {
+            s32 nextY;
+            h = (lbl_8040AD04 + (lbl_8040AD04 >> 2)) >> 4;
+            fn_80025C38(menu->x << 4, y << 3, menu->w << 4, h << 3, 0x80000000, lbl_802C4EC8[lbl_80408758]);
+            nextY = y + h;
+            fn_80027694((menu->x * 2 + menu->w) << 3, (y + 1) << 3, ((menu->x * 2 + menu->w) << 3) - ((h - 2) << 4), (nextY - 2) << 3, 0x80FFFFFF, lbl_802C4EC8[0]);
+            fn_80027694((menu->x * 2 + menu->w) << 3, (y + 1) << 3, ((menu->x * 2 + menu->w) << 3) + ((h - 2) << 4), (nextY - 2) << 3, 0x80FFFFFF, lbl_802C4EC8[0]);
+            y = nextY;
+        }
+
+        menu->cur = item;
+        do {
+            s32 selected;
+            s32 ix, iw, ih;
+
+            if (item == menu->sel) {
+                scrollDown = 0;
+            }
+            selected = (item == menu->sel && menu->child == NULL);
+            ix = menu->x;
+            iw = menu->w;
+            lbl_8040A614 = iw;
+            ih = item->draw(0, item, ix, y, iw, selected);
+            if (selected) {
+                fn_80027A48((ix + 1) << 4, y << 3, (lbl_8040A614 - 1) << 4, (ih - 1) << 3, 0x80FFFFFF, lbl_802C4EC8[0]);
+            }
+            fn_8006EBC4((u8 *)item, ix, y, iw, ih);
+            y += ih;
+            item = item->next;
+            if (item != NULL) {
+                if (y >= menu->y + menu->h) {
+                    h = (lbl_8040AD04 + (lbl_8040AD04 >> 2)) >> 4;
+                    fn_80025C38(menu->x << 4, y << 3, menu->w << 4, h << 3, 0x80000000, lbl_802C4EC8[lbl_80408758]);
+                    fn_80027694((menu->x * 2 + menu->w) << 3, (y + h - 2) << 3, ((menu->x * 2 + menu->w) << 3) - ((h - 2) << 4), (y + 1) << 3, 0x80FFFFFF, lbl_802C4EC8[0]);
+                    fn_80027694((menu->x * 2 + menu->w) << 3, (y + h - 2) << 3, ((menu->x * 2 + menu->w) << 3) + ((h - 2) << 4), (y + 1) << 3, 0x80FFFFFF, lbl_802C4EC8[0]);
+                    break;
+                }
+                menu->cur = item;
+            }
+        } while (item != NULL);
+
+        if (scrollDown != 0) {
+            if (menu->top->next != NULL) {
+                menu->top = menu->top->next;
+            }
+        }
+    }
+
+    fn_80027A48((menu->x - 1) << 4, (menu->y - 1) << 3, (menu->w + 2) << 4, (y - menu->y + 2) << 3, 0x80000000, lbl_802C4EC8[0]);
+    if (menu->child != NULL) {
+        fn_8006ECF0(menu->child);
+    }
+}
