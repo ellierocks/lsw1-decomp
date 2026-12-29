@@ -3957,4 +3957,3 @@ void fn_8008F3D4(void *processArg, char *name)
 
 /* Retail pool retained from unreconstructed or stripped definitions. */
 static const u32 unk_8019CAAC[5] = { 0, 0, 0, 0, 0x3F000000 };
-

@@ -2748,4 +2748,3 @@ static u8 lbl_802E0C94[0x30] __attribute__((section(".bss")));
 static u8 lbl_802E0CC4[0x10] __attribute__((section(".bss")));
 static u8 lbl_802E0CD4[0x4] __attribute__((section(".bss")));
 static u8 lbl_802E0CD8[0x28C] __attribute__((section(".bss")));
-
