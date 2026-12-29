@@ -17,20 +17,24 @@ fi
 if [[ ! -f build/tools/dtk_patched ]]; then
     bash tools/build_patched_dtk.sh
 fi
-python3 configure.py
+# A receipt ties a successful fresh build to the bytes of all its inputs.
+seed_state=
+if [[ -z ${LSW1_NO_SEED:-} && -z ${LSW1_REFRESH:-} && ! -e build/GL5E4F ]]; then
+    seed_state=$(python3 tools/seed_build.py --prepare) || seed_state=
+fi
+if [[ $seed_state != seeded ]]; then
+    python3 configure.py
+fi
 # Shared-toolchain worktrees: keep ninja from refetching tools other worktrees are running.
 # Record the downloaded tools in this checkout's log without touching the shared files.
 if [[ -L build/tools && -z ${LSW1_REFRESH:-} ]]; then
     python3 tools/ninja_mark_tools.py --primary "$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
 fi
-# A fresh worktree would otherwise rebuild every object, because checkout stamps sources
-# with the current time. Seed a clean worktree that already built this commit (read-only there).
-if [[ ! -d build/GL5E4F/obj && -z ${LSW1_NO_SEED:-} ]]; then
-    python3 tools/seed_build.py || echo 'note: build seed failed; ninja will build from scratch' >&2
-fi
 # Share the cores with sibling worktrees (LSW1_JOBS overrides; see tools/jobs.py).
 JOBS=$(python3 tools/jobs.py)
-ninja -j "$JOBS" build/GL5E4F/report.json
-ninja -j "$JOBS" build/GL5E4F/main.dol
+ninja -j "$JOBS" build/GL5E4F/report.json build/GL5E4F/main.dol
 python3 tools/dol_compare.py build/GL5E4F/main.dol orig/GL5E4F/sys/main.dol --linked-units
 python3 tools/matching_progress.py
+if [[ -n $seed_state && $seed_state != seeded ]]; then
+    python3 tools/seed_build.py --record "$seed_state" || true
+fi

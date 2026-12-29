@@ -13,14 +13,13 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 
 FAKE_SETUP = """#!/usr/bin/env python3
-import sys
-from pathlib import Path
+import os, sys
 name = sys.argv[1]
+os.makedirs("work/permute/" + name, exist_ok=True)
 if name.startswith("badsetup"):
-    Path("work/permute", name).mkdir(parents=True, exist_ok=True)   # half-made, like a failed base score
+    # half-made, like a failed base score
     print("error: cannot set up " + name, file=sys.stderr)
     sys.exit(2)
-Path("work/permute", name).mkdir(parents=True, exist_ok=True)
 print("base: 100")
 """
 
@@ -33,12 +32,13 @@ mkdir -p "$dir"
 echo "$(date +%s.%N) start $name" >>events.txt
 echo "base score = 100"
 case $name in
-    match*) sleep "${JOB_SECS:-0.3}"; mkdir -p "$dir/output-0-1" ;;
-    improve*) sleep "${JOB_SECS:-0.3}"; mkdir -p "$dir/output-50-1" ;;
-    fail*) sleep 0.1; echo "boom"; echo "$(date +%s.%N) end $name" >>events.txt; exit 3 ;;
+    match*) sleep "${JOB_SECS:-0.12}"; mkdir -p "$dir/output-0-1" ;;
+    improve*) sleep "${JOB_SECS:-0.12}"; mkdir -p "$dir/output-50-1" ;;
+    fail*) echo "boom"; echo "$(date +%s.%N) end $name" >>events.txt; exit 3 ;;
     slow*) exec sleep "${SLOW_SECS:-30}" ;;
     climb*) for i in 9 8 7 6 5 4; do sleep 0.1; mkdir -p "$dir/output-${i}0-1"; done ;;
-    *) sleep "${JOB_SECS:-0.3}" ;;
+    first) while [[ ! -e release-first ]]; do sleep 0.02; done ;;
+    *) sleep "${JOB_SECS:-0.12}" ;;
 esac
 echo "$(date +%s.%N) end $name" >>events.txt
 """
@@ -113,6 +113,8 @@ class QueueCase(unittest.TestCase):
 class SlotTests(QueueCase):
     def test_slots_stay_full_while_backlog_remains(self):
         names = [f"t{i}" for i in range(6)]
+        for name in names:
+            (self.pdir / name).mkdir(parents=True)
         rc, _ = self.run_queue("--unit", "lsw1-permute", "2", "5", *names)
         self.assertEqual(rc, 0)
         events = self.events()
@@ -134,7 +136,7 @@ class SlotTests(QueueCase):
 
     def test_early_matches_pull_more_targets(self):
         names = [f"match{i}" for i in range(6)]
-        # Total 100 "hours" with 2 slots: matches end after 0.3 s, far before the deadline.
+        # The short fake jobs finish well before the total deadline.
         rc, _ = self.run_queue("--total", "100", "2", "50", *names)
         self.assertEqual(rc, 0)
         log = self.log()
@@ -145,7 +147,6 @@ class SlotTests(QueueCase):
         self.assertEqual(self.events()[0][1], "start")
 
     def test_add_while_running_is_picked_up(self):
-        self.env["JOB_SECS"] = "1.2"
         p = self.start("1", "5", "first")
         self.wait_for("launch first")
         out = self.tool("--add", "extra1", "first", "extra1", "extra2")
@@ -156,18 +157,19 @@ class SlotTests(QueueCase):
         self.assertEqual(out.stdout.count("extra1"), 1)  # repeated argument is added once
         again = self.tool("--add", "extra2")
         self.assertIn("skipped extra2 (already queued)", again.stdout)
+        (self.root / "release-first").touch()
         p.communicate(timeout=20)
         log = self.log()
         for n in ("first", "extra1", "extra2"):
             self.assertIn(f"finish {n} rc=0", log)
 
     def test_add_skips_matched(self):
-        self.env["JOB_SECS"] = "0.8"
         (self.pdir / "done1" / "output-0-1").mkdir(parents=True)
         p = self.start("1", "5", "first")
         self.wait_for("launch first")
         out = self.tool("--add", "done1")
         self.assertIn("skipped done1 (already matched)", out.stdout)
+        (self.root / "release-first").touch()
         p.communicate(timeout=20)
 
     def test_add_when_not_running_fails(self):
@@ -177,7 +179,7 @@ class SlotTests(QueueCase):
         self.assertFalse((self.pdir / "backlog.txt").exists())
 
     def test_total_deadline_stops_launches_and_keeps_backlog(self):
-        self.env["JOB_SECS"] = "0.7"
+        self.env.update(PERMUTE_LONG_HOUR_SECS="0.6", JOB_SECS="0.36")
         names = [f"t{i}" for i in range(8)]
         started = time.time()
         rc, _ = self.run_queue("--total", "2", "1", "5", *names)
@@ -191,6 +193,7 @@ class SlotTests(QueueCase):
         self.assertIn(f"  {names[-1]}", self.summary())
 
     def test_timeout_is_capped_by_time_left(self):
+        self.env["PERMUTE_LONG_HOUR_SECS"] = "0.5"
         started = time.time()
         rc, _ = self.run_queue("--total", "1.5", "1", "100", "slow1")
         self.assertEqual(rc, 0)

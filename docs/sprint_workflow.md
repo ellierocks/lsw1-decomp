@@ -174,9 +174,8 @@ for the normal start path. Extra options and details:
 - `kickoff.py --start` refuses when HEAD is behind `origin/main`, when HEAD
   carries commits from another local branch (`--allow-stacked` for a deliberate
   stack), or when `build/` is missing/stale. It never rebuilds.
-- `build.sh` seeds `build/GL5E4F` from a clean worktree that already built this
-  commit (reflink or copy, never hardlink); set `LSW1_NO_SEED=1` to build from
-  scratch.
+- `build.sh` copies `build/GL5E4F` from a saved build with identical inputs, if there is
+  one (`~/.cache/lsw1/builds`, last four); set `LSW1_NO_SEED=1` to build from scratch.
 - To inspect work a sibling already parked, run
   `python3 tools/worktree_cleanup.py --index-only` and check
   `work/archive/worktrees/INDEX.md` in the main checkout.

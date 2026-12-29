@@ -1,54 +1,106 @@
 #!/usr/bin/env python3
-"""Seed a fresh worktree's build outputs from a clean worktree that already built this commit.
+"""Reuse the verified outputs of a complete build with the same content key.
 
-A new worktree checks sources out with the current mtime, so ninja rebuilds every
-object even when another checkout already built this commit. This copies that
-checkout's `build/GL5E4F` products with a reflink or a plain copy (never a hardlink,
-which would write back into the donor `build/`), rewrites absolute paths so they
-name this worktree, and restores source mtimes from the donor. The donor must be
-clean and its DOL at least as new as its sources: a stale build still makes ninja
-resplit and recompile, which is slower than starting empty. `build.sh` still
-compares the DOL to retail.
-
-    python3 tools/seed_build.py
-
-Skips when `LSW1_NO_SEED` is set, this is the primary checkout, the commits differ,
-or the primary checkout has no `build/GL5E4F`. Never writes outside this worktree.
+Run via build.sh, which saves a snapshot after a fresh build passes the retail
+comparison. Other worktrees copy it using reflinks or regular copies. Snapshots live
+in the shared cache because a worktree's own build changes as soon as someone uses it.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
+import platform
+import re
 import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PRODUCT = Path("build/GL5E4F")
+RECEIPT = Path("receipt.json")
+KEEP = 4  # snapshots; about 52 MB each, shared with the worktrees on btrfs
 DEPS_SIG = b"# ninjadeps\n"
 SKIP_SUFFIX = {".o", ".elf", ".dol", ".a", ".bin", ".exe", ".png", ".jpg"}
+INPUTS = (
+    "src", "include", "config", "orig/GL5E4F/sys/main.dol",
+    "build/compilers", "build/binutils", "build/tools/dtk_patched",
+    "build/tools/objdiff-cli", "build/tools/sjiswrap.exe", "build/tools/wibo",
+    "configure.py", "tools/project.py", "tools/ninja_syntax.py",
+    "tools/download_tool.py", "tools/transform_dep.py", "tools/prodg_cc.py",
+    "tools/prodg_branch_relocs.py", "tools/prodg_rodata_syms.py",
+    "tools/strip_unused.py", "tools/run_prodg_link.py",
+)
+MANIFESTS = ("build.ninja", "objdiff.json", "compile_commands.json")
+GENERATED = (*MANIFESTS, ".ninja_deps", ".ninja_log")
 
 
-def git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+def tree_key(root: Path, paths, *, follow_links: bool = False, changes=None,
+             read_contents: bool = True) -> str:
+    """Hash names and contents, checking that each read saw a stable file."""
+    digest = hashlib.sha256()
+
+    def visit(path: Path, parents: frozenset[Path]) -> None:
+        if path.is_symlink() and not follow_links:
+            raise ValueError(f"unexpected output symlink: {path}")
+        name = os.fsencode(path.relative_to(root)) + b"\0"
+        digest.update(name)
+        if changes is not None:
+            metadata = path.stat(follow_symlinks=follow_links)
+            changes.update(name + struct.pack("<QQQQI", metadata.st_dev, metadata.st_ino,
+                                               metadata.st_size, metadata.st_ctime_ns,
+                                               metadata.st_mode & 0o111))
+        if path.is_dir():
+            real = path.resolve()
+            if real in parents:
+                raise ValueError(f"directory cycle: {path}")
+            digest.update(b"D")
+            for child in sorted(path.iterdir()):
+                visit(child, parents | {real})
+        elif path.is_file():
+            if not read_contents:
+                return
+            with path.open("rb") as stream:
+                before = os.fstat(stream.fileno())
+                content = hashlib.sha256()
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    content.update(chunk)
+            after = path.stat(follow_symlinks=follow_links)
+            if (before.st_ino, before.st_dev, before.st_ctime_ns) != (
+                after.st_ino, after.st_dev, after.st_ctime_ns
+            ):
+                raise ValueError(f"file changed while hashing: {path}")
+            digest.update(b"F" + struct.pack("<I", before.st_mode & 0o111) + content.digest())
+        else:
+            raise ValueError(f"missing or unsupported file: {path}")
+
+    for rel in paths:
+        visit(root / rel, frozenset())
+    return digest.hexdigest()
 
 
-def head(repo: Path) -> str | None:
-    out = git(repo, "rev-parse", "HEAD")
-    return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else None
+def input_changes(repo: Path) -> str:
+    changes = hashlib.sha256()
+    tree_key(repo, INPUTS, follow_links=True, changes=changes, read_contents=False)
+    return changes.hexdigest()
 
 
-def primary_checkout(repo: Path) -> Path | None:
-    out = git(repo, "worktree", "list", "--porcelain")
-    if out.returncode != 0:
-        return None
-    for line in out.stdout.splitlines():
-        if line.startswith("worktree "):
-            return Path(line.split(" ", 1)[1])
-    return None
+def input_keys(repo: Path) -> tuple[str, str]:
+    env = sorted((name, value) for name, value in os.environ.items()
+                 if name.startswith(("WIBO", "WINE", "LD_", "PYTHON", "LC_"))
+                 or name in {"LANG", "TZ", "SOURCE_DATE_EPOCH"})
+    # The tools PATH finds, not PATH itself: each agent harness adds its own directories.
+    host_tools = [os.path.realpath(shutil.which(name) or "") for name in ("python3", "ninja", "sh")]
+    changes = hashlib.sha256()
+    inputs = tree_key(repo, INPUTS, follow_links=True, changes=changes)
+    host = (sys.version, platform.machine(), host_tools)
+    key = hashlib.sha256(json.dumps([2, host, env, inputs]).encode()).hexdigest()
+    return key, changes.hexdigest()
 
 
 def parse_deps(data: bytes) -> tuple[int, list]:
@@ -119,7 +171,7 @@ def rewrite_prefix(records: list, old: bytes, new: bytes) -> list:
 def replace_prefix(data: bytes, old: bytes, new: bytes) -> bytes:
     if old == new or old not in data:
         return data
-    return data.replace(old, new)
+    return re.sub(re.escape(old) + rb'(?=[/"\'\s:\\\0]|$)', lambda _: new, data)
 
 
 def rewrite_tree(root: Path, old: bytes, new: bytes) -> int:
@@ -138,261 +190,167 @@ def rewrite_tree(root: Path, old: bytes, new: bytes) -> int:
     return changed
 
 
-def detach_donor_symlinks(root: Path, donor: Path) -> int:
-    """Replace symlinks that resolve inside DONOR with real copies, so a later write
-    cannot land in the primary checkout."""
-    donor = donor.resolve()
-    replaced = 0
-    links = [p for p in root.rglob("*") if p.is_symlink()]
-    for path in links:
-        target = path.resolve()
-        if donor != target and donor not in target.parents:
-            continue
-        path.unlink()
-        if target.is_dir():
-            copy_tree(target, path)
-        else:
-            copy_file(target, path)
-        replaced += 1
-    return replaced
+def store_root() -> Path:
+    return Path(os.environ.get("LSW1_CACHE", Path.home() / ".cache" / "lsw1")) / "builds"
 
 
-def copy_file(src: Path, dst: Path) -> None:
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    cmd = ["cp", "-a", "--reflink=auto", str(src), str(dst)]
-    out = subprocess.run(cmd, capture_output=True, text=True)
-    if out.returncode != 0:
-        shutil.copy2(src, dst, follow_symlinks=False)
+def copy_build(src: Path, dst: Path) -> None:
+    """Copy the build products and manifests; never hardlink, which would share later writes."""
+    (dst / "build").mkdir()
+    subprocess.run(["cp", "-a", "--reflink=auto", *(src / p for p in GENERATED), dst],
+                   check=True, capture_output=True)
+    subprocess.run(["cp", "-a", "--reflink=auto", src / PRODUCT, dst / PRODUCT],
+                   check=True, capture_output=True)
 
 
-def copy_tree(src: Path, dst: Path) -> None:
-    if dst.exists():
-        raise FileExistsError(dst)
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    out = subprocess.run(["cp", "-a", "--reflink=auto", str(src), str(dst)],
-                         capture_output=True, text=True)
-    if out.returncode != 0:
-        shutil.copytree(src, dst, symlinks=True, copy_function=shutil.copy2)
+def empty_product(repo: Path) -> bool:
+    path = repo / PRODUCT
+    return not path.is_symlink() and (not path.exists() or (path.is_dir() and not any(path.iterdir())))
 
 
-def restore_mtimes(repo: Path, donor: Path) -> int:
-    """Give tracked files the primary checkout's mtimes when the bytes match, so ninja
-    sees the same freshness it sees there. A file whose bytes differ keeps its mtime."""
-    listed = subprocess.run(["git", "-C", str(donor), "ls-files", "-z"], capture_output=True)
-    if listed.returncode != 0:
-        return 0
-    restored = 0
-    for raw in listed.stdout.split(b"\0"):
-        if not raw:
-            continue
-        rel = raw.decode()
-        src, dst = donor / rel, repo / rel
-        if not src.is_file() or src.is_symlink() or not dst.is_file() or dst.is_symlink():
-            continue
-        if src.stat().st_size != dst.stat().st_size or src.read_bytes() != dst.read_bytes():
-            continue
-        st = src.stat()
-        os.utime(dst, ns=(st.st_atime_ns, st.st_mtime_ns))
-        restored += 1
-    return restored
+def check_dependencies(repo: Path) -> None:
+    """Decline to certify a build if Ninja saw inputs outside the keyed trees."""
+    generated = [repo / p for p in (PRODUCT, *GENERATED)]
+    allowed = generated + [repo / name for name in INPUTS]
+    roots = set(allowed) | {path.resolve() for path in allowed}
+    root_set = {str(root) for root in roots}
+    root_prefixes = tuple(str(root) + os.sep for root in roots)
+    repo_str = str(repo)
+    graph = subprocess.run(["ninja", "-t", "inputs", str(PRODUCT / "report.json"),
+                            str(PRODUCT / "main.dol")],
+                           cwd=repo, check=True, capture_output=True)
+    _, deps = parse_deps((repo / ".ninja_deps").read_bytes())
+    recorded = [rec[1] for rec in deps if rec[0] == "path"]
+    for raw in set(graph.stdout.splitlines() + recorded):
+        path = os.path.abspath(os.path.join(repo_str, os.fsdecode(raw)))
+        if path not in root_set and not path.startswith(root_prefixes):
+            raise ValueError(f"unkeyed Ninja input: {path}")
 
 
-def worktrees(repo: Path) -> list[Path]:
-    out = git(repo, "worktree", "list", "--porcelain")
-    if out.returncode != 0:
-        return []
-    return [Path(line.split(" ", 1)[1]) for line in out.stdout.splitlines() if line.startswith("worktree ")]
+def record(repo: Path, key: str, changes: str, store: Path | None = None) -> None:
+    """Snapshot REPO's build under KEY, if its inputs stayed the same throughout."""
+    store = store or store_root()
+    if (store / key).exists():
+        return
+    for name in ("config.json", "main.dol", "report.json"):
+        if not (repo / PRODUCT / name).is_file():
+            return
+    check_dependencies(repo)
+    store.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=store, prefix=".tmp-") as scratch:
+        stage = Path(scratch) / "build"
+        stage.mkdir()
+        copy_build(repo, stage)
+        outputs = tree_key(stage, (PRODUCT, *GENERATED))
+        if outputs != tree_key(repo, (PRODUCT, *GENERATED)) or input_keys(repo) != (key, changes):
+            return
+        (stage / RECEIPT).write_text(json.dumps({"inputs": key, "outputs": outputs,
+                                                 "root": str(repo.resolve())}))
+        os.utime(stage)
+        stage.rename(store / key)
+    snapshots = sorted((p for p in store.iterdir() if re.fullmatch(r"[0-9a-f]{64}", p.name)),
+                       key=lambda p: p.stat().st_mtime, reverse=True)
+    for old in snapshots[KEEP:]:
+        shutil.rmtree(old, ignore_errors=True)
 
 
-def is_clean(repo: Path) -> bool:
-    out = git(repo, "status", "--porcelain")
-    return out.returncode == 0 and not out.stdout.strip()
+def restamp(root: Path, stamp: int) -> None:
+    """Make copied outputs at least as new as this worktree's inputs."""
+    for path in (root / PRODUCT).rglob("*"):
+        if path.is_file():
+            os.utime(path, ns=(stamp, stamp))
+    for name in MANIFESTS:
+        os.utime(root / name, ns=(stamp, stamp))
 
-
-def build_is_current(donor: Path, product: Path = PRODUCT) -> bool:
-    """True when DONOR's linked DOL is at least as new as its sources, headers and config.
-    A stale DOL still matches retail, but ninja would rebuild the split and every compile
-    that follows it, so copying it costs more than building here."""
-    dol = donor / product / "main.dol"
-    if not dol.is_file() or not (donor / product / "obj").is_dir() or not (donor / "build.ninja").is_file():
-        return False
-    dol_m = dol.stat().st_mtime_ns
-    listed = subprocess.run(["git", "-C", str(donor), "ls-files", "-z", "--", "src", "include", "config"],
-                            capture_output=True)
-    if listed.returncode != 0:
-        return False
-    for raw in listed.stdout.split(b"\0"):
-        if not raw:
-            continue
-        path = donor / raw.decode()
-        if path.is_file() and not path.is_symlink() and path.stat().st_mtime_ns > dol_m:
-            return False
-    return True
-
-
-def choose_donor(repo: Path, explicit: Path | None, product: Path = PRODUCT) -> Path | None:
-    """A clean worktree of this commit whose build is current, preferring the newest DOL.
-    An explicit donor is used as given. build.ninja is not compared: configure writes it
-    in two passes, and the first pass is only the split rule."""
-    if explicit is not None:
-        return explicit.resolve()
-    ours = head(repo)
-    best: Path | None = None
-    best_m = -1
-    for path in worktrees(repo):
-        candidate = path.resolve()
-        if candidate == repo or head(candidate) != ours or not is_clean(candidate):
-            continue
-        if not build_is_current(candidate, product):
-            continue
-        mtime = (candidate / product / "main.dol").stat().st_mtime_ns
-        if mtime > best_m:
-            best, best_m = candidate, mtime
-    return best
-
-
-TOOL_DIRS = ("build/compilers", "build/binutils", "build/tools")
-
-
-def _words(payload: bytes) -> tuple[int, ...]:
-    return struct.unpack("<" + "I" * (len(payload) // 4), payload)
-
-
-def restamp_fresh(repo: Path, records: list) -> tuple[list, dict[str, int]]:
-    """Give fresh outputs a mtime newer than the shared toolchain.
-
-    Shared toolchain paths can be newer than copied objects, which list them as inputs. Outputs
-    whose real source inputs are already older stay fresh; a newer source is left alone so
-    ninja rebuilds that edge. Returns the deps records and the log paths to restamp."""
-    stamp = time.time_ns()
-    for rel in TOOL_DIRS:
-        path = repo / rel
-        if path.exists():
-            stamp = max(stamp, path.stat().st_mtime_ns + 1)
-    paths = [rec[1] for rec in records if rec[0] == "path"]
-    fresh: dict[int, Path] = {}
-    for rec in records:
-        if rec[0] != "deps":
-            continue
-        words = _words(rec[1])
-        if len(words) < 3:
-            continue
-        out_id, inputs = words[0], words[3:]
-        if out_id >= len(paths):
-            continue
-        rel = paths[out_id].decode()
-        out_path = Path(rel) if rel.startswith("/") else repo / rel
-        if not out_path.is_file() or out_path.is_symlink():
-            continue
-        out_m = out_path.stat().st_mtime_ns
-        stale = False
-        for dep in inputs:
-            if dep >= len(paths):
-                stale = True
-                break
-            dep_rel = paths[dep].decode()
-            dep_path = Path(dep_rel) if dep_rel.startswith("/") else repo / dep_rel
-            if dep_path.exists() and not dep_path.is_symlink() and dep_path.stat().st_mtime_ns > out_m:
-                stale = True
-                break
-        if not stale:
-            fresh[out_id] = out_path
-    for path in fresh.values():
-        os.utime(path, ns=(stamp, stamp))
+    path = root / ".ninja_deps"
+    version, records = parse_deps(path.read_bytes())
     updated = []
     for rec in records:
-        if rec[0] != "deps":
-            updated.append(rec)
-            continue
-        words = list(_words(rec[1]))
-        if len(words) >= 3 and words[0] in fresh:
-            words[1] = stamp & 0xFFFFFFFF
-            words[2] = (stamp >> 32) & 0xFFFFFFFF
-            updated.append(("deps", struct.pack("<" + "I" * len(words), *words)))
-        else:
-            updated.append(rec)
-    logged = {}
-    for out_id, path in fresh.items():
-        rel = paths[out_id].decode()
-        logged[rel] = stamp
-        try:
-            logged[str(path.relative_to(repo))] = stamp
-        except ValueError:
-            pass
-    return updated, logged
+        if rec[0] == "deps":
+            # Each deps payload starts with the output ID and a 64-bit mtime.
+            rec = ("deps", rec[1][:4] + struct.pack("<Q", stamp) + rec[1][12:])
+        updated.append(rec)
+    path.write_bytes(encode_deps(version, updated))
 
-
-def restamp_log(path: Path, logged: dict[str, int]) -> None:
-    if not path.is_file() or not logged:
-        return
-    lines = []
-    for line in path.read_text(errors="replace").splitlines():
-        parts = line.split("\t")
-        if len(parts) == 5 and parts[3] in logged:
-            parts[2] = str(logged[parts[3]])
-            line = "\t".join(parts)
-        lines.append(line)
+    path = root / ".ninja_log"
+    lines = path.read_text().splitlines()
+    for i, line in enumerate(lines):
+        fields = line.split("\t")
+        if len(fields) == 5:
+            fields[2] = str(stamp)
+            lines[i] = "\t".join(fields)
     path.write_text("\n".join(lines) + "\n")
 
 
-def seed(repo: Path, donor: Path | None = None, product: Path = PRODUCT) -> str:
-    """Copy DONOR's build products into REPO. Returns a one-line status. Raises OSError
-    or ValueError when a copy would be unsafe; a skip is a status, not an error."""
-    if os.environ.get("LSW1_NO_SEED"):
-        return "seed: skipped (LSW1_NO_SEED)"
-    repo = repo.resolve()
-    donor = choose_donor(repo, donor, product)
-    if donor is None:
-        return ("seed: skipped (no clean worktree has a current build of this commit; "
-                "ninja will build from scratch)")
-    if donor == repo:
-        return "seed: skipped (this is the primary checkout)"
-    dest_product = repo / product
-    src_product = donor / product
-    if (dest_product / "obj").exists():
-        return "seed: skipped (build outputs already present)"
-    if not (src_product / "obj").is_dir():
-        return f"seed: skipped ({donor} has no {product}/obj)"
-    ours, theirs = head(repo), head(donor)
-    if not ours or ours != theirs:
-        return (f"seed: skipped (HEAD {ours or 'unknown'} != {theirs or 'unknown'}; "
-                "a different commit must build its own objects)")
-    # configure.py creates an empty product dir before the split. It is not a build.
-    if dest_product.exists():
-        shutil.rmtree(dest_product)
-    copy_tree(src_product, dest_product)
-    detach_donor_symlinks(dest_product, donor)
-    old, new = str(donor).encode(), str(repo).encode()
-    for name in (".ninja_deps", ".ninja_log"):
-        src, dst = donor / name, repo / name
-        if src.is_file() and not src.is_symlink():
-            copy_file(src, dst)
-    deps_path = repo / ".ninja_deps"
-    version, records = (None, [])
-    if deps_path.is_file():
-        version, records = parse_deps(deps_path.read_bytes())
-        records = rewrite_prefix(records, old, new)
-    rewritten = rewrite_tree(dest_product, old, new)
-    restored = restore_mtimes(repo, donor)
-    logged: dict[str, int] = {}
-    if version is not None:
-        records, logged = restamp_fresh(repo, records)
-        deps_path.write_bytes(encode_deps(version, records))
-        restamp_log(repo / ".ninja_log", logged)
-    return (f"seed: copied {product} from {donor} @ {ours[:12]} "
-            f"({rewritten} path rewrite(s), {restored} source mtimes restored, "
-            f"{len({k for k in logged if not k.startswith('/')})} outputs restamped)")
+def seed(repo: Path, key: str, stamp: int, changes: str, store: Path | None = None) -> bool:
+    snapshot = (store or store_root()) / key
+    if not empty_product(repo) or not snapshot.is_dir():
+        return False
+    (repo / "build").mkdir(exist_ok=True)
+    try:
+        receipt = json.loads((snapshot / RECEIPT).read_text())
+        if receipt["inputs"] != key:
+            return False
+        with tempfile.TemporaryDirectory(dir=repo / "build") as scratch:
+            stage = Path(scratch)
+            # Stage the whole copy independently before changing this checkout.
+            copy_build(snapshot, stage)
+            if tree_key(stage, (PRODUCT, *GENERATED)) != receipt["outputs"]:
+                # Damaged: drop it so the build that follows can replace it.
+                shutil.rmtree(snapshot, ignore_errors=True)
+                return False
+            old, new = os.fsencode(receipt["root"]), os.fsencode(repo.resolve())
+            rewrite_tree(stage / PRODUCT, old, new)
+            for name in MANIFESTS:
+                path = stage / name
+                path.write_bytes(replace_prefix(path.read_bytes(), old, new))
+            path = stage / ".ninja_deps"
+            version, records = parse_deps(path.read_bytes())
+            path.write_bytes(encode_deps(version, rewrite_prefix(records, old, new)))
+            if input_changes(repo) != changes or not empty_product(repo):
+                return False
+            restamp(stage, stamp)
+            # Install the logs and manifests first. A failed setup cannot
+            # expose a partially copied product, and Ninja regenerates the
+            # manifests and missing outputs on the fallback path.
+            for name in GENERATED:
+                (stage / name).replace(repo / name)
+            (stage / PRODUCT).replace(repo / PRODUCT)
+        os.utime(snapshot)  # recently used, so pruning keeps it
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        # Damaged, or pruned by another worktree while it was copied.
+        shutil.rmtree(snapshot, ignore_errors=True)
+        return (repo / PRODUCT).exists()
+    print(f"seed: copied {PRODUCT} from the build cache", file=sys.stderr)
+    return True
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--repo", type=Path, default=ROOT)
-    ap.add_argument("--donor", type=Path, default=None, help="primary checkout (default: the main worktree)")
-    args = ap.parse_args(argv)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", type=Path, default=ROOT)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--prepare", action="store_true",
+                        help="seed or print the input key for recording a fresh build")
+    action.add_argument("--record", metavar="KEY:CHANGES")
+    args = parser.parse_args(argv)
+    repo = args.repo.resolve()
+    if os.environ.get("LSW1_NO_SEED") or os.environ.get("LSW1_REFRESH"):
+        return 0
     try:
-        print(seed(args.repo, args.donor))
-    except (OSError, ValueError) as exc:
-        print(f"seed: failed ({exc})", file=sys.stderr)
+        if args.record:
+            record(repo, *args.record.split(":", 1))
+        elif empty_product(repo):
+            if not all((repo / name).exists() for name in INPUTS):
+                return 0
+            stamp = time.time_ns()
+            key, changes = input_keys(repo)
+            if seed(repo, key, stamp, changes):
+                if args.prepare:
+                    print("seeded")
+            elif args.prepare:
+                print(f"{key}:{changes}")
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        print(f"seed: {exc}", file=sys.stderr)
         return 1
     return 0
 
