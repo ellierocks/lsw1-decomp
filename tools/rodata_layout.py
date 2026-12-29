@@ -7,7 +7,7 @@ therefore sit below 100% because its unit emits literals at other offsets. This 
 that gap and classifies its causes.
 
     python3 tools/rodata_layout.py gap [--json]          # strict-only functions by unit, with bytes
-    python3 tools/rodata_layout.py diff UNIT [--json]    # retail vs built layout for one unit
+    python3 tools/rodata_layout.py diff UNIT... [--full] [--json]  # compact retail vs built layout
     python3 tools/rodata_layout.py survey [--json]       # classify every unit that `gap` lists
     python3 tools/rodata_layout.py placeholders UNIT START END   # C for unreferenced retail bytes
 
@@ -311,6 +311,28 @@ def tu_segments(items: list[Item]) -> list[dict]:
 
 # --------------------------------------------------------------------------- objects
 
+def all_split_ranges(text: str) -> dict[str, dict[str, tuple[int, int]]]:
+    """Parse every unit's section ranges from splits.txt in a single pass."""
+    out: dict[str, dict[str, tuple[int, int]]] = {}
+    cur: str | None = None
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line[0].isspace():
+            head = line.strip()
+            cur = None if head == "Sections:" or not head.endswith(":") else head.rstrip(":").rsplit(".", 1)[0]
+            if cur is not None:
+                out.setdefault(cur, {})
+            continue
+        if cur is not None:
+            m = re.match(r"\s*(\.[\w.]+)\s+start:0x([\da-fA-F]+)\s+end:0x([\da-fA-F]+)", line)
+            if m:
+                start, end = int(m[2], 16), int(m[3], 16)
+                if end > start:
+                    out[cur][m[1]] = (start, end)
+    return out
+
+
 def split_ranges(unit: str) -> dict[str, tuple[int, int]]:
     import verify_unit
     return verify_unit.split_ranges(SPLITS.read_text(), unit) or {}
@@ -370,26 +392,56 @@ def object_refs(path: Path, base: int | None, symbols: dict[str, tuple[str, int]
     return per_fn, targets
 
 
+DOL_CACHE_NAME = "rodata_dol_cache.json"
+
+
+def _dol_cache_key(obj_dir: Path) -> str | None:
+    try:
+        sp = SPLITS.stat()
+        sy = SYMBOLS.stat()
+        objs = list(obj_dir.rglob("*.o")) if obj_dir.is_dir() else []
+        newest = max((p.stat().st_mtime_ns for p in objs), default=0)
+        return f"{sp.st_mtime_ns}:{sp.st_size}:{sy.st_mtime_ns}:{sy.st_size}:{len(objs)}:{newest}"
+    except OSError:
+        return None
+
+
 class Dol:
     """Every relocation target in all dtk target objects, with the unit that owns it."""
 
-    def __init__(self):
+    def __init__(self, use_cache: bool = True):
         self.symbols = _symbol_sections()
         self.reached: dict[int, set[str]] = defaultdict(set)
-        text = SPLITS.read_text()
-        units = [l.strip().rstrip(":").rsplit(".", 1)[0] for l in text.splitlines()
-                 if l and not l[0].isspace() and l.strip().endswith(":") and l.strip() != "Sections:"]
-        for unit in units:
-            obj = BUILD / "obj" / f"{unit}.o"
+        obj_dir = BUILD / "obj"
+        cache_path = BUILD / DOL_CACHE_NAME
+        key = _dol_cache_key(obj_dir) if use_cache else None
+        if key is not None and cache_path.is_file():
+            try:
+                cached = json.loads(cache_path.read_text())
+                if cached.get("key") == key:
+                    for addr_s, us in cached.get("reached", {}).items():
+                        self.reached[int(addr_s)] = set(us)
+                    return
+            except (OSError, ValueError):
+                pass
+        all_ranges = all_split_ranges(SPLITS.read_text())
+        for unit, ranges in all_ranges.items():
+            obj = obj_dir / f"{unit}.o"
             if not obj.is_file():
                 continue
-            base = split_ranges(unit).get(".rodata", (None, None))[0]
+            base = ranges.get(".rodata", (None, None))[0]
             try:
                 _, targets = object_refs(obj, base, self.symbols)
             except Exception:
                 continue
             for t in targets:
                 self.reached[t].add(unit)
+        if key is not None and cache_path.parent.is_dir():
+            try:
+                payload = {"key": key, "reached": {str(a): sorted(us) for a, us in self.reached.items()}}
+                cache_path.write_text(json.dumps(payload))
+            except OSError:
+                pass
 
 
 def unit_layout(unit: str, dol: Dol | None = None) -> dict:
@@ -539,31 +591,130 @@ def placeholder_decls(data: bytes, base: int, start: int, end: int) -> list[str]
 
 
 
-def _print_diff(d: dict) -> None:
+MAX_DIFF_RUNS = 12
+
+
+def collapse_mismatches(mismatches: list[dict], first_divergence: int | None) -> tuple[list[dict], int]:
+    """Collapse contiguous same-(side, cls) mismatches into runs, omitting identical-byte
+    placeholder diffs before FIRST_DIVERGENCE. Returns (runs, omitted_item_count)."""
+    if first_divergence is None:
+        return [], len(mismatches)
+    omitted = 0
+    runs: list[dict] = []
+    for m in mismatches:
+        off, size = m["offset"], m["size"]
+        if off + size <= first_divergence:
+            omitted += 1
+            continue
+        if (runs and runs[-1]["side"] == m["side"] and runs[-1]["cls"] == m["cls"]
+                and runs[-1]["end"] == off):
+            r = runs[-1]
+            r["end"] = off + size
+            r["size"] += size
+            r["count"] += 1
+            for fn in m.get("refs") or ():
+                if fn not in r["refs"]:
+                    r["refs"].append(fn)
+        else:
+            runs.append({
+                "start": off,
+                "end": off + size,
+                "size": size,
+                "side": m["side"],
+                "cls": m["cls"],
+                "count": 1,
+                "refs": list(m.get("refs") or ()),
+                "sample": m.get("value", "")[:40],
+            })
+    return runs, omitted
+
+
+def next_step(d: dict) -> str:
+    """One-line next command for a unit's `.rodata` diff."""
+    unit = d["unit"]
+    if "rodata" not in d:
+        return d.get("error", "check splits.txt")
+    s, _ = d["rodata"]
+    if s % 8 != 0:
+        return f"4-mod-8 start (0x{s:08X}); run python3 tools/rodata_promote.py boundaries"
+    if "built" not in d:
+        return f"build or add src/{unit}.c"
+    if d["first_divergence"] is None and d["built_size"] == d["retail_size"]:
+        return f"exact byte match; run python3 tools/verify_unit.py {unit} --sections .rodata"
+    if d.get("header_copies", 0) > 1:
+        return (f"multi-TU ({d['header_copies']} header copies); "
+                f"run python3 tools/rodata_promote.py split {unit} --promote")
+    return f"python3 tools/rodata_promote.py promote {unit}"
+
+
+def _print_diff(d: dict, full: bool = False) -> None:
     if "error" in d and "retail" not in d:
         print(f"{d['unit']}: {d['error']}")
         return
     s, e = d["rodata"]
-    print(f"{d['unit']}  .rodata 0x{s:08X}..0x{e:08X} (0x{e - s:X} bytes)")
-    print("retail TU pieces (cut at header copies):")
-    for seg in d["segments"]:
-        print(f"  +0x{seg['start']:03X}..+0x{seg['end']:03X}  header={'y' if seg['header'] else 'n'}"
-              f"  stripped={seg['stripped_bytes']:#x}  paths={','.join(seg['paths']) or '-'}"
-              f"  fns={' '.join(seg['functions']) or '-'}")
+    align = "8-aligned" if s % 8 == 0 else "4-mod-8!"
+    print(f"{d['unit']}  .rodata 0x{s:08X}..0x{e:08X} (0x{e - s:X} B, {align})")
+    segs = d["segments"]
+    if full or len(segs) > 1:
+        print("retail TU pieces (cut at header copies):")
+        for seg in segs:
+            fns = seg["functions"]
+            if full or len(fns) <= 6:
+                fn_s = " ".join(fns) or "-"
+            else:
+                fn_s = " ".join(fns[:6]) + f" (+{len(fns) - 6} more)"
+            print(f"  +0x{seg['start']:03X}..+0x{seg['end']:03X}  hdr={'y' if seg['header'] else 'n'}"
+                  f"  strip={seg['stripped_bytes']:#x}  paths={','.join(seg['paths']) or '-'}  fns={fn_s}")
+    elif segs:
+        seg = segs[0]
+        print(f"  tu: hdr={'y' if seg['header'] else 'n'}  strip={seg['stripped_bytes']:#x}"
+              f"  paths={','.join(seg['paths']) or '-'}  fns={len(seg['functions'])}")
     if "built" not in d:
         print(f"  {d.get('error')}")
         return
     fd = d["first_divergence"]
-    print(f"built 0x{d['built_size']:X} bytes vs retail 0x{d['retail_size']:X}; first divergence "
-          + ("none" if fd is None else f"+0x{fd:X} (0x{s + fd:08X})"))
-    print("bytes by class: " + ", ".join(f"{k} {v:#x}" for k, v in sorted(d["bytes_by_class"].items())))
-    if not d["text_order"]["same"]:
-        print("text order: built definition order differs from retail .text order")
     al = [f for f in d["functions"] if f["retail"]]
-    print(f"functions with literals: {sum(f['aligned'] for f in al)}/{len(al)} at retail offsets")
-    for m in d["mismatches"]:
-        print(f"  {m['side']:6} +0x{m['offset']:03X} {m['size']:#5x}  {m['cls']:<12} {m['value'][:48]}"
-              + (f"  <- {' '.join(m['refs'])}" if m["refs"] else ""))
+    aligned_n = sum(f["aligned"] for f in al)
+    order_s = "ok" if d["text_order"]["same"] else "DIFF"
+    print(f"  built 0x{d['built_size']:X} vs retail 0x{d['retail_size']:X}; first diff "
+          + ("none" if fd is None else f"+0x{fd:X} (0x{s + fd:08X})")
+          + f"; order={order_s}; aligned={aligned_n}/{len(al)}")
+    misaligned = [f["function"] for f in al if not f["aligned"]]
+    if misaligned:
+        shown = misaligned if full else misaligned[:5]
+        more = "" if full or len(misaligned) <= 5 else f" (+{len(misaligned) - 5} more)"
+        print(f"  misaligned: {', '.join(shown)}{more}")
+    if full:
+        if d["bytes_by_class"]:
+            print("  bytes by class: " + ", ".join(f"{k} {v:#x}" for k, v in sorted(d["bytes_by_class"].items())))
+        for m in d["mismatches"]:
+            print(f"  {m['side']:6} +0x{m['offset']:03X} {m['size']:#5x}  {m['cls']:<12} {m['value'][:48]}"
+                  + (f"  <- {' '.join(m['refs'])}" if m["refs"] else ""))
+        print(f"  next: {next_step(d)}")
+        return
+    runs, omitted = collapse_mismatches(d["mismatches"], fd)
+    if runs:
+        by_cls: dict[str, int] = defaultdict(int)
+        for r in runs:
+            by_cls[r["cls"]] += r["size"]
+        print("  diff bytes: " + ", ".join(f"{k} {v:#x}" for k, v in sorted(by_cls.items())))
+        for r in runs[:MAX_DIFF_RUNS]:
+            refs = ""
+            if r["refs"]:
+                shown_r = r["refs"][:3]
+                refs = "  <- " + " ".join(shown_r) + (f" (+{len(r['refs']) - 3})" if len(r["refs"]) > 3 else "")
+            span = f"+0x{r['start']:03X}..+0x{r['end']:03X}" if r["count"] > 1 else f"+0x{r['start']:03X}"
+            detail = f"{r['count']} items" if r["count"] > 1 else r["sample"]
+            print(f"  {r['side']:6} {span:<15} {r['size']:#5x}  {r['cls']:<12} {detail}{refs}")
+    cut_notes = []
+    if omitted:
+        cut_notes.append(f"{omitted} identical-byte placeholder items omitted")
+    if len(runs) > MAX_DIFF_RUNS:
+        rem = runs[MAX_DIFF_RUNS:]
+        cut_notes.append(f"{len(rem)} more diff runs ({sum(r['count'] for r in rem)} items) cut")
+    if cut_notes:
+        print(f"  ... {'; '.join(cut_notes)}; pass --full to see all {len(d['mismatches'])} items")
+    print(f"  next: {next_step(d)}")
 
 
 def main(argv=None) -> int:
@@ -571,7 +722,8 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("gap").add_argument("--json", action="store_true")
     p = sub.add_parser("diff")
-    p.add_argument("unit")
+    p.add_argument("units", nargs="+", metavar="UNIT")
+    p.add_argument("--full", action="store_true", help="show every mismatch item and function name")
     p.add_argument("--json", action="store_true")
     sub.add_parser("survey").add_argument("--json", action="store_true")
     p = sub.add_parser("placeholders", help="C declarations for unreferenced retail bytes")
@@ -592,8 +744,13 @@ def main(argv=None) -> int:
             print(f"{sum(u['bytes'] for u in units):7,} {sum(len(u['functions']) for u in units):4}  total")
         return 0
     if args.cmd == "diff":
-        d = unit_layout(args.unit)
-        print(json.dumps(d, indent=2)) if args.json else _print_diff(d)
+        dol = Dol()
+        results = [unit_layout(u, dol) for u in args.units]
+        if args.json:
+            print(json.dumps(results[0] if len(results) == 1 else results, indent=2))
+        else:
+            for d in results:
+                _print_diff(d, full=args.full)
         return 0
     if args.cmd == "placeholders":
         start, _ = split_ranges(args.unit)[".rodata"]

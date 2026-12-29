@@ -46,3 +46,85 @@ class PromotionTests(unittest.TestCase):
         self.assertEqual(row["remaining_bytes"], 0)
         self.assertEqual(row["blockers"], ["1 linked bytes differ, first at 0x00001004",
                                           ".text: relocations differ", "wrong .bss address"])
+
+
+class DataSectionRankingTests(unittest.TestCase):
+    def test_ranks_all_uncounted_data_sections_with_blockers_and_next_commands(self):
+        import tempfile
+        from pathlib import Path
+        report = {"units": [
+            {"name": "main/auto_03_801B0640_data", "metadata": {"auto_generated": True},
+             "sections": [{"name": ".data", "size": "2000", "fuzzy_match_percent": 0.0}]},
+            {"name": "main/auto/game/levels_3", "metadata": {"complete": False},
+             "sections": [{"name": ".rodata", "size": "1000", "fuzzy_match_percent": 99.8},
+                          {"name": ".bss", "size": "500", "fuzzy_match_percent": 100.0},
+                          {"name": ".text", "size": "5000", "fuzzy_match_percent": 64.0}]},
+            {"name": "main/dolphin/os/OSFont", "metadata": {"complete": True},
+             "sections": [{"name": ".data", "size": "200", "fuzzy_match_percent": 99.9}]},
+            {"name": "main/auto/nu3d/ngc/nuqfnt_ngc_2", "metadata": {"complete": False},
+             "sections": [{"name": ".rodata", "size": "124", "fuzzy_match_percent": 74.5}]},
+            {"name": "main/auto_04_80310000_bss", "metadata": {"auto_generated": True},
+             "sections": [{"name": ".bss", "size": "512", "fuzzy_match_percent": 0.0}]},
+            {"name": "main/auto_02_80190000_rodata", "metadata": {"auto_generated": True},
+             "sections": [{"name": ".rodata", "size": "300", "fuzzy_match_percent": 0.0}]},
+        ]}
+        splits = (
+            "auto/game/levels_3.c:\n\t.rodata start:0x801A1A18 end:0x801A1E00\n\n"
+            "dolphin/os/OSFont.c:\n\t.data start:0x801E3000 end:0x801E30C8\n\n"
+            "auto/nu3d/ngc/nuqfnt_ngc_2.c:\n\t.rodata start:0x80191DD4 end:0x80191E50\n"
+        )
+        parked = {
+            "auto/game/levels_3": "`KaminoEReset` is strict MATCH at 99.933%. Next: local.",
+            "auto/nu3d/ngc/nuqfnt_ngc_2": "Four functions (732 B) are strict MATCH at 98.8%.",
+        }
+        elf_map = {
+            ("obj", "auto/game/levels_3", ".rodata"): {"size": 1000, "bytes": b"\x01" * 1000, "syms": []},
+            ("src", "auto/game/levels_3", ".rodata"): {"size": 1048, "bytes": b"\x01" * 1000 + b"\x02" * 48, "syms": []},
+            ("obj", "dolphin/os/OSFont", ".data"): {"size": 200, "bytes": b"\x00" * 200, "syms": ["a"]},
+            ("src", "dolphin/os/OSFont", ".data"): {"size": 194, "bytes": b"\x00" * 194, "syms": ["a"]},
+            ("obj", "auto/nu3d/ngc/nuqfnt_ngc_2", ".rodata"): {"size": 124, "bytes": b"\x00" * 124, "syms": []},
+            ("src", "auto/nu3d/ngc/nuqfnt_ngc_2", ".rodata"): {"size": 80, "bytes": b"\x00" * 80, "syms": []},
+        }
+        def fake_info(path, sec):
+            side = "obj" if "/obj/" in str(path) else "src"
+            for (s, u, sc), val in elf_map.items():
+                if s == side and str(path).endswith(f"{u}.o") and sc == sec:
+                    return val
+            return None
+
+        with tempfile.TemporaryDirectory() as td:
+            src_dir = Path(td) / "src"
+            for u in ("auto/game/levels_3", "dolphin/os/OSFont", "auto/nu3d/ngc/nuqfnt_ngc_2"):
+                p = src_dir / f"{u}.c"
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text("")
+            with mock.patch.object(deps, "_elf_section_info", side_effect=fake_info):
+                rows = deps.uncounted_data_sections(
+                    report, splits, parked=parked, build_dir=Path(td) / "build",
+                    src_dir=src_dir, dol_reached={0x80190004: {"auto/foo"}},
+                )
+        self.assertEqual([r["unit"] for r in rows], [
+            "auto_03_801B0640_data", "auto/game/levels_3", "auto_04_80310000_bss",
+            "auto_02_80190000_rodata", "dolphin/os/OSFont", "auto/nu3d/ngc/nuqfnt_ngc_2",
+        ])
+        by_u = {r["unit"]: r for r in rows}
+        self.assertTrue(by_u["auto/game/levels_3"]["actionable"])
+        self.assertIn("extra +0x30 B trailing pool", by_u["auto/game/levels_3"]["blocker"])
+        self.assertEqual(by_u["auto/game/levels_3"]["next"],
+                         "python3 tools/rodata_promote.py promote auto/game/levels_3")
+        self.assertFalse(by_u["dolphin/os/OSFont"]["actionable"])
+        self.assertIn("trailing pad", by_u["dolphin/os/OSFont"]["blocker"])
+        self.assertFalse(by_u["auto/nu3d/ngc/nuqfnt_ngc_2"]["actionable"])
+        self.assertIn("parked:", by_u["auto/nu3d/ngc/nuqfnt_ngc_2"]["blocker"])
+        self.assertIn("98.8%", by_u["auto/nu3d/ngc/nuqfnt_ngc_2"]["blocker"])
+        self.assertTrue(by_u["auto_04_80310000_bss"]["actionable"])
+        self.assertIn("common_promote.py", by_u["auto_04_80310000_bss"]["next"])
+        self.assertIn("auto/foo", by_u["auto_02_80190000_rodata"]["blocker"])
+        summary = deps.data_summary(rows)
+        self.assertEqual(summary["total_sections"], 6)
+        self.assertEqual(summary["total_bytes"], 4136)
+        self.assertEqual(summary["actionable_sections"], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
