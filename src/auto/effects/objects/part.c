@@ -30,8 +30,46 @@ typedef struct {
 } Entry6C;
 extern Entry6C lbl_803D8280[];
 
+typedef struct {
+    char name[16];
+    s16 effectIds[8];
+    s8 kinds[8];
+    u8 numEffects;
+    u8 unk29;
+    s8 page;
+    u8 unk2B;
+    f32 unk2C;
+    f32 unk30;
+    f32 unk34;
+    f32 emissionRate;
+    f32 unk3C;
+    f32 unk40;
+    f32 unk44;
+    f32 unk48;
+    f32 unk4C;
+    f32 unk50;
+    f32 unk54;
+    f32 emissionPeriod;
+    f32 emissionPeriodRandom;
+    f32 emissionPause;
+    f32 emissionPauseRandom;
+    s16 unk68[6];
+    s32 flags;
+    s32 unk78;
+    s32 unk7C;
+    f32 unk80;
+    f32 unk84;
+    s32 unk88;
+    s32 unk8C;
+    s32 unk90;
+    s32 unk94;
+    s32 unk98[4];
+    u8 unkA8[4];
+    f32 unkAC;
+} PartType;
+
 s32 NuStrNCmp(char *a, char *b, s32 n);
-extern char lbl_803D5680[];
+extern PartType lbl_803D5680[];
 
 extern s32 lbl_804088AC;
 extern void* memset();
@@ -93,45 +131,6 @@ void fn_80071E9C(s32 count, u32* buffer, u32* end)
     }
     lbl_8040AF00 = 0;
 }
-
-
-typedef struct {
-    char name[16];
-    s16 effectIds[8];
-    s8 kinds[8];
-    u8 numEffects;
-    u8 unk29;
-    s8 page;
-    u8 unk2B;
-    f32 unk2C;
-    f32 unk30;
-    f32 unk34;
-    f32 emissionRate;
-    f32 unk3C;
-    f32 unk40;
-    f32 unk44;
-    f32 unk48;
-    f32 unk4C;
-    f32 unk50;
-    f32 unk54;
-    f32 emissionPeriod;
-    f32 emissionPeriodRandom;
-    f32 emissionPause;
-    f32 emissionPauseRandom;
-    s16 unk68[6];
-    s32 flags;
-    s32 unk78;
-    s32 unk7C;
-    f32 unk80;
-    f32 unk84;
-    s32 unk88;
-    s32 unk8C;
-    s32 unk90;
-    s32 unk94;
-    s32 unk98[4];
-    u8 unkA8[4];
-    f32 unkAC;
-} PartType;
 
 extern s32 lbl_804088AC;
 
@@ -554,7 +553,7 @@ s32 PARTLookupType(char *name) {
 
     if (*name == 0) return -1;
     {
-        for (i = 0, p = lbl_803D5680; i < 0x40; i++, p += 0xB0) {
+        for (i = 0, p = (char *)lbl_803D5680; i < 0x40; i++, p += 0xB0) {
             if (NuStrNCmp(name, p, 0x10) == 0) {
                 return i;
             }
@@ -596,6 +595,31 @@ void fn_80074CD8(s32 i) {
             lbl_804088AC--;
         }
     }
+}
+
+s32 fn_800746F8(s32);
+
+s32 fn_80074D14(s32 arg0, s32 pad1, s32 arg2)
+{
+    s32 res;
+
+    if (arg0 == -1) {
+        return -1;
+    }
+    if (lbl_803D5680[arg0].effectIds[0] == -1) {
+        return -1;
+    }
+    res = fn_800746F8(arg0);
+    if (res != -1) {
+        lbl_803D8280[res].shotsRemaining = arg2;
+        lbl_803D8280[res].periodStart = lbl_804088A4;
+        {
+            f32 r = NuRandIntSeeded(&lbl_804088A0);
+            lbl_803D8280[res].periodEnd = (lbl_804088A4 + lbl_803D5680[arg0].emissionPeriod) + r * lbl_803D5680[arg0].emissionPeriodRandom;
+            lbl_803D8280[res].lastEmission = lbl_804088A4;
+        }
+    }
+    return res;
 }
 /* Remaining physics pools and the start of the particle editor data. */
 static const u32 unk_80199B04[5] = { 0, 0x43300000, 0x80000000, 0x3F800000, 0x44480000 };
