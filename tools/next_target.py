@@ -28,10 +28,13 @@ reads build/pc_analysis/gc_pc_anchors.tsv (`python3 tools/pc_gc_anchors.py`);
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -60,6 +63,52 @@ NEWLIB_DEFUN_RE = re.compile(r"^_DEFUN(?:_VOID)?\s*\(\s*([A-Za-z_]\w*)\b", re.M)
 # K&R definitions: `vprintf (fmt, ap)` then parameter declarations, then the body
 KR_DEFINITION_RE = re.compile(r"^([A-Za-z_]\w*)\s*\([\w\s,]*\)\s*\n(?:[ \t]+[^;{}()\n]+;[ \t]*\n)+\{", re.M)
 
+_CACHE_VERSION = 1
+
+
+def cache_dir() -> Path:
+    return Path(os.environ.get("LSW1_CACHE", Path.home() / ".cache" / "lsw1")) / "tool-cache"
+
+
+def cache_path(kind: str, key: str) -> Path:
+    digest = hashlib.sha256(key.encode()).hexdigest()[:16]
+    return cache_dir() / f"{kind}-{digest}.json"
+
+
+def load_cache(path: Path, version: int = _CACHE_VERSION) -> dict | None:
+    try:
+        data = json.loads(path.read_text())
+        if isinstance(data, dict) and data.get("v") == version:
+            return data
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def save_cache(path: Path, payload: dict) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix=".tmp-", suffix=".json", dir=path.parent)
+        try:
+            with os.fdopen(fd, "w") as fh:
+                json.dump(payload, fh, separators=(",", ":"))
+            os.replace(tmp, path)
+        except Exception:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+    except OSError:
+        pass
+
+
+def file_stamp(path: Path) -> list[int] | None:
+    try:
+        st = path.stat()
+        return [st.st_mtime_ns, st.st_size]
+    except OSError:
+        return None
+
 
 def read_symbols() -> list[tuple[str, int, int]]:
     out = []
@@ -70,32 +119,180 @@ def read_symbols() -> list[tuple[str, int, int]]:
     return out
 
 
+def _scan_src_files(root: Path) -> dict[str, tuple[int, int, str]]:
+    """Fast scandir walk of .c/.cpp files under ROOT -> {rel: (mtime_ns, size, abs_path)}."""
+    found: dict[str, tuple[int, int, str]] = {}
+    if not root.is_dir():
+        return found
+    base = str(root)
+    prefix_len = len(base) + 1
+    stack = [base]
+    while stack:
+        cur = stack.pop()
+        try:
+            with os.scandir(cur) as it:
+                for entry in it:
+                    name = entry.name
+                    if entry.is_dir(follow_symlinks=False):
+                        stack.append(entry.path)
+                    elif (name.endswith(".c") or name.endswith(".cpp")) and entry.is_file(follow_symlinks=True):
+                        try:
+                            st = entry.stat()
+                        except OSError:
+                            continue
+                        found[entry.path[prefix_len:]] = (st.st_mtime_ns, st.st_size, entry.path)
+        except OSError:
+            continue
+    return found
+
+
 def defined_in_src() -> set[str]:
+    files = _scan_src_files(SRC)
+    cpath = cache_path("src-defs", str(SRC.resolve()))
+    cached = load_cache(cpath) or {}
+    entries: dict = cached.get("files") if isinstance(cached.get("files"), dict) else {}
+    new_entries: dict[str, list] = {}
+    dirty = len(entries) != len(files)
     names: set[str] = set()
-    for path in SRC.rglob("*"):
-        if path.suffix in (".c", ".cpp") and path.is_file():
-            text = path.read_text(errors="replace")
-            names.update(DEFINITION_RE.findall(text))
-            names.update(NEWLIB_DEFUN_RE.findall(text))
-            names.update(KR_DEFINITION_RE.findall(text))
+    for rel, (mtime_ns, size, abspath) in files.items():
+        prev = entries.get(rel)
+        if prev and prev[0] == mtime_ns and prev[1] == size:
+            fn_list = prev[2]
+        else:
+            dirty = True
+            try:
+                text = Path(abspath).read_text(errors="replace")
+            except OSError:
+                continue
+            found = set(DEFINITION_RE.findall(text))
+            if "_DEFUN" in text:
+                found.update(NEWLIB_DEFUN_RE.findall(text))
+            found.update(KR_DEFINITION_RE.findall(text))
+            fn_list = sorted(found)
+        new_entries[rel] = [mtime_ns, size, fn_list]
+        names.update(fn_list)
+    if dirty:
+        save_cache(cpath, {"v": _CACHE_VERSION, "files": new_entries})
     return names
+
+
+def _scan_ledger_files(root: Path) -> dict[str, tuple[int, int, str]]:
+    """Two-level scandir walk of LEDGERS/<hash>/*.json -> {rel: (mtime_ns, size, abs_path)}."""
+    found: dict[str, tuple[int, int, str]] = {}
+    if not root.is_dir():
+        return found
+    try:
+        with os.scandir(root) as top:
+            for sub in top:
+                if sub.name.startswith(".") or not sub.is_dir(follow_symlinks=False):
+                    continue
+                try:
+                    with os.scandir(sub.path) as inner:
+                        for entry in inner:
+                            if not entry.name.endswith(".json") or entry.name.startswith("."):
+                                continue
+                            try:
+                                st = entry.stat()
+                            except OSError:
+                                continue
+                            found[f"{sub.name}/{entry.name}"] = (st.st_mtime_ns, st.st_size, entry.path)
+                except OSError:
+                    continue
+    except OSError:
+        return found
+    return found
+
+
+def ledger_index(ledger_root: Path | None = None) -> dict[str, dict]:
+    """Stat-validated index of hillclimb ledger records -> {rel_path: compact summary dict}."""
+    root = ledger_root or LEDGERS
+    files = _scan_ledger_files(root)
+    if not files:
+        return {}
+    cpath = cache_path("ledger-idx", str(root.resolve()))
+    cached = load_cache(cpath) or {}
+    entries: dict = cached.get("files") if isinstance(cached.get("files"), dict) else {}
+    new_entries: dict[str, list] = {}
+    out: dict[str, dict] = {}
+    dirty = len(entries) != len(files)
+    for rel, (mtime_ns, size, abspath) in files.items():
+        prev = entries.get(rel)
+        if prev and prev[0] == mtime_ns and prev[1] == size:
+            rec = prev[2]
+        else:
+            dirty = True
+            try:
+                data = json.loads(Path(abspath).read_text())
+            except (OSError, ValueError):
+                continue
+            name = data.get("function")
+            if not name:
+                new_entries[rel] = [mtime_ns, size, None]
+                continue
+            report = data.get("report") if isinstance(data.get("report"), dict) else {}
+            exact = report.get("exact_insns")
+            target = report.get("target_insns")
+            if not (isinstance(exact, int) and isinstance(target, int) and target > 0):
+                exact = target = None
+            sources = data.get("sources") if isinstance(data.get("sources"), dict) else {}
+            rec = {
+                "fn": name,
+                "rc": data.get("returncode"),
+                "unit": data.get("unit"),
+                "exact": exact,
+                "target": target,
+                "verdict": report.get("verdict") or data.get("verdict"),
+                "hyp": (data.get("hypothesis") or "")[:240],
+                "ts": data.get("timestamp") or "",
+                "src_keys": list(sources.keys())[:4],
+            }
+        new_entries[rel] = [mtime_ns, size, rec]
+        if rec:
+            out[rel] = rec
+    if dirty:
+        save_cache(cpath, {"v": _CACHE_VERSION, "files": new_entries})
+    return out
 
 
 def ledger_state() -> tuple[set[str], dict[str, int]]:
     verified: set[str] = set()
     attempts: dict[str, int] = {}
-    for record in LEDGERS.glob("*/*.json") if LEDGERS.is_dir() else []:
-        try:
-            data = json.loads(record.read_text())
-        except (OSError, ValueError):
-            continue
-        name = data.get("function")
-        if not name:
-            continue
+    for rec in ledger_index().values():
+        name = rec["fn"]
         attempts[name] = attempts.get(name, 0) + 1
-        if data.get("returncode") == 0:
+        if rec.get("rc") == 0:
             verified.add(name)
     return verified, attempts
+
+
+def best_ledger_seeds(names: set[str] | None = None, ledger_root: Path | None = None) -> dict[str, dict]:
+    """Best scored hillclimb ledger record per function (highest exact/target ratio, then exact,
+    then timestamp). Reads from the stat-validated ledger index cache."""
+    root = ledger_root or LEDGERS
+    best: dict[str, tuple[tuple[float, int, str], dict]] = {}
+    for rel, rec in ledger_index(root).items():
+        fn = rec["fn"]
+        if names is not None and fn not in names:
+            continue
+        exact, target = rec.get("exact"), rec.get("target")
+        if exact is None or not target:
+            continue
+        ratio = exact / target
+        key = (ratio, exact, rec.get("ts") or "")
+        prev = best.get(fn)
+        if prev is None or key > prev[0]:
+            best[fn] = (key, {
+                "exact": exact,
+                "target": target,
+                "ratio": ratio,
+                "verdict": rec.get("verdict") or "MISMATCH",
+                "path": str(root / rel),
+                "unit": rec.get("unit"),
+                "hypothesis": rec.get("hyp") or "",
+                "timestamp": rec.get("ts") or "",
+                "src_keys": rec.get("src_keys") or [],
+            })
+    return {fn: info for fn, (_, info) in best.items()}
 
 
 def direct_callees(code: bytes, addr: int) -> set[int]:
@@ -127,21 +324,10 @@ def active_branches(prefix: str, remote: bool = True, include_current: bool = Fa
     origin/main: a sprint that is pushed but has no PR yet, or lives in another local worktree,
     still owns its target. Run `git fetch` first for an up-to-date view of other machines.
     """
-    heads: set[str] = set()
-    try:
-        out = subprocess.run(["git", "branch", "-a", "--no-merged", "origin/main", "--format=%(refname:short)",
-                              "--list", prefix + "*", "origin/" + prefix + "*"],
-                             cwd=ROOT, capture_output=True, text=True, timeout=15)
-        if out.returncode == 0:
-            heads.update(h.removeprefix("origin/") for h in out.stdout.split())
-    except (OSError, subprocess.TimeoutExpired):
-        pass
+    heads: set[str] = set(pr_ownership.unmerged_branches(ROOT, prefix))
     if remote:
         heads.update(pr_ownership.open_pr_heads(ROOT) or ())
-    try:
-        cur = subprocess.run(["git", "branch", "--show-current"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    except OSError:
-        cur = ""
+    cur = pr_ownership.current_branch(ROOT)
     return {h[len(prefix):] for h in heads if h.startswith(prefix) and (include_current or h != cur)}
 
 
@@ -154,13 +340,20 @@ def unit_keys(unit: str) -> set[str]:
     return {squash(unit.rsplit("/", 1)[-1]), squash(unit), squash(unit.removeprefix("auto/"))}
 
 
-def owned_by_sprint(unit: str, branches: set[str], units: frozenset[str] = frozenset()) -> bool:
+def owned_by_sprint(unit: str, branches: set[str], units: frozenset[str] = frozenset(),
+                    _taken: frozenset[str] | None = None) -> bool:
     """A sprint branch owns a unit when its name matches the unit's leaf or its whole path. A second
     sprint on a unit (`levels-2`) owns it too, unless the suffixed name is itself a unit (`nuanim-2`)."""
-    keys, taken = unit_keys(unit), {k for u in units for k in unit_keys(u)}
+    if not branches:
+        return False
+    keys = unit_keys(unit)
+    taken = _taken if _taken is not None else frozenset(k for u in units for k in unit_keys(u))
     for b in branches:
+        sb = squash(b)
+        if sb in keys:
+            return True
         base = re.sub(r"-\d+$", "", b)
-        if squash(b) in keys or (base != b and squash(b) not in taken and squash(base) in keys):
+        if base != b and sb not in taken and squash(base) in keys:
             return True
     return False
 
@@ -254,15 +447,28 @@ def matched_in_report() -> set[str]:
     return {name for name, fns in by_name.items() if all(f["matched"] for f in fns)}
 
 
-def collect(max_size: int = 0x200, min_size: int = 0, prefixes=(), jp_paired: bool = False, names=None):
+def _cached_callees_map(dol, dol_path: Path) -> tuple[dict[str, list[int]], Path | None, list[int] | None]:
+    stamp = file_stamp(dol_path)
+    if stamp is None:
+        return {}, None, None
+    cpath = cache_path("dol-callees", str(dol_path.resolve()))
+    cached = load_cache(cpath)
+    if cached and cached.get("stamp") == stamp and isinstance(cached.get("callees"), dict):
+        return cached["callees"], cpath, stamp
+    return {}, cpath, stamp
+
+
+def collect(max_size: int = 0x200, min_size: int = 0, prefixes=(), jp_paired: bool = False, names=None,
+            matched: set[str] | None = None, include_opensaga: bool = True):
     """(ranked ready rows, count of in-range unmatched functions outside any split unit). NAMES
     (a plan target set) keeps only those functions and includes ones already drafted in src/ or
     recorded verified by hillclimb, marked `defined`/`ledger_verified`; without NAMES, those and
-    functions at 100% in the built report are left out."""
+    functions at 100% in the built report are left out. MATCHED can supply `matched_in_report()`
+    from an already-loaded report."""
     dol = vf.load_dol(vf.DOL_PATH, [])
     if dol is None:
         raise TargetError(f"retail DOL missing at {vf.DOL_PATH.relative_to(ROOT)}; see README.md")
-    donor_state = opensaga.snapshot()
+    donor_state = opensaga.snapshot() if include_opensaga else None
     jp_pairs = pc_gc_anchors.load_anchors()
     if jp_pairs is None:
         if jp_paired:
@@ -271,7 +477,7 @@ def collect(max_size: int = 0x200, min_size: int = 0, prefixes=(), jp_paired: bo
     symbols = read_symbols()
     done = defined_in_src()
     verified, attempts = ledger_state()
-    finished = done | verified | matched_in_report()
+    finished = done | verified | (matched_in_report() if matched is None else matched)
     claimed = {p.name for p in WORK.iterdir() if p.is_dir()} if WORK.is_dir() else set()
     names_at = {addr: name for name, addr, _ in symbols}
 
@@ -285,6 +491,10 @@ def collect(max_size: int = 0x200, min_size: int = 0, prefixes=(), jp_paired: bo
             if u is not None:
                 unit_left[u] = unit_left.get(u, 0) + 1
 
+    callees_cache, callees_cpath, callees_stamp = _cached_callees_map(dol, vf.DOL_PATH)
+    callees_dirty = False
+    source_cache: dict[str, Path | None] = {}
+    empty_saga = {"matches": False, "result": "-"}
     rows, skipped_unit = [], 0
     for name, addr, size in symbols:
         if not size or size > max_size or size < min_size:
@@ -303,13 +513,22 @@ def collect(max_size: int = 0x200, min_size: int = 0, prefixes=(), jp_paired: bo
         jp = jp_pairs.get(addr)
         if jp_paired and jp is None:
             continue
-        code = dol.read(addr, size)
-        if code is None:
-            continue
-        callees = direct_callees(code, addr)
-        source = vf.source_for_unit(unit)
+        ckey = f"{addr:08X}:{size:X}"
+        cached_targets = callees_cache.get(ckey)
+        if cached_targets is not None:
+            callees = cached_targets
+        else:
+            code = dol.read(addr, size)
+            if code is None:
+                continue
+            callees = sorted(direct_callees(code, addr))
+            callees_cache[ckey] = callees
+            callees_dirty = True
+        if unit not in source_cache:
+            source_cache[unit] = vf.source_for_unit(unit)
+        source = source_cache[unit]
         rows.append({
-            "opensaga": opensaga.lookup(name, donor_state),
+            "opensaga": opensaga.lookup(name, donor_state) if donor_state is not None else empty_saga,
             "name": name, "address": f"0x{addr:08X}", "size": size, "unit": unit,
             "callees": len(callees), "callee_names": sorted(names_at.get(t, f"0x{t:08X}") for t in callees),
             "source": str(source.relative_to(ROOT)) if source else None,
@@ -319,6 +538,8 @@ def collect(max_size: int = 0x200, min_size: int = 0, prefixes=(), jp_paired: bo
             "unit_left": unit_left.get(unit, 0),
             "jp": {"pc_address": f"0x{jp[0]:08X}", "method": jp[1]} if jp else None,
         })
+    if callees_dirty and callees_cpath is not None and callees_stamp is not None:
+        save_cache(callees_cpath, {"v": _CACHE_VERSION, "stamp": callees_stamp, "callees": callees_cache})
     rows.sort(key=lambda r: (r["callees"], r["size"], not r["opensaga"]["matches"], r["jp"] is None,
                              r["address"]))
     return rows, skipped_unit
@@ -327,8 +548,11 @@ def collect(max_size: int = 0x200, min_size: int = 0, prefixes=(), jp_paired: bo
 def owned_units(rows, remote: bool = True) -> set[str]:
     """Units of ROWS owned by another active sprint branch (see sprint_branches)."""
     branches = sprint_branches(remote=remote)
+    if not branches:
+        return set()
     units = frozenset(r["unit"] for r in rows)
-    return {r["unit"] for r in rows if owned_by_sprint(r["unit"], branches, units)}
+    taken = frozenset(k for u in units for k in unit_keys(u))
+    return {u for u in units if owned_by_sprint(u, branches, units, _taken=taken)}
 
 
 def free_targets(rows, state, owned):

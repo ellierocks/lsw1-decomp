@@ -2,12 +2,16 @@
 """The matching plan (config/plan.toml) joined with the objdiff report: progress, claims, next item.
 
     python3 tools/plan.py                 # stages, the current stage's items, claims, warnings, yield
-    python3 tools/plan.py --json
+    python3 tools/plan.py --json          # bounded JSON summary (--full for complete dump)
     python3 tools/plan.py --next          # the next item id, its units and its functions left
-    python3 tools/plan.py --item hubs     # one item's functions left
+    python3 tools/plan.py --item hubs [--limit N] [--json]  # bounded per-item view with seeds & parks
     python3 tools/plan.py --release hubs  # drop this checkout's claim record for an item
     python3 tools/plan.py --park "fn_X=best 45/81: mismatch; next: idea" [--park ...]
-                                          # append [[parked]] rows to config/plan.toml
+                                          # add [[parked]] row (or mark existing retried)
+    python3 tools/plan.py --park-update "fn_X=best 50/81: ...; next: ..." [--candidates N]
+                                          # update an existing [[parked]] row in place
+    python3 tools/plan.py --park-close fn_X [--park-close ...]  # remove [[parked]] row(s) (alias --unpark)
+    python3 tools/plan.py --park-show fn_X [--json]             # inspect [[parked]] row(s)
     python3 tools/plan.py --no-remote     # skip the GitHub open-PR query
 
 The yield plan counts each below-100% function and each uncounted data section once.
@@ -47,18 +51,20 @@ item: porting a found match is the cheapest progress there is.
 from __future__ import annotations
 
 import argparse
+import copy
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import farm_yield  # noqa: E402
 import pr_ownership  # noqa: E402
 import retail_report  # noqa: E402
 import shared_work  # noqa: E402
@@ -77,6 +83,53 @@ RETRIED = "retried: "
 
 class PlanError(Exception):
     """The plan or the report is missing or unreadable."""
+
+
+_CACHE_VERSION = 2
+
+
+def _cache_dir() -> Path:
+    return Path(os.environ.get("LSW1_CACHE", Path.home() / ".cache" / "lsw1")) / "tool-cache"
+
+
+def _cache_path(kind: str, key: str) -> Path:
+    digest = hashlib.sha256(key.encode()).hexdigest()[:16]
+    return _cache_dir() / f"{kind}-{digest}.json"
+
+
+def _file_stamp(path: Path) -> list[int] | None:
+    try:
+        st = path.stat()
+        return [st.st_mtime_ns, st.st_size]
+    except OSError:
+        return None
+
+
+def _load_cache(path: Path, version: int = _CACHE_VERSION) -> dict | None:
+    try:
+        data = json.loads(path.read_text())
+        if isinstance(data, dict) and data.get("v") == version:
+            return data
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def _save_cache(path: Path, payload: dict) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix=".tmp-", suffix=".json", dir=path.parent)
+        try:
+            with os.fdopen(fd, "w") as fh:
+                json.dump(payload, fh, separators=(",", ":"))
+            os.replace(tmp, path)
+        except Exception:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+    except OSError:
+        pass
 
 
 def git(*args: str, cwd: Path | None = None) -> str | None:
@@ -155,7 +208,21 @@ def farm_wins(farm: Path | None = None) -> set[str]:
     farm = farm or shared_work.farm_dir()
     if not farm.is_dir():
         return set()
-    return {d.name for d in farm.iterdir() if d.is_dir() and any(o.is_dir() for o in d.glob("output-0*"))}
+    wins: set[str] = set()
+    try:
+        with os.scandir(farm) as top:
+            for d in top:
+                if not d.is_dir(follow_symlinks=False):
+                    continue
+                try:
+                    with os.scandir(d.path) as inner:
+                        if any(o.name.startswith("output-0") and o.is_dir(follow_symlinks=False) for o in inner):
+                            wins.add(d.name)
+                except OSError:
+                    continue
+    except OSError:
+        return set()
+    return wins
 
 
 def unmatched(name: str, idx: dict, strict: set[str] | frozenset) -> bool:
@@ -178,11 +245,12 @@ def farm_item(idx: dict, strict: set[str] | frozenset, wins: set[str]) -> dict:
 
 def farm_backlog(parked: dict[str, str], idx: dict, strict: set[str] | frozenset,
                  farm: Path | None = None, ledger: Path | None = None, prepare: bool = False,
-                 explain=None, seeded: "farm_yield.Seeds | None | bool" = True) -> list[str]:
+                 explain=None, seeded=True) -> list[str]:
     """Parked functions at RETRY_RATIO or closer for the permuter farm (unmatched, not already a
     farm win), ranked by likely yield (tools/farm_yield.py); resting targets are left out. With
     prepare, refresh and reseed the chosen directories; explain(line) gets one line per target.
     seeded (default: built from src and the ledger) leaves out functions with no candidate."""
+    import farm_yield
     farm = farm or shared_work.farm_dir()
     cands = farm_candidates(parked, idx, strict, farm)
     ledger = ledger or shared_work.ledger_dir()
@@ -198,7 +266,8 @@ def farm_backlog(parked: dict[str, str], idx: dict, strict: set[str] | frozenset
     return [c.name for c in chosen]
 
 
-def default_seeds(ledger: Path) -> "farm_yield.Seeds":
+def default_seeds(ledger: Path):
+    import farm_yield
     objects = ROOT / "build" / "GL5E4F" / "src"
     return farm_yield.seeds(ROOT / "src", ledger, objects if objects.is_dir() else None)
 
@@ -218,10 +287,11 @@ def farm_candidates(parked: dict[str, str], idx: dict, strict: set[str] | frozen
 
 def farm_seedless(parked: dict[str, str] | None = None, idx: dict | None = None,
                   strict: set[str] | frozenset | None = None, farm: Path | None = None,
-                  ledger: Path | None = None, seeded: "farm_yield.Seeds | None" = None) -> list[str]:
+                  ledger: Path | None = None, seeded=None) -> list[str]:
     """Farm candidates that no candidate defines and that are not resting after a failed
     draft, in the farm's order (tools/farm_seed.py drafts them). parked, idx and strict
     default to config/plan.toml and the current report."""
+    import farm_yield
     if idx is None:
         report = load_report()
         idx, strict = index_report(report), strict_only(report)
@@ -496,11 +566,18 @@ def read_records(root: Path | None = None, open_heads: set[str] | None = None,
     return out
 
 
+def _active_prefixed_branches(prefix: str, remote: bool = True, include_current: bool = False) -> set[str]:
+    heads: set[str] = set(pr_ownership.unmerged_branches(ROOT, prefix))
+    if remote:
+        heads.update(pr_ownership.open_pr_heads(ROOT) or ())
+    cur = pr_ownership.current_branch(ROOT)
+    return {h[len(prefix):] for h in heads if h.startswith(prefix) and (include_current or h != cur)}
+
+
 def plan_branches(remote: bool = True) -> dict[str, str]:
-    """{item: source} for unmerged local/origin branches and open PRs named t3/plan-ITEM,
-    via next_target's ownership query; the current branch is included (it is "mine")."""
-    import next_target as nt
-    return {name: "branch or PR" for name in nt.active_branches(PLAN_PREFIX, remote=remote, include_current=True)}
+    """{item: source} for unmerged local/origin branches and open PRs named t3/plan-ITEM;
+    the current branch is included (it is "mine")."""
+    return {name: "branch or PR" for name in _active_prefixed_branches(PLAN_PREFIX, remote=remote, include_current=True)}
 
 
 @pr_ownership.snapshot()
@@ -509,12 +586,12 @@ def claims(state: dict, remote: bool = True, root: Path | None = None, records: 
     """{"items": {item: {"by", "mine"}}, "stale": [records]} from claim records, t3/plan-* branches
     and PRs, and legacy t3/sprint-* branches owning one of an item's units."""
     root = (root or ROOT).resolve()
-    me, branch = str(root), current_branch(root)
+    me = str(root)
+    branch = pr_ownership.current_branch(root) if root == ROOT.resolve() else current_branch(root)
     records = read_records(root, pr_ownership.open_pr_heads(root) if remote else None) if records is None else records
     branches = plan_branches(remote) if branches is None else branches
     if sprints is None:
-        import next_target as nt
-        sprints = nt.sprint_branches(remote=remote)
+        sprints = _active_prefixed_branches("t3/sprint-", remote=remote, include_current=False)
     out: dict[str, dict] = {}
     stale = []
 
@@ -637,9 +714,52 @@ def batch_items(state: dict, cl: dict, n: int) -> list[tuple[dict, bool]]:
 def bench_records() -> list[dict]:
     try:
         import sprint_bench as sb
-        return sb.compare()
     except Exception:
         return []
+    # Respect mocks of sprint_bench.compare in unit tests.
+    if getattr(sb.compare, "__module__", "") != "sprint_bench":
+        try:
+            return sb.compare()
+        except Exception:
+            return []
+    directory = sb.cache_dir()
+    if not directory.is_dir():
+        return []
+    files: dict[str, tuple[int, int, str]] = {}
+    try:
+        with os.scandir(directory) as it:
+            for entry in it:
+                if not entry.name.endswith(".json") or entry.name.startswith("."):
+                    continue
+                try:
+                    st = entry.stat()
+                except OSError:
+                    continue
+                files[entry.name] = (st.st_mtime_ns, st.st_size, entry.path)
+    except OSError:
+        return []
+    cpath = _cache_path("bench-records", str(directory.resolve()))
+    cached = _load_cache(cpath) or {}
+    entries = cached.get("files") if isinstance(cached.get("files"), dict) else {}
+    new_entries: dict[str, list] = {}
+    rows: list[dict] = []
+    dirty = len(entries) != len(files)
+    for name, (mtime_ns, size, abspath) in sorted(files.items()):
+        prev = entries.get(name)
+        if prev and prev[0] == mtime_ns and prev[1] == size:
+            rec = prev[2]
+        else:
+            dirty = True
+            try:
+                raw = json.loads(Path(abspath).read_text())
+            except (OSError, ValueError):
+                continue
+            rec = {k: raw.get(k) for k in sb.COMPARE_KEYS}
+        new_entries[name] = [mtime_ns, size, rec]
+        rows.append(rec)
+    if dirty:
+        _save_cache(cpath, {"v": _CACHE_VERSION, "files": new_entries})
+    return sorted(rows, key=lambda r: r.get("started_at") or 0)
 
 
 def stage_yield(state: dict, records: list[dict]) -> dict[str, dict]:
@@ -675,14 +795,105 @@ def strict_only(report: dict) -> set[str]:
         return set()
 
 
+def _fn_meta_from_report(report: dict) -> tuple[list[str], dict[str, list]]:
+    """(sorted 100%-matched names, {name: [unit, size, fuzzy_pct]} for below-100% functions)."""
+    by_name: dict[str, list[tuple[str, int, float]]] = {}
+    for u in report.get("units", []):
+        unit = u["name"].removeprefix("main/")
+        for f in u.get("functions", []):
+            by_name.setdefault(f["name"], []).append(
+                (unit, int(f.get("size") or 0), float(f.get("fuzzy_match_percent") or 0.0))
+            )
+    matched: list[str] = []
+    meta: dict[str, list] = {}
+    for name, rows in by_name.items():
+        if all(pct >= 100.0 for _, _, pct in rows):
+            matched.append(name)
+        else:
+            unit, size, pct = rows[0]
+            meta[name] = [unit, size, round(pct, 2)]
+    matched.sort()
+    return matched, meta
+
+
+def evaluated_bundle(check_report: bool = True) -> dict:
+    """Stat-validated cached evaluation for the checkout's default PLAN and REPORT.
+
+    Checks Ninja report freshness unless CHECK_REPORT is False (caller already checked).
+    Invalidated whenever config/plan.toml, build/GL5E4F/report.json, strict_verified.json,
+    or permuter farm wins change.
+    """
+    if check_report:
+        if reason := retail_report.problem(ROOT):
+            raise PlanError(f"{reason}; run tools/build-quiet")
+    plan_stamp = _file_stamp(PLAN)
+    report_stamp = _file_stamp(REPORT)
+    strict_cache_path = REPORT.parent / "strict_verified.json"
+    strict_stamp = _file_stamp(strict_cache_path)
+    wins = sorted(farm_wins())
+    cpath = _cache_path("plan-eval", f"{PLAN.resolve()}|{REPORT.resolve()}")
+    if plan_stamp and report_stamp and strict_stamp:
+        cached = _load_cache(cpath)
+        if (cached and cached.get("plan_stamp") == plan_stamp
+                and cached.get("report_stamp") == report_stamp
+                and cached.get("strict_stamp") == strict_stamp
+                and cached.get("wins") == wins):
+            return {
+                "state": cached["state"],
+                "measures": dict(cached.get("measures") or {}),
+                "matched": set(cached.get("matched") or ()),
+                "fn_meta": cached.get("fn_meta") or {},
+                "strict": set(cached.get("strict") or ()),
+                "park_rows": cached.get("park_rows") or {},
+            }
+    report = load_report(REPORT)
+    plan_cfg = load_plan(PLAN)
+    strict = strict_only(report)
+    state = evaluate(plan_cfg, report, strict)
+    matched, fn_meta = _fn_meta_from_report(report)
+    park_rows = {p["function"]: p for p in plan_cfg.get("parked", []) if p.get("function")}
+    measures = dict(report.get("measures") or {})
+    strict_stamp = _file_stamp(strict_cache_path)
+    if plan_stamp and report_stamp and strict_stamp:
+        _save_cache(cpath, {
+            "v": _CACHE_VERSION,
+            "plan_stamp": plan_stamp,
+            "report_stamp": report_stamp,
+            "strict_stamp": strict_stamp,
+            "wins": wins,
+            "state": state,
+            "measures": measures,
+            "matched": matched,
+            "fn_meta": fn_meta,
+            "strict": sorted(strict),
+            "park_rows": park_rows,
+        })
+    return {
+        "state": copy.deepcopy(state),
+        "measures": measures,
+        "matched": set(matched),
+        "fn_meta": fn_meta,
+        "strict": set(strict),
+        "park_rows": park_rows,
+    }
+
+
 def status(remote: bool = True, plan: dict | None = None, report: dict | None = None,
            cl: dict | None = None, records: list[dict] | None = None,
-           strict: set[str] | None = None) -> dict:
+           strict: set[str] | None = None, check_report: bool = True) -> dict:
     """STRICT defaults to the built report's strict-only set, or none for a given REPORT."""
-    if report is None:
-        report = load_report()
-        strict = strict_only(report) if strict is None else strict
-    state = evaluate(plan if plan is not None else load_plan(), report, strict or frozenset())
+    use_cache = (plan is None and report is None and strict is None
+                 and getattr(load_report, "__module__", "") == __name__
+                 and getattr(load_plan, "__module__", "") == __name__
+                 and getattr(strict_only, "__module__", "") == __name__)
+    if use_cache:
+        bundle = evaluated_bundle(check_report=check_report)
+        state = bundle["state"]
+    else:
+        if report is None:
+            report = load_report()
+            strict = strict_only(report) if strict is None else strict
+        state = evaluate(plan if plan is not None else load_plan(), report, strict or frozenset())
     cl = claims(state, remote=remote) if cl is None else cl
     records = bench_records() if records is None else records
     state["claims"] = cl
@@ -814,6 +1025,284 @@ def jsonable(state: dict) -> dict:
     return out
 
 
+def _compact_item(item: dict, max_fns: int = 0) -> dict:
+    out = {k: item[k] for k in ("id", "stage", "fn_left", "bytes_left", "min_size", "closed",
+                                "blocked", "data", "bytes_per_hour", "note", "retry", "farm")
+           if k in item and item[k] is not None}
+    out["units_count"] = len(item.get("units", []))
+    out["target_count"] = len(item.get("functions", []))
+    out["parked_count"] = len(item.get("parked", []))
+    out["reopened_count"] = len(item.get("reopened", []))
+    out["strict_only_count"] = len(item.get("strict_only", []))
+    if max_fns > 0 and item.get("functions"):
+        fns = item["functions"]
+        out["functions"] = fns[:max_fns]
+        if len(fns) > max_fns:
+            out["functions_omitted"] = f"{len(fns) - max_fns} more; use --item {item['id']} --json or --full"
+    return out
+
+
+def compact_json(state: dict) -> dict:
+    """Bounded JSON summary for `plan.py --json` (~6 KB instead of 177 KB). Use `--full` for all."""
+    def compact_stages(stages):
+        return [{k: s[k] for k in ("id", "title", "bytes_per_hour", "gate", "exit", "reorder",
+                                   "alongside", "retry", "closed", "fn_left", "bytes_left", "data")
+                 if k in s}
+                | {"items": [_compact_item(i) for i in s["items"]]}
+                for s in stages]
+
+    nxt = state.get("next")
+    compact_next = (dict(nxt, item=_compact_item(nxt["item"], max_fns=10)) if nxt else None)
+    return {
+        "revision": state.get("revision"),
+        "order": state.get("order"),
+        "current": state.get("current"),
+        "mine": state.get("mine"),
+        "next": compact_next,
+        "claims": {"items": state["claims"]["items"], "stale": state["claims"]["stale"]},
+        "warnings": state.get("warnings", []),
+        "yield": state.get("yield", {}),
+        "stages": compact_stages(state.get("stages", [])),
+        "views": compact_stages(state.get("views", [])),
+        "parked_count": len(state.get("parked", {})),
+        "omitted": "parked entries and full item function lists omitted; use --item ID --json, --park-show FN, or --full",
+    }
+
+
+def parse_park_reason(reason: str) -> dict:
+    """Split a [[parked]] reason string into best score, hypothesis summary and next idea."""
+    text = (reason or "").strip()
+    retried = text.startswith(RETRIED)
+    body = text[len(RETRIED):].strip() if retried else text
+    m = re.search(r"(?i)\bnext\s*:\s*", body)
+    if m:
+        hypothesis = body[:m.start()].rstrip(" ;.")
+        next_idea = body[m.end():].strip()
+    else:
+        hypothesis = body
+        next_idea = ""
+    best_m = (re.search(r"(?i)\bbest\D{0,3}(\d+\s*/\s*\d+)", body)
+              or re.search(r"\b(\d+\s*/\s*\d+)\b", body))
+    best = best_m.group(1).replace(" ", "") if best_m else None
+    return {
+        "best": best,
+        "closeness": park_closeness(text),
+        "retried": retried,
+        "hypothesis": hypothesis,
+        "next_idea": next_idea,
+    }
+
+
+def _truncate(text: str, width: int) -> str:
+    text = " ".join((text or "").split())
+    if len(text) <= width:
+        return text
+    return text[:width - 1].rstrip() + "…"
+
+
+def park_entries(names: list[str], path: Path | None = None) -> dict[str, dict]:
+    """Return {fn: row_dict + parsed fields} for requested parked names from config/plan.toml."""
+    rows = {p["function"]: p for p in load_plan(path).get("parked", []) if p.get("function")}
+    out: dict[str, dict] = {}
+    for name in dict.fromkeys(names):
+        row = rows.get(name)
+        if row is not None:
+            parsed = parse_park_reason(row.get("reason", ""))
+            out[name] = dict(row, parsed=parsed)
+    return out
+
+
+def _pct(ratio: float, exact: int | None = None, target: int | None = None) -> str:
+    if exact is not None and target is not None and exact < target and ratio >= 0.995:
+        return f"{ratio * 100:.1f}%"
+    if ratio >= 0.995 and ratio < 1.0:
+        return f"{ratio * 100:.1f}%"
+    return f"{ratio:.0%}"
+
+
+def item_targets(item: dict, state: dict, fn_meta: dict[str, list] | None = None,
+                 sweep_rows: list[dict] | None = None, sweep_dir: Path | None = None,
+                 ledger_seeds: dict[str, dict] | None = None, defined: set[str] | None = None,
+                 farm_dir: Path | None = None) -> list[dict]:
+    """Enriched, cheapest-first target list for a code item: source path, best saved seed & score,
+    and park hypothesis/next idea. Sweep strict matches are placed last."""
+    sweep_by = {r["name"]: r for r in sweep_rows or [] if r.get("name")}
+    parked_map = state.get("parked") or {}
+    reopened_set = set(item.get("reopened") or ())
+    closeness_map = item.get("closeness") or {}
+    farm = farm_dir or (shared_work.farm_dir() if item.get("farm") else None)
+    entries = []
+    for idx_pos, name in enumerate(item.get("functions") or []):
+        meta = (fn_meta or {}).get(name)
+        srow = sweep_by.get(name)
+        lseed = (ledger_seeds or {}).get(name)
+        unit = (meta[0] if meta else None) or (srow.get("unit") if srow else None) or (lseed.get("unit") if lseed else None)
+        size = (int(meta[1]) if meta else 0) or (int(srow.get("size") or 0) if srow else 0)
+        obj_pct = meta[2] if meta else None
+        source = (srow.get("source") if srow else None) or (f"src/{unit}.c" if unit else None)
+        source_exists = bool(source and (ROOT / source).is_file())
+        in_src = bool(defined is not None and name in defined)
+        park_reason = parked_map.get(name)
+        park = parse_park_reason(park_reason) if park_reason else None
+
+        # Determine best saved seed and score across farm, sweep, ledger, src, and park note.
+        seed = {"kind": "none", "label": "none", "path": None, "ratio": 0.0, "exact": None, "target": None}
+        candidates: list[tuple[float, int, dict]] = []
+        if item.get("farm") and farm and (farm / name).is_dir():
+            win_dir = next((p for p in sorted((farm / name).glob("output-0*")) if p.is_dir()), None)
+            if win_dir:
+                candidates.append((1.01, 4, {"kind": "farm", "label": f"farm score 0 ({win_dir.name})",
+                                             "path": str(win_dir), "ratio": 1.0, "exact": None, "target": None}))
+        if srow and srow.get("verdict") in ("MATCH", "MISMATCH"):
+            sc = float(srow["closeness"]) if srow.get("closeness") is not None else (
+                srow["exact"] / srow["target"] if srow.get("target") else 0.0)
+            draft_path = (sweep_dir / name / "sweep_draft.c") if sweep_dir else None
+            rel_draft = (str(draft_path.relative_to(ROOT))
+                         if draft_path and draft_path.is_file() and ROOT in draft_path.parents
+                         else (str(draft_path) if draft_path and draft_path.is_file() else None))
+            ex, tot = srow.get("exact"), srow.get("target")
+            score_txt = f"{ex}/{tot} ({_pct(sc, ex, tot)})" if ex is not None and tot else _pct(sc)
+            candidates.append((sc, 3 if rel_draft else 1, {
+                "kind": "sweep", "label": f"sweep {score_txt}", "path": rel_draft,
+                "ratio": sc, "exact": ex, "target": tot, "verdict": srow.get("verdict"),
+            }))
+        if lseed:
+            lr = float(lseed["ratio"])
+            candidates.append((lr, 2, {
+                "kind": "ledger", "label": f"ledger {lseed['exact']}/{lseed['target']} ({_pct(lr, lseed['exact'], lseed['target'])})",
+                "path": lseed["path"], "ratio": lr, "exact": lseed["exact"], "target": lseed["target"],
+                "verdict": lseed.get("verdict"), "hypothesis": lseed.get("hypothesis") or "",
+                "src_keys": lseed.get("src_keys") or [],
+            }))
+        if in_src:
+            sr = (obj_pct / 100.0) if obj_pct is not None else 0.0
+            lbl = f"in src ({obj_pct:.1f}% objdiff)" if obj_pct is not None else "in src"
+            candidates.append((sr, 2, {
+                "kind": "src", "label": lbl, "path": source, "ratio": sr, "exact": None, "target": None,
+            }))
+        if park and park.get("closeness") is not None:
+            pr = float(park["closeness"])
+            candidates.append((pr, 0, {
+                "kind": "park", "label": f"park {park['best']} ({_pct(pr)})", "path": None,
+                "ratio": pr, "exact": None, "target": None,
+            }))
+        elif name in closeness_map:
+            cr = float(closeness_map[name])
+            candidates.append((cr, 0, {
+                "kind": "park", "label": f"park ({_pct(cr)})", "path": None,
+                "ratio": cr, "exact": None, "target": None,
+            }))
+        if candidates:
+            candidates.sort(key=lambda c: (c[0], c[1]), reverse=True)
+            seed = candidates[0][2]
+
+        sweep_match = bool(srow and srow.get("verdict") == "MATCH")
+        best_ratio = max((c[0] for c in candidates), default=0.0)
+        entries.append({
+            "name": name,
+            "unit": unit,
+            "source": source,
+            "source_exists": source_exists,
+            "size": size,
+            "objdiff_percent": obj_pct,
+            "defined": in_src,
+            "reopened": name in reopened_set,
+            "sweep_matched": sweep_match,
+            "seed": seed,
+            "park": park,
+            "best_ratio": round(best_ratio, 4),
+            "_order": idx_pos,
+        })
+    entries.sort(key=lambda e: (e["sweep_matched"], -e["best_ratio"], e["size"], e["_order"]))
+    for e in entries:
+        e.pop("_order", None)
+    return entries
+
+
+def _update_toml_block(block: str, reason: str | None, candidates: int | None, retried: bool | None,
+                       triage_question: str | None, triage_range: str | None,
+                       triage_compile_if: str | None) -> str:
+    """Update fields in a single [[parked]] TOML block while preserving other fields."""
+    lines = block.splitlines()
+    header = lines[:2]  # [[parked]] and function = "..."
+    fields: list[tuple[str, str]] = []
+    for line in lines[2:]:
+        if "=" in line:
+            k, _, v = line.partition("=")
+            fields.append((k.strip(), v.strip()))
+    field_map = dict(fields)
+    order = [k for k, _ in fields]
+
+    def set_field(key: str, val_toml: str | None):
+        if val_toml is None:
+            field_map.pop(key, None)
+            if key in order:
+                order.remove(key)
+        else:
+            field_map[key] = val_toml
+            if key not in order:
+                order.append(key)
+
+    cur_reason = tomllib.loads(f"r = {field_map['reason']}")["r"] if "reason" in field_map else ""
+    new_reason = cur_reason if reason is None else reason
+    if retried is True and not new_reason.startswith(RETRIED):
+        new_reason = RETRIED + new_reason
+    elif retried is False and new_reason.startswith(RETRIED):
+        new_reason = new_reason[len(RETRIED):]
+    if reason is not None or retried is not None:
+        set_field("reason", json.dumps(new_reason))
+    if candidates is not None:
+        set_field("candidates", str(int(candidates)))
+    for key, val in (("triage_range", triage_range), ("triage_question", triage_question),
+                     ("triage_compile_if", triage_compile_if)):
+        if val is not None:
+            set_field(key, None if val == "" else json.dumps(val))
+    return "\n".join(header + [f"{k} = {field_map[k]}" for k in order]) + "\n"
+
+
+def update_park_functions(rows: list[str], path: Path | None = None,
+                          candidates: int | None = None, retried: bool | None = None,
+                          triage_question: str | None = None, triage_range: str | None = None,
+                          triage_compile_if: str | None = None) -> list[str]:
+    """Update existing [[parked]] row(s) in config/plan.toml in place without hand-editing.
+
+    Each entry in ROWS is either `FN=REASON` (updates reason plus any optional metadata) or `FN`
+    (updates only optional metadata flags such as candidates / retried / triage fields).
+    """
+    path = path or PLAN
+    parsed: list[tuple[str, str | None]] = []
+    for row in rows:
+        if "=" in row:
+            fn, _, reason = row.partition("=")
+            fn, reason = fn.strip(), reason.strip()
+            if not fn or not reason:
+                raise PlanError(f"--park-update needs FN=reason (or bare FN with metadata flags): {row!r}")
+            parsed.append((fn, reason))
+        else:
+            fn = row.strip()
+            if not fn:
+                raise PlanError(f"--park-update needs a function name: {row!r}")
+            if (candidates is None and retried is None and triage_question is None
+                    and triage_range is None and triage_compile_if is None):
+                raise PlanError(f"--park-update {fn!r} needs =REASON or a metadata flag (--candidates/--retried/--triage-*)")
+            parsed.append((fn, None))
+    text = path.read_text()
+    updated: list[str] = []
+    for fn, reason in parsed:
+        pat = re.compile(rf'\[\[parked\]\]\nfunction = {re.escape(json.dumps(fn))}\n(?:(?!\[)[^\n]+\n)*')
+        m = pat.search(text)
+        if not m:
+            raise PlanError(f"{fn} is not parked in {path.name}; use --park '{fn}=...' to add it")
+        replacement = _update_toml_block(m.group(0), reason, candidates, retried,
+                                         triage_question, triage_range, triage_compile_if)
+        text = text[:m.start()] + replacement + text[m.end():]
+        updated.append(fn)
+    if updated:
+        tomllib.loads(text)  # never write a plan that no longer parses
+        path.write_text(text)
+    return updated
+
+
 def park_functions(rows: list[str], path: Path | None = None,
                    counts: dict[str, int | None] | None = None) -> tuple[list[str], list[str]]:
     """Record plateaus ("FN=reason") in the plan: append a `[[parked]]` row for a new name, and
@@ -873,6 +1362,10 @@ def unpark_functions(names: list[str], path: Path | None = None) -> list[str]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--full", action="store_true",
+                    help="with --json: include all parked entries and every stage's function list")
+    ap.add_argument("--limit", type=int, default=None,
+                    help="with --item/--next: max target rows to show (default 15 text / 25 json; 0 for all)")
     ap.add_argument("--validate", action="store_true", help="check exclusive plan coverage against the retail report")
     ap.add_argument("--next", action="store_true", help="print the next item and its targets")
     ap.add_argument("--item", help="print one item's targets")
@@ -880,7 +1373,22 @@ def main(argv=None) -> int:
                     help="list N distinct free items, one per child, with their claim commands")
     ap.add_argument("--release", metavar="ID", help="remove the claim record for ID")
     ap.add_argument("--park", action="append", default=[], metavar="FN=REASON",
-                    help="record a plateau as a [[parked]] row in config/plan.toml")
+                    help="record a plateau as a [[parked]] row in config/plan.toml (existing rows become retried)")
+    ap.add_argument("--park-update", action="append", default=[], metavar="FN[=REASON]",
+                    help="update an existing [[parked]] row in config/plan.toml in place")
+    ap.add_argument("--park-close", "--unpark", dest="park_close", action="append", default=[], metavar="FN",
+                    help="remove [[parked]] row(s) from config/plan.toml")
+    ap.add_argument("--park-show", action="append", default=[], metavar="FN",
+                    help="inspect [[parked]] row(s) without opening config/plan.toml")
+    ap.add_argument("--candidates", type=int, default=None,
+                    help="with --park-update: set the candidates count")
+    ap.add_argument("--retried", action="store_true", default=None,
+                    help="with --park-update: mark the park as retried")
+    ap.add_argument("--no-retried", dest="retried", action="store_false",
+                    help="with --park-update: clear the retried prefix")
+    ap.add_argument("--triage-question", default=None, help="with --park-update: set (or '' to clear) triage_question")
+    ap.add_argument("--triage-range", default=None, help="with --park-update: set (or '' to clear) triage_range")
+    ap.add_argument("--triage-compile-if", default=None, help="with --park-update: set (or '' to clear) triage_compile_if")
     ap.add_argument("--no-remote", action="store_true", help="do not ask GitHub for open t3/plan-* PRs")
     ap.add_argument("--farm-backlog", action="store_true",
                     help="print parked near misses for the permuter farm, likeliest yield first, one per line")
@@ -889,6 +1397,59 @@ def main(argv=None) -> int:
     ap.add_argument("--explain", action="store_true",
                     help="with --farm-backlog: print each target's tier and reason to stderr")
     args = ap.parse_args(argv)
+    if args.park_show:
+        try:
+            entries = park_entries(args.park_show)
+        except PlanError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps({fn: entries.get(fn) for fn in args.park_show}, indent=2))
+            return 0 if entries else 1
+        missing = [fn for fn in args.park_show if fn not in entries]
+        for fn in args.park_show:
+            row = entries.get(fn)
+            if not row:
+                continue
+            p = row["parsed"]
+            cand = f", candidates={row['candidates']}" if "candidates" in row else ""
+            tag = " [retried]" if p["retried"] else ""
+            print(f"{fn}{tag} (best={p['best'] or '-'}{cand}):")
+            if p["hypothesis"]:
+                print(f"  hypothesis: {p['hypothesis']}")
+            if p["next_idea"]:
+                print(f"  next:       {p['next_idea']}")
+            for key in ("triage_range", "triage_question", "triage_compile_if"):
+                if row.get(key):
+                    print(f"  {key}: {row[key]}")
+        if missing:
+            print(f"not parked: {' '.join(missing)}", file=sys.stderr)
+            return 1
+        return 0
+    if args.park_update:
+        try:
+            updated = update_park_functions(
+                args.park_update, candidates=args.candidates, retried=args.retried,
+                triage_question=args.triage_question, triage_range=args.triage_range,
+                triage_compile_if=args.triage_compile_if,
+            )
+        except PlanError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(f"updated {len(updated)} park(s) in config/plan.toml: {' '.join(updated)}")
+        return 0
+    if args.park_close:
+        try:
+            removed = unpark_functions(args.park_close)
+        except PlanError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        missing = [fn for fn in dict.fromkeys(args.park_close) if fn not in removed]
+        print(f"closed {len(removed)} park(s) in config/plan.toml: {' '.join(removed) or '-'}")
+        if missing:
+            print(f"not parked: {' '.join(missing)}", file=sys.stderr)
+            return 1 if not removed else 0
+        return 0
     if args.park:
         try:
             import workflow_metrics as wm
@@ -913,9 +1474,18 @@ def main(argv=None) -> int:
         if args.release:
             print(f"released {args.release}" if release(args.release) else f"no claim record for {args.release}")
             return 0
+        bundle = None
         if args.validate:
             report = load_report()
             state = evaluate(load_plan(), report, strict_only(report))
+        elif args.next or args.item or args.batch:
+            bundle = evaluated_bundle(check_report=True)
+            state = bundle["state"]
+            cl = claims(state, remote=not args.no_remote)
+            state["claims"] = cl
+            state["next"] = next_item(state, cl)
+            state["mine"] = mine(cl)
+            state["yield"] = {}
         else:
             state = status(remote=not args.no_remote)
     except PlanError as exc:
@@ -948,27 +1518,65 @@ def main(argv=None) -> int:
         if item is None:
             print("error: " + (f"no item {args.item}" if args.item else "no recommendable item"), file=sys.stderr)
             return 2
+        targets: list[dict] = []
+        if not item.get("data") and item.get("functions"):
+            import next_target as nt
+            sweep_dir = Path(os.environ.get("LSW1_SWEEP_DIR") or ROOT / "work" / "sweep")
+            sweep_rows = None
+            try:
+                sweep_rows = json.loads((sweep_dir / "results.json").read_text())
+            except (OSError, ValueError):
+                pass
+            targets = item_targets(
+                item, state, fn_meta=(bundle or {}).get("fn_meta"),
+                sweep_rows=sweep_rows, sweep_dir=sweep_dir,
+                ledger_seeds=nt.best_ledger_seeds(set(item["functions"])),
+                defined=nt.defined_in_src(),
+            )
+        limit = args.limit if args.limit is not None else (25 if args.json else 15)
+        shown_targets = targets[:limit] if limit > 0 else targets
+        truncated = len(targets) - len(shown_targets)
         if args.json:
-            print(json.dumps(item, indent=2))
+            payload = dict(item, targets=shown_targets, targets_total=len(targets),
+                           targets_truncated=truncated > 0)
+            if truncated > 0:
+                payload["targets_note"] = f"{truncated} more targets omitted; pass --limit 0 for all"
+            print(json.dumps(payload, indent=2))
             return 0
         print(describe_next(state) if args.next else f"item {item['id']} (stage {item['stage']})")
-        if item["units"]:
-            print("units: " + " ".join(item["units"]))
         if item["blocked"]:
             print(f"blocked: {item['blocked']}")
-        print(f"target functions ({len(item['functions'])}): " + " ".join(item["functions"]))
-        if item.get("reopened"):
-            print(f"reopened ({len(item['reopened'])}; parked after too few candidates, so start from the park's "
-                  "next idea: python3 tools/lsw1_session.py lookup NAME): " + " ".join(item["reopened"]))
+        if item.get("data"):
+            print(f"bytes left: {item['bytes_left']:,} B")
+            if item.get("note"):
+                print("note: " + item["note"])
+            return 0
+        if item["units"]:
+            u_shown = item["units"][:8] if limit > 0 and len(item["units"]) > 8 else item["units"]
+            u_more = f" (+{len(item['units']) - len(u_shown)} more)" if len(u_shown) < len(item["units"]) else ""
+            print(f"units ({len(item['units'])}): " + " ".join(u_shown) + u_more)
+        reopen_n = len(item.get("reopened") or [])
+        print(f"targets ({len(targets)}, {reopen_n} reopened; cheapest first"
+              + (f", showing {len(shown_targets)}" if truncated > 0 else "") + "):")
+        for idx_i, t in enumerate(shown_targets, 1):
+            src = t["source"] or "-"
+            seed_lbl = t["seed"]["label"]
+            tag = " [reopened]" if t["reopened"] else (" [sweep MATCH]" if t["sweep_matched"] else "")
+            line = f"  {idx_i:2d}. {t['name']:<28} {t['size']:#6x}  {src:<36}  {seed_lbl}{tag}"
+            print(line)
+            if t["park"] and t["park"].get("next_idea"):
+                print(f"      next: {_truncate(t['park']['next_idea'], 120)}")
+        if truncated > 0:
+            print(f"  ... {truncated} more not shown (--limit 0 for all; --park-show FN for full park note)")
         if item["parked"]:
-            print("parked: " + " ".join(item["parked"]))
-        if item.get("closeness"):
-            print("closeness: " + " ".join(f"{n}={c:.0%}" for n, c in item["closeness"].items()))
+            p_shown = item["parked"][:10] if limit > 0 and len(item["parked"]) > 10 else item["parked"]
+            p_more = f" (+{len(item['parked']) - len(p_shown)} more)" if len(p_shown) < len(item["parked"]) else ""
+            print(f"parked ({len(item['parked'])}; inspect with --park-show FN): " + " ".join(p_shown) + p_more)
         if item.get("strict_only"):
             print("strict-only (verified; awaits promotion): " + " ".join(item["strict_only"]))
         return 0
     if args.json:
-        print(json.dumps(jsonable(state), indent=2, default=str))
+        print(json.dumps(jsonable(state) if args.full else compact_json(state), indent=2, default=str))
         return 0
     print_status(state)
     return 0
