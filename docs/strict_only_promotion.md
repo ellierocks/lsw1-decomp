@@ -31,6 +31,16 @@ before accepting a unit.
 
 ## Loop
 
+Try the automatic route first. It does steps 3 to 7 (layout, build and every gate),
+undoes its own edits if any gate fails, and prints the PR evidence:
+
+```sh
+python3 tools/promotion_deps.py --data --source-only          # what is left, and why
+python3 tools/rodata_promote.py promote UNIT --markdown       # --dry-run to preview
+```
+
+Work through the steps by hand only when it reports a blocker.
+
 1. **Start.** Run `python3 tools/kickoff.py --start-lane strict-only --model MODEL`
    (`--unit UNIT` picks one explicitly). It selects the largest unparked,
    unclaimed strict-only unit, claims it, saves the baseline report to
