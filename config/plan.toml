@@ -667,11 +667,6 @@ candidates = 0
 
 
 [[parked]]
-function = "fn_800457D4"
-reason = "Best 163/285 (nusound3, PR 137); voice/sample setup retains guessed 0x58-byte records and parameter blocks. Next: type sample metadata and AX parameter structures."
-candidates = 9
-
-[[parked]]
 function = "fn_80045C48"
 reason = "Best 54/126 (nusound3, PR 137); call convention repaired but sample/control record addressing still differs. Next: recover widths and AX block boundaries from assembly."
 candidates = 20
@@ -781,12 +776,6 @@ reason = "Best 3/16 (aggregate return) (nungc-nufmv, PR 140; docs/nungc_nufmv_ma
 candidates = 1
 
 
-
-[[parked]]
-function = "fn_80048B04"
-reason = "Best 79/209 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated draft. Next: Replace integer player/buffer guesses with GC-confirmed API and ownership views."
-candidates = 8
-
 [[parked]]
 function = "fn_8004901C"
 reason = "Best 356/608 (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); generated draft. Next: Replace integer player/buffer guesses with GC-confirmed API and ownership views."
@@ -888,7 +877,7 @@ candidates = 18
 
 [[parked]]
 function = "fn_8002FDEC"
-reason = "Best 110/265 (ngc_mtl); sweep-only skin/morph draft has raw vertex/weight arithmetic and one unverified reference. Next: Recover frame, vertex and weight records; resolve the reference against retail data before accepting."
+reason = "retried: best 223/265 (97.3%, 266 vs 265 insns, work/fn_8002FDEC/try7f.c): outer num_skins loop emits addi r4,r10,1 + mr r10,r4 instead of in-place addi r7,r7,1 (and lbl_8021FBC8/FC08 need void*[] typing); next: find why ProDG splits outer loop IV into two pseudos across the inner skin-weight loop"
 candidates = 6
 
 [[parked]]
@@ -921,10 +910,6 @@ function = "fn_8002E53C"
 reason = "Best 223/448 (ngc_mtl); matrix-array repair compiles; matrix/temp layout and GX matrix IDs still differ. Next: Confirm 3x4 versus 4x4 matrix views and PSMTX/GX call signatures against GC."
 candidates = 16
 
-[[parked]]
-function = "fn_80032CB4"
-reason = "Best 479/835 (ngc_mtl); sweep-only texture loader improved with prototype repairs but palette/LOD branches and raw offsets remain. Next: Recover texture and palette records using GXTexture.h, then work branch cases independently."
-candidates = 8
 
 [[parked]]
 function = "fn_800316D4"
@@ -1565,10 +1550,6 @@ function = "fn_800D04BC"
 reason = "best 52/73 (~28 cands, permuter 200s no zero): target do-while has no ctr/lwzu, mine does; next: loop form blocking doloop"
 candidates = 22
 
-[[parked]]
-function = "fn_800CFBFC"
-reason = "best 27/84 (~20 cands + 170s permuter, no zero): target needs 7 saved FPRs (frame 0x60 vs 0x58), sp locals loaded early; next: different expression grouping"
-candidates = 11
 
 [[parked]]
 function = "fn_800CC0F8"
@@ -1705,10 +1686,6 @@ function = "DeflectPart"
 reason = "best 203/229 (~30 candidates): types/layout solved (m 0x40 copy, v, part; &m.w[12] as 2nd arg); remaining diff is scheduling of the two NuVecRotate arg computations (lhz 0x1068 should load before the second rand mulli, f31 double const shared) and prologue mr order; next: permuter burst / order_search on work/hc/DeflectPart.try_best.c"
 candidates = 30
 
-[[parked]]
-function = "fn_800B7F70"
-reason = "best 159/255 (~6 candidates): layout solved (mtx/scale vec/tmp at 8/0x48/0x58, switch order, slot 0x774/0x76C stride 0x10); target uses r23-r31 (next p, i+1, &mtx, &p->pos, a,b,ra,rb all live) while mine uses only r27-r31 plus mfcr; next: hold ra/rb as locals across both finds, pointer vars for mtx/pos, variant_search/permuter"
-candidates = 9
 
 [[parked]]
 function = "fn_800B87BC"
@@ -1727,7 +1704,7 @@ candidates = 16
 
 [[parked]]
 function = "Menu_InitDefinitions"
-reason = "best 210/410: nested descriptor scans and 0x60 stack frame differ; next: reconcile row/column lifetimes with the recovered 0x68-byte group layout and float-only audio setters"
+reason = "retried: best 409/410 (99.8%, 410/410 insns, -0x60 frame, work/Menu_InitDefinitions/try10a.c + levels_2_test5.c): typed lbl_801DC074[0x68] + void NuRandSetSeed(void*,s32) + grp=&MENU_GROUPS[i] + s=(s8*)cfg-4 + maxVol=10; only remaining diff is 1-insn order at 03BC (addi r11,0x68 before addi r31,8; addi r29,1 vs after); next: find why Loop 2 GIV r11+=0x68 emits after BIV r29+=1 in retail"
 candidates = 15
 
 [[parked]]
@@ -1837,15 +1814,6 @@ function = "fn_800F6C98"
 reason = "best 149/306: vector copies improve frame and loop shape, but signed locator lifetimes still reduce saved GPRs; next: trace the locator pair and vector addresses through both fallback branches"
 candidates = 8
 
-[[parked]]
-function = "fn_800F72B8"
-reason = "best 196/315: 0x148 frame and instruction count recovered, but locator-copy branch schedule differs; next: trace the two locator vector lifetimes and particle table loop entry"
-candidates = 23
-
-[[parked]]
-function = "fn_800F7B44"
-reason = "best 335/564: 0x1500 frame and instruction count recovered, but vector scan pointer lifetimes differ; next: walk the three 128-entry arrays with incremented pointers and compare bounds-store scheduling"
-candidates = 18
 
 [[parked]]
 function = "fn_800F9374"
@@ -2095,15 +2063,7 @@ function = "fn_800EB3B8"
 reason = "best 292/360 (92.3% objdiff): compiles, only reg/sched diffs: case2 f11/f1/f12 float reg assignment (target keeps var_f11 separate via fmr), case3 zero hoist, tail fn_8000ABDC fsubs operand order; next: permuter run, try separate float var for f8005A470 result"
 candidates = 26
 
-[[parked]]
-function = "MovePlayer_CIRCLE"
-reason = "best 147/231 (objdiff ~80%): compiles, 230 vs 231 insns; diffs: float reg numbering (kk f13 vs f12), CSE of one/zero consts, sth scheduling after SeekRot; donor opensaga move.cpp name-lead read (structure only, GC SeekRot args via f31=lbl_801A8FA4); next: permuter run, try k[] as address-taken local"
-candidates = 22
 
-[[parked]]
-function = "fn_800E83E4"
-reason = "best 230/331: mode u8 raw load differs (mr r11,r0/extsb order), frame 0x68 vs 0x70, f0 vs f13 temps in lbl_80409760 seek; next: permuter on seek block, split k[]/v[] locals"
-candidates = 17
 
 [[parked]]
 function = "fn_8009C2A4"

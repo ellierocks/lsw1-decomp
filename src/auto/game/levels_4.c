@@ -5282,10 +5282,41 @@ s32 RotDiff(s32 arg0, s32 arg1) {
     return temp_r3;
 }
 
-/* Retail .rodata 0x801A4F70..0x801A4FA0 (stripped/unmatched pool). */
-static const u32 unk_801A4F70[12] = {
+/* Retail .rodata 0x801A4F70..0x801A4F94 (stripped/unmatched pool). */
+static const u32 unk_801A4F70[9] = {
     0x3F800000, 0, 0x43300000, 0, 0x37800000, 0, 0x43300000, 0x80000000,
-    0, 0x3F800000, 0, 0x3F800000,
+    0,
+};
+
+void fn_800CFBFC(struct nuvec_s *p, s32 angle, struct nuvec_s *r) {
+    struct nuvec_s q;
+    f32 costheta, sintheta;
+
+    memset((s32 *)&q, 0, sizeof(struct nuvec_s));
+    NuVecNorm(r, r);
+    costheta = NuCosApprox(angle);
+    sintheta = NuSinApprox(angle);
+
+    q.x += (costheta + (1.0f - costheta) * r->x * r->x) * p->x;
+    q.x += ((1.0f - costheta) * r->x * r->y - r->z * sintheta) * p->y;
+    q.x += ((1.0f - costheta) * r->x * r->z + r->y * sintheta) * p->z;
+
+    q.y += ((1.0f - costheta) * r->x * r->y + r->z * sintheta) * p->x;
+    q.y += (costheta + (1.0f - costheta) * r->y * r->y) * p->y;
+    q.y += ((1.0f - costheta) * r->y * r->z - r->x * sintheta) * p->z;
+
+    q.z += ((1.0f - costheta) * r->x * r->z - r->y * sintheta) * p->x;
+    q.z += ((1.0f - costheta) * r->y * r->z + r->x * sintheta) * p->y;
+    q.z += (costheta + (1.0f - costheta) * r->z * r->z) * p->z;
+
+    p->z = q.z;
+    p->x = q.x;
+    p->y = q.y;
+}
+
+/* Retail .rodata 0x801A4F98..0x801A4FA0 (stripped/unmatched pool). */
+static const u32 unk_801A4F98[2] __attribute__((section(".rodata"))) = {
+    0, 0x3F800000,
 };
 
 u16 SeekRot(s32 arg0, s32 arg1, f32 farg0) {

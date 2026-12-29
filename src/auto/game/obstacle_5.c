@@ -2972,10 +2972,218 @@ void fn_800E82B8(void) {
     }
 }
 
-/* Retail .rodata 0x801A8EDC..0x801A8F6C (stripped/unmatched pool). */
-static const u32 unk_801A8EDC[36] = {
-    0, 0xBDCCCCCD, 0x41A00000, 0xBF200000, 0x41000000, 0x3F800000, 0x49F42400, 0x3F000000,
-    0x3FC00000, 0x43300000, 0x80000000, 0, 0x41000000, 0x3F800000, 0, 0x41000000,
+struct e83e4_ctrl_s {
+    u8 pad0[0x28];
+    f32 unk28;
+    f32 unk2C;
+};
+
+struct e83e4_eec_s {
+    u8 pad0[0x14E];
+    u16 unk14E;
+    u8 pad150[0x61C - 0x150];
+    struct e83e4_ctrl_s *ctrl;
+    u8 pad620[0x708 - 0x620];
+    f32 unk708;
+    u8 pad70C[0x724 - 0x70C];
+    f32 unk724;
+    u8 pad728[0x7B0 - 0x728];
+    u32 unk7B0;
+};
+
+struct e83e4_sub20_s {
+    u8 pad0[0x18];
+    f32 unk18;
+    u8 pad1C[0x4C - 0x1C];
+    f32 unk4C;
+};
+
+struct e83e4_sub64_s {
+    u8 pad0[0x20];
+    struct e83e4_sub20_s *unk20;
+};
+
+struct e83e4_obj_s {
+    u8 pad0[0x64];
+    struct e83e4_sub64_s *unk64;
+    u8 pad68[4];
+    struct nuvec_s pos;
+    struct nuvec_s vel;
+    u8 pad84[0x18C - 0x84];
+    f32 unk18C;
+    u8 pad190[0x220 - 0x190];
+    f32 unk220;
+    u8 pad224[0x27C - 0x224];
+    u16 rotX;
+    u16 rotY;
+    u16 rotZ;
+    u8 pad282[2];
+    s8 unk284;
+    u8 pad285[0x601 - 0x285];
+    s8 unk601;
+    u8 pad602[0x624 - 0x602];
+    u16 unk624;
+    u16 unk626;
+    u8 pad628[4];
+    f32 unk62C;
+    u8 pad630[0xEEC - 0x630];
+    struct e83e4_eec_s *eec;
+    u8 padEF0[0xF3C - 0xEF0];
+    struct nuvec_s targetVel;
+    struct nuvec_s unkF48;
+    u8 padF54[0x1066 - 0xF54];
+    u16 unk1066;
+    u16 unk1068;
+    u8 pad106A[0x107E - 0x106A];
+    u8 unk107E;
+};
+
+extern f32 lbl_80409778;
+extern f32 lbl_8040977C;
+extern u16 lbl_8040B05C;
+extern u16 lbl_8040B05E;
+extern f32 lbl_80409758;
+extern s32 lbl_8040AFA8;
+void fn_800CFD80(void *, s32, s32);
+void NuHGobjEvalAnimBlend(void *, s32);
+
+static inline f32 MovePlayer_DampF32(f32 cur, f32 target, f32 rate) {
+    rate *= lbl_80408E9C;
+    if (rate > 1.0f) {
+        rate = 1.0f;
+    }
+    return cur + (target - cur) * rate;
+}
+
+static inline f32 MovePlayer_AddWind(void *arg0) {
+    u8 *p = arg0;
+    f32 v[3];
+
+    if (*(s8 *)(p + 0x601) != -1) {
+        f32 r = 0.0f;
+        if (lbl_8040B000 != 0.0f) {
+            r = lbl_8040B000 * lbl_8040AFE8;
+            r *= *(f32 *)(*(u8 **)(p + 0xEEC) + 0x724) + 1.0f;
+            v[1] = 0.0f;
+            v[0] = 0.0f;
+            v[2] = r;
+            NuVecRotateX(v, v, *(u16 *)(p + 0x624));
+            NuVecRotateY(v, v, *(u16 *)(p + 0x626));
+            NuVecAdd((f32 *)(p + 0xF3C), (f32 *)(p + 0xF3C), v);
+        }
+        return r;
+    }
+    return 0.0f;
+}
+
+void fn_800E83E4(void *arg0) {
+    struct e83e4_obj_s *o = arg0;
+    struct e83e4_eec_s *eec = o->eec;
+    struct e83e4_ctrl_s *ctrl = eec->ctrl;
+    f32 stick = ctrl->unk2C;
+    u16 rot = 0;
+    s32 playerIdx;
+    u16 angX;
+    u16 angZ;
+    struct nuvec_s rate;
+
+    if (eec->unk708 == 0.0f) {
+        return;
+    }
+
+    if (o->unk284 != -1 && *(s32 *)(lbl_80409410 + 0x198) == 0x1B && lbl_8040B068 != 1) {
+        if ((lbl_80408F00 != -0.1f || lbl_8040AFA8 != 0) && o->unk601 != -1 && o->unk62C < 20.0f) {
+            stick = -0.625f;
+        }
+    }
+
+    playerIdx = o->unk284;
+    if (playerIdx <= 1) {
+        f32 step = lbl_80408E9C * lbl_80409778 * fn_8000ED40(stick);
+        if (lbl_80409760[playerIdx] > stick) {
+            lbl_80409760[playerIdx] -= step;
+            if (lbl_80409760[playerIdx] < stick) {
+                lbl_80409760[playerIdx] = stick;
+            }
+        } else if (lbl_80409760[playerIdx] < stick) {
+            lbl_80409760[playerIdx] += step;
+            if (lbl_80409760[playerIdx] > stick) {
+                lbl_80409760[playerIdx] = stick;
+            }
+        }
+        if (lbl_80409760[playerIdx] > 0.0f) {
+            lbl_80409760[playerIdx] -= lbl_80408E9C * lbl_8040977C;
+            if (lbl_80409760[playerIdx] < 0.0f) {
+                lbl_80409760[playerIdx] = 0.0f;
+            }
+        } else if (lbl_80409760[playerIdx] < 0.0f) {
+            lbl_80409760[playerIdx] += lbl_80408E9C * lbl_8040977C;
+            if (lbl_80409760[playerIdx] > 0.0f) {
+                lbl_80409760[playerIdx] = 0.0f;
+            }
+        }
+        (*(f32 *)((u8 *)lbl_80409768 + playerIdx * 4)) = MovePlayer_DampF32(
+            *(f32 *)((u8 *)lbl_80409768 + playerIdx * 4), lbl_80409760[playerIdx], 8.0f);
+    }
+
+    o->unk107E = 2;
+    if (o->unk601 != -1) {
+        rot = o->eec->unk14E;
+    }
+
+    if (o->unk220 != 2000000.0f) {
+        f32 w = o->unk18C - o->unk220;
+        if (w < 0.5f) {
+            w = 1.0f;
+        } else if (w < 1.5f) {
+            w = 1.0f - (w - 0.5f);
+        } else {
+            w = 0.0f;
+        }
+        fn_800CFD80(&o->unkF48, 0, 0);
+        angX = (u16)(s32)((f32)RotDiff(0, lbl_8040B05C) * w);
+        angZ = (u16)(s32)((f32)RotDiff(0, lbl_8040B05E) * w);
+    } else {
+        angZ = 0;
+        angX = 0;
+    }
+
+    o->rotX = SeekRot(o->rotX, angX, 8.0f);
+    o->rotZ = SeekRot(o->rotZ, angZ, 8.0f);
+
+    if (o->eec->unk7B0 & 0x04000000) {
+        NuHGobjEvalAnimBlend(o, 1);
+    } else {
+        o->targetVel.z = 0.0f;
+        o->targetVel.y = 0.0f;
+        o->targetVel.x = 0.0f;
+        if (o->unk601 != -1) {
+            if (playerIdx <= 1) {
+                o->targetVel.x = lbl_80409768[playerIdx] * o->unk64->unk20->unk18;
+            } else {
+                o->targetVel.x = stick * ctrl->unk28;
+            }
+            o->targetVel.y = 0.0f;
+        }
+        ((void (*)(void *, s32))fn_800E7684)(o, 0);
+        if (o->targetVel.x != 0.0f || o->targetVel.y != 0.0f || o->targetVel.z != 0.0f) {
+            NuVecRotateY((f32 *)&o->targetVel, &o->targetVel, rot);
+        }
+        MovePlayer_AddWind(o);
+        rate.z = o->unk64->unk20->unk4C;
+        rate.y = rate.z;
+        rate.x = rate.z;
+        o->vel.x = MovePlayer_DampF32(o->vel.x, o->targetVel.x, rate.x);
+        o->vel.z = MovePlayer_DampF32(o->vel.z, o->targetVel.z, rate.z);
+    }
+
+    o->unk1068 = fn_8000ABDC(o->targetVel.x, o->targetVel.z);
+    o->unk1066 = o->rotY = SeekRot(o->unk1066, o->unk1068, lbl_80409758);
+}
+
+/* Retail .rodata 0x801A8F08..0x801A8F6C (stripped/unmatched pool). */
+static const u32 unk_801A8F08[25] = {
+    0, 0x41000000, 0x3F800000, 0, 0x41000000,
     0x3E4CCCCD, 0x41200000, 0x40400000, 0x40A00000, 0x40000000, 0x3F000000, 0x3F800000, 0x3F333333,
     0x40C00000, 0x3F19999A, 0x3E99999A, 0x43300000, 0x80000000, 0x37800080, 0x42700000, 0x42000000,
     0x3F4CCCCD, 0x40800000, 0x3F666666, 0x3DCCCCCD,
@@ -3268,9 +3476,166 @@ void MovePlayer_ROTATIONAL(void *arg0) {
     }
 }
 
-/* Retail .rodata 0x801A8FA4..0x801A9010 (stripped/unmatched pool). */
-static const u32 unk_801A8FA4[27] = {
-    0x41000000, 0x43300000, 0x80000000, 0, 0x3F800000, 0x3FC00000, 0x3ECCCCCD, 0x3F000000,
+struct circle_ctrl_s {
+    u8 pad0[0x26];
+    u16 unk26;
+    f32 unk28;
+    f32 unk2C;
+};
+
+struct circle_eec_s {
+    u8 pad0[0x61C];
+    struct circle_ctrl_s *ctrl;
+    u8 pad620[0x792 - 0x620];
+    u16 unk792;
+    u8 pad794[0x7AA - 0x794];
+    u16 unk7AA;
+    u8 pad7AC[0x7B0 - 0x7AC];
+    u32 unk7B0;
+    u8 pad7B4[0x7C4 - 0x7B4];
+    u8 unk7C4;
+    u8 pad7C5[0x7DD - 0x7C5];
+    u8 unk7DD;
+    u8 pad7DE;
+    u8 unk7DF;
+    u8 pad7E0[5];
+    u8 unk7E5;
+};
+
+struct circle_sub20_s {
+    u8 pad0[0x18];
+    f32 unk18;
+    u8 pad1C[0x4C - 0x1C];
+    f32 unk4C;
+};
+
+struct circle_sub64_s {
+    u8 pad0[0x20];
+    struct circle_sub20_s *unk20;
+};
+
+struct circle_obj_s {
+    u8 pad0[0x64];
+    struct circle_sub64_s *unk64;
+    u8 pad68[4];
+    struct nuvec_s pos;
+    struct nuvec_s vel;
+    u8 pad84[0x210 - 0x84];
+    f32 unk210;
+    f32 unk214;
+    f32 unk218;
+    u8 pad21C[0x27C - 0x21C];
+    u16 rotX;
+    u16 rotY;
+    u8 pad280[0x601 - 0x280];
+    s8 unk601;
+    u8 pad602[0x626 - 0x602];
+    u16 unk626;
+    u8 pad628[0xEEC - 0x628];
+    struct circle_eec_s *eec;
+    u8 padEF0[0xF3C - 0xEF0];
+    struct nuvec_s targetVel;
+    u8 padF48[0x1044 - 0xF48];
+    f32 unk1044;
+    u8 pad1048[0x1066 - 0x1048];
+    u16 unk1066;
+    u16 unk1068;
+    u8 pad106A[0x107E - 0x106A];
+    u8 unk107E;
+};
+
+struct circle_sock_entry_s {
+    u8 pad0[0x68];
+    u8 unk68;
+    u8 pad69;
+    u16 unk6A;
+    f32 unk6C;
+    u8 pad70[0x104 - 0x70];
+};
+
+struct circle_sock_s {
+    struct circle_sock_entry_s *entries;
+};
+
+extern s32 lbl_8040974C;
+void ForceTowardsMid(void *);
+
+s32 MovePlayer_CIRCLE(void *arg0) {
+    struct circle_obj_s *o = arg0;
+    struct circle_eec_s *eec = o->eec;
+    struct circle_ctrl_s *ctrl = eec->ctrl;
+    struct circle_sock_s *sock = *(struct circle_sock_s **)((s8 *)lbl_80409410 + 0x2DC);
+    struct nuvec_s rate;
+    u16 ang;
+    f32 rotRate;
+
+    if (sock == NULL || eec->unk7E5 != 3 || o->unk601 == -1 || sock->entries[o->unk601].unk68 != 3) {
+        return 0;
+    }
+
+    o->unk107E = 3;
+    rotRate = 8.0f;
+    ang = o->unk626 + (*(struct circle_sock_s **)((s8 *)lbl_80409410 + 0x2DC))->entries[o->unk601].unk6A;
+    eec->unk792 = ang + ctrl->unk26;
+    o->eec->unk7C4 = 1;
+    o->unk1068 = ang;
+    o->rotY = o->unk1066 = SeekRot(o->unk1066, ang, rotRate);
+    o->eec->unk7AA = SeekRot(o->eec->unk7AA, (u16)(s32)(ctrl->unk2C * (f32)((lbl_8040974C << 16) / 360)), rotRate);
+
+    rate.z = o->unk64->unk20->unk4C;
+    rate.y = rate.z;
+    rate.x = rate.z;
+    if (o->eec->unk7DF == 0x29 || o->eec->unk7DF == 0x2A) {
+        o->targetVel.z = 0.0f;
+        o->targetVel.y = 0.0f;
+        o->targetVel.x = 0.0f;
+        o->vel.x = MovePlayer_DampF32(o->vel.x, 0.0f, rate.x);
+        o->vel.z = MovePlayer_DampF32(o->vel.z, 0.0f, rate.z);
+    } else if (o->eec->unk7B0 & 0x04000000) {
+        NuHGobjEvalAnimBlend(o, 0);
+    } else {
+        o->targetVel.y = 0.0f;
+        if (o->unk210 != 0.0f || o->unk218 != 0.0f) {
+            o->targetVel.x = o->unk210;
+            o->targetVel.z = o->unk218;
+            o->unk218 = 0.0f;
+            o->unk210 = 0.0f;
+        } else {
+            f32 mag = ctrl->unk28;
+            if (mag > 0.0f) {
+                o->targetVel.x = ctrl->unk2C * mag;
+                o->targetVel.z = 0.0f;
+            } else {
+                o->targetVel.x = 0.0f;
+                o->targetVel.z = 0.0f;
+            }
+            if (o->unk1044 > 0.0f && o->eec->unk7DD != 0) {
+                f32 maxSpd = o->unk64->unk20->unk18 * 1.5f;
+                f32 t = o->unk1044 / 0.4f;
+                if (o->eec->unk7DD == 3) {
+                    o->targetVel.x = o->targetVel.x * 0.5f - maxSpd * t;
+                    if (o->targetVel.x < -maxSpd) {
+                        o->targetVel.x = -maxSpd;
+                    }
+                } else if (o->eec->unk7DD == 4) {
+                    o->targetVel.x = o->targetVel.x * 0.5f + maxSpd * t;
+                    if (o->targetVel.x > maxSpd) {
+                        o->targetVel.x = maxSpd;
+                    }
+                }
+            }
+            ((void (*)(void *, s32))fn_800E7684)(o, 0);
+            NuVecRotateY((f32 *)&o->targetVel, &o->targetVel, ang);
+        }
+        ForceTowardsMid(o);
+        o->vel.x = MovePlayer_DampF32(o->vel.x, o->targetVel.x, rate.x);
+        o->vel.z = MovePlayer_DampF32(o->vel.z, o->targetVel.z, rate.z);
+    }
+    return 1;
+}
+
+/* Retail .rodata 0x801A8FC4..0x801A9010 (stripped/unmatched pool). */
+static const u32 unk_801A8FC4[19] = {
     0x41000000, 0, 0x40400000, 0x43300000, 0x80000000, 0x3F800000, 0x4CBEBC20, 0x3F800000,
     0x416E616B, 0x696E4F56, 0x656E7400, 0x4D656E75, 0x4E6F456E, 0x74727900, 0, 0x3F000000,
     0x49F42400, 0x3F800000, 0x40A00000,
@@ -4592,12 +4957,205 @@ void fn_800F68D8(void *arg0) {
     }
 }
 
-/* Retail .rodata 0x801A93D0..0x801A9428 (stripped/unmatched pool). */
-static const u32 unk_801A93D0[22] = {
+/* Retail .rodata 0x801A93D0..0x801A9410 (stripped/unmatched pool). */
+static const u32 unk_801A93D0[16] = {
     0x37800080, 0x3F19999A, 0x3E4CCCCD, 0x3ECCCCCD, 0x446F6F6B, 0x755F4C69, 0x6768746E, 0x696E674C,
     0x70000000, 0x3E800000, 0x3F000000, 0, 0x43300000, 0x80000000, 0x3F800000, 0x3F000000,
-    0x74617267, 0x65745F61, 0x32000000, 0x3F000000, 0x3E19999A, 0,
 };
+
+struct f72b8_mtx_s {
+    f32 m[12];
+    struct nuvec_s pos;
+    f32 w;
+};
+
+struct f72b8_part_init_s {
+    struct f72b8_mtx_s *mtx;  /* 0x00 (0x18) */
+    s32 unk04;                /* 0x04 (0x1C) */
+    struct nuvec_s *dir;      /* 0x08 (0x20) */
+    void *owner;              /* 0x0C (0x24) */
+    void *target;             /* 0x10 (0x28) */
+    f32 unk14;                /* 0x14 (0x2C) */
+    f32 unk18;                /* 0x18 (0x30) */
+    f32 unk1C;                /* 0x1C (0x34) */
+    s32 unk20;                /* 0x20 (0x38) */
+    struct nuhspecial_s *spec;/* 0x24 (0x3C) */
+    s32 unk28;                /* 0x28 (0x40) */
+    s32 unk2C;                /* 0x2C (0x44) */
+    s32 unk30;                /* 0x30 (0x48) */
+    s32 unk34;                /* 0x34 (0x4C) */
+    void *cb1;                /* 0x38 (0x50) */
+    s32 unk3C;                /* 0x3C (0x54) */
+    s32 unk40;                /* 0x40 (0x58) */
+    void *cbCollide;          /* 0x44 (0x5C) */
+    void *cbKill;             /* 0x48 (0x60) */
+    u8 pad4C[0x58 - 0x4C];
+    void *cb2;                /* 0x58 (0x70) */
+    u8 pad5C[0x8C - 0x5C];
+    f32 dt;                   /* 0x8C (0xA4) */
+    u8 pad90[0xA4 - 0x90];
+};
+
+struct f72b8_sub20_s {
+    u8 pad0[0xCC];
+    s8 unkCC;
+    s8 unkCD;
+};
+
+struct f72b8_sub64_s {
+    u8 pad0[0x20];
+    struct f72b8_sub20_s *unk20;
+};
+
+struct f72b8_sub60_s {
+    u8 pad0[0x14];
+    void *ptrs[1];
+};
+
+struct f72b8_obj_s;
+
+struct f72b8_eec_s {
+    u8 pad0[0x194];
+    struct f72b8_mtx_s locMtx[16];
+    u8 pad594[0x654 - 0x594];
+    struct f72b8_obj_s *unk654;
+    u8 pad658[0x714 - 0x658];
+    f32 unk714;
+    u8 pad718[0x7DB - 0x718];
+    u8 unk7DB;
+    u8 pad7DC[3];
+    s8 unk7DF;
+};
+
+struct f72b8_obj_s {
+    u8 pad0[0x60];
+    struct f72b8_sub60_s *unk60;
+    struct f72b8_sub64_s *unk64;
+    u8 pad68[0x90 - 0x68];
+    struct nuvec_s unk90;
+    u8 pad9C[0x285 - 0x9C];
+    u8 unk285;
+    u8 pad286[0x28F - 0x286];
+    u8 unk28F;
+    u8 unk290;
+    u8 pad291[0xEEC - 0x291];
+    struct f72b8_eec_s *eec;
+};
+
+extern f32 lbl_804097FC;
+extern f32 lbl_804097E0;
+extern struct f72b8_part_init_s lbl_801BB478;
+extern s32 lbl_80408888;
+extern u8 *lbl_8040AEFC;
+f32 NuVecDist(struct nuvec_s *, struct nuvec_s *, struct nuvec_s *);
+f32 NuFdiv(f32, f32);
+void fn_800F6C98(void);
+void fn_800F7160(void);
+void PartCollide(void);
+u8 *fn_80072410(struct f72b8_part_init_s *);
+
+static inline void GetLocatorPos_F72B8(struct f72b8_obj_s *o, struct nuvec_s *out) {
+    *out = o->unk90;
+    if (o->unk290 != 0) {
+        struct f72b8_sub20_s *sub20 = o->unk64->unk20;
+        s32 loc[2];
+        loc[0] = sub20->unkCC;
+        if (loc[0] != -1 && o->unk60->ptrs[loc[0]] != NULL) {
+            loc[1] = sub20->unkCD;
+            if (loc[1] != -1 && o->unk60->ptrs[loc[1]] != NULL) {
+                NuVecAdd((f32 *)out, (f32 *)&o->eec->locMtx[loc[0]].pos, (f32 *)&o->eec->locMtx[loc[1]].pos);
+                NuVecScale(out, out, 0.5f);
+            } else {
+                *out = *(struct nuvec_s *)((u8 *)o->eec + 0x1C4 + (loc[0] << 6));
+            }
+        }
+    }
+}
+
+void fn_800F72B8(u8 *arg0, s32 arg1, s32 arg2) {
+    struct f72b8_obj_s *o = (struct f72b8_obj_s *)arg0;
+    s8 mode = o->eec->unk7DF;
+
+    if (mode == 0x27) {
+        o->eec->unk714 += lbl_80408E9C;
+        switch (o->eec->unk7DB) {
+        case 1:
+            if (o->eec->unk714 >= lbl_804097FC) {
+                struct nuhspecial_s spec;
+                struct f72b8_part_init_s partInit;
+                struct nuvec_s pos1;
+                struct nuvec_s pos2;
+                struct nuvec_s dir;
+                struct f72b8_mtx_s mtx;
+                u8 *part;
+
+                NuSpecialFind(*(struct nugscn_s **)(lbl_80409410 + 0x1C0), &spec, "target_a2", 1);
+                GetLocatorPos_F72B8(o, &pos1);
+                GetLocatorPos_F72B8(o->eec->unk654, &pos2);
+                {
+                    f32 dist = NuVecDist(&pos2, &pos1, &dir);
+                    NuVecScale(&dir, &dir, NuFdiv(lbl_804097E0, dist));
+                }
+                fn_8000DC80(&mtx, (f32 *)&pos1);
+
+                partInit = lbl_801BB478;
+                partInit.mtx = &mtx;
+                partInit.dir = &dir;
+                partInit.unk14 = 0.15f;
+                partInit.unk18 = 0.15f;
+                partInit.unk1C = 0.0f;
+                if (fn_800130F4(&spec) != 0) {
+                    partInit.unk28 = 0;
+                    partInit.spec = &spec;
+                }
+                partInit.owner = o;
+                partInit.unk30 = 0x29B;
+                partInit.target = o->eec->unk654;
+                partInit.cb1 = (void *)fn_800F6C98;
+                partInit.cb2 = (void *)fn_800F7160;
+                partInit.cbCollide = (void *)PartCollide;
+                partInit.cbKill = (void *)PartKill;
+                partInit.dt = lbl_80408E9C;
+
+                part = fn_80072410(&partInit);
+                if (part != NULL) {
+                    part[0x1EA] = 8;
+                    o->eec->unk7DB = 2;
+                } else {
+                    o->eec->unk7DF = -1;
+                    o->eec->unk654 = NULL;
+                }
+            }
+            break;
+        case 2: {
+            struct f72b8_obj_s *target = o->eec->unk654;
+            s32 i;
+            if (target == NULL || target->unk28F != 0) {
+                i = lbl_80408888;
+            } else {
+                for (i = 0; i < lbl_80408888; i++) {
+                    if (*(s32 *)(lbl_8040AEFC + i * 0x1F4 + 0x128) < 0 &&
+                        *(s8 *)(lbl_8040AEFC + i * 0x1F4 + 0x1EA) != -1 &&
+                        (lbl_8040AEFC[i * 0x1F4 + 0x1EA] & 8)) {
+                        break;
+                    }
+                }
+            }
+            if (i >= lbl_80408888) {
+                o->eec->unk7DF = -1;
+                o->eec->unk654 = NULL;
+            }
+            break;
+        }
+        }
+    } else if (o->eec->unk654 != NULL && o->unk285 != 0) {
+        if (mode == -1 || (lbl_80409740[mode] & 4) || mode == 7 || mode == 8) {
+            o->eec->unk7DF = 0x27;
+            o->eec->unk714 = 0.0f;
+            o->eec->unk7DB = 1;
+        }
+    }
+}
 
 s32 ForcedBackCode(void *arg0) {
     u8 *p = arg0;
@@ -4779,10 +5337,343 @@ s32 fn_800F8414(void *arg0, s32 arg1, s32 arg2)
   *((s16 *) (((s8 *) arg0) + 0x4E)) = 4;
 }
 
-/* Retail .rodata 0x801A9438..0x801A9480 (stripped/unmatched pool). */
-static const u32 unk_801A9438[18] = {
-    0x3E4CCCCD, 0, 0x41A00000, 0x47800000, 0x4186374C, 0xBDCCCCCD, 0, 0x3E4CCCCD,
-    0x3F000000, 0, 0x43300000, 0x80000000, 0x461C4000, 0xC61C4000, 0x40400000, 0x3F800000,
+/* Retail .rodata 0x801A9438..0x801A944C (stripped/unmatched pool). */
+static const u32 unk_801A9438[5] = {
+    0x3E4CCCCD, 0, 0x41A00000, 0x47800000, 0x4186374C,
+};
+
+extern f32 lbl_80409800;
+extern f32 lbl_80409804;
+extern f32 lbl_80409808;
+void fn_80013618(void *, struct nuvec_s *, struct nuvec_s *);
+void NuVecMtxRotate(struct nuvec_s *, struct nuvec_s *, void *);
+
+struct f7b44_item_s {
+    s32 unk00;
+    u8 pad04[0x0C];
+};
+
+struct f7b44_world_s {
+    u8 pad000[0x598];
+    struct f7b44_group_s *groups;
+    u8 pad59C[0x774 - 0x59C];
+    struct f7b44_item_s items[32];
+};
+
+struct f7b44_obj_info_s {
+    u8 pad00[0x04];
+    s32 type;
+    s32 groupIdx;
+    u8 pad0C[0x08];
+    u32 flags14;
+    u8 pad18[0x1C];
+    u32 flags34;
+};
+
+struct f7b44_obj_s {
+    u8 pad00[0x04];
+    u8 animData[0x48];
+    struct f7b44_obj_info_s *info;
+};
+
+struct f7b44_group_s {
+    struct f7b44_obj_s *objs[0x80];
+    s32 count;
+    u8 pad204[0x0C];
+};
+
+struct f7b44_eec_s {
+    u8 pad000[0x604];
+    struct nuvec_s unk604;
+    u8 pad610[0x90];
+    void *unk6A0;
+    void *unk6A4;
+    u8 pad6A8[0x98];
+    f32 unk740;
+    f32 unk744;
+    f32 unk748;
+    f32 unk74C;
+    u8 pad750[0x38];
+    f32 unk788;
+    u8 pad78C[0x1C];
+    s16 unk7A8;
+    u8 pad7AA[0x08];
+    u8 unk7B2;
+    u8 unk7B3;
+    u8 pad7B4[0x2B];
+    u8 unk7DF;
+};
+
+struct f7b44_actor_s {
+    u8 pad000[0x08];
+    u8 anim8[0x204];
+    u32 flags20C;
+    u8 pad210[0x7F];
+    u8 unk28F;
+    u8 pad290[0xC5C];
+    struct f7b44_eec_s *eec;
+};
+
+static inline void f7b44_reset(struct f7b44_eec_s *eec) {
+    eec->unk740 = 0.0f;
+    eec->unk744 = 0.0f;
+    eec->unk788 = 0.0f;
+    eec->unk6A0 = NULL;
+    eec->unk6A4 = NULL;
+    eec->unk748 = 0.2f;
+}
+
+void fn_800F7B44(u8 *arg0, s32 arg1) {
+    struct f7b44_actor_s *actor = (struct f7b44_actor_s *)arg0;
+    struct nuvec_s center;
+    struct nuvec_s bmin;
+    struct nuvec_s bmax;
+    struct nuvec_s gmin;
+    struct nuvec_s gmax;
+    struct nuvec_s avg;
+    struct nuvec_s tmin;
+    struct nuvec_s tmax;
+    struct nuvec_s mins[128];
+    struct nuvec_s maxs[128];
+    struct nuvec_s pos[128];
+    s32 skip[128];
+    s32 isGroup = 0;
+    f32 target;
+    f32 prev;
+    struct nuvec_s *basePos;
+    void *mtx;
+    struct f7b44_obj_s *obj;
+
+    memset(&avg, 0, sizeof(avg));
+    if (actor->unk28F != 0 || lbl_80408F00 != -0.1f) {
+        f7b44_reset(actor->eec);
+        return;
+    }
+
+    if (actor->eec->unk748 > 0.0f) {
+        actor->eec->unk748 -= lbl_80408E9C;
+        return;
+    }
+
+    if (actor->eec->unk740 == 0.0f) {
+        actor->eec->unk6A0 = actor->eec->unk6A4;
+        actor->eec->unk7B2 = actor->eec->unk7B3;
+    }
+
+    if (actor->eec->unk6A0 != NULL && actor->eec->unk6A0 == actor->eec->unk6A4) {
+        if ((actor->flags20C & 0x01000000) == 0 && actor->eec->unk7B2 == 0 && actor->eec->unk7DF != 9 &&
+            fn_80095630((struct socksys_b_s *)(arg0 + 8), 0xD, 1, 1) == NULL &&
+            fn_80095630((struct socksys_b_s *)(arg0 + 8), 0x2B, 1, 1) == NULL) {
+            target = 0.0f;
+        } else {
+            target = lbl_80409808;
+        }
+    } else {
+        if (actor->eec->unk740 == lbl_80409808 && actor->eec->unk788 > 0.0f) {
+            target = lbl_80409808;
+            actor->eec->unk788 -= lbl_80408E9C;
+        } else {
+            target = 0.0f;
+        }
+    }
+
+    prev = actor->eec->unk740;
+    if (prev == actor->eec->unk744) {
+        actor->eec->unk744 = target;
+    } else {
+        if (actor->eec->unk744 < prev) {
+            actor->eec->unk740 = prev - lbl_80408E9C * 0.5f;
+            if (actor->eec->unk740 < 0.0f) {
+                actor->eec->unk740 = 0.0f;
+            }
+        } else {
+            actor->eec->unk740 = prev + lbl_80408E9C;
+            if (actor->eec->unk740 > actor->eec->unk744) {
+                actor->eec->unk740 = actor->eec->unk744;
+            }
+        }
+        if (actor->eec->unk740 == lbl_80409808 && prev != lbl_80409808) {
+            actor->eec->unk788 = lbl_80409804;
+        }
+    }
+
+    if (actor->eec->unk740 > 0.0f && actor->eec->unk6A0 == NULL) {
+        f7b44_reset(actor->eec);
+    }
+
+    if (actor->eec->unk740 > 0.0f) {
+        actor->eec->unk74C = 0.0f;
+        if (arg1 != -1 && ((struct f7b44_world_s *)lbl_80409410)->items[arg1].unk00 != 0) {
+            f32 dx, dy, dz;
+            f32 size;
+            obj = NULL;
+
+            switch (actor->eec->unk7B2) {
+            default:
+                obj = (struct f7b44_obj_s *)actor->eec->unk6A0;
+                mtx = fn_800133FC(&obj->animData);
+                fn_80013618(&obj->animData, &bmin, &bmax);
+                basePos = (struct nuvec_s *)((u8 *)mtx + 0x30);
+                break;
+            case 1:
+                {
+                    u8 *p = (u8 *)actor->eec->unk6A0;
+                    NuVecSub(&bmin, p + 0x188, p + 0x90);
+                    NuVecSub(&bmax, p + 0x194, p + 0x90);
+                    basePos = (struct nuvec_s *)(p + 0x90);
+                    mtx = NULL;
+                }
+                break;
+            case 2:
+                {
+                    u8 *p = (u8 *)actor->eec->unk6A0;
+                    NuVecSub(&bmin, p + 0x8C, p + 0x30);
+                    NuVecSub(&bmax, p + 0x98, p + 0x30);
+                    basePos = (struct nuvec_s *)(p + 0x30);
+                    mtx = NULL;
+                }
+                break;
+            }
+
+            if (obj != NULL && obj->info->type == 8) {
+                s32 i;
+                s32 validCount = 0;
+                s32 count;
+                struct f7b44_obj_s *sub;
+
+                memset(skip, 0, sizeof(skip));
+                count = ((struct f7b44_group_s *)(*(u8 **)(lbl_80409410 + 0x598)))[obj->info->groupIdx].count;
+                for (i = 0; i < count; i++) {
+                    sub = ((struct f7b44_group_s *)(*(u8 **)(lbl_80409410 + 0x598)))[obj->info->groupIdx].objs[i];
+                    if ((sub->info->flags34 & 0x90000000) != 0 && (sub->info->flags14 & 0x400000) == 0) {
+                        u8 *subMtx = (u8 *)fn_800133FC(&sub->animData);
+                        pos[i] = *(struct nuvec_s *)(subMtx + 0x30);
+                        avg.x += pos[i].x;
+                        avg.y += pos[i].y;
+                        avg.z += pos[i].z;
+                        if (sub->info->flags14 & 0x20000) {
+                            isGroup = 1;
+                        }
+                        skip[i] = 0;
+                        validCount++;
+                    } else {
+                        skip[i] = 1;
+                    }
+                }
+
+                if (isGroup != 0) {
+                    f32 fcnt = (f32)validCount;
+                    basePos = &avg;
+                    avg.x /= fcnt;
+                    avg.y /= fcnt;
+                    avg.z /= fcnt;
+
+                    for (i = 0; i < count; i++) {
+                        if (skip[i] == 0) {
+                            pos[i].x -= avg.x;
+                            pos[i].y -= avg.y;
+                            pos[i].z -= avg.z;
+                        }
+                    }
+
+                    for (i = 0; i < count; i++) {
+                        sub = ((struct f7b44_group_s *)(*(u8 **)(lbl_80409410 + 0x598)))[obj->info->groupIdx].objs[i];
+                        if (skip[i] == 0) {
+                            fn_80013618(&sub->animData, &bmin, &bmax);
+                            mins[i] = bmin;
+                            maxs[i] = bmax;
+                        }
+                    }
+
+                    gmin.x = 10000.0f;
+                    gmin.y = 10000.0f;
+                    gmin.z = 10000.0f;
+                    gmax.x = -10000.0f;
+                    gmax.y = -10000.0f;
+                    gmax.z = -10000.0f;
+
+                    for (i = 0; i < count; i++) {
+                        if (skip[i] == 0) {
+                            tmin.x = pos[i].x + mins[i].x;
+                            tmin.y = pos[i].y + mins[i].y;
+                            tmin.z = pos[i].z + mins[i].z;
+                            tmax.x = pos[i].x + maxs[i].x;
+                            tmax.y = pos[i].y + maxs[i].y;
+                            tmax.z = pos[i].z + maxs[i].z;
+
+                            if (tmin.x < gmin.x) {
+                                gmin.x = tmin.x;
+                            }
+                            if (tmin.y < gmin.y) {
+                                gmin.y = tmin.y;
+                            }
+                            if (tmin.z < gmin.z) {
+                                gmin.z = tmin.z;
+                            }
+                            if (tmax.x > gmax.x) {
+                                gmax.x = tmax.x;
+                            }
+                            if (tmax.y > gmax.y) {
+                                gmax.y = tmax.y;
+                            }
+                            if (tmax.z > gmax.z) {
+                                gmax.z = tmax.z;
+                            }
+                        }
+                    }
+
+                    bmin = gmin;
+                    bmax = gmax;
+                }
+            }
+
+            dx = bmax.x - bmin.x;
+            dy = bmax.y - bmin.y;
+            dz = bmax.z - bmin.z;
+            center.x = bmin.x + dx * 0.5f;
+            center.y = bmin.y + dy * 0.5f;
+            center.z = bmin.z + dz * 0.5f;
+
+            if (mtx != NULL && isGroup == 0) {
+                NuVecMtxRotate(&center, &center, mtx);
+            }
+            NuVecAdd((f32 *)&center, (f32 *)&center, (f32 *)basePos);
+
+            if (dx > dy) {
+                f32 t = dx;
+                dx = dy;
+                dy = t;
+            }
+            if (dy > dz) {
+                f32 t = dy;
+                dy = dz;
+                dz = t;
+            }
+            if (dx > dy) {
+                f32 t = dx;
+                dx = dy;
+                dy = t;
+            }
+
+            if (dz > dy * 3.0f) {
+                size = (dx + dy + dz) / 3.0f;
+            } else {
+                size = dz;
+            }
+            size *= lbl_80409800;
+            if (size > 1.0f) {
+                size = 1.0f;
+            }
+
+            actor->eec->unk74C = size;
+            actor->eec->unk7A8 = arg1;
+            actor->eec->unk604 = center;
+        }
+    }
+}
+
+/* Retail .rodata 0x801A9478..0x801A9480 (stripped/unmatched pool). */
+static const u32 unk_801A9478[2] __attribute__((section(".rodata"))) = {
     0x3F000000, 0x3F800000,
 };
 

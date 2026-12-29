@@ -1041,10 +1041,553 @@ s32 fn_80033F30(s32 value)
 static const u32 unk_80192280[4] = { 0x43300000, 0x80000000, 0, 0xBF000000 };
 static const char unk_80192290[] = "../nu2api.legogc/nu3d/ngc/ngc_obj/../ngc_mtl.c";
 static const char unk_801922C0[] = "Not enough space in material for NGCMTL_MTLPACKET structure\nNeed %u. Have %u\n";
-static const char unk_80192310[] = "Misaligned texture image data";
-static const char unk_80192330[] = "Misaligned texture palette data";
-static const char unk_80192350[] = "Invalid alpha mode";
-static const u32 unk_80192364[20] = { 0, 0x43300000, 0x80000000, 0xBF000000, 0x42FE0000, 0x437F0000, 0x427C0000, 0x3F800000, 0, 0x3D4CCCCD, 0x3D088889, 0x3C888889, 0, 0x3DCCCCCD, 0x3F800000, 0x43300000, 0x80000000, 0, 0xBF000000, 0x437F0000 };
+
+struct ngc_tex_s {
+    u32 flags;
+    u16 width;
+    u16 height;
+    u16 fmt;
+    u16 mip_count;
+    void *image;
+    u8 pad10[0x28];
+    void *palette;
+};
+
+struct ngc_mtl_full_s {
+    u16 flags;
+    u8 pad02[2];
+    u8 tlut_obj[0xC];
+    u8 tex_obj[0x20];
+    u8 f30;
+    u8 f31;
+    u8 f32;
+    u8 f33;
+    u8 f34;
+    u8 f35;
+    u8 f36;
+    u8 f37;
+    s32 f38;
+    s32 f3c;
+    s32 f40;
+    s32 f44;
+    s32 f48;
+    s32 f4c;
+    void *f50;
+    NgcColor color;
+    s32 f58;
+    s32 f5c;
+    s32 f60;
+    void *f64;
+    void *f68;
+    s32 f6c;
+    s32 f70;
+    s32 f74;
+    void *f78;
+    void *f7c;
+    u8 pad80[0x14];
+    f32 u;
+    f32 v;
+    u8 pad9c[0x1C];
+    u8 alpha_mode;
+    u8 padb9[2];
+    u8 wrap_s;
+    u8 wrap_t;
+    u8 cull;
+    u8 zmode;
+    u8 lighting;
+    u8 fC0;
+    u8 padc1;
+    u8 atst;
+    u8 aref;
+    u8 afail;
+    u8 padc5[0xB];
+    f32 r;
+    f32 g;
+    f32 b;
+    u8 paddc[0x14];
+    f32 alpha;
+    s32 tid;
+    u8 padf8[2];
+    union {
+        u16 uv;
+        struct {
+            u8 u;
+            u8 v;
+        } m;
+    } uv_mode;
+    f32 u_init;
+    f32 v_init;
+    f32 f104;
+    u8 pad108[9];
+    u8 fx;
+};
+
+void GXInitTexObj(void *obj, void *image_ptr, u16 width, u16 height, u32 format, s32 wrap_s, s32 wrap_t, u8 mipmap);
+void GXInitTexObjCI(void *obj, void *image_ptr, u16 width, u16 height, u32 format, s32 wrap_s, s32 wrap_t, u8 mipmap, u32 tlut_name);
+void GXInitTexObjLOD(void *obj, s32 min_filt, s32 mag_filt, f32 min_lod, f32 max_lod, f32 lod_bias, u8 bias_clamp, u8 do_edge_lod, s32 max_aniso);
+void GXInitTlutObj(void *tlut_obj, void *lut, s32 fmt, u16 n_entries);
+void (*fn_80009948(void *, s32))(const char *, ...);
+void fn_80037028(void *, s32, s32);
+void fn_8003708C(void *, s32, s32);
+
+void fn_80032CB4(struct ngc_mtl_full_s *mtl) {
+    struct ngc_tex_s *tex = NULL;
+    s32 wrap_s;
+    s32 wrap_t;
+    s32 n_entries;
+    NgcColor col;
+
+    if (mtl->fx == 0x82 || mtl->fx == 0x84) {
+        mtl->alpha_mode = 0;
+    }
+    if (mtl->fx == 0x81 || mtl->fx == 0x82 || mtl->fx == 0x84 || mtl->fx == 0x83) {
+        mtl->lighting = 2;
+        mtl->fC0 = 0;
+    }
+    if (mtl->lighting != 2) {
+        mtl->fC0 = 0;
+    }
+    if (mtl->fx == 0x86 && mtl->uv_mode.uv == 0) {
+        mtl->uv_mode.m.u = 2;
+        mtl->u_init = 0.0f;
+        mtl->f104 = 0.0f;
+    }
+    if (mtl->tid > 0) {
+        tex = (struct ngc_tex_s *)lbl_8021FCB0[mtl->tid - 1];
+        if ((u32)tex->image & 0x1F) {
+            fn_80009948(lbl_80192290, 0x76D)("Misaligned texture image data");
+        }
+        if (tex->flags & 8) {
+            mtl->tid = 0;
+        }
+    }
+
+    memset(mtl, 0, 0x9C);
+    mtl->f30 = 0;
+
+    if (mtl->tid > 0 || mtl->tid == -100 || mtl->tid == -1 ||
+        mtl->fx == 0x82 || mtl->fx == 0x97 || mtl->fx == 0x83 || mtl->fx == 0x84) {
+        s32 mipmap;
+
+        switch (mtl->wrap_s) {
+        case 1:
+            wrap_s = 0;
+            break;
+        case 0:
+        case 2:
+        case 3:
+            wrap_s = 1;
+            break;
+        }
+
+        switch (mtl->wrap_t) {
+        case 1:
+            wrap_t = 0;
+            break;
+        case 0:
+        case 2:
+        case 3:
+            wrap_t = 1;
+            break;
+        }
+
+        mipmap = 0;
+        if (mtl->tid > 0) {
+            mipmap = 1;
+            if (tex->mip_count == 1) {
+                mipmap = 0;
+            }
+        }
+
+        if (mtl->tid == -100) {
+            mtl->flags |= 0x4000;
+        } else if (mtl->fx == 0x82 || mtl->fx == 0x97 || mtl->fx == 0x84) {
+            mipmap = 0;
+            mtl->flags |= 0x100;
+            fn_80037028(mtl->tex_obj, 0, 0);
+            if (mtl->fx == 0x97) {
+                mtl->flags |= 0x2000;
+            }
+        } else if (mtl->tid == -1) {
+            mipmap = 0;
+            mtl->flags |= 8;
+            fn_8003708C(mtl->tex_obj, 0, 0);
+        } else if (tex->fmt == 8 || tex->fmt == 9) {
+            if ((u32)tex->palette & 0x1F) {
+                fn_80009948(lbl_80192290, 0x7CB)("Misaligned texture palette data");
+            }
+            mtl->flags |= 0x40;
+            switch (tex->fmt) {
+            case 8:
+                n_entries = 16;
+                break;
+            case 9:
+                n_entries = 256;
+                break;
+            }
+            GXInitTlutObj(mtl->tlut_obj, tex->palette, 2, n_entries);
+            GXInitTexObjCI(mtl->tex_obj, tex->image, tex->width, tex->height, tex->fmt, wrap_s, wrap_t, mipmap, 0);
+        } else {
+            GXInitTexObj(mtl->tex_obj, tex->image, tex->width, tex->height, tex->fmt, wrap_s, wrap_t, mipmap);
+        }
+
+        if (!(mtl->flags & 0x4000)) {
+            if (mipmap) {
+                GXInitTexObjLOD(mtl->tex_obj, 5, 1, 0.0f, (f32)(tex->mip_count - 1), -0.5f, 0, 0, 0);
+            } else {
+                GXInitTexObjLOD(mtl->tex_obj, 1, 1, 0.0f, 0.0f, 0.0f, 0, 0, 0);
+            }
+        }
+
+        mtl->f30 = 0;
+        if (mtl->fx == 0x81) {
+            mtl->f30 = 2;
+        } else if (mtl->fx == 0x83) {
+            mtl->f30 = 1;
+        } else if (mtl->fx == 0x82 || mtl->fx == 0x97) {
+            mtl->f30 = 3;
+        } else if (mtl->fx == 0x84) {
+            mtl->f30 = 4;
+        } else if (mtl->fx == 0x86) {
+            mtl->f30 = 6;
+        }
+
+        mtl->u = 0.0f;
+        mtl->v = 0.0f;
+        if (mtl->uv_mode.m.u == 1 || mtl->uv_mode.m.u == 2) {
+            mtl->flags |= 4;
+            mtl->u = mtl->u_init;
+        }
+        if (mtl->uv_mode.m.v == 1 || mtl->uv_mode.m.v == 2) {
+            mtl->flags |= 4;
+            mtl->v = mtl->v_init;
+        }
+        if ((mtl->flags & 4) && mtl->f30 == 0) {
+            mtl->f30 = 5;
+        }
+        mtl->flags |= 0x20;
+    }
+
+    if (mtl->alpha_mode != 0) {
+        mtl->flags |= 0x80;
+    }
+
+    switch (mtl->alpha_mode) {
+    case 1:
+    case 10:
+        mtl->f38 = 1;
+        mtl->f3c = 4;
+        mtl->f40 = 5;
+        break;
+    case 2:
+        mtl->f38 = 1;
+        mtl->f3c = 4;
+        mtl->f40 = 1;
+        break;
+    case 3:
+        mtl->f38 = 3;
+        mtl->f3c = 0;
+        mtl->f40 = 0;
+        mtl->flags |= 0x800;
+        break;
+    case 6:
+        mtl->f38 = 1;
+        mtl->flags |= 0x400;
+        mtl->f3c = 2;
+        mtl->f40 = 4;
+        break;
+    case 4:
+        mtl->f38 = 1;
+        mtl->f3c = 2;
+        mtl->flags |= 0x1000;
+        mtl->f40 = 4;
+        break;
+    case 5:
+        mtl->f38 = 1;
+        mtl->f3c = 0;
+        mtl->f40 = 5;
+        break;
+    case 7:
+        mtl->f38 = 1;
+        mtl->f3c = 4;
+        mtl->f40 = 0;
+        break;
+    case 0:
+        mtl->f38 = 0;
+        mtl->f3c = 1;
+        mtl->f40 = 0;
+        break;
+    default:
+        fn_80009948(lbl_80192290, 0x898)("Invalid alpha mode");
+        break;
+    }
+
+    switch (mtl->zmode) {
+    case 0:
+        mtl->f31 = 1;
+        mtl->f44 = 3;
+        mtl->f32 = 1;
+        break;
+    case 1:
+        mtl->f31 = 1;
+        mtl->f44 = 3;
+        mtl->f32 = 0;
+        break;
+    case 2:
+        mtl->f31 = 1;
+        mtl->f44 = 7;
+        mtl->f32 = 1;
+        break;
+    case 3:
+        mtl->f31 = 0;
+        mtl->f44 = 7;
+        mtl->f32 = 0;
+        break;
+    }
+
+    if (mtl->alpha_mode == 0 || mtl->atst == 1) {
+        mtl->f48 = 7;
+        mtl->f34 = 1;
+    } else {
+        if (mtl->aref > 0x7E) {
+            mtl->f33 = 0xFF;
+        } else {
+            mtl->f33 = mtl->aref * 2;
+            if (mtl->aref > 9) {
+                mtl->f33 -= 10;
+            }
+        }
+
+        switch (mtl->atst) {
+        case 4:
+            mtl->f48 = 2;
+            break;
+        case 7:
+            mtl->f48 = 5;
+            break;
+        case 2:
+            mtl->f48 = 1;
+            break;
+        case 3:
+            mtl->f48 = 3;
+            break;
+        case 6:
+            mtl->f48 = 4;
+            break;
+        case 5:
+            mtl->f48 = 6;
+            break;
+        case 0:
+            mtl->f48 = 0;
+            break;
+        }
+
+        switch (mtl->afail) {
+        case 0:
+            mtl->f34 = 0;
+            break;
+        case 2:
+            mtl->f34 = 1;
+            break;
+        case 1:
+        case 3:
+            if (mtl->f32 == 0) {
+                mtl->f48 = 7;
+                mtl->f34 = 1;
+                mtl->f32 = 0;
+            } else if (tex != NULL) {
+                if (tex->flags & 1) {
+                    mtl->f48 = 7;
+                    mtl->f34 = 1;
+                    mtl->f32 = 0;
+                } else if (tex->flags & 2) {
+                    mtl->f34 = 0;
+                    mtl->f33 >>= 1;
+                } else if (tex->flags & 4) {
+                    mtl->f34 = 0;
+                    mtl->flags |= 0x10;
+                } else {
+                    mtl->f34 = 0;
+                    mtl->flags |= 0x10;
+                }
+            } else {
+                mtl->f34 = 0;
+                mtl->flags |= 0x10;
+            }
+            break;
+        }
+    }
+
+    if (!(mtl->flags & 0x20)) {
+        mtl->f34 = 0;
+    }
+
+    if (tex != NULL && (tex->flags & 0x10)) {
+        mtl->f32 = 1;
+    }
+
+    switch (mtl->cull) {
+    case 2:
+        mtl->f4c = 0;
+        break;
+    case 0:
+        mtl->f4c = 2;
+        break;
+    case 1:
+        mtl->f4c = 1;
+        break;
+    case 3:
+        mtl->f4c = 3;
+        break;
+    }
+
+    if (mtl->fx == 0x81 || mtl->fx == 0x83) {
+        mtl->f35 = 1;
+        mtl->f50 = lbl_80220F44;
+    } else {
+        switch (mtl->lighting) {
+        case 0:
+        case 1:
+        case 3:
+            mtl->flags |= 2;
+            if (mtl->fC0 == 1) {
+                mtl->f35 = 1;
+                mtl->f50 = lbl_80220F14;
+            } else {
+                mtl->f35 = 1;
+                mtl->f50 = lbl_80220F20;
+            }
+            break;
+        case 2:
+            if (mtl->fC0 == 1) {
+                mtl->f35 = 1;
+                mtl->f50 = lbl_80220F2C;
+            } else {
+                mtl->f35 = 1;
+                mtl->f50 = lbl_80220F38;
+            }
+            break;
+        }
+    }
+
+    if (mtl->flags & 0x20) {
+        col.r = (u8)(mtl->r * 127.0f);
+        col.g = (u8)(mtl->g * 127.0f);
+        col.b = (u8)(mtl->b * 127.0f);
+    } else {
+        col.r = (u8)(mtl->r * 255.0f);
+        col.g = (u8)(mtl->g * 255.0f);
+        col.b = (u8)(mtl->b * 255.0f);
+    }
+    if (mtl->fx == 0x81) {
+        col.a = (u8)(mtl->alpha * 63.0f);
+    } else {
+        col.a = (u8)(mtl->alpha * 127.0f);
+    }
+    mtl->color = col;
+
+    if (mtl->flags & 0x20) {
+        if (mtl->lighting != 2) {
+            if (mtl->fC0 == 1) {
+                mtl->f36 = 1;
+                mtl->f37 = 2;
+                mtl->f58 = 0xFF;
+                mtl->f5c = 0xFF;
+                mtl->f60 = 4;
+                mtl->f64 = lbl_80220E18;
+                mtl->f68 = lbl_80220CB0;
+                mtl->f6c = 0;
+                mtl->f70 = 0;
+                mtl->f74 = 0xFF;
+                mtl->f78 = lbl_80220E84;
+                mtl->f7c = lbl_80220D1C;
+                if (mtl->flags & 0x1000) {
+                    mtl->f78 = lbl_80220D64;
+                }
+            } else {
+                mtl->f36 = 1;
+                mtl->f37 = 2;
+                mtl->f58 = 0xFF;
+                mtl->f5c = 0xFF;
+                mtl->f60 = 4;
+                mtl->f64 = lbl_80220D88;
+                mtl->f68 = lbl_80220CB0;
+                mtl->f6c = 0;
+                mtl->f70 = 0;
+                mtl->f74 = 0xFF;
+                mtl->f78 = lbl_80220E84;
+                mtl->f7c = lbl_80220D1C;
+                if (mtl->flags & 0x1000) {
+                    mtl->f78 = lbl_80220D64;
+                }
+            }
+        } else {
+            mtl->f36 = 1;
+            mtl->f37 = 1;
+            mtl->f58 = 0;
+            mtl->f5c = 0;
+            mtl->f60 = 4;
+            mtl->f68 = lbl_80220CD4;
+            if (mtl->flags & 0x1000) {
+                mtl->f64 = lbl_80220D64;
+            } else if (mtl->flags & 0x400) {
+                mtl->f64 = lbl_80220E60;
+            } else {
+                mtl->f64 = lbl_80220E3C;
+            }
+            if (mtl->flags & 0x80) {
+                mtl->flags |= 0x200;
+            }
+        }
+    } else {
+        if (mtl->lighting != 2) {
+            mtl->f37 = 1;
+            mtl->f36 = 0;
+            mtl->f58 = 0xFF;
+            mtl->f5c = 0xFF;
+            mtl->f60 = 4;
+            mtl->f64 = lbl_80220D88;
+            mtl->f68 = lbl_80220CF8;
+            if (mtl->flags & 0x1000) {
+                mtl->f64 = lbl_80220D64;
+            }
+        } else {
+            mtl->f36 = 0;
+            mtl->f37 = 1;
+            mtl->f58 = 0xFF;
+            mtl->f5c = 0xFF;
+            mtl->f60 = 4;
+            mtl->f64 = lbl_80220D88;
+            mtl->f68 = lbl_80220CF8;
+            if (mtl->flags & 0x1000) {
+                mtl->f64 = lbl_80220D64;
+            }
+        }
+    }
+
+    if (mtl->f36 == 1 && (mtl->f30 == 3 || mtl->f30 == 4 || mtl->f30 == 6)) {
+        mtl->f36 = 2;
+    }
+
+    if (mtl->flags & 4) {
+        s32 found = 0;
+        s32 free_idx = -1;
+        s32 i;
+        for (i = 0; i < 0x80; i++) {
+            if (lbl_80220FBC[i] == 0) {
+                free_idx = i;
+            }
+            if (lbl_80220FBC[i] == (s32)mtl) {
+                found = 1;
+            }
+        }
+        if (!found && free_idx != -1) {
+            lbl_80220FBC[free_idx] = (s32)mtl;
+        }
+    }
+}
+
+static const u32 unk_80192380[13] = { 0x3F800000, 0, 0x3D4CCCCD, 0x3D088889, 0x3C888889, 0, 0x3DCCCCCD, 0x3F800000, 0x43300000, 0x80000000, 0, 0xBF000000, 0x437F0000 };
 static const char unk_801923B4[] = "No textures left\n";
 
 void GXBegin(s32, s32, u16);

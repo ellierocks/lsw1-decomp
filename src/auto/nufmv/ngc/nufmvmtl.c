@@ -367,8 +367,117 @@ block_8:
     }
 }
 
-/* Pool of asm-only fn_80048B04, fn_8004901C (retail .rodata 0x801946E8..0x80194B0C). */
-static const u64 unk_801946E8[4] = { 0x4330000000000000ULL, 0x00000000BF800000ULL, 0x4330000080000000ULL, 0x3F8000003F000000ULL };
+struct rmode_48b04_s {
+    u32 viTVmode;
+    u16 fbWidth;
+    u16 efbHeight;
+    u8 pad[0x3C - 8];
+};
+
+extern s32 (*lbl_80408358)(void);
+extern struct rmode_48b04_s lbl_803404D4;
+extern f32 lbl_8040835C;
+extern f32 lbl_80408360;
+
+void fn_80037188(void);
+void fn_80036D50(void);
+void fn_800356FC(void);
+void fn_800365E8();
+void C_MTXOrtho(f32 (*)[4], f32, f32, f32, f32, f32, f32);
+void GXSetProjection(f32 (*)[4], s32);
+void PSMTXIdentity(f32 (*)[4]);
+void GXLoadPosMtxImm(f32 (*)[4], u32);
+void GXSetCurrentMtx(u32);
+void fn_80031524(void);
+void fn_800316D4();
+void GXClearVtxDesc(void);
+void GXSetVtxDesc(s32, s32);
+void GXSetVtxAttrFmt(s32, s32, s32, s32, s32);
+void GXBegin(u8, s32, u16);
+void fn_80036858(void);
+void fn_800340E0(void);
+
+static inline void GXPosition3s16_48b04(s16 x, s16 y, s16 z) {
+    volatile s16 *p = (volatile s16 *)0xCC010000;
+    p[-0x4000] = x;
+    p[-0x4000] = y;
+    p[-0x4000] = z;
+}
+
+static inline void GXColor4u8_48b04(u8 r, u8 g, u8 b, u8 a) {
+    volatile u8 *p = (volatile u8 *)0xCC010000;
+    p[-0x8000] = r;
+    p[-0x8000] = g;
+    p[-0x8000] = b;
+    p[-0x8000] = a;
+}
+
+static inline void GXTexCoord2s16_48b04(s16 s, s16 t) {
+    volatile s16 *p = (volatile s16 *)0xCC010000;
+    p[-0x4000] = s;
+    p[-0x4000] = t;
+}
+
+void fn_80048B04(void **arg0) {
+    f32 proj[4][4];
+    f32 pos[3][4];
+    s16 x[2];
+    s16 y[2];
+
+    while (lbl_8040834C != 0) {
+        if (lbl_80408358 != NULL) {
+            if (lbl_80408358() == 1) {
+                HVQM4PlayerExControlExit(lbl_8040A554);
+            }
+        }
+        fn_80037188();
+        fn_80036D50();
+        fn_800356FC();
+        fn_800365E8(0x100, 0);
+        if (lbl_8040A548 != 0) {
+            C_MTXOrtho(proj, 0.0f, (f32)(u32)lbl_803404D4.efbHeight, 0.0f, (f32)(u32)lbl_803404D4.fbWidth, 0.0f, -1.0f);
+            GXSetProjection(proj, 1);
+            PSMTXIdentity(pos);
+            GXLoadPosMtxImm(pos, 0);
+            GXSetCurrentMtx(0);
+            fn_80031524();
+            fn_800316D4(arg0[0]);
+            GXClearVtxDesc();
+            GXSetVtxDesc(9, 1);
+            GXSetVtxAttrFmt(0, 9, 1, 3, 0);
+            GXSetVtxDesc(0xB, 1);
+            GXSetVtxAttrFmt(0, 0xB, 1, 5, 0);
+            GXSetVtxDesc(0xD, 1);
+            GXSetVtxAttrFmt(0, 0xD, 1, 2, 0);
+
+            x[0] = (s16)((f32)(s32)lbl_803404D4.fbWidth * (1.0f - lbl_8040835C) * 0.5f);
+            x[1] = lbl_803404D4.fbWidth - x[0];
+            y[0] = (s16)((f32)(s32)lbl_803404D4.efbHeight * (1.0f - lbl_80408360) * 0.5f);
+            y[1] = lbl_803404D4.efbHeight - y[0];
+
+            GXBegin(0x80, 0, 4);
+            GXPosition3s16_48b04(x[0], y[0], 0);
+            GXColor4u8_48b04(0x7F, 0x7F, 0x7F, 0x7F);
+            GXTexCoord2s16_48b04(0, 0);
+
+            GXPosition3s16_48b04(x[1], y[0], 0);
+            GXColor4u8_48b04(0x7F, 0x7F, 0x7F, 0x7F);
+            GXTexCoord2s16_48b04(1, 0);
+
+            GXPosition3s16_48b04(x[1], y[1], 0);
+            GXColor4u8_48b04(0x7F, 0x7F, 0x7F, 0x7F);
+            GXTexCoord2s16_48b04(1, 1);
+
+            GXPosition3s16_48b04(x[0], y[1], 0);
+            GXColor4u8_48b04(0x7F, 0x7F, 0x7F, 0x7F);
+            GXTexCoord2s16_48b04(0, 1);
+        }
+        fn_80036858();
+        fn_800340E0();
+    }
+}
+
+/* Pool of asm-only fn_8004901C (retail .rodata 0x80194708..0x80194B0C). */
 static const char unk_80194708[] = "*** Clearing space for FMV ***\n";
 static const char unk_80194728[] = "Transferred %u bytes from %x to ARAM at %x\n";
 static const char unk_80194754[] = "Memory checksum = %u\n";

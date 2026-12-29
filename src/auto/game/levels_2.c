@@ -5796,8 +5796,8 @@ void PartKill_ForceThrow(s32 arg0) {
     JudderGameCamera((AFFD8Obj *)MenuHeader, 2, 0, lbl_801A19B0[0]);
 }
 
-/* Retail .rodata 0x801A1780..0x801A19B4 (stripped/unmatched pool). */
-static const u32 unk_801A1780[103] = {
+/* Retail .rodata 0x801A1780..0x801A1914 (stripped/unmatched pool). */
+static const u32 unk_801A1780[101] = {
     0x37800080, 0x41800000, 0x41200000, 0x469C4000, 0x3A83126F, 0x3F800000, 0x3F000000, 0,
     0x43300000, 0x80000000, 0x41A00000, 0x426C6173, 0x74486974, 0, 0x3F333333, 0x53616244,
     0x6566426C, 0x61730000, 0x426C6173, 0x74526963, 0, 0x506F645F, 0x5475736B, 0x48697400,
@@ -5810,8 +5810,135 @@ static const u32 unk_801A1780[103] = {
     0x6970426C, 0x61737465, 0x72466972, 0x65000000, 0x4B61735F, 0x57616C6B, 0x65725F46, 0x69726500,
     0x54726169, 0x6E44726F, 0x6964426C, 0x61737400, 0, 0x3F800000, 0x3EAAAAAB, 0x40000000,
     0x3E800000, 0x3F000000, 0x40400000, 0x3C23D70A, 0x3ECCCCCD, 0x3F333333, 0, 0x3E4CCCCD,
-    0x3ECCCCCD, 0x3F333333, 0x42700000, 0x40400000, 0x40600000, 0x3DCCCCCD, 0x3F800000,
+    0x3ECCCCCD, 0x3F333333, 0x42700000, 0x40400000, 0x40600000,
 };
+
+struct addbolt_s {
+    void *owner;          /* 0x00 */
+    struct numtx_s mtx;   /* 0x04 */
+    struct numtx_s mtx2;  /* 0x44 */
+    struct nuvec_s pos;   /* 0x84 */
+    struct nuvec_s prevPos; /* 0x90 */
+    struct nuvec_s vel;   /* 0x9C */
+    struct nuvec_s dir;   /* 0xA8 */
+    f32 unkB4;            /* 0xB4 */
+    f32 unkB8;            /* 0xB8 */
+    f32 unkBC;            /* 0xBC */
+    f32 unkC0;            /* 0xC0 */
+    f32 speed;            /* 0xC4 */
+    f32 life;             /* 0xC8 */
+    f32 radius;           /* 0xCC */
+    f32 unkD0;            /* 0xD0 */
+    f32 unkD4;            /* 0xD4 */
+    f32 unkD8;            /* 0xD8 */
+    s32 unkDC;            /* 0xDC */
+    s16 platId;           /* 0xE0 */
+    s8 unkE2;             /* 0xE2 */
+    u8 active;            /* 0xE3 */
+    u8 type;              /* 0xE4 */
+    u8 unkE5;             /* 0xE5 */
+    u8 unkE6;             /* 0xE6 */
+    u8 unkE7;             /* 0xE7 */
+    u16 flags;            /* 0xE8 */
+    s16 unkEA;            /* 0xEA */
+    struct nuvec_s boxMin;/* 0xEC */
+    struct nuvec_s boxMax;/* 0xF8 */
+    struct nuvec_s hitNorm;/* 0x104 */
+};
+
+void NuMtxPreScale(struct numtx_s *, struct nuvec_s *);
+
+static inline s32 DrawBoltSpecial(s32 arg0, struct numtx_s *arg1) {
+    struct numtx_s aligned;
+
+    if (arg0 == -1) {
+        return 1;
+    }
+    if (((LevelSpecialTable *)lbl_80409410)->specials[arg0].active != 0) {
+        if ((u32)arg1 & 0xF) {
+            aligned = *arg1;
+            arg1 = &aligned;
+        }
+        return NuSpecialFindMultiWC((struct nuhspecial_s *)&((LevelSpecialTable *)lbl_80409410)->specials[arg0], arg1);
+    }
+    return 0;
+}
+
+void fn_800B7F70(void) {
+    s32 i;
+    struct addbolt_s *bolt = (struct addbolt_s *)lbl_803E8690;
+
+    for (i = 0; i < 32; bolt++, i++) {
+        if (bolt->active != 0) {
+            struct numtx_s mtx;
+            struct nuvec_s scale;
+            s32 spec[2];
+            s32 drawn[2];
+
+            mtx = bolt->mtx2;
+            if (bolt->unkC0 < 0.1f && bolt->unkE5 == 0 && *(s32 *)((u8 *)lbl_80409410 + 0x19C) != 0xD) {
+                scale.z = bolt->unkBC;
+                scale.x = bolt->unkBC;
+                scale.y = (bolt->unkC0 / 0.1f) * bolt->unkBC;
+                NuMtxPreScale(&mtx, &scale);
+            } else if (bolt->unkBC != 1.0f) {
+                scale.x = scale.y = scale.z = bolt->unkBC;
+                NuMtxPreScale(&mtx, &scale);
+            }
+            NuMtxTranslate(&mtx, &bolt->pos);
+
+            if (bolt->unkEA == 0xC) {
+                spec[0] = 0xC;
+                spec[1] = 0xD;
+            } else if (bolt->unkEA == 0x10) {
+                spec[0] = 0x10;
+                spec[1] = 0x11;
+            } else {
+                switch (bolt->type) {
+                case 1:
+                    if (*(s32 *)((u8 *)lbl_80409410 + 0x19C) == 0xD) {
+                        spec[0] = 0x118;
+                        spec[1] = 0x119;
+                        break;
+                    }
+                case 6:
+                case 7:
+                    spec[0] = 0x14;
+                    spec[1] = 0x15;
+                    break;
+                case 2:
+                    spec[0] = 0xE;
+                    spec[1] = 0xF;
+                    break;
+                case 4:
+                    spec[0] = 0x12;
+                    spec[1] = 0x13;
+                    break;
+                case 5:
+                    spec[0] = 0xC;
+                    spec[1] = 0xD;
+                    break;
+                case 9:
+                    spec[0] = 0x23;
+                    spec[1] = 0x24;
+                    break;
+                default:
+                    spec[0] = 0xA;
+                    spec[1] = 0xB;
+                    break;
+                }
+            }
+
+            drawn[0] = DrawBoltSpecial(spec[0], &mtx);
+            drawn[1] = DrawBoltSpecial(spec[1], &mtx);
+            if (drawn[0] != 0 || drawn[1] != 0) {
+                bolt->unkE7 = 1;
+            } else if (lbl_8040912C == 0 && bolt->unkE7 != 0 && !(bolt->flags & 0x10)) {
+                bolt->active = 0;
+            }
+        }
+    }
+}
 
 extern f32 lbl_804091E4;
 extern s32 lbl_804091E8;
@@ -6566,39 +6693,6 @@ extern s32 lbl_804091D8;
 extern s32 lbl_804091DC;
 extern s16 lbl_804091DE;
 extern void *lbl_8040AE5C;
-
-struct addbolt_s {
-    void *owner;          /* 0x00 */
-    struct numtx_s mtx;   /* 0x04 */
-    struct numtx_s mtx2;  /* 0x44 */
-    struct nuvec_s pos;   /* 0x84 */
-    struct nuvec_s prevPos; /* 0x90 */
-    struct nuvec_s vel;   /* 0x9C */
-    struct nuvec_s dir;   /* 0xA8 */
-    f32 unkB4;            /* 0xB4 */
-    f32 unkB8;            /* 0xB8 */
-    f32 unkBC;            /* 0xBC */
-    f32 unkC0;            /* 0xC0 */
-    f32 speed;            /* 0xC4 */
-    f32 life;             /* 0xC8 */
-    f32 radius;           /* 0xCC */
-    f32 unkD0;            /* 0xD0 */
-    f32 unkD4;            /* 0xD4 */
-    f32 unkD8;            /* 0xD8 */
-    s32 unkDC;            /* 0xDC */
-    s16 platId;           /* 0xE0 */
-    s8 unkE2;             /* 0xE2 */
-    u8 active;            /* 0xE3 */
-    u8 type;              /* 0xE4 */
-    u8 unkE5;             /* 0xE5 */
-    u8 unkE6;             /* 0xE6 */
-    u8 unkE7;             /* 0xE7 */
-    u16 flags;            /* 0xE8 */
-    s16 unkEA;            /* 0xEA */
-    struct nuvec_s boxMin;/* 0xEC */
-    struct nuvec_s boxMax;/* 0xF8 */
-    struct nuvec_s hitNorm;/* 0x104 */
-};
 
 struct bolt_owner_flags_s {
     u32 pad0 : 10;
