@@ -5395,10 +5395,72 @@ void fn_800D64B0(void) {
     }
 }
 
-/* Retail .rodata 0x801A5334..0x801A536C (stripped/unmatched pool). */
-static const u32 unk_801A5334[14] = {
-    0, 0x46800000, 0x3F800000, 0x47000000, 0, 0x43300000, 0, 0x3C000000, 0xBDCCCCCD, 0x3F800000, 0, 0x40A00000, 0x40400000, 0,
+/* Retail .rodata 0x801A5334..0x801A5368 (stripped/unmatched pool). */
+static const u32 unk_801A5334[13] = {
+    0, 0x46800000, 0x3F800000, 0x47000000, 0, 0x43300000, 0, 0x3C000000, 0xBDCCCCCD, 0x3F800000, 0, 0x40A00000, 0x40400000,
 };
+
+struct d6968_char_s {
+    u8 pad[0x3E];
+    s16 iconIdx;
+    u8 pad2[8];
+};
+
+struct d6968_world_s {
+    u8 pad[0x20];
+    struct d6968_char_s *chars;
+};
+
+struct d6968_spec_item_s {
+    struct nuhspecial_s spec;
+    s32 unkC;
+};
+
+struct d6968_spec_table_s {
+    u8 pad[0x76C];
+    struct d6968_spec_item_s items[287];
+};
+
+extern s32 lbl_804094EC;
+extern s32 lbl_80408F60;
+extern f32 lbl_804094E8;
+extern f32 lbl_804094E4;
+
+void fn_800D6968(s32 arg0, f32 x, f32 y, f32 z, f32 scale, s32 idx, f32 alpha1, f32 alpha2, s32 draw_char) {
+    struct nuhspecial_s special;
+
+    if (lbl_804094EC != 0) {
+        s8 *t = (s8 *)lbl_801D5AA0;
+        t += 4;
+        NuSpecialFind(lbl_80408F60, (s32 *)&special, *(s32 **)(t + idx * 8), 1);
+    } else {
+        special = ((struct d6968_spec_table_s *)lbl_80409410)->items[idx].spec;
+    }
+    if (fn_800130F4((s32 *)&special) != 0) {
+        LevelsDrawSpecial(x, y, lbl_804094E8 + z, scale, scale, scale, 0, 0, 0, &special, 0, alpha2);
+    }
+    if (draw_char != 0) {
+        s32 char_idx;
+        if (arg0 == -1) {
+            char_idx = 0x8B;
+        } else {
+            char_idx = ((struct d6968_world_s *)lbl_80408DF0)->chars[arg0].iconIdx;
+        }
+        if (char_idx != -1) {
+            if (lbl_804094EC != 0) {
+                s8 *t = (s8 *)lbl_801D5AA0;
+                t += 4;
+                NuSpecialFind(lbl_80408F60, (s32 *)&special, *(s32 **)(t + char_idx * 8), 1);
+            } else {
+                special = ((struct d6968_spec_table_s *)lbl_80409410)->items[char_idx].spec;
+            }
+            if (fn_800130F4((s32 *)&special) != 0) {
+                LevelsDrawSpecial(x, y, lbl_804094E4 + z, scale, scale, scale, 0, 0, 0, &special, 0, alpha1);
+            }
+        }
+    }
+    lbl_804094EC = 0;
+}
 
 void fn_800D6C50(u8 show0, s32 top0, f32 alpha0, s32 mid0, s32 bot0, u8 show1, s32 top1, f32 alpha1, s32 mid1,
                  s32 bot1) {

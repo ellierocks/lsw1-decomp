@@ -6113,6 +6113,27 @@ void fn_800B9EF0(void) {
     NuRandSetSeed(0, 0);
 }
 
+s32 fn_800B9F38(s32 arg0, struct nuvec_s *arg1, s32 arg2, s32 arg3, s32 arg4, f32 farg0, f32 farg1, f32 farg2, s32 arg5) {
+    struct numtx_s sp8;
+    struct nuvec_s sp48;
+
+    if (arg0 == -1) {
+        return 1;
+    }
+    if (((LevelSpecialTable *)lbl_80409410)->specials[arg0].active != 0) {
+        if (farg0 != 0.0f || farg1 != 0.0f || farg2 != 0.0f) {
+            sp48.x = farg0;
+            sp48.y = farg1;
+            sp48.z = farg2;
+            fn_8000DCE0(&sp8, &sp48);
+            fn_800D0374((s32)&sp8, arg5, arg2, arg3, arg4);
+            NuMtxTranslate(&sp8, arg1);
+            return NuSpecialFindMultiWC((struct nuhspecial_s *)&((LevelSpecialTable *)lbl_80409410)->specials[arg0], &sp8);
+        }
+    }
+    return 0;
+}
+
 s32 fn_800BA014(s32 arg0, struct numtx_s *arg1)
 {
     struct numtx_s aligned;
@@ -6352,9 +6373,9 @@ s32 fn_800BA74C(s32 arg0) {
     return -1;
 }
 
-/* Retail .rodata 0x801A19FC..0x801A1ABC (stripped/unmatched pool). */
-static const u32 unk_801A19FC[7] = {
-    0, 0, 0x42700000, 0x3F800000, 0, 0x4CBEBC20, 0x3F000000,
+/* Retail .rodata 0x801A1A04..0x801A1A1C (stripped/unmatched pool). */
+static const u32 unk_801A19FC[6] = {
+    0, 0x42700000, 0x3F800000, 0, 0x4CBEBC20, 0x3F000000,
 };
 
 #define NuSpecialGetInstAnim ((struct nuinstanim_s *(*)(struct nuhspecial_s *))fn_8001384C)

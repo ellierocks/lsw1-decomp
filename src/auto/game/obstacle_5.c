@@ -5942,11 +5942,132 @@ void Move_JEDI(u8 *arg0) {
     fn_800FC1BC(arg0);
 }
 
-/* Retail .rodata 0x801A969C..0x801A96D0 (stripped/unmatched pool). */
-static const u32 unk_801A969C[13] = {
+/* Retail .rodata 0x801A969C..0x801A96C8 (stripped/unmatched pool). */
+static const u32 unk_801A969C[11] = {
     0x56616465, 0x72427265, 0x61746865, 0x4C700000, 0x47726965, 0x76537069, 0x6E426C6F, 0x636B0000,
-    0, 0x49F42400, 0x3E800000, 0, 0x41000000,
+    0, 0x49F42400, 0x3E800000,
 };
+
+extern f32 lbl_801A96C8[];
+
+void Move_YODA(u8 *arg0) {
+    s32 disabled;
+    s32 hitEffect;
+    s32 glowModel;
+    s32 heldSpecial;
+    s32 heldAction;
+    s32 heldJump;
+    s32 pressedSpecial;
+    s32 pressedAction;
+    s32 pressedJump;
+    u8 *ai;
+    s32 *pad;
+    s8 state;
+    f32 hoverHeight;
+
+    disabled = 0;
+    ai = *(u8 **)(arg0 + 0xEEC);
+    pad = *(s32 **)(ai + 0x61C);
+    pressedAction = pad[2] & 0x40;
+    pressedJump = pad[2] & 0x20;
+    pressedSpecial = pad[2] & 0x80;
+    heldAction = pad[1] & 0x40;
+    heldJump = pad[1] & 0x20;
+    heldSpecial = pad[1] & 0x80;
+
+    state = *(s8 *)(ai + 0x7DF);
+    if ((state == 0 && *(s16 *)(ai + 0x7A0) == 0x4F) || state == 0x1D || state == 7 ||
+        ai[0x7B4] == 0 || ai[0x7CC] == 2) {
+        disabled = 1;
+    }
+
+    if (lbl_801D59B6[0] != 0) {
+        hitEffect = 3;
+        glowModel = 0xF2;
+    } else {
+        u8 *cdata = *(u8 **)(*(u8 **)(arg0 + 0x64) + 0x20);
+        glowModel = *(s16 *)(cdata + 0xC0);
+        hitEffect = *(s8 *)(cdata + 0xE4);
+    }
+
+    ResetCode(arg0);
+
+    if (disabled &&
+        ((*(u8 **)(arg0 + 0xEEC))[0x7CB] == 1 ||
+         ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x17 && fn_80095630(arg0 + 8, 0x4E, 1, 0) != 0))) {
+        hoverHeight = lbl_80409888;
+    } else {
+        hoverHeight = 0.0f;
+    }
+    ApplyGravity(arg0, NULL, hoverHeight, 8.0f, NULL);
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x19) {
+        *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) <= lbl_801A96C8[0]) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+        }
+    }
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x26) {
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) > 0.0f) {
+            *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
+        }
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) <= 0.0f && arg0[0x285] != 0) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+            *(f32 *)(arg0 + 0x78) = 0.0f;
+            *(f32 *)(arg0 + 0x80) = 0.0f;
+        }
+    }
+
+    ForcedBackCode(arg0);
+    fn_800EC0A0(arg0);
+
+    if (disabled) {
+        fn_800EF000(arg0, pressedJump, pressedAction, pressedSpecial);
+    } else {
+        fn_800ED648(arg0, pressedJump, heldJump, 0x18, pressedAction, heldAction, 1);
+    }
+
+    ((void (*)(u8 *, s32, s32, s32))fn_800F68D8)(arg0, pressedSpecial, heldSpecial, glowModel);
+    fn_800F4E8C(arg0, pressedSpecial, heldSpecial, glowModel);
+    ForcePushCode(arg0, pressedSpecial, heldSpecial, glowModel);
+    fn_800F5C34(arg0, pressedSpecial, glowModel);
+    ((void (*)(u8 *, s32, s32, s32, s32))ForceCode)(arg0, pressedSpecial, heldSpecial, glowModel, 1);
+    fn_800F7B44(arg0, glowModel);
+    fn_800F0504(arg0, heldAction);
+    fn_800EFE7C(arg0);
+    fn_800F01C4(arg0);
+    fn_800ED214(arg0);
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x1C) {
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6F4) > 0.0f) {
+            *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6F4) -= lbl_80408E9C;
+        } else if (heldAction == 0) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+        }
+    }
+
+    fn_800F08B0(arg0, pressedAction, heldAction, pressedJump);
+    SwipeCode(arg0, pressedAction, heldAction);
+    fn_800F22E4(arg0, pressedAction, heldAction, pressedJump, pressedSpecial);
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0 && (*(u8 **)(arg0 + 0xEEC))[0x7BE] == 3) {
+        (*(u8 **)(arg0 + 0xEEC))[0x7D0] |= 2;
+    }
+
+    fn_800F13BC(arg0, 0, hitEffect);
+    LightSabreLightCode(arg0);
+    FallLandCode(arg0);
+    arg0[0x1083] = 0;
+
+    if (*(u32 *)(*(u8 **)(arg0 + 0x64) + 4) & 0x100000) {
+        fn_800FBB08(arg0);
+    } else {
+        fn_800FB6B0(arg0);
+    }
+    fn_800FBF98(arg0);
+    fn_800FC1BC(arg0);
+}
 
 void fn_800FDDF4(u8 *arg0) {
     u8 *ai;
@@ -6924,21 +7045,144 @@ void PodCollisionCode(void *arg0) {
     }
 }
 
-/* Retail .rodata 0x801A971C..0x801A98B8 (stripped/unmatched pool). */
-static const u32 unk_801A971C[103] = {
+/* Retail .rodata 0x801A971C..0x801A97E8 (stripped/unmatched pool). */
+static const u32 unk_801A971C[51] = {
     0, 0x52325468, 0x72757374, 0, 0x52324D6F, 0x76650000, 0x3E800000, 0x3F800000,
     0x3F000000, 0, 0, 0x41000000, 0, 0, 0x41000000, 0,
     0, 0x41000000, 0, 0x3F000000, 0x446F675F, 0x4A656469, 0x53744669, 0x67687465,
     0x72456E67, 0x4C700000, 0x46696768, 0x74657245, 0x6E67696E, 0x65000000, 0, 0x3E99999A,
     0x3E800000, 0x3F800000, 0x3C23D70A, 0x40000000, 0, 0x41000000, 0, 0,
     0x41000000, 0, 0x41000000, 0, 0x53746170, 0x456E674C, 0x70000000, 0x3F800000,
-    0x3F12F1AA, 0xBF12F1AA, 0x3F000000, 0x506F6458, 0x5F456E67, 0x416E616B, 0x696E5F4C, 0x70000000,
-    0x506F6458, 0x5F456E67, 0x53656275, 0x6C62615F, 0x4C700000, 0x506F6458, 0x5F456E67, 0x47656E65,
-    0x72696331, 0x5F4C7000, 0x506F6458, 0x5F456E67, 0x47656E65, 0x72696332, 0x5F4C7000, 0x506F6458,
-    0x5F456E67, 0x47656E65, 0x72696333, 0x5F4C7000, 0x40800000, 0x3F000000, 0x3F800000, 0x46800000,
-    0x41000000, 0, 0xBDCCCCCD, 0x40A00000, 0x40400000, 0x3CCCCCCD, 0x40C00000, 0x42C00000,
-    0x3F8CCCCD, 0x40000000, 0x3FC00000, 0x3F333333, 0x41F00000, 0x3F800000, 0, 0x4B616164,
-    0x75426172, 0x6B000000, 0x4B616164, 0x7547726F, 0x776C0000, 0, 0x41000000,
+    0x3F12F1AA, 0xBF12F1AA, 0x3F000000,
+};
+
+extern f32 lbl_801A9860[];
+extern s32 lbl_80313268[];
+extern f32 lbl_80409754;
+extern s32 lbl_8040AFA8;
+
+void Move_POD(u8 *arg0) {
+    f32 hover;
+    f32 zero;
+
+    ResetCode(arg0);
+
+    if (arg0 == (u8 *)gPlayerPointers[0] &&
+        (*(u32 *)((u8 *)gPlayer1Pointer[0] + 0x20C) & 0x01000000)) {
+        f32 distSq = fn_8000CD08((u8 *)gPlayer1Pointer[0] + 0x6C, arg0 + 0x6C, NULL);
+        if (distSq < 4.0f) {
+            hover = NuSinApprox((s32)((1.0f - NuFsqrt(distSq) * 0.5f) * 16384.0f)) * 0.5f + lbl_80409754;
+        } else {
+            hover = lbl_80409754;
+        }
+    } else {
+        hover = lbl_80409754;
+    }
+    ApplyGravity(arg0, NULL, hover, 8.0f, NULL);
+
+    zero = 0.0f;
+    (void)zero;
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x19) {
+        *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) <= lbl_801A9860[0]) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+        }
+    }
+
+    {
+        s32 heldJump = *(s32 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 4) & 0x20;
+        if (*(s8 *)(arg0 + 0x284) != -1) {
+            f32 target;
+            f32 step;
+            if (heldJump || ((lbl_80408F00 != -0.1f || lbl_8040AFA8 != 0) && lbl_8040B068 != -1)) {
+                target = 1.0f;
+            } else {
+                target = lbl_80409890;
+            }
+            target = (lbl_80409874 - target) * *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x774) + target;
+            step = lbl_80408E9C * (heldJump ? 5.0f : 3.0f);
+            if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x708) > target) {
+                *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x708) -= step;
+                if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x708) < target) {
+                    *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x708) = target;
+                }
+            } else if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x708) < target) {
+                *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x708) += step;
+                if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x708) > target) {
+                    *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x708) = target;
+                }
+            }
+        }
+    }
+
+    fn_800FC39C(arg0);
+    CatchUpCode(arg0, 0, 0.025f, 3.0f);
+    if (*(u32 *)(arg0 + 0x20C) & 0x01000000) {
+        ForceCode(arg0, 0, 0, -1, 0);
+    }
+    PodCollisionCode(arg0);
+
+    if ((*(u8 **)(*(u8 **)(arg0 + 0x64) + 0x20))[0xE5] == 6) {
+        if (*(u32 *)(arg0 + 0x20C) & 0x01000000) {
+            f32 pitch;
+            pitch = -fn_8000ED40(NuSinApprox(*(u16 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x26))) *
+                    (*(f32 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x28) - 6.0f) / 96.0f;
+            pitch += (lbl_8040AFE8 < 1.1f) ? (lbl_8040AFE8 + 1.0f) : 2.0f;
+            if (arg0 == (u8 *)gPlayer1Pointer[0]) {
+                f32 *p = &lbl_80409898;
+                *p += ((pitch * 0.5f - *p) * lbl_80408E9C) * 1.5f;
+                fn_8006DD70("PodX_EngAnakin_Lp", arg0 + 0x90, *p);
+            } else {
+                f32 *p = &lbl_8040989C;
+                *p += ((pitch * 0.5f - *p) * lbl_80408E9C) * 1.5f;
+                fn_8006DD70("PodX_EngAnakin_Lp", arg0 + 0x90, *p);
+            }
+        }
+    } else {
+        f32 *cam = (f32 *)lbl_80313268;
+        f32 dot = (*(f32 *)(arg0 + 0x90) - cam[12]) * cam[8] +
+                  (*(f32 *)(arg0 + 0x94) - cam[13]) * cam[9] +
+                  (*(f32 *)(arg0 + 0x98) - cam[14]) * cam[10];
+        if (dot >= 0.0f) {
+            switch (*(s16 *)(arg0 + 0x1074)) {
+            case 0x28:
+                fn_8006DCD4((s32 *)"PodX_EngSebulba_Lp", arg0 + 0x90);
+                break;
+            default:
+                fn_8006DCD4((s32 *)"PodX_EngGeneric1_Lp", arg0 + 0x90);
+                break;
+            case 0x29:
+            case 0x83:
+                fn_8006DCD4((s32 *)"PodX_EngGeneric2_Lp", arg0 + 0x90);
+                break;
+            case 0x84:
+                fn_8006DCD4((s32 *)"PodX_EngGeneric3_Lp", arg0 + 0x90);
+                break;
+            }
+        } else {
+            switch (*(s16 *)(arg0 + 0x1074)) {
+            case 0x28:
+                fn_8006DD70("PodX_EngSebulba_Lp", arg0 + 0x90, 0.7f);
+                break;
+            default:
+                fn_8006DD70("PodX_EngGeneric1_Lp", arg0 + 0x90, 0.7f);
+                break;
+            case 0x29:
+            case 0x83:
+                fn_8006DD70("PodX_EngGeneric2_Lp", arg0 + 0x90, 0.7f);
+                break;
+            case 0x84:
+                fn_8006DD70("PodX_EngGeneric3_Lp", arg0 + 0x90, 0.7f);
+                break;
+            }
+        }
+    }
+}
+
+/* Retail .rodata 0x801A988C..0x801A98B8 (stripped/unmatched pool). */
+static const u32 unk_801A988C[11] = {
+    0x41F00000, 0x3F800000, 0, 0x4B616164, 0x75426172, 0x6B000000, 0x4B616164, 0x7547726F,
+    0x776C0000, 0, 0x41000000,
 };
 
 void Move_KAADU(u8 *actor)

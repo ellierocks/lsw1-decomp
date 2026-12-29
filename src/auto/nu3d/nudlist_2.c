@@ -522,6 +522,80 @@ struct nudlist_vis_s* fn_8000F488(struct nudlist_scene_s* scene, void* buf)
     return vis;
 }
 
+s32 NuAnimCurveSetApplyToJoint2(void *, void *, void *, s32, void *, f32);
+s32 NuAnimCurveSetLoad(void *, void *, void *, s32);
+extern s32 lbl_80407B80;
+
+struct nudlist_visnode_s {
+    u8 pad0[0x10];
+    u8 bounds[0x10];
+    struct nudlist_visnode_s *children[8];
+    s32 numChildren;
+    s32 count1;
+    s32 *list1;
+    s32 count2;
+    s32 *list2;
+    u8 pad54[4];
+    f32 radius;
+};
+
+struct nudlist_visstack_s {
+    struct nudlist_visnode_s *node;
+    s32 childIdx;
+};
+
+static inline void mark_vis_list(u8 *arg0, s32 *p, s32 count, s32 mask) {
+    s32 i;
+    for (i = 0; i < count; i++) {
+        s32 idx = p[i];
+        arg0[idx >> 2] |= (mask << ((idx % 4) << 1));
+    }
+}
+
+s32 fn_8000F65C(s32 arg0_i, s32 arg1_i, s32 arg2) {
+    u8 *arg0 = (u8 *)arg0_i;
+    struct nudlist_visnode_s *node = (struct nudlist_visnode_s *)arg1_i;
+    struct nudlist_visstack_s stack[128];
+    s32 outFlags;
+    s32 depth = 0;
+
+    if (node != NULL && arg2 != 0) {
+        stack[0].node = node;
+        stack[0].childIdx = 0;
+        do {
+            s32 res;
+            node = stack[depth].node;
+            res = NuAnimCurveSetApplyToJoint2(node, node->bounds, lbl_801B0F08, 1, &outFlags, node->radius);
+            if (res != 0) {
+                if (res == 1) {
+                    if (lbl_80407B80 != 0) {
+                        NuAnimCurveSetLoad(node, node->bounds, lbl_801B0F08, 0xFF0000FF);
+                    }
+                    mark_vis_list(arg0, node->list1, node->count1, 1);
+                    depth--;
+                } else {
+                    s32 childIdx;
+                    mark_vis_list(arg0, node->list2, node->count2, 2);
+                    if (node->numChildren == 0 && lbl_80407B80 != 0) {
+                        NuAnimCurveSetLoad(node, node->bounds, lbl_801B0F08, 0xFF00FF00);
+                    }
+                    childIdx = stack[depth].childIdx;
+                    stack[depth].childIdx = childIdx + 1;
+                    if (childIdx != node->numChildren) {
+                        depth++;
+                        stack[depth].childIdx = 0;
+                        stack[depth].node = node->children[childIdx];
+                    } else {
+                        depth--;
+                    }
+                }
+            } else {
+                depth--;
+            }
+        } while (depth >= 0);
+    }
+}
+
 struct nudlist_mtlbuf_s {
     u8 pad0[0x10];
     s32 bits;
@@ -623,6 +697,78 @@ void fn_8000F840(void *arg0) {
         var_r0 = (*(s32 *)((s8 *)(arg0) + (0x28))) & 0xDFFFFFFF;
     }
     (*(s32 *)((s8 *)(arg0) + (0x28))) = var_r0;
+}
+
+void (*fn_8000995C(char *, s32))(char *, ...);
+void fn_8002DC74(void *);
+void fn_80011214(void *, void *);
+void fn_8002C324();
+s32 fn_800119C8(void *, void *, s32, s32, s32);
+extern char lbl_8018F3E0[];
+extern char lbl_8018F59C[];
+
+struct nudlist_special_ctx_s {
+    void *scene;
+    s32 unk4;
+    u8 *special;
+    s32 unkC;
+};
+
+struct nudlist_dummy_scene_s {
+    u8 pad0[0x1A0];
+    void *gscene;
+    u8 pad1A4[0x3C];
+};
+
+struct nudlist_gscene_entry_s {
+    u8 pad0[0x40];
+    u8 mtx[0x78];
+    u32 flags;
+    u8 padBC[0x8];
+    s32 mtx_ptr;
+    u8 padC8[0x8];
+};
+
+void fn_80011864(u8 *arg0) {
+    struct nudlist_special_ctx_s ctx;
+    struct nudlist_dummy_scene_s dummy;
+    u8 visbuf[0x2800];
+    struct nudlist_vis_s *vis;
+    s32 i;
+
+    if (*(u32 *)(arg0 + 0x74) & 0x20000000) {
+        fn_8000995C(lbl_8018F3E0, 0x9F2)(lbl_8018F59C);
+        return;
+    }
+
+    fn_8002DC74(*(void **)(arg0 + 0x80));
+    vis = ((struct nudlist_vis_s *(*)())fn_8000F488)(*(struct nudlist_scene_s **)(arg0 + 0x78), visbuf);
+    if (vis == NULL || (s32)vis->flags >= 0) {
+        fn_80011214(arg0, vis);
+    }
+    if (*(s32 *)(arg0 + 0x10) != 0) {
+        *(u32 *)(arg0 + 0x74) |= 0x20000000;
+    }
+    fn_8002C324(arg0);
+
+    if (*(void **)(arg0 + 0x78) != NULL) {
+        ctx.scene = *(void **)(arg0 + 0x78);
+    } else {
+        ctx.scene = &dummy;
+        dummy.gscene = arg0;
+    }
+
+    for (i = 0; i < *(s32 *)(arg0 + 0x6C); i++) {
+        struct nudlist_gscene_entry_s *entry = (struct nudlist_gscene_entry_s *)((s32)(i * sizeof(struct nudlist_gscene_entry_s)) + (s32)*(void **)(arg0 + 0x70));
+        if (entry->flags & 2) {
+            ctx.special = (u8 *)entry;
+            if (entry != NULL && entry->mtx_ptr != -1 && entry->mtx_ptr != 0) {
+                fn_800119C8(&ctx, (void *)entry->mtx_ptr, 0, 0, 0);
+            } else {
+                fn_800119C8(&ctx, ctx.special + 0x40, 0, 0, 0);
+            }
+        }
+    }
 }
 
 s32 fn_80011EC4(u8 *, s32, s32, s32 *, s32);

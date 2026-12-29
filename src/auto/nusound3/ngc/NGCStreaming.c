@@ -34,7 +34,7 @@ struct ngcstream_ent_s {
 
 extern struct ngcstream_ent_s lbl_802AFC20[];
 
-extern s32 lbl_804082D8;
+extern volatile s32 lbl_804082D8;
 
 extern s32 lbl_804082E0;
 
@@ -72,7 +72,7 @@ extern s32 lbl_8040A4DC;
 extern s32 lbl_8040A4E0;
 extern void *lbl_8040A4EC;
 extern void *lbl_8040A4F0;
-extern s32 lbl_8040A4F4;
+extern volatile u32 lbl_8040A4F4;
 extern s32 NuFilePos(s32);
 extern s32 NuFileRead(s32, void *, s32);
 extern s32 NuFileSeek(s32, s32, s32);
@@ -154,9 +154,68 @@ void fn_80046168(void)
 
 
 static const char ngcstreaming_file[] = "../nu2api.legogc/nusound3/ngc/ngc_obj/../NGCStreaming.c";
-/* String of asm-only fn_80046264 (retail .rodata 0x801943F4). */
 static const char unk_801943F4[] __attribute__((section(".rodata"))) = "!";
 static const char ngcstreaming_voice0_dropped[] = "VOICE0 DROPPED\n";
+
+void ARQPostRequest(void *, u32, u32, u32, u32, u32, u32, void *);
+void fn_80047300(void);
+extern s32 lbl_8040A4D8;
+extern s32 lbl_8040A4E8;
+
+struct ngcstream_arq_req_s {
+    u32 data[8];
+};
+
+static inline void StreamARQCopy(u32 src, u32 dst, u32 len) {
+    struct ngcstream_arq_req_s req;
+
+    while (lbl_804082D8 != 0) {}
+    if (((src + 0x1F) & ~0x1F) != src) {
+        fn_80009948(ngcstreaming_file, 0x149)(unk_801943F4);
+    }
+    if (((dst + 0x1F) & ~0x1F) != dst) {
+        fn_80009948(ngcstreaming_file, 0x14B)(unk_801943F4);
+    }
+    lbl_804082D8 = 1;
+    ARQPostRequest(&req, 1, 0, 1, src, dst, len, (void *)fn_80047300);
+    while (lbl_804082D8 != 0) {}
+}
+
+void fn_80046264(s32 arg0) {
+    s32 i;
+
+    for (i = 0; i < 2; i++) {
+        if (lbl_8040A4C4[i] != 0 && (&lbl_8040A4CC)[i] == lbl_8040A4D8) {
+            u32 start = lbl_8040A4E8 * 0x8000;
+            u32 end = start + 0x8000;
+            if (lbl_8040A4F4 >= start && lbl_8040A4F4 < end && arg0 == 0) {
+                return;
+            }
+            {
+                u8 *p = (u8 *)(&lbl_8040A4BC)[i];
+                StreamARQCopy((u32)p, lbl_8040A4E0 + (lbl_8040A4E8 << 15), 0x8000);
+            }
+            {
+                u8 *p = (u8 *)(&lbl_8040A4BC)[i];
+                StreamARQCopy((u32)(p + 0x8000), lbl_8040A4E4 + (lbl_8040A4E8 << 15), 0x8000);
+            }
+            if (lbl_8040A4E8 == 0 && arg0 == 0) {
+                u8 *buf = (u8 *)(&lbl_8040A4BC)[i];
+                lbl_802B0D90[0].pred_scale = buf[0];
+                lbl_802B0D90[0].yn1 = 0;
+                lbl_802B0D90[0].yn2 = 0;
+                lbl_802B0D90[1].pred_scale = buf[0x8000];
+                lbl_802B0D90[1].yn1 = 0;
+                lbl_802B0D90[1].yn2 = 0;
+                lbl_8040A4DC = 1;
+            }
+            lbl_8040A4C4[i] = 0;
+            lbl_8040A4E8 = 1 - lbl_8040A4E8;
+            lbl_8040A4D8++;
+            return;
+        }
+    }
+}
 
 void fn_80046500(void) {
     struct stream_voice *record;

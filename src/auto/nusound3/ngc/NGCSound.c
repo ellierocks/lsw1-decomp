@@ -165,6 +165,56 @@ void fn_800455A4(void)
     NuRndrShadPolys();
 }
 
+void AIInit(void *);
+u32 ARGetBaseAddress(void);
+u32 ARGetSize(void);
+u32 ARInit(void *, u32);
+void ARQInit(void);
+void ARQPostRequest(void *, u32, u32, u32, u32, u32, u32, void *);
+void AXInit(void);
+void *AXRegisterCallback(void *);
+void AXSetCompressor(u32);
+void AXSetMode(u32);
+void fn_80047078(u32 *);
+void fn_80048348(u32 *);
+void fn_8004605C(void);
+s32 memset();
+extern u32 lbl_804082A0;
+extern u32 lbl_804082A4;
+extern u32 lbl_804082A8;
+extern volatile s32 lbl_804082B4;
+struct ngcsound_arq_req_s { u32 data[8]; };
+
+static inline void NGCSound_ARQUpload(u8 *buf) {
+    struct ngcsound_arq_req_s req;
+    lbl_804082B4 = 1;
+    ARQPostRequest(&req, 0, 0, 1, (u32)buf, lbl_804082A4, 0x100, (void *)fn_8004605C);
+    while (lbl_804082B4 != 0) {}
+}
+
+void fn_800456D8(void) {
+    u8 buf[0x100];
+    s32 i;
+    ARInit(0, 0);
+    ARQInit();
+    AIInit(0);
+    AXInit();
+    AXSetCompressor(0);
+    memset(lbl_80299C20, 0, 0x16000);
+    lbl_804082A0 = ARGetBaseAddress();
+    lbl_804082A8 = ARGetSize();
+    lbl_804082A4 = lbl_804082A0;
+    AXRegisterCallback((void *)fn_800455A4);
+    for (i = 0; i < 0x100; i++) {
+        buf[i] = 0;
+    }
+    NGCSound_ARQUpload(buf);
+    lbl_804082A4 += 0x100;
+    fn_80047078(&lbl_804082A4);
+    fn_80048348(&lbl_804082A4);
+    AXSetMode(0);
+}
+
 void (*fn_8000995C(char *, s32))(char *, ...);
 
 void fn_80045F70(s32 arg0) {
