@@ -3062,5 +3062,3 @@ void Menu_ResetFromGame(void) {
 static const u32 unk_801A5A24[3] = {
     0x3F800000, 0, 0,
 };
-
-
