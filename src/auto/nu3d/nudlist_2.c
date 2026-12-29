@@ -1393,3 +1393,80 @@ s32 fn_80010C30(void)
     }
     return ret;
 }
+
+struct Fn80010EF8Item {
+    s32 key;
+    u8 pad4[4];
+    struct Fn80010EF8Item *next;
+    u8 padC[0x18];
+};
+
+struct Fn80010EF8Scene {
+    u8 pad0[0x60];
+    s32 count;
+    struct Fn80010EF8Item *items;
+    u8 pad68[0xC];
+    u32 flags;
+};
+
+struct Fn80010EF8Mgr {
+    s32 count;
+    struct Fn80010EF8Scene *scenes[0x140];
+    s32 itemCount;
+    struct Fn80010EF8Item *head;
+    u8 pad50C[0x34];
+    s32 mutex;
+};
+
+extern s32 lbl_80407D20;
+extern char lbl_8018F3E0[];
+extern char lbl_8018F50C[];
+void fn_8000A86C(s32);
+
+static inline void fn_80010EF8_insert(struct Fn80010EF8Item *item)
+{
+    struct Fn80010EF8Mgr *mgr = (struct Fn80010EF8Mgr *)&lbl_801B0F88;
+    struct Fn80010EF8Item *cur = mgr->head;
+    struct Fn80010EF8Item *prev = NULL;
+
+    if (cur == NULL) {
+        mgr->head = item;
+        item->next = NULL;
+    } else {
+        while (cur != NULL && cur->key < item->key) {
+            prev = cur;
+            cur = cur->next;
+        }
+        if (prev == NULL) {
+            item->next = mgr->head;
+            mgr->head = item;
+        } else {
+            item->next = cur;
+            prev->next = item;
+        }
+    }
+    mgr->itemCount++;
+}
+
+void fn_80010EF8(struct Fn80010EF8Scene *arg0)
+{
+    struct Fn80010EF8Mgr *mgr = (struct Fn80010EF8Mgr *)&lbl_801B0F88;
+    s32 i;
+
+    fn_8000A834(mgr->mutex);
+    if (mgr->count > 0xFF) {
+        fn_80009948(lbl_8018F3E0, 0x76E)(lbl_8018F50C);
+    }
+    mgr->scenes[mgr->count++] = arg0;
+    fn_8000F8A8((u8 *)arg0, 1);
+
+    for (i = 0; i < arg0->count; i++) {
+        if (lbl_80407D20 != 0) {
+            arg0->items[i].key += lbl_80407D20 << 17;
+        }
+        fn_80010EF8_insert(&arg0->items[i]);
+    }
+
+    arg0->flags &= ~0x08000000;
+    fn_8000A86C(mgr->mutex);
+}

@@ -704,11 +704,6 @@ candidates = 8
 
 
 [[parked]]
-function = "fn_80010EF8"
-reason = "Best 60/94 (nudlist, PR 141); Manager insertion/compaction has incorrect pointer arithmetic and loop shape. Next: type the scene array and its count before changing code order."
-candidates = 2
-
-[[parked]]
 function = "fn_80011070"
 reason = "Best 56/105 (nudlist, PR 141); Scene removal/search has extra instructions and compaction differences. Next: reconstruct the scene and material arrays with element-sized increments."
 candidates = 2
@@ -1009,10 +1004,6 @@ function = "fn_800746F8"
 reason = "best 45/81 (apimenu, byte-offset form): target does add then lha 0x10(r9) from a plain lbl_803D5680 base and stwx/stfsx off per-field addi bases; mine folds +0x10 into the symbol (lhax). m2c draft form scores 25/81. Next: read the type word through a PartType * local; keep field bases as separate &e->field pointers"
 candidates = 16
 
-[[parked]]
-function = "fn_80074D14"
-reason = "best 17/50 (apimenu): same lbl_803D5680+0x10 fold and lbl_803D8280+0x34 fold as fn_800746F8; target keeps type in r10 (mr r10,r3). Next: solve fn_800746F8 first, then reuse its base shape"
-candidates = 8
 
 [[parked]]
 function = "fn_8008ACD8"
@@ -1021,7 +1012,7 @@ candidates = 71
 
 [[parked]]
 function = "fn_8006C54C"
-reason = "best 40/68: constants r22/r23 hoist order and stores reordered; next: permuter burst, try storing count before chain"
+reason = "retried: best 45/68: exact 68 insns, prologue 0000..0060 exact, remaining if(first)/else store and increment schedule after 128 order_search candidates; next: try struct typing on audio table entries or permuter burst"
 candidates = 8
 
 [[parked]]
@@ -1106,7 +1097,7 @@ candidates = 6
 
 [[parked]]
 function = "Menu_Open"
-reason = "best 145/205: branch layout and temp registers differ around the per-type dispatch; next: cross-jump identical calls per branch, statement reorder for temp regs"
+reason = "retried: best 204/205: only stw r10, 0xb8(r31) scheduled 7 slots early at 014C vs 016C after 530+ manual/order_search candidates and 2846 permuter iters; next: inspect struct field alias or split block around 0xB8 store"
 candidates = 3
 
 [[parked]]
@@ -1307,13 +1298,9 @@ candidates = 279
 
 [[parked]]
 function = "fn_8010A0D8"
-reason = "best 97/144 (work/hc/a/h7.c): clamp frac>1.0 folds 9C reuse (target reloads lbl_801AA09C after b stores), float reg alloc and a/b stack slots/f30-f31 swapped; next: decl-order search over a/b/c and f32 locals, then timeout 180 permuter burst"
+reason = "retried: best 129/144: exact 144 insns, 0128..023C exact with float barriers, remaining 3-FPR rotation (f7,f8,f9) plus 006C..0090 init schedule; next: permuter burst on work/fn_8010A0D8/ordered.c"
 candidates = 16
 
-[[parked]]
-function = "fn_8011E1EC"
-reason = "best 47/71: path-table float reads fold into one record pointer and the reload/product schedule differs; next: expose independent float field bases through an inline helper, then tune the post-store reload separately"
-candidates = 83
 
 [[parked]]
 function = "fn_8011AC30"
@@ -1330,10 +1317,6 @@ function = "fn_800A45BC"
 reason = "best 70/100: regalloc/loop-hoist only (count-indexed stbx operand order idx,base; n in r31; lbl_8040B03C/AFBC bases not fully hoisted); structure matches (u32 bitfield for 0x20C bit 24, direct bool store to B03C, if/else AFBC); best body work/fn_800A45BC/best_70.c; next: permuter burst or test index typing/array-of-struct forms"
 candidates = 1
 
-[[parked]]
-function = "InitPlayerShadow"
-reason = "best 99/104: stfs f1 0x220 sched after lis, FB2C lfs/li order in else, tail FB34 reload; next: permuter on best.c"
-candidates = 10
 
 [[parked]]
 function = "ResetAICreatures"
@@ -1376,10 +1359,6 @@ function = "fn_801451A4"
 reason = "best 136/163: threshold branches and fighter initialization schedule differ; next: recover scale constant lifetimes and isolate the indexed wing and counted inner loops"
 candidates = 80
 
-[[parked]]
-function = "fn_8014165C"
-reason = "best 71/97: the 12-byte position copy and byte progress increment still differ in scheduling; next: recover why both stack vectors stay addressable across construction and reproduce the indexed progress store as an 8-bit update"
-candidates = 70
 
 [[parked]]
 function = "fn_801417E0"
@@ -1502,7 +1481,7 @@ candidates = 2
 
 [[parked]]
 function = "fn_80144D64"
-reason = "best 119/157: the slot scan uses an object pointer where retail carries a byte offset; next: isolate the eight-slot scan with an explicit offset and preserve it through the selection branch"
+reason = "retried: best 150/157: 156 vs 157 insns, 0048..0270 exact except 01CC addi r28, r29, 0xb0 vs r31, missing mr r3, r0 at 0024..0040 after 3798 permuter iters; next: check AllocWing call/return pattern or struct pointer cast"
 candidates = 14
 
 [[parked]]
@@ -1532,7 +1511,7 @@ candidates = 11
 
 [[parked]]
 function = "fn_800CC8BC"
-reason = "best 27/45: ctr loop with hoisted flag in cr7 and separate ids pointer vs count pointer; next: separate inline helper sharing fn_800CC764 shape, or longer permuter"
+reason = "retried: best 31/45: exact 45 insns, outer/inner lbl_804093E0 exit shape (0080 blr vs b loc_9C + mr r5,r0) and lbl_801DC9C4+4 vs lbl_801DC9C4 base; next: test inline helper or struct layout for lbl_801DC9C4 without +4 folding"
 candidates = 14
 
 [[parked]]
@@ -1540,10 +1519,6 @@ function = "fn_800CE9DC"
 reason = "best 42/48: register allocation order (r26-r28 table pointers) differs; next: longer permuter run"
 candidates = 16
 
-[[parked]]
-function = "fn_800CA388"
-reason = "best 57/73: base+4 / base+0x10 table offset not folded into reloc in target; ~18 candidates; next: find source form leaving base+4 separate"
-candidates = 18
 
 [[parked]]
 function = "fn_800D04BC"
@@ -1568,34 +1543,22 @@ function = "fn_800D756C"
 reason = "best 215/382: same stream as target but float reg order (target var_f26=f26,temp_f27=f27 vs mine swapped), extra f25 spill ranges, mtx ptr hoisted to r27 vs not; ~8 candidates; next: variant_search on do-while wrappers, per-use reload of lbl_801A53D4, address-of sp210 forms; best in work/hc/fn_800D756C_best.c"
 candidates = 8
 
-[[parked]]
-function = "fn_800E595C"
-reason = "best 133/174: cue offset and pair base change register allocation; next: isolate the indexed signed-halfword loads and make the pair base and offset live across the mode query"
-candidates = 9
 
 [[parked]]
 function = "fn_800E5C14"
 reason = "best 332/381: mode switch reaches the retail instruction count but player tests and audio calls share different tails; next: isolate the common tails for cases 0x42, 0x36 and 0x7B and retain the two player-test success blocks"
 candidates = 4
 
-[[parked]]
-function = "fn_800E1564"
-reason = "best 144/187: whole-struct position and transform copies align but base setup and indexed RNG stores differ; next: bind each table base and the preincrement index as separate locals to recover the retail loop schedule"
-candidates = 18
 
 [[parked]]
 function = "fn_800E5454"
 reason = "retried: Best 171/176 (26 distinct compiled candidates): separating the initial entry base and widening the saved signed key matches the entry block. The cue loop still hoists both halves of the table address instead of hoisting only HIGH into r8. Next: trace the cue lookup through ProDG loop invariant motion and keep the LO_SUM live only from the indexed key read to the selected cue load."
 candidates = 29
 
-[[parked]]
-function = "fn_800E1D0C"
-reason = "best 132/159: matrix copy and rotation call order align at exact length, but angle table bases and translation scheduling differ; next: isolate the Y component base and constant low-half loads so the three angle tables can stay live across the outer loop"
-candidates = 14
 
 [[parked]]
 function = "fn_800E1F88"
-reason = "best 99/166: typed call forwarding and the three loop strides align but the first loop hoists the special-table high part and folds the inverse flag to xori; next: isolate the first loop with distinct available and locked lifetimes and defer the special base to its conditional block"
+reason = "retried: best 141/166: exact 166 insns, loop 3 exact, loops 1-2 pure 3-reg rotation (r29,r30,r31) across 563+ candidates and 2 permuter bursts; next: check loop-local pointer/counter declaration order or shared struct typing"
 candidates = 2
 
 [[parked]]
@@ -1668,7 +1631,7 @@ candidates = 5
 
 [[parked]]
 function = "fn_800BBAE4"
-reason = "best 164/203 (work/fn_800BBAE4/best.c): switch(state) with goto-shared set/zero blocks, ok-flag ctr loop, t0=lbl_803EAEC4 for lis hoist; remaining: r10 vs r11 base reg, second loop base (target lis; addi @l; addi 0x18 vs mine +0x18 folded) and the final f11/f12 float block copies; next: variant_search on tail block, permuter burst"
+reason = "retried: best 194/203: exact 203 insns, 0070..0328 exact, only lis r10, lbl_803EAEC4@ha hoisted above if(!lbl_803EAF84[0]) in target after 5591 permuter iters; next: check if lbl_803EAEC4 is accessed via a base pointer before the guard"
 candidates = 7
 
 [[parked]]
@@ -1731,7 +1694,7 @@ candidates = 21
 
 [[parked]]
 function = "Menu_Unknown5_BuildOptions"
-reason = "best 76/82: matches both initial stores, loop stride and bodies; conversion high word and opacity-base addresses use different invariant order/registers r24 through r26; next: compare loop-invariant RTL for integer-to-float conversion and the opacity selection"
+reason = "retried: best 77/82: exact 82 insns, only lbl_803DED88 vs lbl_803E0298 hoist order at 0030/0040 and lfs f31 at 0088 vs 009C (or 3-reg cycle r24/r25/r26 in d1_b at 76/82); next: 30s permuter burst on work/Menu_Unknown5_BuildOptions/t_d1_b.c"
 candidates = 37
 
 [[parked]]
@@ -1771,7 +1734,7 @@ candidates = 0
 
 [[parked]]
 function = "fn_800C910C"
-reason = "best 44/75: crclr fixed via asm alias for loop memset plus struct table access; remaining i-reg r7 vs r6, schedule; next: permuter burst on work/fn_800C910C/t3.c"
+reason = "retried: best 42/75: exact 75 insns, 0000..003C exact, remaining r7 vs r6 loop counter and lbl_8040B104=0 schedule; next: type count at +0x3A of Fn800CA388Ep in levels_3.c and run short permuter burst"
 candidates = 23
 
 [[parked]]
@@ -2166,10 +2129,6 @@ function = "fn_800D05E0"
 reason = "best 103/116 in five ProDG candidates; the box scan coalesces the scene pointers and the final 64-slot scan uses CTR with an updating pointer; next: vary the lifetime of the slot index independently of the address induction and inspect pre-reload RTL for the two scene copies"
 candidates = 12
 
-[[parked]]
-function = "fn_800C9E44"
-reason = "best 67/117 in three ProDG candidates; first mismatch is a 0x2010 frame versus retail 0x2000, with different register allocation in the name-building loop; next: preserve separate table bases across NuStrLen and let the saved register count determine the scratch frame"
-candidates = 9
 
 [[parked]]
 function = "NewScanRot"
@@ -2308,3 +2267,8 @@ candidates = 57
 function = "fn_8014ABAC"
 reason = "best 808/822 (exact 822/822 insns, -0xf8 frame, exact rodata order; 43 cands + 2909 permuter iters): static f32 lbl_802E9C1C[3], ShopDrawPedestalAlpha hardcoding lbl_80404B5C, nested if(item->type==0){if(show_locked)...} in ShopDrawItem/Alpha, and buy_pulse=1.0f in else trigger 0070/008C PRE; remaining: f26<->f27 swap (base_scale pri 0.02158 vs 0.25f pri 0.01740 in global_alloc) + dtk missing @ha reloc at 0070; draft work/fn_8014ABAC/t_fmod_add.c; next: check whether an extra use/copy of base_scale or 0.25f flips global_alloc priority in ShopDrawItem"
 candidates = 53
+
+[[parked]]
+function = "fn_800CA4AC"
+reason = "not attempted past initial pack/probe (stopped at 79% five-hour quota); sweep draft is clean straight-line code using already-typed lbl_801DC074 and lbl_801D68E0; next: build try1 from sweep draft"
+candidates = 14

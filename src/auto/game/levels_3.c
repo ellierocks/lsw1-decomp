@@ -1323,7 +1323,7 @@ extern f32 lbl_801A0180[];
 
 extern f32 lbl_801A0184[];
 
-extern s32 lbl_803DED88[];
+extern char *lbl_803DED88[];
 
 extern s32 lbl_80408A30;
 
@@ -1800,7 +1800,12 @@ extern s32 lbl_801A3068[];
 
 extern f32 lbl_801A3078[];
 
-extern s32 lbl_801DC074[];
+struct Fn800CA388Ep {
+    s16 *levels;
+    void *x4;
+    u8 pad8[0x60];
+};
+extern struct Fn800CA388Ep lbl_801DC074[];
 
 
 s32 NuSpecialFind(s32, s32 *, s32 *, s32);
@@ -2288,11 +2293,12 @@ extern f32 lbl_8040955C;
 void fn_8007AC80(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
 
 struct fn_800CCA80_area {
-    u8 pad0[4];
+    s32 id;
     u32 flags;
     u8 pad8[4];
     char *unkC;
-    u8 pad10[0x34];
+    void *unk10;
+    u8 pad14[0x30];
     s8 key;
     s8 chapter;
     u8 pad46[0xA8 - 0x46];
@@ -7116,6 +7122,117 @@ s32 JediBInitLocator(struct nuvec_s *pos, s32 id, struct jedib_locator_s *loc, f
     return 0;
 }
 
+static const u32 unk_801A2734[23] = {
+    0, 0x3F800000, 0x40A00000, 0x49F42400, 0x70686173, 0x655F6472, 0x6F696473, 0,
+    0x636F6C75, 0x6D6E5F30, 0x31000000, 0x636F6C75, 0x6D6E5F30, 0x32000000, 0x636F6C75, 0x6D6E5F30,
+    0x33000000, 0x636F6C75, 0x6D6E5F30, 0x34000000, 0, 0x40A00000, 0x49F42400,
+};
+
+struct JediBEnt {
+    u8 pad0[0x10];
+    s32 unk10;
+    s32 unk14;
+    u8 pad18[0x44];
+    u32 flags;
+};
+
+struct JediBResetState {
+    struct JediBEnt ents[0x100];
+    struct JediBEnt ents2[8];
+    s16 count;
+    s16 count2;
+    u8 pad6304[0x63AC - 0x6304];
+    s32 msg0;
+    s32 msg1;
+    s32 msg2;
+    s32 msg3;
+    s32 msg4;
+    s32 msg5;
+    u8 pad63C4[0x63D8 - 0x63C4];
+    s32 unk63D8;
+    u8 pad63DC[0x63E8 - 0x63DC];
+    u32 flags;
+};
+
+struct JediBPillar {
+    struct nuhspecial_s s0;
+    struct nuhspecial_s s1;
+    struct nuhspecial_s s2;
+    struct nuhspecial_s s3;
+};
+
+struct JediBPillars {
+    struct JediBPillar p[3];
+    void *chars[3];
+};
+
+extern s32 lbl_801D6634[];
+void fn_800AB85C(void);
+
+static inline void JediBFindChar(s32 idx, u8 **players)
+{
+    s32 j;
+    for (j = 0; j < 8; j++) {
+        if (players[j] != NULL && *(s16 *)(players[j] + 0x1074) == lbl_801D6634[idx]) {
+            ((struct JediBPillars *)lbl_802E0AA8)->chars[idx] = players[j];
+            break;
+        }
+    }
+}
+
+void JediBReset(void)
+{
+#define st ((struct JediBResetState *)lbl_802DA798)
+#define pil ((struct JediBPillars *)lbl_802E0AA8)
+    char buf[0x20];
+    s32 i;
+
+    for (i = 0; i < st->count; i++) {
+        struct JediBEnt *e = &st->ents[i];
+        e->unk14 = 0;
+        e->unk10 = -1;
+        e->flags &= ~0x80000000;
+        e->flags &= ~0x18000000;
+    }
+    for (i = 0; i < st->count2; i++) {
+        struct JediBResetState *e = (struct JediBResetState *)((u8 *)st + i * sizeof(struct JediBEnt));
+        e->ents2[0].unk14 = 0;
+        e->ents2[0].flags &= ~0x80000000;
+    }
+    fn_800AB85C();
+    {
+        u8 **players = (u8 **)gPlayer1Pointer;
+        for (i = 0; i < 3; i++) {
+            sprintf(buf, "pillar%d_01a", i + 1);
+            NuSpecialFind(lbl_80409410->unk1C0, (s32 *)&pil->p[i].s0, (s32 *)buf, 1);
+            sprintf(buf, "pillar%d_01b", i + 1);
+            NuSpecialFind(lbl_80409410->unk1C0, (s32 *)&pil->p[i].s1, (s32 *)buf, 1);
+            sprintf(buf, "pillar%d_01c", i + 1);
+            NuSpecialFind(lbl_80409410->unk1C0, (s32 *)&pil->p[i].s2, (s32 *)buf, 1);
+            sprintf(buf, "pillar%d_01ba", i + 1);
+            NuSpecialFind(lbl_80409410->unk1C0, (s32 *)&pil->p[i].s3, (s32 *)buf, 1);
+            pil->chars[i] = NULL;
+            if (lbl_804091F8 == 0) {
+                JediBFindChar(i, players);
+            }
+        }
+    }
+    {
+        s32 zero;
+        st->msg0 = SetAIMessage(lbl_80408F58, "Phase", 0, 0.0f);
+        zero = 0;
+        st->msg1 = SetAIMessage(lbl_80408F58, "PhaseComplete", 0, 0.0f);
+        st->msg2 = SetAIMessage(lbl_80408F58, "ObjectivesLeft", 0, 0.0f);
+        st->msg3 = SetAIMessage(lbl_80408F58, "RestrainPadme", 0, 0.0f);
+        st->msg4 = SetAIMessage(lbl_80408F58, "RestrainAnakin", 0, 0.0f);
+        st->msg5 = SetAIMessage(lbl_80408F58, "RestrainObiWan", 0, 0.0f);
+        st->unk63D8 = zero;
+        st->flags &= ~0xC0000000;
+    }
+#undef st
+#undef pil
+}
+
 void fn_800C267C(s32 arg0) {
 #define p ((struct c267c_s *)lbl_802DA798)
     struct c267c_ent *e;
@@ -7187,31 +7304,184 @@ done:
 #undef p
 }
 
-/* Retail .rodata 0x801A2734..0x801A2860 (stripped/unmatched pool + pointer table at 0x801A2834). */
+/* Retail .rodata 0x801A282C..0x801A2840 (stripped/unmatched pool + pointer table at 0x801A2834). */
 extern u8 lbl_801D6544[];
 extern u8 lbl_801D6584[];
 extern u8 lbl_801D65C4[];
 static const struct {
-    u32 head[64];
+    u32 head[2];
     const void *ptrs[3];
-    u32 tail[8];
-} unk_801A2734 = {
-    {
-        0, 0x3F800000, 0x40A00000, 0x49F42400, 0x70686173, 0x655F6472, 0x6F696473, 0,
-        0x636F6C75, 0x6D6E5F30, 0x31000000, 0x636F6C75, 0x6D6E5F30, 0x32000000, 0x636F6C75, 0x6D6E5F30,
-        0x33000000, 0x636F6C75, 0x6D6E5F30, 0x34000000, 0, 0x40A00000, 0x49F42400, 0x70696C6C,
-        0x61722564, 0x5F303161, 0, 0x70696C6C, 0x61722564, 0x5F303162, 0, 0x70696C6C,
-        0x61722564, 0x5F303163, 0, 0x70696C6C, 0x61722564, 0x5F303162, 0x61000000, 0x50686173,
-        0x65000000, 0x50686173, 0x65436F6D, 0x706C6574, 0x65000000, 0x4F626A65, 0x63746976, 0x65734C65,
-        0x66740000, 0x52657374, 0x7261696E, 0x5061646D, 0x65000000, 0x52657374, 0x7261696E, 0x416E616B,
-        0x696E0000, 0x52657374, 0x7261696E, 0x4F626957, 0x616E0000, 0, 0, 0x3F000000,
-    },
+} unk_801A282C = {
+    { 0, 0x3F000000 },
     { lbl_801D6544, lbl_801D6584, lbl_801D65C4 },
-    {
-        0x70686173, 0x6525645F, 0x25640000, 0x40400000, 0,
-        0, 0x43300000, 0x80000000,
-    },
 };
+u8 *AddDynamicCreature(s32, void *, u32, char *, s32, s32, s32);
+
+struct JediBPhaseEnt {
+    s32 charId;
+    char *aiName;
+};
+
+struct JediBPhaseTable {
+    struct JediBPhaseEnt *p[3];
+};
+extern const struct JediBPhaseTable lbl_801A2834;
+
+struct JediBLoc {
+    u8 pad0[0x10];
+    struct nuvec_s pos;
+    s32 dir;
+    u8 extra[0x1C];
+};
+
+struct JediBEntFull {
+    u8 pad0[0x10];
+    s32 unk10;
+    u8 *unk14;
+    u8 pad18[4];
+    struct JediBLoc loc;
+    s32 unk58;
+    u32 b31 : 1;
+    u32 b30 : 1;
+    u32 b29 : 1;
+    u32 b28 : 1;
+    u32 b27 : 1;
+    u32 rest : 27;
+};
+
+struct JediBMsg {
+    u8 pad0[0x28];
+    f32 val;
+};
+
+struct JediBStartState {
+    struct JediBEntFull ents[0x100];
+    struct JediBEntFull ents2[8];
+    s16 count;
+    s16 count2;
+    s16 phase;
+    s16 unk6306;
+    f32 timer;
+    u8 pad630C[0x63AC - 0x630C];
+    struct JediBMsg *msg0;
+    struct JediBMsg *msg1;
+    struct JediBMsg *msg2;
+    struct JediBMsg *msg3;
+    struct JediBMsg *msg4;
+    struct JediBMsg *msg5;
+    s16 ids[6];
+    u8 done[6];
+    u8 pad63D6[2];
+    s32 unk63D8;
+    f32 unk63DC;
+    u8 pad63E0[8];
+    u32 flags;
+};
+
+void JediB_StartPhase(void)
+{
+#define st ((struct JediBStartState *)lbl_802DA798)
+    struct JediBPhaseTable phases = lbl_801A2834;
+    char buf[0x10];
+
+    if (st->phase + 1 > 3 && st->timer < 3.0f) {
+        st->timer += lbl_80408E9C;
+        return;
+    }
+
+    st->phase++;
+    if (st->phase == 6) {
+        st->phase = 7;
+    }
+
+    switch (st->phase) {
+    case 1:
+    case 2:
+    case 3:
+    {
+        struct JediBPhaseEnt *p = phases.p[st->phase - 1];
+        while (p != NULL && p->charId != -1 && st->count2 <= 7) {
+            struct JediBLoc *loc;
+            sprintf(buf, "phase%d_%d", st->phase, st->count2 + 1);
+            loc = (struct JediBLoc *)AIPathFindLocator(lbl_80409410->unk2E8, (s32 *)buf);
+            if (loc != NULL) {
+                st->ents2[st->count2].loc = *loc;
+                st->ents2[st->count2].unk14 = AddDynamicCreature(p->charId, &loc->pos, (u32)loc->dir, p->aiName, (s32)loc->extra, 0, 1);
+                if (st->ents2[st->count2].unk14 != NULL) {
+                    st->ents2[st->count2].unk10 = p->charId;
+                    *(struct JediBLoc **)(st->ents2[st->count2].unk14 + 0x39C) = loc;
+                    *(u32 *)(st->ents2[st->count2].unk14 + 0xF24) |= 0x10;
+                    *(void (**)(s32))(st->ents2[st->count2].unk14 + 0xEF4) = fn_800C267C;
+                    st->count2++;
+                }
+            }
+            p++;
+        }
+        break;
+    }
+    case 4:
+    case 5:
+    case 6:
+    {
+        s32 k;
+        s32 i;
+        memset(st->done, 0, 6);
+        for (k = 0; k < st->count; k++) {
+            st->ents[k].b28 = 0;
+            st->ents[k].b27 = 0;
+        }
+        for (i = 0; i < 6; i++) {
+            s32 type;
+            k = NuRand(0) % st->count;
+            switch (st->phase) {
+            case 4:
+                type = 0x40;
+                break;
+            case 5:
+                if (i <= 2) {
+                    type = 0x40;
+                } else {
+                    type = 0x3E;
+                }
+                break;
+            case 6:
+            default:
+                if (i <= 2) {
+                    type = 1;
+                } else {
+                    type = 0x3E;
+                }
+                break;
+            }
+            while (st->ents[k].b28 || !st->ents[k].b30 || st->ents[k].unk10 == type) {
+                k++;
+                if (k >= st->count) {
+                    k = 0;
+                }
+            }
+            if (st->ents[k].unk14 != NULL) {
+                fn_800D05E0(st->ents[k].unk14);
+                st->ents[k].unk14 = NULL;
+                st->ents[k].b31 = 0;
+            }
+            st->ents[k].unk10 = type;
+            st->ids[i] = (s16)st->ents[k].unk10;
+            st->ents[k].b28 = 1;
+        }
+        st->unk63DC = 0.0f;
+        break;
+    }
+    case 7:
+        break;
+    }
+
+    st->msg0->val = (f32)st->phase;
+    st->msg2->val = (f32)st->count2;
+    st->msg1->val = 0.0f;
+    st->timer = 0.0f;
+    st->unk6306 = 1;
+#undef st
+}
 
 void fn_800C2D14(void) {
 #define p ((struct c2d14_s *)lbl_802DA798)
@@ -8382,16 +8652,106 @@ void BonusBInit(void)
   NuSpecialFind(*((s32 *) (((s8 *) lbl_80409410) + 0x1C0)), lbl_803ED350, lbl_801A2EF4, 1);
 }
 
-/* Retail .rodata 0x801A2BE8..0x801A2DF8 (stripped/unmatched pool). */
-static const u32 unk_801A2BE8[132] = {
+/* Retail .rodata 0x801A2BE8..0x801A2CB4 (stripped/unmatched pool). */
+static const u32 unk_801A2BE8[51] = {
     0, 0x6D696E65, 0x5F302564, 0, 0x63617272, 0x6F745F70, 0x6F6F7000, 0x3F800000,
     0x72616674, 0x31000000, 0, 0x706F645F, 0x61310000, 0x62697431, 0, 0x62616C6C,
     0x25690000, 0x62616C6C, 0x5F73746F, 0x70000000, 0x706F645F, 0x63757431, 0, 0x706F645F,
     0x63757432, 0, 0x706F645F, 0x63757433, 0, 0x706F645F, 0x63757434, 0,
     0, 0x4B61735F, 0x426F756C, 0x6465724C, 0x6F6F7000, 0x3F800000, 0x4B61735F, 0x426F756C,
     0x64657245, 0x78706C6F, 0, 0x40000000, 0, 0xC0A00000, 0x3F333333, 0,
-    0x40000000, 0, 0x41000000, 0x626F756C, 0x6465725F, 0x72616E67, 0x653D0000, 0x61747461,
-    0x636B5F74, 0x696D653D, 0, 0x3F800000, 0, 0x3F000000, 0x666F7263, 0x655F656E,
+    0x40000000, 0, 0x41000000,
+};
+
+f32 AIParamToFloat(void *, char *);
+void AIMoveInstruction(void *, void *, f32, void *, s32, f32);
+
+static inline s32 boulder_has_cat(u8 *obj, u32 mask)
+{
+    u32 flags = *(u32 *)(*(u8 **)(obj + 0x64) + 4);
+    u32 m = flags & mask;
+    if (m == mask) {
+        s16 id = *(s16 *)(obj + 0x1074);
+        s32 skip;
+        if (m == (u32)lbl_801D63A4[1] && id == 0x4A) {
+            skip = 1;
+        } else {
+            u32 t = lbl_801D63A4[0];
+            skip = 0;
+            if (m == t) {
+                skip = (id == 0x4A);
+            }
+        }
+        if (skip == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+s32 Action_BoulderSection(u8 *system, u8 *proc, u8 *packet, char **params, s32 paramCount, s32 firstTime)
+{
+    u8 *obj;
+    u8 *nearest = NULL;
+    s32 canAttack = 1;
+    s32 i;
+    f32 bestDistSq;
+    struct nuvec_s diff;
+
+    if (packet == NULL || *(u8 **)(packet + 0x50) == NULL || (obj = **(u8 ***)(packet + 0x50)) == NULL) {
+        return 1;
+    }
+    if (firstTime != 0) {
+        *(f32 *)(packet + 0xB8) = 1.0f;
+        *(f32 *)(packet + 0xBC) = 1.0f;
+        for (i = 0; i < paramCount; i++) {
+            char *s = NuStrIStr(params[i], "boulder_range=");
+            if (s != NULL) {
+                *(f32 *)(packet + 0xB8) = AIParamToFloat(packet, s + 14);
+            } else if ((s = NuStrIStr(params[i], "attack_time=")) != NULL) {
+                *(f32 *)(packet + 0xBC) = AIParamToFloat(packet, s + 12);
+            } else {
+                *(f32 *)(packet + 0x134) = AIParamToFloat(proc, params[i]);
+            }
+        }
+    }
+    if (lbl_804091F8 != 0 &&
+        !boulder_has_cat(obj, lbl_801D63A4[0]) &&
+        !boulder_has_cat(obj, lbl_801D63A4[1]) &&
+        !boulder_has_cat(obj, lbl_801D63A4[2])) {
+        canAttack = 0;
+        *(f32 *)(proc + 0x40) -= lbl_80408E9C;
+        if (*(f32 *)(proc + 0x40) < 0.0f) {
+            *(f32 *)(proc + 0x40) = 0.5f;
+            *(u32 *)(*(u8 **)(*(u8 **)(obj + 0xEEC) + 0x61C) + 8) |= 0x100;
+        }
+    }
+    *(u32 *)(obj + 0xF24) |= 0x10000000;
+    bestDistSq = *(f32 *)(packet + 0xB8) * *(f32 *)(packet + 0xB8);
+    for (i = 0; i < 3; i++) {
+        if (lbl_803ED320[i] != 0) {
+            f32 d = fn_8000CD08(obj + 0x90, lbl_803ED320[i] + 0x30, &diff);
+            if (d < bestDistSq) {
+                nearest = (u8 *)lbl_803ED320[i];
+                bestDistSq = d;
+            }
+        }
+    }
+    if (nearest != NULL) {
+        *(u8 **)(packet + 0x19C) = nearest + 0x30;
+        if (canAttack != 0) {
+            *(u32 *)(*(u8 **)(*(u8 **)(obj + 0xEEC) + 0x61C) + 8) |= 0x40;
+        }
+    } else {
+        u8 *p = *(u8 **)(*(u8 **)(system + 0x1380) + 4);
+        AIMoveInstruction(packet, p + 0x124, *(f32 *)(p + 0x9C), p + 0x10C, 1, *(f32 *)(packet + 0x134));
+    }
+    return 0;
+}
+
+/* Retail .rodata 0x801A2CE0..0x801A2DF8 (stripped/unmatched pool). */
+static const u32 unk_801A2CE0[70] = {
+    0x666F7263, 0x655F656E,
     0x64000000, 0x6461726B, 0x5F70756C, 0x6C6F7574, 0, 0x6461726B, 0x5F70756C, 0x6C6F7574,
     0x31000000, 0x6461726B, 0x5F70756C, 0x6C6F7574, 0x32000000, 0x6461726B, 0x5F70756C, 0x6C6F7574,
     0x33000000, 0, 0x6269675F, 0x62616C6C, 0x5F613400, 0x4269676A, 0x756D705F, 0x30000000,
@@ -8419,8 +8779,8 @@ static const char * const unk_801A2E48[10] = {
     unk_801A2E20, unk_801A2E28, unk_801A2E30, unk_801A2E38, unk_801A2E40,
 };
 
-/* Retail .rodata 0x801A2E70..0x801A4F20 (stripped/unmatched pool). */
-static const u32 unk_801A2E70[1463] = {
+/* Retail .rodata 0x801A2E70..0x801A2FD8 (stripped/unmatched pool). */
+static const u32 unk_801A2E70[90] = {
     0x46696E61, 0x6C466967, 0x68740000, 0x646F6F72, 0x5F666967, 0x68740000,
     0, 0x3F800000, 0x426F6E75, 0x734C6576, 0x656C436F, 0x6D706C65, 0x74650000, 0x4C5F3100,
     0x4C5F3200, 0x4C5F3300, 0x4C5F3400, 0x4C5F3500, 0x455F3100, 0x455F3200, 0x455F3300, 0x455F3400,
@@ -8432,8 +8792,205 @@ static const u32 unk_801A2E70[1463] = {
     0x436F756E, 0x74657242, 0x5F256400, 0, 0x5461626C, 0x655F0000, 0x436F756E, 0x74657241,
     0x5F000000, 0x4D61696E, 0x526F6F6D, 0x5F426569, 0x6E675365, 0x72766564, 0, 0x3F800000,
     0x70617274, 0x79000000, 0x44657874, 0x65725F4F, 0x72696769, 0x6E000000, 0x64657874, 0x65720000,
-    0x77616974, 0x72657373, 0, 0, 0x5461626C, 0x6525645F, 0x25640000, 0x5461626C,
-    0x655F2564, 0, 0, 0, 0x43300000, 0x80000000, 0x5F6F6666, 0,
+    0x77616974, 0x72657373, 0, 0,
+};
+
+struct MapEMsg {
+    u8 pad0[0x28];
+    f32 val;
+};
+
+struct MapEState {
+    void *areas[5];
+    void *paths[5];
+    u8 pad28[0x28];
+    s16 curRoom;
+    s16 spawnCount;
+    s16 tableCount;
+    s16 pad56;
+    f32 f58;
+    void *partner;
+    void *f60;
+    void *caller;
+    struct MapEMsg *roomMsg;
+    s32 f6c;
+    s32 ids[4];
+    s32 vals[4];
+    void *tables[8];
+};
+
+struct MapEPathNode {
+    u8 pad0[4];
+    struct nuvec_s pos;
+    u8 pad10[0x48];
+};
+
+struct MapEPathEdge {
+    u8 a;
+    u8 b;
+    u8 pad2[0x26];
+};
+
+struct MapEPath {
+    u8 pad0[0x12];
+    u16 edgeCount;
+    u8 pad14[0x64];
+    struct MapEPathNode *nodes;
+    struct MapEPathEdge *edges;
+};
+
+struct MapEAISys {
+    u8 pad0[0xC];
+    struct {
+        u8 pad0[8];
+        struct MapEPath *path;
+    } *curPath;
+};
+
+extern s32 lbl_801D68CC[];
+extern char lbl_801A2FA8[];
+s32 fn_8012C994(void *, s32, f32);
+s32 AISysSetLevelPath(void *, void *);
+void AISysCharacterSetPath(void *, void *);
+u32 NuRandInt(void);
+u8 *AddDynamicCreature(s32, void *, u32, char *, s32, s32, s32);
+
+static inline void MapE_GetRandomPos(struct nuvec_s *out)
+{
+    struct MapEPath *path = ((struct MapEAISys *)lbl_80409410->unk2E8)->curPath->path;
+    if (path->edgeCount != 0) {
+        struct MapEPathEdge *edge = &path->edges[NuRandInt() % path->edgeCount];
+        struct nuvec_s *pa = &path->nodes[edge->a].pos;
+        struct nuvec_s *pb = &path->nodes[edge->b].pos;
+        NuVecSub(out, pb, pa);
+        NuVecScale(out, out, fn_8000C038());
+        NuVecAdd(out, out, pa);
+    }
+}
+
+void MapEGoneThroughDoor(void)
+{
+    struct nuvec_s pos;
+    s16 avail[0x85];
+    char buf[0x20];
+    s32 room = -1;
+    s32 i;
+    s32 j;
+    u8 *obj;
+
+    for (i = 0; i < 5; i++) {
+        if (fn_8012C994(((struct MapEState *)lbl_803ED35C)->areas[i], lbl_803E8284[*(s8 *)((u8 *)lbl_80409004 + 0x284)], 0.0f) != 0) {
+            room = i;
+            break;
+        }
+    }
+    if (room == -1) {
+        return;
+    }
+    if (room == ((struct MapEState *)lbl_803ED35C)->curRoom) {
+        return;
+    }
+    ((struct MapEState *)lbl_803ED35C)->curRoom = room;
+
+    {
+        s16 *av = avail;
+        if (((struct MapEState *)lbl_803ED35C)->paths[(s16)room] != NULL) {
+            if (AISysSetLevelPath((void *)lbl_80409410->unk2E8, ((struct MapEState *)lbl_803ED35C)->paths[(s16)room]) != 0) {
+                for (i = 0; i < 8; i++) {
+                    obj = (u8 *)gPlayer1Pointer[i];
+                    if (obj != NULL && *(s32 *)(obj + 0x20C) < 0) {
+                        AISysCharacterSetPath(obj + 0x2A0, ((struct MapEAISys *)lbl_80409410->unk2E8)->curPath->path);
+                        AISysGetCharacterPathPos((void *)lbl_80409410->unk2E8, obj, obj + 0x2A0, 0xFF, *(s8 *)(obj + 0x285));
+                    }
+                }
+            }
+        }
+
+        for (i = 0; i < 0x85; i++) {
+            av[i] = (*(s16 **)((u8 *)lbl_80408DF0 + 0x1C))[i];
+        }
+        {
+            s32 k;
+            u8 *c = (u8 *)lbl_80409430;
+            for (k = 0; k < lbl_8040B058; k++, c += 0x1098) {
+                if (*(s32 *)(c + 0x20C) < 0) {
+                    av[*(s16 *)(c + 0x1074)] = -1;
+                }
+            }
+        }
+        av[0x6A] = -1;
+        av[0x49] = -1;
+        av[0x5E] = -1;
+        av[1] = -1;
+        av[0x7F] = -1;
+
+        obj = (u8 *)lbl_80409430;
+        for (i = 0; i < lbl_8040B058; i++, obj += 0x1098) {
+            if (*(s32 *)(obj + 0x20C) < 0 && *(s8 *)(obj + 0x284) == -1 && *(u8 *)(obj + 0x346) == 0xFF) {
+                *(s32 *)(obj + 0xEF4) = 0;
+                fn_800D05E0(obj);
+            }
+        }
+
+        ((struct MapEState *)lbl_803ED35C)->spawnCount = 0;
+        ((struct MapEState *)lbl_803ED35C)->partner = NULL;
+        ((struct MapEState *)lbl_803ED35C)->f60 = NULL;
+        ((struct MapEState *)lbl_803ED35C)->caller = NULL;
+        SetAIMessage(lbl_80408F58, (char *)lbl_801A2F4C, ((struct MapEState *)lbl_803ED35C)->f6c, 0.0f);
+
+        for (i = 0; i < lbl_801D68CC[((struct MapEState *)lbl_803ED35C)->curRoom]; i++) {
+            s32 pool[0x85];
+            s32 *pp = pool;
+            s32 n = 0;
+            s32 chosen;
+            for (j = 0; j < 0x85; j++) {
+                if (av[j] != -1) {
+                    pp[n++] = j;
+                }
+            }
+            if (n != 0) {
+                chosen = pool[NuRandInt() % (u32)n];
+            } else {
+                chosen = -1;
+            }
+            if (chosen == -1) {
+                break;
+            }
+            MapE_GetRandomPos(&pos);
+            obj = AddDynamicCreature(chosen, &pos, NuRandInt() & 0xFFFF, lbl_801A2FA8, 0, 0, 0);
+            if (obj != NULL) {
+                *(void (**)(void))(obj + 0xEF4) = fn_800CF198;
+                *(u32 *)(obj + 0x105C) |= 1;
+                {
+                    s16 *ep = &av[chosen];
+                    *ep = -1;
+                }
+                ((struct MapEState *)lbl_803ED35C)->spawnCount++;
+            }
+        }
+    }
+
+    if (((struct MapEState *)lbl_803ED35C)->roomMsg != NULL) {
+        ((struct MapEState *)lbl_803ED35C)->roomMsg->val = (f32)((struct MapEState *)lbl_803ED35C)->curRoom;
+    }
+    ((struct MapEState *)lbl_803ED35C)->tableCount = 0;
+    for (i = 0; i < 8; i++) {
+        if (((struct MapEState *)lbl_803ED35C)->curRoom != 0) {
+            sprintf(buf, "Table%d_%d", ((struct MapEState *)lbl_803ED35C)->curRoom, i);
+        } else {
+            sprintf(buf, "Table_%d", i);
+        }
+        ((struct MapEState *)lbl_803ED35C)->tables[i] = AIPathFindLocator(lbl_80409410->unk2E8, (s32 *)buf);
+        if (((struct MapEState *)lbl_803ED35C)->tables[i] == NULL) {
+            break;
+        }
+        ((struct MapEState *)lbl_803ED35C)->tableCount++;
+    }
+}
+
+/* Retail .rodata 0x801A3000..0x801A455C (stripped/unmatched pool). */
+static const u32 unk_801A3000[1363] = {
+    0x5F6F6666, 0,
     0x5F6F6E00, 0x65703100, 0x65703200, 0x65703300, 0x6C6F636B, 0x5F325F6F, 0x66660000, 0x6C6F636B,
     0x5F325F6F, 0x6E000000, 0x6C6F636B, 0x5F335F6F, 0x66660000, 0x6C6F636B, 0x5F335F6F, 0x6E000000,
     0x66616465, 0x5F77696E, 0x646F7731, 0, 0x66616465, 0x5F77696E, 0x646F7732, 0,
@@ -8717,7 +9274,7 @@ s32 fn_800C8E38(s32 arg0) {
     }
 }
 
-static const u32 unk_801A4560[624] = {
+static const u32 unk_801A4560[436] = {
     0x6D617000, 0x6C6F636B,
     0x5F340000, 0x6D696E69, 0x5F63616D, 0x5F345F31, 0, 0x636F6E74, 0x726F6C5F, 0x65345F30,
     0x31000000, 0x65345F30, 0x31000000, 0x626F6E75, 0x73000000, 0x65706973, 0x6F64655F, 0x6969695C,
@@ -8773,30 +9330,7 @@ static const u32 unk_801A4560[624] = {
     0, 0x6D696E69, 0x5F63616D, 0x5F315F31, 0, 0x636F6E74, 0x726F6C5F, 0x65315F30,
     0x31000000, 0x65315F30, 0x31000000, 0x6D696E69, 0x5F726570, 0x75626C69, 0x635F6372, 0x75697365,
     0x72000000, 0x65706973, 0x6F64655F, 0x695C6368, 0x61707465, 0x725F3031, 0, 0,
-    0x3E800000, 0x3F8147AE, 0, 0x646F6F72, 0x5F746F5F, 0x65310000, 0x646F6F72, 0x5F746F5F,
-    0x65320000, 0x646F6F72, 0x5F746F5F, 0x65330000, 0x646F6F72, 0x5F636F6E, 0x74726F6C, 0,
-    0x3F000000, 0x3F800000, 0, 0x73747566, 0x665C7061, 0x72746963, 0x6C652E70, 0x6E740000,
-    0x73747566, 0x665C6765, 0x6E657261, 0x6C2E7074, 0x6C000000, 0x73747566, 0x665C6368, 0x61722E70,
-    0x746C0000, 0x73747566, 0x665C7374, 0x7265616B, 0x2E706E74, 0, 0x73747566, 0x665C6772,
-    0x61646965, 0x6E740000, 0x73747566, 0x665C7468, 0x696E6773, 0x2E677363, 0, 0x73747566,
-    0x665C6765, 0x6E657261, 0x6C2E7061, 0x72000000, 0x73637269, 0x70747300, 0, 0x3F010000,
-    0x3E800000, 0x3F100000, 0x3F800000, 0x3F7FBE77, 0x63726177, 0x6C000000, 0x69636F6E, 0x73000000,
-    0x3E99999A, 0x3F800000, 0, 0x3F000000, 0x3DCCCCCD, 0x3F19999A, 0x3ECCCCCD, 0x6C657665,
-    0x6C735C00, 0x5C000000, 0x2E706164, 0, 0x6C657665, 0x6C735C74, 0x69746C65, 0x735C0000,
-    0x7469746C, 0x65735F66, 0x72656E63, 0x68000000, 0x7469746C, 0x65735F67, 0x65726D61, 0x6E000000,
-    0x7469746C, 0x65735F69, 0x74616C69, 0x616E0000, 0x7469746C, 0x65735F73, 0x70616E69, 0x73680000,
-    0x7469746C, 0x65735F64, 0x75746368, 0, 0x6C657665, 0x6C735C73, 0x74617475, 0x735C0000,
-    0x73746174, 0x75735F66, 0x72656E63, 0x68000000, 0x73746174, 0x75735F67, 0x65726D61, 0x6E000000,
-    0x73746174, 0x75735F69, 0x74616C69, 0x616E0000, 0x73746174, 0x75735F73, 0x70616E69, 0x73680000,
-    0x73746174, 0x75735F64, 0x75746368, 0, 0x73746174, 0x75735F64, 0x616E6973, 0x68000000,
-    0x2E677363, 0, 0x6D747400, 0x61747400, 0x72657075, 0x626C6963, 0x67756E73, 0x68697000,
-    0x67756E67, 0x616E626F, 0x6E676F00, 0x726F7961, 0x6C6E6162, 0x6F6F7374, 0x61727368, 0x69700000,
-    0x73747566, 0x665C7665, 0x6869636C, 0x655F7468, 0x696E6773, 0x2E677363, 0, 0x61690000,
-    0x6C657665, 0x6C735C25, 0x735C2573, 0, 0x61695F66, 0x72656570, 0x6C617900, 0x3E99999A,
-    0x3F800000, 0, 0, 0x3F800000, 0, 0, 0, 0,
-    0, 0x3F800000, 0x3F800000, 0x3F800000, 0, 0, 0, 0,
-    0, 0x3F800000, 0x3F800000, 0x41020000, 0x40200000, 0x40A80000, 0x3F800000, 0,
-    0, 0x3F800000, 0x3F800000, 0x3F800000, 0, 0,
+    0x3E800000, 0x3F8147AE,
 };
 
 #define fn_800B9ED4 ((s32 (*)(void))fn_800B9ED4)
@@ -9092,6 +9626,286 @@ void InitDoors(void) {
             fn_8000CBF4(a->unk74, a->spl->pts, a->spl->pts + a->spl->ptsize, a->spl->pts + a->spl->ptsize * 3);
         }
     }
+}
+
+struct Fn800C9648Door {
+    char name[0x40];
+    char splName[0x40];
+    s16 level;
+    s8 unk82;
+    u8 flags;
+    s8 unk84;
+    u8 pad85[3];
+    struct c8e38_spline_s *spl;
+    f32 unk8C;
+    f32 unk90;
+};
+
+struct Fn800C9648Lvl {
+    u8 pad0[0x5EC];
+    s8 unk5EC[0x100];
+};
+
+struct Fn800C9648Bytes {
+    u8 b[0x100];
+};
+
+extern s32 lbl_8040B108;
+extern s32 lbl_8040B1B0;
+extern f32 lbl_8040B080;
+extern f32 lbl_8040B084;
+extern f32 lbl_8040B090;
+extern s32 lbl_80409098;
+void fn_800E2770(void);
+
+static inline void fn_800C9648_end_ep(void)
+{
+    struct episode_s *area;
+    s32 i;
+    s32 n;
+
+    lbl_80408F2C = 1;
+    lbl_804093B0 = 0x7B;
+    if (lbl_80408FE0 == 0 && (area = (struct episode_s *)lbl_80409410->unk1AC) != NULL) {
+        i = 0;
+        n = -1;
+        if (i < area->count) {
+            do {
+                n = area->levels[i];
+                if (!(lbl_801D68E4[n * 0xA8 / 4] & 0x4000)) {
+                    n = -1;
+                    i++;
+                }
+            } while (i < area->count && n == -1);
+        }
+        if (n != -1) {
+            lbl_804093B0 = n;
+        }
+    } else {
+        lbl_804093B0 = 0x7E;
+    }
+    if (lbl_8040AF64 != -1) {
+        lbl_8040AF94 = 1;
+    }
+}
+
+s32 fn_800C9648(s32 arg0_i, s32 arg1)
+{
+    struct Fn800C9648Door *door = (struct Fn800C9648Door *)arg0_i;
+
+    if (lbl_804093B0 != -1) {
+        return;
+    }
+    if (arg1 != 0) {
+        lbl_80408F2C = 1;
+    }
+    if (door->level != -1) {
+        NuStrCpy((s32 *)lbl_801DC964, (s32)door);
+        if (door->unk84 != -1 && ((struct Fn800C9648Bytes *)lbl_803EACC4)->b[door->unk84] == 0 &&
+            ((struct Fn800C9648Lvl *)lbl_80409410)->unk5EC[door->unk84] != -1) {
+            fn_8011E9C4(door->unk84);
+        } else {
+            if (door->level != lbl_80409410->unk198) {
+                if (door->level == 0x1B && lbl_80409410->unk198 == 0x1D && lbl_8040B108 == 3) {
+                    if (lbl_804091F8 != 0) {
+                        fn_800C9648_end_ep();
+                    } else {
+                        lbl_804093B0 = 0x1E;
+                        lbl_80408F2C = 1;
+                        if (lbl_8040AF64 != -1) {
+                            lbl_8040AF94 = 1;
+                        }
+                    }
+                } else if (door->level == 0x7B || (lbl_804091F8 != 0 && (lbl_801D68E0[door->level].flags & 0x1000))) {
+                    fn_800C9648_end_ep();
+                } else {
+                    lbl_804093B0 = door->level;
+                    if (lbl_80409410->unk19C == 0x15 && lbl_801D68E0[door->level].key != 0x15) {
+                        lbl_804093B0 = lbl_801DC074[lbl_801D68E0[door->level].key].levels[0];
+                    } else if (door->level == 0x1B && lbl_80409410->unk198 == 0x1D) {
+                        lbl_8040B108++;
+                    }
+                }
+            } else {
+                fn_800C8CE4();
+                fn_800B9D2C(lbl_8040AFF4);
+            }
+        }
+        lbl_804093DC = door->unk82;
+        if (lbl_80409410->unk198 == 0x70 && *(s16 *)lbl_802E0BC4 == 0) {
+            VaderAStartCollapseStage();
+        }
+        lbl_80409094 = 0;
+        if (door->spl != NULL) {
+            lbl_803E83FC = *(struct nuvec_s *)door->spl->pts;
+            lbl_80409094 = 1;
+            lbl_803E8408 = *(struct nuvec_s *)(door->spl->pts + door->spl->ptsize);
+        } else if (door->splName[0] != 0) {
+            lbl_80409094 = 1;
+            NuStrCpy((s32 *)lbl_801DC9A4, (s32)door->splName);
+        } else {
+            goto done_door;
+        }
+        lbl_8040B090 = door->unk8C;
+        lbl_8040B084 = door->unk90;
+        lbl_8040B080 = door->unk8C;
+        lbl_80409098 = door->flags & 4;
+    }
+done_door:
+    lbl_8040915C |= 8;
+    if (lbl_804093B0 != -1 && lbl_804093B0 != lbl_80409410->unk198) {
+        if (lbl_80409410->unk19C == 0x15) {
+            if (lbl_801D68E0[lbl_804093B0].key != -1) {
+                fn_800E2770();
+                lbl_8040B1B0 = lbl_804093B0;
+                lbl_804093B0 = -1;
+                Menu_Open(0x18, -1, -1);
+                lbl_8040A6B4 = 0.0f;
+                lbl_8040A6B8 = 0.0f;
+                lbl_8040AF88 = 0.0f;
+                fn_800B9B6C();
+                lbl_80408F2C = 1;
+            }
+        } else if (lbl_801D68E0[lbl_804093B0].key == lbl_80409410->unk19C) {
+            lbl_8040AF90 = 1;
+        }
+    }
+    lbl_8040B190 = (s32)door;
+}
+
+static const u32 unk_801A4C34[187] = {
+    0x646F6F72, 0x5F746F5F, 0x65310000, 0x646F6F72, 0x5F746F5F,
+    0x65320000, 0x646F6F72, 0x5F746F5F, 0x65330000, 0x646F6F72, 0x5F636F6E, 0x74726F6C, 0,
+    0x3F000000, 0x3F800000, 0, 0x73747566, 0x665C7061, 0x72746963, 0x6C652E70, 0x6E740000,
+    0x73747566, 0x665C6765, 0x6E657261, 0x6C2E7074, 0x6C000000, 0x73747566, 0x665C6368, 0x61722E70,
+    0x746C0000, 0x73747566, 0x665C7374, 0x7265616B, 0x2E706E74, 0, 0x73747566, 0x665C6772,
+    0x61646965, 0x6E740000, 0x73747566, 0x665C7468, 0x696E6773, 0x2E677363, 0, 0x73747566,
+    0x665C6765, 0x6E657261, 0x6C2E7061, 0x72000000, 0x73637269, 0x70747300, 0, 0x3F010000,
+    0x3E800000, 0x3F100000, 0x3F800000, 0x3F7FBE77, 0x63726177, 0x6C000000, 0x69636F6E, 0x73000000,
+    0x3E99999A, 0x3F800000, 0, 0x3F000000, 0x3DCCCCCD, 0x3F19999A, 0x3ECCCCCD, 0x6C657665,
+    0x6C735C00, 0x5C000000, 0x2E706164, 0, 0x6C657665, 0x6C735C74, 0x69746C65, 0x735C0000,
+    0x7469746C, 0x65735F66, 0x72656E63, 0x68000000, 0x7469746C, 0x65735F67, 0x65726D61, 0x6E000000,
+    0x7469746C, 0x65735F69, 0x74616C69, 0x616E0000, 0x7469746C, 0x65735F73, 0x70616E69, 0x73680000,
+    0x7469746C, 0x65735F64, 0x75746368, 0, 0x6C657665, 0x6C735C73, 0x74617475, 0x735C0000,
+    0x73746174, 0x75735F66, 0x72656E63, 0x68000000, 0x73746174, 0x75735F67, 0x65726D61, 0x6E000000,
+    0x73746174, 0x75735F69, 0x74616C69, 0x616E0000, 0x73746174, 0x75735F73, 0x70616E69, 0x73680000,
+    0x73746174, 0x75735F64, 0x75746368, 0, 0x73746174, 0x75735F64, 0x616E6973, 0x68000000,
+    0x2E677363, 0, 0x6D747400, 0x61747400, 0x72657075, 0x626C6963, 0x67756E73, 0x68697000,
+    0x67756E67, 0x616E626F, 0x6E676F00, 0x726F7961, 0x6C6E6162, 0x6F6F7374, 0x61727368, 0x69700000,
+    0x73747566, 0x665C7665, 0x6869636C, 0x655F7468, 0x696E6773, 0x2E677363, 0, 0x61690000,
+    0x6C657665, 0x6C735C25, 0x735C2573, 0, 0x61695F66, 0x72656570, 0x6C617900, 0x3E99999A,
+    0x3F800000, 0, 0, 0x3F800000, 0, 0, 0, 0,
+    0, 0x3F800000, 0x3F800000, 0x3F800000, 0, 0, 0, 0,
+    0, 0x3F800000, 0x3F800000, 0x41020000, 0x40200000, 0x40A80000, 0x3F800000, 0,
+    0, 0x3F800000, 0x3F800000, 0x3F800000, 0, 0,
+};
+
+extern char lbl_801DC9F4[];
+extern char lbl_801A4560[];
+s32 NuStrLen(char *);
+
+s32 fn_800C9E44(void)
+{
+    char names[0x7F][0x40];
+    s32 i;
+    s32 j;
+    s32 k;
+
+    if (lbl_801DC9F4[0] == 0) {
+        return -1;
+    }
+    if (NuStrICmp(lbl_801DC9F4, lbl_801A4560) == 0) {
+        return 0x7B;
+    }
+    for (i = 0; i <= 0x7E; i++) {
+        char *s;
+        j = 0;
+        k = 0;
+        s = lbl_803DED88[lbl_801D68E0[i].id];
+        if (s != NULL) {
+            s32 len = NuStrLen(s);
+            for (; j < len; j++) {
+                char c = lbl_803DED88[lbl_801D68E0[i].id][j];
+                if (c != ' ') {
+                    names[i][k++] = c;
+                }
+            }
+        }
+        names[i][k] = 0;
+    }
+    for (i = 0; i <= 0x7E; i++) {
+        if (NuStrICmp(names[i], lbl_801DC9F4) == 0) {
+            return i;
+        }
+    }
+    for (i = 0; i <= 0x7E; i++) {
+        if (NuStrIStr(names[i], lbl_801DC9F4) != 0) {
+            return i;
+        }
+    }
+    for (i = 0; i <= 0x7E; i++) {
+        if (NuStrICmp(lbl_801D68E0[i].unkC, lbl_801DC9F4) == 0) {
+            return i;
+        }
+    }
+    for (i = 0; i <= 0x7E; i++) {
+        if (NuStrIStr(lbl_801D68E0[i].unkC, lbl_801DC9F4) != 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void NuMtlSetCurrentRenderPlane(s32);
+void GameLoadCharacterModels(void *, s32);
+extern u8 lbl_803E82B4[];
+extern void *lbl_804093E8;
+extern void *lbl_804093EC;
+extern s32 lbl_804093E4;
+
+void fn_800CA388(void)
+{
+    void *p1;
+    void *p2;
+    s32 level = lbl_804093C8;
+    s32 area = lbl_804093AC;
+
+    if (level != -1) {
+        if (level != lbl_8040AF98) {
+            if (level == 0x15) {
+                p1 = lbl_8040B048;
+            } else if (lbl_804091F8 != 0) {
+                p1 = lbl_803E82B4;
+            } else {
+                p1 = lbl_801DC074[level].x4;
+            }
+            if (level == 0x15) {
+                p2 = lbl_8040B048;
+            } else {
+                p2 = lbl_801DC074[level].x4;
+            }
+        } else {
+            p1 = NULL;
+            p2 = NULL;
+        }
+    } else {
+        p1 = p2 = lbl_801D68E0[area].unk10;
+    }
+
+    if (p1 != NULL) {
+        lbl_804093E8 = p1;
+        if (level == 3) {
+            NuMtlSetCurrentRenderPlane(0xA);
+        }
+        GameLoadCharacterModels(p1, 0);
+        if (level == 3) {
+            NuMtlSetCurrentRenderPlane(0);
+        }
+    }
+    if (p2 != NULL) {
+        lbl_804093EC = p2;
+    }
+    lbl_804093E4 = 1;
 }
 
 void fn_800CBF60(struct levels_cbf60_s *arg0) {

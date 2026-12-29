@@ -1202,9 +1202,69 @@ void CurrentStart(char *obj, s32 force, s32 tilt)
     }
 }
 
-/* Retail .rodata 0x8019FB2C..0x8019FB64 (stripped/unmatched pool). */
-static const u32 unk_8019FB2C[14] = {
-    0, 0x40A00000, 0x49F42400, 0x3F800000, 0, 0x7F7FFFFF, 0x3F800000, 0x49F42400,
+struct Fn801DCA34Ent {
+    u8 pad0[6];
+    u16 padBits : 11;
+    u16 f10 : 1;
+    u16 f8 : 1;
+    u16 restBits : 3;
+};
+
+f32 fn_8005A470(void *, s32, f32, f32);
+s32 fn_800CFD80(void *, void *, void *);
+void fn_800D2C5C(void *, s32);
+s32 fn_80103914(void *);
+s32 fn_80103944(void *);
+extern struct nuvec_s lbl_801D597C;
+extern struct Fn801DCA34Ent lbl_801DCA34[];
+extern u16 lbl_8040B05C;
+extern u16 lbl_8040B05E;
+
+void InitPlayerShadow(void *arg0)
+{
+    u8 *p = (u8 *)arg0;
+    f32 y = fn_8005A470(p + 0x6C, -1, 0.0f, 5.0f);
+    *(f32 *)(p + 0x220) = y;
+    if (y != 2e6f) {
+        fn_800D2C5C(p, 1);
+        if (lbl_801DCA34[*(s8 *)(p + 0x289)].f8) {
+            *(f32 *)(*(u8 **)(p + 0xEEC) + 0x70C) = 1.0f;
+        } else {
+            *(f32 *)(*(u8 **)(p + 0xEEC) + 0x70C) = 0.0f;
+        }
+        if (lbl_801DCA34[*(s8 *)(p + 0x289)].f10) {
+            *(f32 *)(*(u8 **)(p + 0xEEC) + 0x710) = 1.0f;
+        } else {
+            *(f32 *)(*(u8 **)(p + 0xEEC) + 0x710) = 0.0f;
+        }
+        fn_800CFD80(p + 0xF48, 0, 0);
+        {
+            u16 a = lbl_8040B05C;
+            u16 b = lbl_8040B05E;
+            *(u16 *)(p + 0x106E) = a;
+            *(u16 *)(p + 0x1070) = b;
+            *(u16 *)(p + 0x106A) = a;
+            *(u16 *)(p + 0x106C) = b;
+        }
+    } else {
+        fn_800D2C5C(p, 0);
+        *(f32 *)(*(u8 **)(p + 0xEEC) + 0x70C) = 0.0f;
+        *(f32 *)(*(u8 **)(p + 0xEEC) + 0x710) = 0.0f;
+        *(u8 *)(p + 0x289) = 0;
+        *(u8 *)(*(u8 **)(p + 0xEEC) + 0x7E7) = 0;
+        *(struct nuvec_s *)(p + 0xF48) = lbl_801D597C;
+    }
+    *(s8 *)(p + 0x28A) = fn_80103914(p);
+    *(s8 *)(p + 0x28B) = fn_80103944(p);
+    *(f32 *)(p + 0x224) = 2e6f;
+    *(f32 *)(p + 0x228) = 2e6f;
+    *(s8 *)(p + 0x287) = -1;
+    *(s8 *)(p + 0x288) = -1;
+}
+
+/* Retail .rodata 0x8019FB3C..0x8019FB64 (stripped/unmatched pool). */
+static const u32 unk_8019FB3C[10] = {
+    0, 0x7F7FFFFF, 0x3F800000, 0x49F42400,
     0x41400000, 0xBF800000, 0x3F800000, 0, 0x3DCCCCCD, 0x7F7FFFFF,
 };
 
