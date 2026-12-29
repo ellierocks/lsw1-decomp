@@ -2586,83 +2586,14 @@ void fn_800DF0D0(s32 arg0) {
     fn_80044FD4();
 }
 
-/* Retail .rodata 0x801A56C8..0x801A5824 (stripped/unmatched pool). */
-static const u32 unk_801A56C8[87] = {
+/* Retail .rodata 0x801A56C8..0x801A5768 (stripped/unmatched pool). */
+static const u32 unk_801A56C8[40] = {
     0x47000000, 0x3F800000, 0x46800000, 0x47400000, 0x43300000, 0x80000000, 0x3CCCCCCD, 0x3E800000,
     0x40000000, 0x3F000000, 0x47800000, 0x400F5C29, 0x452AA000, 0x3FEF5C29, 0x45AAA800, 0x47000000,
     0x3F800000, 0x46800000, 0x47400000, 0, 0x43300000, 0x80000000, 0x3CCCCCCD, 0x3E800000,
     0x40000000, 0x3F000000, 0x47800000, 0x400F5C29, 0x452AA000, 0x3FEF5C29, 0x45AAA800, 0,
     0x3F800000, 0, 0x43300000, 0x80000000, 0x37800080, 0x3E800000, 0x3F400000, 0x3DCCCCCD,
-    0, 0x3F000000, 0x43000000, 0x3F800000, 0x3F333333, 0x3FD9999A, 0x25690000, 0x3F000000,
-    0x2569202F, 0x20256900, 0x25692525, 0, 0x31303025, 0, 0x506F6458, 0x5F507572,
-    0x70437279, 0x73486974, 0, 0x4570315F, 0x355F5761, 0x6C6C4C69, 0x6768744F, 0x6E000000,
-    0x24000000, 0x25692F25, 0x69000000, 0xBDCCCCCD, 0x3F000000, 0xBF400000, 0, 0x3F800000,
-    0x47000000, 0x46800000, 0x43000000, 0x3EAA7EFA, 0x3E800000, 0x47400000, 0x42800000, 0x3ECCCCCD,
-    0x40000000, 0x3FD9999A, 0x40600000, 0x40900000, 0x3EDD2F1B, 0x47800000, 0x3C23D70A,
 };
-
-void fn_800DF1AC(s32 arg0, f32 arg1, f32 arg2, s32 arg3) {
-    s32 i;
-    struct Fn800DF1ACEntry *e;
-    e = lbl_801DCF5C_e->e;
-    for (i = 0; i < 2; i++, e++) {
-        if (lbl_801DCF5C_e->flags[i] != 0 && (arg0 == -1 || i == arg0)) {
-            if (arg1 > 0.0f && (e->f4 <= 0.0f || arg1 > e->f0 * (e->f4 / e->f8))) {
-                e->f0 = arg1;
-                e->f8 = arg1;
-                e->f4 = arg1;
-            }
-            if (arg2 > e->fC) {
-                e->fC = arg2;
-            }
-            if (arg3 > 0) {
-                arg3++;
-                if (arg3 > e->b10) {
-                    e->b10 = arg3;
-                }
-            }
-        }
-    }
-}
-
-s32 fn_800DF25C(struct Fn800DF25CArg *arg0) {
-    f32 lim;
-    if (arg0->f44 > arg0->f48) {
-        arg0->f44 = 0.0f;
-        lbl_8040B1E8++;
-        lbl_8040B1F8 = 1.0f;
-        return 1;
-    }
-    lim = arg0->f48 - lbl_804095A8;
-    if (arg0->f44 > lim - lbl_804095AC && arg0->f44 <= lim) {
-        lbl_8040B1F8 = (arg0->f48 - arg0->f44 - lbl_804095A8) / lbl_804095AC;
-    }
-    return 0;
-}
-
-s32 fn_800DF2D4(struct Fn800DF25CArg *arg0) {
-    f32 lim;
-    if (lbl_8040B1F0 == gSuperkitTotal[0]) {
-        return 1;
-    }
-    if (arg0->f44 > arg0->f48) {
-        arg0->f44 = 0.0f;
-        lbl_8040B1F0++;
-        lbl_8040B1F8 = 1.0f;
-    } else {
-        lim = arg0->f48 - lbl_804095A8;
-        if (arg0->f44 > lim - lbl_804095AC && arg0->f44 <= lim) {
-            lbl_8040B1F8 = (arg0->f48 - arg0->f44 - lbl_804095A8) / lbl_804095AC;
-        }
-    }
-    return 0;
-}
-
-/* .bss: retail range, address order (tools/bss_promote.py) */
-static u8 lbl_802E0C94[0x30] __attribute__((section(".bss")));
-static u8 lbl_802E0CC4[0x10] __attribute__((section(".bss")));
-static u8 lbl_802E0CD4[0x4] __attribute__((section(".bss")));
-static u8 lbl_802E0CD8[0x28C] __attribute__((section(".bss")));
 
 extern void fn_800D8B70(void);
 extern void fn_8007B298(char *text, f32 x, f32 y, f32 scale, f32 r, f32 g, f32 b, s32 a7, u8 u8_0, u8 u8_1, u8 u8_2, f32 f6, s32 i8, void *p, s32 i10, s32 i11);
@@ -2744,3 +2675,77 @@ void fn_800DCFC4(struct fn_800DCFC4_cfg_s *cfg, s32 sel, f32 alpha)
         y += spacing;
     }
 }
+
+/* Retail .rodata 0x801A5780..0x801A5824 (stripped/unmatched pool). */
+static const u32 unk_801A5780[41] = {
+    0x25690000, 0x3F000000,
+    0x2569202F, 0x20256900, 0x25692525, 0, 0x31303025, 0, 0x506F6458, 0x5F507572,
+    0x70437279, 0x73486974, 0, 0x4570315F, 0x355F5761, 0x6C6C4C69, 0x6768744F, 0x6E000000,
+    0x24000000, 0x25692F25, 0x69000000, 0xBDCCCCCD, 0x3F000000, 0xBF400000, 0, 0x3F800000,
+    0x47000000, 0x46800000, 0x43000000, 0x3EAA7EFA, 0x3E800000, 0x47400000, 0x42800000, 0x3ECCCCCD,
+    0x40000000, 0x3FD9999A, 0x40600000, 0x40900000, 0x3EDD2F1B, 0x47800000, 0x3C23D70A,
+};
+
+void fn_800DF1AC(s32 arg0, f32 arg1, f32 arg2, s32 arg3) {
+    s32 i;
+    struct Fn800DF1ACEntry *e;
+    e = lbl_801DCF5C_e->e;
+    for (i = 0; i < 2; i++, e++) {
+        if (lbl_801DCF5C_e->flags[i] != 0 && (arg0 == -1 || i == arg0)) {
+            if (arg1 > 0.0f && (e->f4 <= 0.0f || arg1 > e->f0 * (e->f4 / e->f8))) {
+                e->f0 = arg1;
+                e->f8 = arg1;
+                e->f4 = arg1;
+            }
+            if (arg2 > e->fC) {
+                e->fC = arg2;
+            }
+            if (arg3 > 0) {
+                arg3++;
+                if (arg3 > e->b10) {
+                    e->b10 = arg3;
+                }
+            }
+        }
+    }
+}
+
+s32 fn_800DF25C(struct Fn800DF25CArg *arg0) {
+    f32 lim;
+    if (arg0->f44 > arg0->f48) {
+        arg0->f44 = 0.0f;
+        lbl_8040B1E8++;
+        lbl_8040B1F8 = 1.0f;
+        return 1;
+    }
+    lim = arg0->f48 - lbl_804095A8;
+    if (arg0->f44 > lim - lbl_804095AC && arg0->f44 <= lim) {
+        lbl_8040B1F8 = (arg0->f48 - arg0->f44 - lbl_804095A8) / lbl_804095AC;
+    }
+    return 0;
+}
+
+s32 fn_800DF2D4(struct Fn800DF25CArg *arg0) {
+    f32 lim;
+    if (lbl_8040B1F0 == gSuperkitTotal[0]) {
+        return 1;
+    }
+    if (arg0->f44 > arg0->f48) {
+        arg0->f44 = 0.0f;
+        lbl_8040B1F0++;
+        lbl_8040B1F8 = 1.0f;
+    } else {
+        lim = arg0->f48 - lbl_804095A8;
+        if (arg0->f44 > lim - lbl_804095AC && arg0->f44 <= lim) {
+            lbl_8040B1F8 = (arg0->f48 - arg0->f44 - lbl_804095A8) / lbl_804095AC;
+        }
+    }
+    return 0;
+}
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+static u8 lbl_802E0C94[0x30] __attribute__((section(".bss")));
+static u8 lbl_802E0CC4[0x10] __attribute__((section(".bss")));
+static u8 lbl_802E0CD4[0x4] __attribute__((section(".bss")));
+static u8 lbl_802E0CD8[0x28C] __attribute__((section(".bss")));
+

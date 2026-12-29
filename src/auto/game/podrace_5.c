@@ -911,8 +911,45 @@ static const u32 unk_801AFC50[19] = {
     0x6D706C65, 0x6D656E74, 0x65642100,
 };
 
-static const char unk_801AFC9C[] = "Sniper%d";
-static const u32 unk_801AFCA8[3] = { 0x3F000000, 0, 0 };
+typedef struct {
+    f32 x;
+    f32 y;
+    f32 z;
+} SniperVec;
+
+typedef struct {
+    SniperVec v1;
+    SniperVec v2;
+    f32 f18;
+    f32 f1C;
+} SniperEntry;
+
+extern SniperEntry lbl_804071B4[10];
+extern s32 lbl_8040B2D8;
+extern f32 lbl_80409C9C;
+
+s32 fn_8014D0A8(void) {
+    char name[16];
+    ShopSpline *spline;
+    s32 i;
+
+    lbl_8040B2D8 = 0;
+    if (lbl_8040B108 != 0) {
+        sprintf(name, "Sniper%d", lbl_8040B108);
+        spline = NuSplineFind(*(void **)((s8 *)lbl_80409410 + 0x1C0), name);
+        if (spline != NULL) {
+            for (i = 0; i < spline->count && lbl_8040B2D8 < 10; i += 2) {
+                lbl_804071B4[lbl_8040B2D8].v1 = *(SniperVec *)(spline->data + i * spline->stride);
+                lbl_804071B4[lbl_8040B2D8].v2 = *(SniperVec *)(spline->data + (i + 1) * spline->stride);
+                lbl_804071B4[lbl_8040B2D8].f18 = lbl_80409C9C * 0.5f + fn_8000C038() * lbl_80409C9C;
+                lbl_804071B4[lbl_8040B2D8].f1C = 0.0f;
+                lbl_8040B2D8++;
+            }
+        }
+    }
+}
+
+static const u32 unk_801AFCB0[1] __attribute__((section(".rodata"))) = { 0 };
 
 void PodraceCreateMine(void) {
     s32 *mines;
@@ -1717,41 +1754,3 @@ static const u32 __attribute__((section(".rodata"))) unk_801AFF6C[3] = { 0, 0, 0
 /* .bss: retail range, address order (tools/bss_promote.py) */
 static u8 lbl_802E9C28[0xC] __attribute__((section(".bss")));
 
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} SniperVec;
-
-typedef struct {
-    SniperVec v1;
-    SniperVec v2;
-    f32 f18;
-    f32 f1C;
-} SniperEntry;
-
-extern SniperEntry lbl_804071B4[10];
-extern s32 lbl_8040B2D8;
-extern f32 lbl_80409C9C;
-extern char str_Format_SniperNum[];
-
-s32 fn_8014D0A8(void) {
-    char name[16];
-    ShopSpline *spline;
-    s32 i;
-
-    lbl_8040B2D8 = 0;
-    if (lbl_8040B108 != 0) {
-        sprintf(name, str_Format_SniperNum, lbl_8040B108);
-        spline = NuSplineFind(*(void **)((s8 *)lbl_80409410 + 0x1C0), name);
-        if (spline != NULL) {
-            for (i = 0; i < spline->count && lbl_8040B2D8 < 10; i += 2) {
-                lbl_804071B4[lbl_8040B2D8].v1 = *(SniperVec *)(spline->data + i * spline->stride);
-                lbl_804071B4[lbl_8040B2D8].v2 = *(SniperVec *)(spline->data + (i + 1) * spline->stride);
-                lbl_804071B4[lbl_8040B2D8].f18 = lbl_80409C9C * 0.5f + fn_8000C038() * lbl_80409C9C;
-                lbl_804071B4[lbl_8040B2D8].f1C = 0.0f;
-                lbl_8040B2D8++;
-            }
-        }
-    }
-}

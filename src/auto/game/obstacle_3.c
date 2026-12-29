@@ -2791,7 +2791,7 @@ extern char *lbl_80408B88;
 static const struct {
     u32 head[71];
     struct NULOCALIZEDSTRINGS_s table;
-    u32 tail[15];
+    u32 tail[2];
 } unk_801A5A30 = {
     {
         0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
@@ -2867,8 +2867,7 @@ static const struct {
         { NULL, 0 },
     } },
     {
-        0x25732025, 0x69000000, 0, 0x41F00000, 0x43000000, 0x41E00000, 0x3F000000, 0x3F800000,
-        0, 0x43300000, 0, 0x3F400000, 0x40A00000, 0x3FE00000, 0,
+        0x25732025, 0x69000000,
     },
 };
 
@@ -3013,3 +3012,6 @@ void fn_800E2D08(s32 arg0, s32 arg1, f32 farg0, f32 farg1)
         }
     }
 }
+
+/* Trailing .rodata alignment pad (retail .rodata 0x801A5D64..0x801A5D68). */
+static const u32 __attribute__((section(".rodata"))) unk_801A5D64[1] = { 0 };
