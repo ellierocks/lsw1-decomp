@@ -4957,12 +4957,205 @@ void fn_800F68D8(void *arg0) {
     }
 }
 
-/* Retail .rodata 0x801A93D0..0x801A9428 (stripped/unmatched pool). */
-static const u32 unk_801A93D0[22] = {
+/* Retail .rodata 0x801A93D0..0x801A9410 (stripped/unmatched pool). */
+static const u32 unk_801A93D0[16] = {
     0x37800080, 0x3F19999A, 0x3E4CCCCD, 0x3ECCCCCD, 0x446F6F6B, 0x755F4C69, 0x6768746E, 0x696E674C,
     0x70000000, 0x3E800000, 0x3F000000, 0, 0x43300000, 0x80000000, 0x3F800000, 0x3F000000,
-    0x74617267, 0x65745F61, 0x32000000, 0x3F000000, 0x3E19999A, 0,
 };
+
+struct f72b8_mtx_s {
+    f32 m[12];
+    struct nuvec_s pos;
+    f32 w;
+};
+
+struct f72b8_part_init_s {
+    struct f72b8_mtx_s *mtx;  /* 0x00 (0x18) */
+    s32 unk04;                /* 0x04 (0x1C) */
+    struct nuvec_s *dir;      /* 0x08 (0x20) */
+    void *owner;              /* 0x0C (0x24) */
+    void *target;             /* 0x10 (0x28) */
+    f32 unk14;                /* 0x14 (0x2C) */
+    f32 unk18;                /* 0x18 (0x30) */
+    f32 unk1C;                /* 0x1C (0x34) */
+    s32 unk20;                /* 0x20 (0x38) */
+    struct nuhspecial_s *spec;/* 0x24 (0x3C) */
+    s32 unk28;                /* 0x28 (0x40) */
+    s32 unk2C;                /* 0x2C (0x44) */
+    s32 unk30;                /* 0x30 (0x48) */
+    s32 unk34;                /* 0x34 (0x4C) */
+    void *cb1;                /* 0x38 (0x50) */
+    s32 unk3C;                /* 0x3C (0x54) */
+    s32 unk40;                /* 0x40 (0x58) */
+    void *cbCollide;          /* 0x44 (0x5C) */
+    void *cbKill;             /* 0x48 (0x60) */
+    u8 pad4C[0x58 - 0x4C];
+    void *cb2;                /* 0x58 (0x70) */
+    u8 pad5C[0x8C - 0x5C];
+    f32 dt;                   /* 0x8C (0xA4) */
+    u8 pad90[0xA4 - 0x90];
+};
+
+struct f72b8_sub20_s {
+    u8 pad0[0xCC];
+    s8 unkCC;
+    s8 unkCD;
+};
+
+struct f72b8_sub64_s {
+    u8 pad0[0x20];
+    struct f72b8_sub20_s *unk20;
+};
+
+struct f72b8_sub60_s {
+    u8 pad0[0x14];
+    void *ptrs[1];
+};
+
+struct f72b8_obj_s;
+
+struct f72b8_eec_s {
+    u8 pad0[0x194];
+    struct f72b8_mtx_s locMtx[16];
+    u8 pad594[0x654 - 0x594];
+    struct f72b8_obj_s *unk654;
+    u8 pad658[0x714 - 0x658];
+    f32 unk714;
+    u8 pad718[0x7DB - 0x718];
+    u8 unk7DB;
+    u8 pad7DC[3];
+    s8 unk7DF;
+};
+
+struct f72b8_obj_s {
+    u8 pad0[0x60];
+    struct f72b8_sub60_s *unk60;
+    struct f72b8_sub64_s *unk64;
+    u8 pad68[0x90 - 0x68];
+    struct nuvec_s unk90;
+    u8 pad9C[0x285 - 0x9C];
+    u8 unk285;
+    u8 pad286[0x28F - 0x286];
+    u8 unk28F;
+    u8 unk290;
+    u8 pad291[0xEEC - 0x291];
+    struct f72b8_eec_s *eec;
+};
+
+extern f32 lbl_804097FC;
+extern f32 lbl_804097E0;
+extern struct f72b8_part_init_s lbl_801BB478;
+extern s32 lbl_80408888;
+extern u8 *lbl_8040AEFC;
+f32 NuVecDist(struct nuvec_s *, struct nuvec_s *, struct nuvec_s *);
+f32 NuFdiv(f32, f32);
+void fn_800F6C98(void);
+void fn_800F7160(void);
+void PartCollide(void);
+u8 *fn_80072410(struct f72b8_part_init_s *);
+
+static inline void GetLocatorPos_F72B8(struct f72b8_obj_s *o, struct nuvec_s *out) {
+    *out = o->unk90;
+    if (o->unk290 != 0) {
+        struct f72b8_sub20_s *sub20 = o->unk64->unk20;
+        s32 loc[2];
+        loc[0] = sub20->unkCC;
+        if (loc[0] != -1 && o->unk60->ptrs[loc[0]] != NULL) {
+            loc[1] = sub20->unkCD;
+            if (loc[1] != -1 && o->unk60->ptrs[loc[1]] != NULL) {
+                NuVecAdd((f32 *)out, (f32 *)&o->eec->locMtx[loc[0]].pos, (f32 *)&o->eec->locMtx[loc[1]].pos);
+                NuVecScale(out, out, 0.5f);
+            } else {
+                *out = *(struct nuvec_s *)((u8 *)o->eec + 0x1C4 + (loc[0] << 6));
+            }
+        }
+    }
+}
+
+void fn_800F72B8(u8 *arg0, s32 arg1, s32 arg2) {
+    struct f72b8_obj_s *o = (struct f72b8_obj_s *)arg0;
+    s8 mode = o->eec->unk7DF;
+
+    if (mode == 0x27) {
+        o->eec->unk714 += lbl_80408E9C;
+        switch (o->eec->unk7DB) {
+        case 1:
+            if (o->eec->unk714 >= lbl_804097FC) {
+                struct nuhspecial_s spec;
+                struct f72b8_part_init_s partInit;
+                struct nuvec_s pos1;
+                struct nuvec_s pos2;
+                struct nuvec_s dir;
+                struct f72b8_mtx_s mtx;
+                u8 *part;
+
+                NuSpecialFind(*(struct nugscn_s **)(lbl_80409410 + 0x1C0), &spec, "target_a2", 1);
+                GetLocatorPos_F72B8(o, &pos1);
+                GetLocatorPos_F72B8(o->eec->unk654, &pos2);
+                {
+                    f32 dist = NuVecDist(&pos2, &pos1, &dir);
+                    NuVecScale(&dir, &dir, NuFdiv(lbl_804097E0, dist));
+                }
+                fn_8000DC80(&mtx, (f32 *)&pos1);
+
+                partInit = lbl_801BB478;
+                partInit.mtx = &mtx;
+                partInit.dir = &dir;
+                partInit.unk14 = 0.15f;
+                partInit.unk18 = 0.15f;
+                partInit.unk1C = 0.0f;
+                if (fn_800130F4(&spec) != 0) {
+                    partInit.unk28 = 0;
+                    partInit.spec = &spec;
+                }
+                partInit.owner = o;
+                partInit.unk30 = 0x29B;
+                partInit.target = o->eec->unk654;
+                partInit.cb1 = (void *)fn_800F6C98;
+                partInit.cb2 = (void *)fn_800F7160;
+                partInit.cbCollide = (void *)PartCollide;
+                partInit.cbKill = (void *)PartKill;
+                partInit.dt = lbl_80408E9C;
+
+                part = fn_80072410(&partInit);
+                if (part != NULL) {
+                    part[0x1EA] = 8;
+                    o->eec->unk7DB = 2;
+                } else {
+                    o->eec->unk7DF = -1;
+                    o->eec->unk654 = NULL;
+                }
+            }
+            break;
+        case 2: {
+            struct f72b8_obj_s *target = o->eec->unk654;
+            s32 i;
+            if (target == NULL || target->unk28F != 0) {
+                i = lbl_80408888;
+            } else {
+                for (i = 0; i < lbl_80408888; i++) {
+                    if (*(s32 *)(lbl_8040AEFC + i * 0x1F4 + 0x128) < 0 &&
+                        *(s8 *)(lbl_8040AEFC + i * 0x1F4 + 0x1EA) != -1 &&
+                        (lbl_8040AEFC[i * 0x1F4 + 0x1EA] & 8)) {
+                        break;
+                    }
+                }
+            }
+            if (i >= lbl_80408888) {
+                o->eec->unk7DF = -1;
+                o->eec->unk654 = NULL;
+            }
+            break;
+        }
+        }
+    } else if (o->eec->unk654 != NULL && o->unk285 != 0) {
+        if (mode == -1 || (lbl_80409740[mode] & 4) || mode == 7 || mode == 8) {
+            o->eec->unk7DF = 0x27;
+            o->eec->unk714 = 0.0f;
+            o->eec->unk7DB = 1;
+        }
+    }
+}
 
 s32 ForcedBackCode(void *arg0) {
     u8 *p = arg0;
