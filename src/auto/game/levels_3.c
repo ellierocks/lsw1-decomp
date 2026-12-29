@@ -1323,7 +1323,7 @@ extern f32 lbl_801A0180[];
 
 extern f32 lbl_801A0184[];
 
-extern s32 lbl_803DED88[];
+extern char *lbl_803DED88[];
 
 extern s32 lbl_80408A30;
 
@@ -2293,7 +2293,7 @@ extern f32 lbl_8040955C;
 void fn_8007AC80(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
 
 struct fn_800CCA80_area {
-    u8 pad0[4];
+    s32 id;
     u32 flags;
     u8 pad8[4];
     char *unkC;
@@ -9338,6 +9338,62 @@ static const u32 unk_801A4C34[187] = {
     0, 0x3F800000, 0x3F800000, 0x41020000, 0x40200000, 0x40A80000, 0x3F800000, 0,
     0, 0x3F800000, 0x3F800000, 0x3F800000, 0, 0,
 };
+
+extern char lbl_801DC9F4[];
+extern char lbl_801A4560[];
+s32 NuStrLen(char *);
+
+s32 fn_800C9E44(void)
+{
+    char names[0x7F][0x40];
+    s32 i;
+    s32 j;
+    s32 k;
+
+    if (lbl_801DC9F4[0] == 0) {
+        return -1;
+    }
+    if (NuStrICmp(lbl_801DC9F4, lbl_801A4560) == 0) {
+        return 0x7B;
+    }
+    for (i = 0; i <= 0x7E; i++) {
+        char *s;
+        j = 0;
+        k = 0;
+        s = lbl_803DED88[lbl_801D68E0[i].id];
+        if (s != NULL) {
+            s32 len = NuStrLen(s);
+            for (; j < len; j++) {
+                char c = lbl_803DED88[lbl_801D68E0[i].id][j];
+                if (c != ' ') {
+                    names[i][k++] = c;
+                }
+            }
+        }
+        names[i][k] = 0;
+    }
+    for (i = 0; i <= 0x7E; i++) {
+        if (NuStrICmp(names[i], lbl_801DC9F4) == 0) {
+            return i;
+        }
+    }
+    for (i = 0; i <= 0x7E; i++) {
+        if (NuStrIStr(names[i], lbl_801DC9F4) != 0) {
+            return i;
+        }
+    }
+    for (i = 0; i <= 0x7E; i++) {
+        if (NuStrICmp(lbl_801D68E0[i].unkC, lbl_801DC9F4) == 0) {
+            return i;
+        }
+    }
+    for (i = 0; i <= 0x7E; i++) {
+        if (NuStrIStr(lbl_801D68E0[i].unkC, lbl_801DC9F4) != 0) {
+            return i;
+        }
+    }
+    return -1;
+}
 
 void NuMtlSetCurrentRenderPlane(s32);
 void GameLoadCharacterModels(void *, s32);
