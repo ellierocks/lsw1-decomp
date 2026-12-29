@@ -1022,7 +1022,7 @@ candidates = 0
 
 [[parked]]
 function = "fn_800369C0"
-reason = "Best 144/228 (ngc_video); repaired byte/halfword bitmap accesses compile, but language/image switches and the framebuffer copy loops retain raw pointer views and five extra instructions. Next: type the bitmap header and payload against GC accesses, then rewrite the switch/copy loops without speculative gameplay names."
+reason = "retried: best 226/228 (28 distinct candidates + 12.6k permuter): recovered all language/error switches (incl. empty cases 3..5 in cases 4/6 and case 4 in SJIS), clear loop, and 2x2 RLE byte-offset decoder (work/fn_800369C0/try16.c); only add r9,r0,r9 vs r9,r9,r0 and cmpwi r4,0 vs srawi scheduling differ; next: inspect ProDG RTL for lum*3 shift-add operand order"
 candidates = 0
 
 [[parked]]
@@ -1154,7 +1154,7 @@ candidates = 43
 
 [[parked]]
 function = "AddDynamicCreature"
-reason = "best 345/431: early float zero uses a GPR and changes saved register allocation; next: reproduce the float lifetime and model default initialization before fn_800A3650"
+reason = "retried: best 409/431 (exact 431 insns, work/AddDynamicCreature/try4.c): prologue/epilogue, f31=0.0f, all 6 rodata constants, hp order, group row copy, and 01BC..06B8 match 100%; only 00F8..01B8 15-stmt init block scheduling/regalloc remains; next: exact statement order + fF24 bitfield clear placement in 00F8..01B8"
 candidates = 122
 
 [[parked]]
@@ -2444,7 +2444,7 @@ candidates = 125
 
 [[parked]]
 function = "fn_800A39A8"
-reason = "best 372/524: compiling typed draft with integer vec copies; first mismatch is arg3 in r26 not r29; next: keep arg3 live so GCC reuses r29 for the later -1 halfword stores"
+reason = "retried: best 513/524 (exact 524 insns, work/fn_800A39A8/try7.c): inlining SetPlayerOnSurface + fn_800ABB94 matched 058C..05C0 and double 0x440 store at 06C0..0720; only r25/r26 swap (&posA8 vs &pos90) and 046C sth 0x1066 order remain; next: break global-alloc tie on &posA8/&pos90 and match f27E/f1068/f1066 store order"
 candidates = 1590
 
 [[parked]]
