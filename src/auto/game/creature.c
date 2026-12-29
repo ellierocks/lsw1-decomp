@@ -2665,3 +2665,81 @@ static const u32 __attribute__((section(".rodata"))) unk_8019FF18[1] = {
 /* .bss: retail range, address order (tools/bss_promote.py) */
 f32 lbl_802DA01C[0xC / sizeof(f32)] __attribute__((section(".bss")));
 static u8 lbl_802DA028[0x1C0] __attribute__((section(".bss")));
+
+extern f32 AnimDuration(s32, s32, s32, f32, f32);
+extern f32 lbl_8040AF3C;
+
+typedef struct {
+    u8 pad00[8];
+    u16 flags;
+    u8 min;
+    u8 max;
+} CreatureAnimEntry;
+
+typedef struct {
+    u8 pad00[8];
+    CreatureAnimEntry **entries;
+    s32 *present;
+} CreatureAnimSet;
+
+static inline void resetIdleHelper(char *obj, s32 mode) {
+    *(s16 *)(obj + 0x50) = 1;
+    *(f32 *)(obj + 0x24) = 0.0f;
+    *(f32 *)(obj + 0x28) = (f32)fn_800B9ED4() * 1.5259022e-05f * 7.0f + 8.0f;
+    if (mode > 0) {
+        *(f32 *)(obj + 0x20) = 0.0f;
+        if (mode > 1) {
+            *(s16 *)(obj + 0x52) = -1;
+        }
+    }
+}
+
+void fn_800A5A3C(char *obj) {
+    s32 list[0x60];
+    s32 count = 0;
+    s32 i;
+    CreatureAnimSet *anim = *(CreatureAnimSet **)(obj + 0x60);
+
+    for (i = 0; i < 0x60; i++) {
+        if (anim->present[i] != 0 && (anim->entries[i]->flags & 0x10)) {
+            list[count++] = i;
+        }
+    }
+
+    if (count > 0) {
+        s32 repeats;
+        s32 min;
+        s32 max;
+        CreatureAnimEntry *entry;
+
+    retry:
+        if (count > 1) {
+            i = fn_800B9ED4() / ((0xFFFF / count) + 1);
+        } else {
+            i = 0;
+        }
+        *(s16 *)(obj + 0x50) = list[i];
+        if (count > 1 && *(s16 *)(obj + 0x50) == *(s16 *)(obj + 0x52)) {
+            goto retry;
+        }
+
+        repeats = 1;
+        entry = (*(CreatureAnimSet **)(obj + 0x60))->entries[*(s16 *)(obj + 0x50)];
+        min = entry->min;
+        if (min > 0) {
+            repeats = min;
+            max = entry->max;
+            if (max > 0 && max > repeats) {
+                repeats += fn_800B9ED4() / ((0xFFFF / (max - repeats)) + 1);
+            }
+        }
+        *(s16 *)(obj + 0x52) = *(s16 *)(obj + 0x50);
+        if (repeats > 1 && !((*(CreatureAnimSet **)(obj + 0x60))->entries[*(s16 *)(obj + 0x50)]->flags & 2)) {
+            repeats = 1;
+        }
+        *(f32 *)(obj + 0x24) = 0.0f;
+        *(f32 *)(obj + 0x28) = AnimDuration(*(s16 *)(obj + 0x1074), *(s16 *)(obj + 0x50), 0, 0.0f, 0.0f) * (f32)repeats - lbl_8040AF3C;
+    } else {
+        resetIdleHelper(obj, 0);
+    }
+}
