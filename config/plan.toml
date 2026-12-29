@@ -2379,10 +2379,6 @@ function = "fnAudioSample"
 reason = "best 437/617 (try8 + do-while@30 variant; 600-variant burst, 9 typed drafts): callee-saved reg numbering (W r29/n r28/r26 table base), unfolded lbl_803B6E04+0x3C reloc base, float IV temps; next: permuter burst or reshape request-table loops"
 candidates = 42
 
-[[parked]]
-function = "PodraceUpdateMine"
-reason = "252/299 exact (84%) from a typed m2c draft: 6 params (ctx, ai r4, obj r5, -, -, init r8); locals sock{s32,s32,vec,pad 0x24} @0x8, target vec @0x40, d0 @0x50, d1 @0x60, hit @0x70, dir @0x80, from @0x90, mtx[16] @0xA0, 0xA4-byte particle def copied from lbl_801BB478 @0xE0 (fields +0x0 mtx,+0x8 pos,+0x14/+0x18 lbl_801AFF44,+0x1C lbl_80409CD8,+0x24 lbl_802E9C28,+0x28 0,+0x30 0x29B,+0x44 PartCollide,+0x8C lbl_80408E9C) passed to fn_80072410; closest-pod pick computes z delta before x. Remaining: after the timer test (ai+0x40 += lbl_80408E9C > lbl_80409D30, store after fcmpu) retail emits li r0,1; cmpwi r0,0 (a constant-true guard, likely an inlined helper or flag); stb ordering in the init block; particle-field store scheduling. Next: try an inlined static returning 1 or a do/while flag for the guard, then permuter run."
-candidates = 20
 
 [[parked]]
 function = "UpdateMapAI"

@@ -337,7 +337,7 @@ extern s32 lbl_80408F20;
 extern s32 lbl_8040948C;
 extern f32 lbl_80409CF4;
 extern f32 lbl_8040AFA4;
-s32 NuVecAdd(f32 *, f32 *, void *);
+void NuVecAdd(void *, void *, void *);
 void NuVecRotateY(void *, void *, s32);
 extern f32 fn_8000C038(void);
 s32 fn_8014D5A0(f32 *);
@@ -1618,6 +1618,198 @@ static const char unk_801AFF04[] = "spline_end=";
 static const char unk_801AFF10[] = "time_factor=";
 static const char unk_801AFF20[] = "pacemaker";
 static const u32 unk_801AFF2C[7] = { 0x64616D61, 0x67656400, 0, 0x3F800000, 0x3F800000, 0, 0x3DCCCCCD };
+
+static u8 lbl_802E9C28[0xC] __attribute__((section(".bss")));
+
+struct mine_vec_s {
+    f32 x, y, z;
+};
+
+struct mine_mtx_s {
+    f32 m[16];
+};
+
+struct mine_ai_s {
+    u8 pad0[0x40];
+    f32 timer;
+};
+
+struct mine_sock_s {
+    s32 f0;
+    s32 f4;
+    struct mine_vec_s rail_point;
+    u8 pad14[0x24];
+};
+
+struct mine_part_s {
+    struct mine_mtx_s *mtx;
+    s32 f4;
+    struct mine_vec_s *vel;
+    s32 fC;
+    s32 f10;
+    f32 f14;
+    f32 f18;
+    f32 f1C;
+    s32 f20;
+    void *f24;
+    s32 f28;
+    s32 f2C;
+    s32 f30;
+    u8 pad34[0x10];
+    void *collide;
+    u8 pad48[0x44];
+    f32 f8C;
+    u8 pad90[0x14];
+};
+
+extern char str_Podrace_Mine[];
+extern s32 lbl_80409008;
+extern f32 lbl_804099FC;
+extern f32 lbl_80409D34;
+extern f32 lbl_80409D1C;
+extern f32 lbl_80409D20;
+extern f32 lbl_80409D24;
+extern f32 lbl_80409D28;
+extern f32 lbl_80409D18;
+extern f32 lbl_80409D30;
+extern s32 lbl_80409D2C;
+extern f32 lbl_80409CD4;
+extern f32 lbl_80409CD8;
+extern struct mine_part_s lbl_801BB478;
+void MoveSockPosition(void *, void *, f32, void *);
+f32 fn_8009CB2C(void *, void *);
+void fn_80103BC8(struct mine_vec_s *, struct mine_vec_s *, struct mine_vec_s *, struct mine_vec_s *, f32, f32);
+void fn_8000DC80(struct mine_mtx_s *, struct mine_vec_s *);
+void PartCollide(void);
+void fn_80072410(struct mine_part_s *);
+void AIMoveInstruction(void *, struct mine_vec_s *, void *, s32, f32, f32);
+
+s32 PodraceUpdateMine(void *ctx, struct mine_ai_s *ai, u8 *obj, s32 p3, s32 p4, s32 init) {
+    struct mine_sock_s sock;
+    struct mine_vec_s target;
+    struct mine_vec_s d0;
+    struct mine_vec_s d1;
+    struct mine_vec_s hit;
+    struct mine_vec_s dir;
+    struct mine_vec_s from;
+    struct mine_mtx_s mtx;
+    struct mine_part_s part;
+    u8 *pod;
+    u8 *closest = NULL;
+    u8 *p1;
+    u8 *p2;
+
+    if (obj == NULL || *(u8 **)(obj + 0x50) == NULL || (pod = **(u8 ***)(obj + 0x50)) == NULL) {
+        return 1;
+    }
+
+    if (init != 0) {
+        NuSpecialFind(*(s32 *)((u8 *)lbl_80409410 + 0x1C8), lbl_802E9C28, (s32 *)str_Podrace_Mine, 1);
+        *(*(u8 **)(pod + 0xEEC) + 0x7E6) = 1;
+        *(u8 *)(pod + 0x351) = 1;
+        *(f32 *)(pod + 0xF04) = 1.0f;
+        *(u32 *)(pod + 0xF24) |= 0x4400;
+    }
+
+    p1 = (u8 *)lbl_80409004;
+    if (p1 != NULL) {
+        p2 = (u8 *)lbl_80409008;
+        if (p2 == NULL) {
+            closest = p1;
+        } else {
+            f32 dx = *(f32 *)(pod + 0x6C) - *(f32 *)(p1 + 0x6C);
+            f32 dz = *(f32 *)(pod + 0x74) - *(f32 *)(p1 + 0x74);
+            f32 dist1 = dx * dx + dz * dz;
+            dx = *(f32 *)(pod + 0x6C) - *(f32 *)(p2 + 0x6C);
+            dz = *(f32 *)(pod + 0x74) - *(f32 *)(p2 + 0x74);
+            closest = p2;
+            if (dist1 < dx * dx + dz * dz) {
+                closest = p1;
+            }
+        }
+    }
+
+    MoveSockPosition(*(void **)((u8 *)lbl_80409410 + 0x2DC), pod + 0x600, lbl_804099FC, &sock);
+    if (closest != NULL) {
+        f32 dist;
+        f32 desired;
+        s32 can_fire;
+        dist = fn_8009CB2C(*(void **)((u8 *)lbl_80409410 + 0x2DC), closest + 0x600)
+             - fn_8009CB2C(*(void **)((u8 *)lbl_80409410 + 0x2DC), pod + 0x600)
+             + lbl_80409D34;
+        if (fn_8009CB2C(*(void **)((u8 *)lbl_80409410 + 0x2DC), pod + 0x600)
+            > fn_8009CB2C(*(void **)((u8 *)lbl_80409410 + 0x2DC), closest + 0x600)) {
+            can_fire = 1;
+        } else {
+            can_fire = 1;
+        }
+        desired = (dist / lbl_80409D1C + 1.0f) * lbl_8040AFE8;
+        if (*(f32 *)(pod + 0xF04) > desired) {
+            *(f32 *)(pod + 0xF04) -= lbl_80409D20;
+            if (*(f32 *)(pod + 0xF04) < desired) {
+                *(f32 *)(pod + 0xF04) = desired;
+            }
+        } else if (*(f32 *)(pod + 0xF04) < desired) {
+            *(f32 *)(pod + 0xF04) += lbl_80409D20;
+            if (*(f32 *)(pod + 0xF04) > desired) {
+                *(f32 *)(pod + 0xF04) = desired;
+            }
+        }
+        if (*(f32 *)(pod + 0xF04) > lbl_80409D24) {
+            *(f32 *)(pod + 0xF04) = lbl_80409D24;
+        } else if (*(f32 *)(pod + 0xF04) < lbl_80409D28) {
+            *(f32 *)(pod + 0xF04) = lbl_80409D28;
+        }
+
+        NuVecSub(&d0, closest + 0x6C, closest + 0x608);
+        NuVecRotateY(&d0, &d0, -(s32)*(u16 *)(closest + 0x626));
+        NuVecSub(&d1, pod + 0x6C, pod + 0x608);
+        NuVecRotateY(&d1, &d1, -(s32)*(u16 *)(pod + 0x626));
+
+        target.x = d1.x * lbl_80409D18 + d0.x * (1.0f - lbl_80409D18);
+        target.z = 0.0f;
+        target.y = 0.0f;
+        NuVecAdd(&target, &target, &sock.rail_point);
+
+        ai->timer += lbl_80408E9C;
+        if (ai->timer > lbl_80409D30) {
+            if (can_fire) {
+                if (lbl_80409D2C != 0) {
+                    if (fn_8014D5A0((f32 *)(pod + 0x1AC)) != 0) {
+                        ai->timer = 0.0f;
+                    }
+                } else if (fn_800130F4(lbl_802E9C28) != 0) {
+                    from.x = *(f32 *)(pod + 0x6C);
+                    from.y = *(f32 *)(pod + 0x70) + 1.0f;
+                    from.z = *(f32 *)(pod + 0x74);
+                    NuVecSub(&dir, closest + 0x78, pod + 0x78);
+                    fn_80103BC8(&hit, &from, (struct mine_vec_s *)(closest + 0x90), &dir, lbl_80409CD4, lbl_80409CD8);
+                    NuVecAdd(&hit, &hit, pod + 0x78);
+                    fn_8000DC80(&mtx, &from);
+                    part = lbl_801BB478;
+                    part.mtx = &mtx;
+                    part.vel = &hit;
+                    part.f14 = 0.1f;
+                    part.f18 = 0.1f;
+                    part.f1C = lbl_80409CD8;
+                    part.f28 = 0;
+                    part.f24 = lbl_802E9C28;
+                    part.f30 = 0x29B;
+                    part.collide = (void *)PartCollide;
+                    part.f8C = lbl_80408E9C;
+                    fn_80072410(&part);
+                    ai->timer = 0.0f;
+                }
+            }
+        }
+    } else {
+        *(f32 *)(pod + 0xF04) = 1.0f;
+        target = sock.rail_point;
+    }
+
+    AIMoveInstruction(obj, &target, NULL, 1, 0.0f, 0.0f);
+    return 0;
+}
 
 void fn_8014FE90(void) {
     void *temp_r0;
