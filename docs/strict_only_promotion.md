@@ -1,15 +1,12 @@
 # Strict-only promotion
 
-A **strict-only** function passes `verify_fn.py --strict-symbols` but scores below 100% in
-objdiff, so `matching_progress.py` does not count it. objdiff counts a literal only when it
-sits at its retail section-relative `.rodata` offset, so the function waits on its unit's
-`.rodata` layout, not on its code. Fixing the layout counts every strict-only function in
-the unit at once, without matching new code.
-
-**Measured rate.** The 2026-12-01 lead thread counted about 52 KB with this lane in seven
-PRs (#349–#358) in about two hours. In the same week, hillclimb hand-matching runs
-typically counted 0–1 functions each. Use the [yield plan](strategy.md) to rank free units. The parked table records
-the evidence needed to reopen each blocked unit.
+A **strict-only** function passes `verify_fn.py --strict-symbols` but scores
+below 100% in objdiff because its literals do not sit at their retail
+section-relative `.rodata` offsets. Fixing the unit's `.rodata` layout counts
+every strict-only function in that unit at once without matching new code.
+Use the [yield plan](strategy.md) to rank free units; the
+[parked table](#parked-units) records blocked units and the evidence needed to
+reopen them.
 
 ## Promotion dependencies
 
@@ -18,128 +15,100 @@ python3 tools/promotion_deps.py
 python3 tools/promotion_deps.py --unit auto/nu3d/ngc/nuqfnt_ngc_2 --json
 ```
 
-After `tools/build-quiet`, inspect all named splits or one unit without its extension.
-Unlinked units appear first, ordered by fewest uncounted bytes and then most counted
-bytes. Source-linked units follow for reference. The totals include strict-only
-functions once and charge the whole size of each uncounted data section. Generated
-gap units have no named split and are outside this inventory.
+After `tools/build-quiet`, inspect all named splits or one unit (unlinked units
+first, ordered by fewest uncounted bytes then most counted bytes; source-linked
+units follow; generated gap units are excluded). Totals include strict-only
+functions once and charge the full size of each uncounted data section.
 
-Missing functions lack a definition in the built source object. Other unmatched
-functions show the [best known score](sprint_workflow.md#target-selection-by-expected-yield).
-Strict-only rows use `strict_gap.py` and compare literal offsets with `rodata_layout.py`.
-When offsets do not explain the gap, inspect aliases and relocation targets.
-The report shows the first full-unit refusal from `verify_unit.py` and checks retail
-DOL ranges and BSS addresses for linked sources. Zero remaining bytes can still
-leave relocation or link work. For example, `auto/nucore/nufile_3` at `305c780b`
-has all 804 B counted and a relocation difference at `.text+0x1c`.
-Run the [promotion checks](code_matching_workflow.md#promotion) before accepting a unit.
+Unmatched functions show the
+[best known score](sprint_workflow.md#target-selection-by-expected-yield).
+Strict-only rows compare literal offsets with `rodata_layout.py` (when offsets
+do not explain the gap, inspect aliases and relocation targets). The report
+includes the first `verify_unit.py` refusal and checks retail DOL ranges and
+BSS addresses for linked sources. Zero remaining bytes can still leave
+relocation or link work; run [promotion checks](code_matching_workflow.md#promotion)
+before accepting a unit.
 
 ## Loop
 
-1. **Start.** Run `python3 tools/kickoff.py --start-lane strict-only --model MODEL`. It takes the unit with
-   the most strict-only bytes that no other checkout claims and the parked table below does not
-   list, claims it, saves the objdiff report to `work/report-before-LEAF.json` and prints this
-   loop's commands for the unit. It refuses when a tracked source or config file is newer
-   than the objdiff report (after a branch switch, say): run `bash build.sh` first. `--unit UNIT` names a unit. `kickoff.py` (the `strict-only` line),
-   `rodata_layout.py gap` and `rodata_promote.py boundaries` show the whole ranking.
-2. **Fix the TU boundaries first** (`boundaries`). A ProDG TU's `.rodata` is 8-aligned and
-   opens with a `VuMath.h` header copy (0x4C bytes). Read the output this way:
-   - *One header copy late*: the range starts 4 mod 8, and a copy ends right before it.
-     Move the `.rodata` start back to the copy, and carry the copy as a placeholder or with
-     `#include "numath/VuMath.h"`. Examples: gcutscn (#358), audio (#352).
-   - *Head belongs to the previous TU*: no copy at the start, and the first copy is inside
-     the range. The functions before that copy (the listed head functions) are the tail of
-     the previous TU; its `__FILE__` names often confirm it. Move `.text` and `.rodata` to
-     the copy, and move those functions into the previous unit's source or a new unit.
-     Example: terrain/HVQM4 (#355).
-   - *Several TUs in one unit*: `VuMath.h` copies sit inside the range. Run
-     `python3 tools/rodata_promote.py split UNIT` to see the cut: one piece per copy, `.text`
-     cut where each function's `.rodata` references fall, and functions without `.rodata`
-     references placed by their `.data`/`.bss`/`.sdata`/`.sbss` references. `--write` rewrites
-     `splits.txt`, `configure.py` (new pieces as `NonMatching`), `symbols.txt` (string symbols
-     that cross a cut shrink) and the sources. The piece whose `__FILE__` matches keeps the unit
-     name; the others are `UNIT_2`, `UNIT_3`, and so on. A head without a copy goes to the
-     previous unit, with the declarations the moved code needs; when the previous source
-     uses other types for the same names (nuqfnt: about 20 clashes with `nuportal_gen.c`),
-     add `--head-unit` to put the head in a new `PREVIOUS_N` unit linked before UNIT instead.
-     The head starts 4 mod 8, so as its own object any double it uses lands 4 bytes off:
-     prefer appending when the head's functions use doubles (ps2dma's head went into `ngcapi.c`).
-     A piece with no C definitions (all asm) gets no source file, since an empty object fails
-     `dtk elf fixup`. Run it against target objects
-     built from the original splits: after a failed build, restore `splits.txt` and rebuild
-     before splitting again (`split` refuses a target object whose `.text` size disagrees
-     with `splits.txt`). Example: `nuportal_gen` (four pieces and a tail for `NuHGobjEval`).
-     `split UNIT --promote` runs the whole pass: base build, `--write`, configure and
-     resplit, then per piece drop the old unit's placeholders and run `order`, `literals`,
-     `asm-pools` and `place --write`, build and `gate` every piece. It keeps the split only
-     when every gate exits 0 and a function is newly counted; otherwise it restores
-     `splits.txt`, `symbols.txt`, `configure.py` and the sources, deletes the new pieces and
-     rebuilds. `place` adds the `numath/VuMath.h` include for a piece whose `.rodata` opens
-     with the copy, stripped-word placeholders for retail runs the build never emits, and an
-     `inline` move for a public function whose strings precede its code (deferred inline).
-   - A boundary moves only on this retail evidence (AGENTS.md: no split without it).
+1. **Start.** Run `python3 tools/kickoff.py --start-lane strict-only --model MODEL`
+   (`--unit UNIT` picks one explicitly). It selects the largest unparked,
+   unclaimed strict-only unit, claims it, saves the baseline report to
+   `work/report-before-LEAF.json` and prints the unit's commands. Rebuild with
+   `bash build.sh` first if sources or configs are newer than the report.
+   `rodata_layout.py gap` and `rodata_promote.py boundaries` list the full
+   ranking.
+2. **Fix TU boundaries first (`boundaries` / `split`).** A ProDG TU's `.rodata`
+   is 8-aligned and opens with a `VuMath.h` header copy (`0x4C` bytes).
+   Move boundaries only on this retail evidence:
+   - *One header copy late* (start is 4 mod 8 with a copy immediately before):
+     move `.rodata` start back to the copy and carry it via placeholder or
+     `#include "numath/VuMath.h"`.
+   - *Head belongs to previous TU* (no copy at start, first copy inside range):
+     move `.text` and `.rodata` to the copy and move the head functions into
+     the previous unit or a new unit.
+   - *Several TUs in one unit* (internal `VuMath.h` copies): inspect with
+     `python3 tools/rodata_promote.py split UNIT` and apply with `--write`
+     (rewrites `splits.txt`, `configure.py`, `symbols.txt` and sources; pieces
+     are `UNIT`, `UNIT_2`, ...; add `--head-unit` when appending the head to
+     the previous unit causes declaration clashes, though prefer appending if
+     the head uses doubles since a standalone 4-mod-8 head shifts doubles by 4
+     bytes). Pieces with no C definitions get no source file (empty objects
+     fail `dtk elf fixup`). Run `split` against target objects built from the
+     original splits.
+   - `split UNIT --promote` runs the whole pass (base build, `--write`,
+     resplit, drop old placeholders, `order`, `literals`, `asm-pools`,
+     `place --write`, build and `gate` every piece) and rolls back cleanly
+     unless every gate passes and at least one function is newly counted.
 3. **Retail `.text` order.** Run `python3 tools/rodata_promote.py order UNIT --write`.
-   Pools are emitted in definition order. Placeholder chunks stay with the definition that
-   follows them.
-4. **Deferred inline functions.** When a run of functions has its strings at their
-   definitions but its code and float pools after everything else, mark them public
-   `inline` (`order UNIT --inline FN... --write`). Then fix what it reports: define each
-   one after all of its direct callers, and declare the prototypes in retail `.text` order.
-   See [build configuration](build_config.md#deferred-inline-functions).
-5. **Literals and placeholders.** Use literals instead of `extern lbl_` pool labels:
-   `python3 tools/rodata_promote.py literals UNIT --write` rewrites `lbl[0]` float and double
-   labels and bare string labels from the retail bytes, and lists the uses it left alone.
-   Generate `static const unk_<ADDR>` placeholders for stripped and asm-only pools with
-   `rodata_layout.py placeholders UNIT LO HI`. `python3 tools/rodata_promote.py asm-pools UNIT
-   --write` does this for every run of pools that only functions without a C definition refer
-   to, and puts each run before the first definition whose literals follow it. A string retail emits between a function's
-   strings and its float pool goes in a function-scope `static const char[]` at the end of
-   the body. Iterate with `python3 tools/rodata_layout.py diff UNIT` until the functions you
-   want sit at retail offsets.
-
-   Then run `python3 tools/rodata_promote.py place UNIT [FN...] --write`. It applies the
-   placement edits that the hand-matched promotions needed: it splits an `unk_*` placeholder at
-   a function's retail pool and moves the function and its declarations there (#399). It
-   defines a `.rodata` label over its stub with the retail bytes and gives a local a dead
-   initializer so the float pool follows retail order (#397). It also forces constants of
-   8 bytes or less out of `.sdata2` and merges an interior label that no source spells into
-   its outer symbol (#395). It keeps a candidate only when no function's score falls,
-   rebuilds and repeats. It exits 0 when every target reaches 100%. `rodata_promote.py
-   words UNIT [LO HI] [--runs]` and `objdiff UNIT [FN]` show what remains.
-   When retail names an interior label `TY` that the build reaches as `BY+K` and other sources
-   spell `TY`, so the merge does not apply (the alias-blocked class), `place` tries
-   per-use spellings: `BY` as a base offset from `TY`, the same address through a pointer local,
-   the whole access (`BY[N]`, `BY.f`, `(T)BY`, `((T *)BY)->f`) as a separate extern `TY`, as an
-   overlay read at `TY`, and with the other uses rebased on `TY`. Object-like macros that name
-   `BY` are expanded first. It keeps a spelling only when the function also strict-verifies.
-6. **Symbols.** A string symbol sized over several strings makes strict verification
-   report "MATCH (unverified references)". Shrink it to the string's own size, add
-   `data:string`, and add a symbol for each following string.
+   Pools emit in definition order; placeholder chunks stay attached to the
+   following definition.
+4. **Deferred inline functions.** If a run of functions emits strings at its
+   definitions but code and float pools at the end of the file, mark them
+   public `inline` (`order UNIT --inline FN... --write`), define each after all
+   direct callers, and declare prototypes in retail `.text` order
+   ([deferred inline functions](build_config.md#deferred-inline-functions)).
+5. **Literals, placeholders and placement.**
+   - `python3 tools/rodata_promote.py literals UNIT --write` replaces `lbl[0]`
+     float/double and bare string labels with literals from retail bytes and
+     lists untouched uses.
+   - `python3 tools/rodata_layout.py placeholders UNIT LO HI` generates
+     `static const unk_<ADDR>` placeholders for stripped/asm-only pools;
+     `python3 tools/rodata_promote.py asm-pools UNIT --write` automates this
+     for pools used only by asm functions. A string emitted between a
+     function's strings and its float pool goes in a function-scope
+     `static const char[]` at the end of the body. Iterate with
+     `python3 tools/rodata_layout.py diff UNIT`.
+   - `python3 tools/rodata_promote.py place UNIT [FN...] --write` automates
+     placeholder splitting/function moves, defining `.rodata` labels over
+     stubs, dead initializers for float-pool order, forcing ≤8 B constants out
+     of `.sdata2`, merging unreferenced interior labels, and per-use alias
+     spellings (base offset, pointer local, separate extern, overlay, rebase;
+     expanding macros first) while keeping every edit only if no score drops
+     and strict verification holds. Use `rodata_promote.py words UNIT [LO HI] [--runs]`
+     and `objdiff UNIT [FN]` to inspect what remains.
+6. **Symbols.** When a string symbol spans several strings (`MATCH (unverified references)`),
+   shrink it to the string's own size with `data:string` and add symbols for
+   the following strings.
 7. **Gate.** Run `bash build.sh`, then
    `python3 tools/rodata_promote.py gate UNIT --base work/report-before.json --markdown`.
-   It checks that the whole DOL is byte-identical, that no function's score fell, and that
-   every source function in the unit strict-verifies. A function that scored below 100%
-   before and after the change is a known code mismatch: the gate lists it but does not
-   block on it, because objdiff does not count it. It also lists the newly counted
-   functions and prints the PR evidence block. Ship only when it exits 0.
-8. **Ship.** Open one PR per unit and add a row to gap 9 in
-   [workflow gaps](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout). Finish with
-   `python3 tools/sprint_finish.py FN... --unit UNIT --merge`, naming the gate's newly counted
-   functions. It marks the claim finished, and the claim keeps the unit from other runs while
-   the PR is open. If the unit will not gate, revert it and run
-   `python3 tools/kickoff.py --park-strict UNIT "blocker; next: idea"`. That writes the
-   parked-table row for the docs PR and a shared park record, so other local runs skip the
-   unit at once instead of after the PR merges.
+   Verifies byte-identical DOL, zero score regressions, strict verification of
+   every source function (existing below-100% mismatches are listed without
+   blocking) and prints newly counted functions and the PR evidence block. Ship
+   only on exit 0.
+8. **Ship or park.** Open one PR per unit and add a row to gap 9 in
+   [workflow gaps](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout).
+   Finish with `python3 tools/sprint_finish.py FN... --unit UNIT --merge`
+   naming the newly counted functions. If the unit will not gate, revert and
+   run `python3 tools/kickoff.py --park-strict UNIT "blocker; next: idea"` to
+   update the parked table below and write a shared park record immediately.
 
 ## Unattended runs
 
-Hillclimb runs add `--source-only`. It skips units whose `.rodata` start is wrong: hillclimb
-holds any PR that changes `config/GL5E4F/splits.txt` or `symbols.txt` until someone reviews
-it, so boundary moves belong to interactive threads, one unit per PR. A run works one unit at
-a time, ships each gated unit as its own PR, and starts the lane again for the next unit while
-`hillclimb budget` allows. When the lane prints that no unit is free, the run takes the plan's
-next item. A unit that only needs a `symbols.txt` string split can still ship; its PR waits for
-review.
+Unattended runs pass `--source-only` to skip units requiring `splits.txt` or
+`symbols.txt` boundary moves (which wait for human review, one unit per PR).
+A unit needing only a `symbols.txt` string split can still ship for review.
+Work one unit per PR until no unit is free, then take the plan's next item.
 
 ## Parked units
 
@@ -163,69 +132,40 @@ this checkout's. Remove a row when its blocker is gone.
 
 ## Pitfalls seen
 
-- Hoisting definitions can move a `#undef` above the bodies that use the macro. The call
-  then compiles as an implicit function call (gcutscn `GCUT_SAMPLE`). Leave directives in
-  place.
-- A public `inline` function defined before one of its callers is inlined into it, and
-  `__attribute__((noinline))` does not stop that. `order --inline` reports such callers.
-- A 4-mod-8 range with a retail double inside cannot match from the start of an object:
-  the boundary is wrong. Never pad around it.
-- Old placeholder files carry filler stubs (`static inline ... unk_ADDR_stub(void) { return "~p0000C"; }`)
-  whose strings stood in for 4- or 8-byte gaps. Once the layout reaches retail, replace each with the
-  retail words (`__attribute__((section(".rodata")))` for 8 bytes or less) or the string the function
-  really uses. Placeholder names can be 4 bytes off: check the first word against retail.
-- Running `literals` over a file whose placeholders already cover the C pools duplicates every pool.
-  Fix those layouts from a word-level diff instead: trim the placeholder words a function's pool
-  supplies, cut a placeholder where a C function's pool sits inside it, or give a literal back to a
-  function whose retail pool follows its strings (`KaminoEReset`).
-- `literals` reads the split object `build/GL5E4F/obj/UNIT.o`. After a boundary move it
-  refuses until `bash build.sh` has rebuilt that object at the new size.
-- A const array of 8 bytes or less (a short string such as `"GP"`) goes to `.sdata2`. Keep
-  it in `.rodata` with `__attribute__((section(".rodata")))`.
-- `split` names each piece after its own `__FILE__` paths and prints a TU that has no
-  functions as "folded in". Each piece gets a prototype for every function it calls in
-  another piece; without one, an implicit `int` call turns a `u32` return into signed
-  conversions with a different double constant (`fn_800376AC`).
-- Hoisting keeps in place a declaration of a function the file declares in more than one
-  form. A K&R `memset();` before a call emits `crclr cr1eq`; moving the prototyped
-  declaration above that call breaks the match (`fn_80034008`).
-- `order` adds prototypes for callbacks its moves leave undeclared, and prints a `macro:`
-  warning when an `#undef` lands before its `#define`.
-- Code at 100% that refers to an asm-only function's pool still needs that pool's bytes as
-  a placeholder at the asm function's position.
-- `order` hoists shared declarations (including `struct tag;` forward declarations) above
-  the first body before it moves bodies.
-- A split hoists shared declarations above the first body so `order` can move bodies. A
-  `#define` used once moves with them: `va-ppc.h` needs its `_STDARG_H` define above the
-  `#include`, or varargs functions fall from 100% to about 70%.
-- Retail can emit a file's strings before every function's pool (nurndr: the `nudlist_gen.h`
-  check, `__FILE__` and the stripped `NuRndrItem` messages). Named file-scope `static const char`
-  arrays at those positions reproduce it; shrink the covering `symbols.txt` label to each
-  string's size (with its NUL) so strict verification can check the reference.
-- `order` can move a function below another function's local `#define` (force: the
-  `lbl_80409410` cast macro of `fn_80126BF0`), so the next function reads the label through
-  the macro and loses its `@sda21` load. Put the `#undef` back right after the function that
-  owns the macro.
-- Retail can emit one function's string ahead of earlier functions' pools (force:
-  `RattleForce`'s `"LegShakeL"` before `fn_801261FC`). A named file-scope string at that
-  position reproduces it.
-- A pool constant that retail emits first although the code uses it later can come from a
-  dead initializer: `fn_801220A8` matches with `f32 amount = 0.0f;` at the top, and its `0.0f`
-  moves ahead of `1.0f`.
-- A pool can still differ in order inside one function when GCC creates the constants in
-  another order than retail. `NuAnimCurveSetApplyBlendToJoint2` (`nuportal_gen_3`) emits
-  `1.0f` after `10430.378f`; retail has it right after `-1.0f`. Fixed (#381) by reading
-  `-1.0f` and `1.0f` through `extern const f32 lbl_801907D4[], lbl_801907D8[];` with a
-  `section(".rodata")` placeholder before the function carrying their words.
-- A literal can change code that matched through an extern pool label: GCC keeps an extern
-  label's address in a register across a loop, but folds a literal (pickups `fn_8013E34C`:
-  `lis r24, lbl_801AED54@ha` hoisted). Keep the extern for the use and give it its bytes with
-  `static const f32 name[1] __asm__("lbl_801AED54") __attribute__((section(".rodata"))) = { 0.2f };`
-  at the retail position.
-- `asm-pools` puts an asm-only function's pool before the first definition whose literals
-  follow it. When another function's strings sit between them in retail (pickups: the
-  `fn_8013EF38` strings after `fn_8013DB18`'s pool), move the placeholder to the asm
-  function's `.text` position.
-- A word C code reads through its retail label (`extern f32 lbl_ADDR[]`) is not emitted by
-  that function, so `asm-pools` keeps it in the run (ngcapi `lbl_80192B78`, read by
-  `fn_80037FEC`).
+- **Preprocessor directives and local macros:** leave `#define`/`#undef` in
+  place when hoisting (`order` warns on `#undef` before `#define`, and moving
+  a function below another function's local `#define` can break `@sda21` loads;
+  put `#undef` right after the owning function). A `#define` used once moves
+  with hoisted declarations (keep `_STDARG_H` above `#include "va-ppc.h"`).
+- **Public `inline` functions:** defined before a caller, they get inlined even
+  with `__attribute__((noinline))` (`order --inline` reports such callers).
+- **4-mod-8 ranges with doubles:** never pad around them; the boundary is
+  wrong.
+- **Short constants (≤8 B):** ProDG routes them to `.sdata2`; force them into
+  `.rodata` with `__attribute__((section(".rodata")))`.
+- **Placeholders and `literals`:** replace legacy filler stubs
+  (`unk_ADDR_stub`) with retail words or real strings (check the first word;
+  names can be 4 B off). Running `literals` when placeholders already cover C
+  pools duplicates pools—trim/cut placeholders from a word-level diff instead.
+  `literals` reads `build/GL5E4F/obj/UNIT.o` and refuses after a boundary move
+  until `bash build.sh` rebuilds it.
+- **Cross-piece prototypes and K&R calls:** `split` emits prototypes for calls
+  across pieces (without one, implicit `int` changes `u32` return conversions)
+  and keeps duplicate-form declarations (like K&R `memset();` for `crclr cr1eq`)
+  in place. `order` hoists shared/forward declarations and adds missing
+  callback prototypes.
+- **Asm-only pools and extern-read words:** code at 100% that references an
+  asm-only function's pool still needs a placeholder at the asm function's
+  `.text` position (move `asm-pools` output if another function's strings sit
+  between them). Words C reads via `extern f32 lbl_ADDR[]` stay in `asm-pools`
+  because C does not emit them.
+- **Strings emitted ahead of pools:** retail can emit file-level strings or a
+  later function's string ahead of earlier pools; reproduce with named
+  file-scope `static const char` arrays at those positions and shrink covering
+  `symbols.txt` string symbols.
+- **Per-function pool ordering:** a dead local initializer (e.g. `f32 x = 0.0f;`
+  at function top) can emit a constant earlier in the pool. If GCC still emits
+  pool entries out of order, or if switching from an extern label to a literal
+  changes hoisting across a loop, keep the `extern const f32 lbl_X[]` for code
+  uses and place a `section(".rodata")` definition (with `__asm__("lbl_X")`
+  when needed) at the retail offset.
