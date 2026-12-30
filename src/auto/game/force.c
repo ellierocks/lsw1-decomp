@@ -801,8 +801,225 @@ void fn_80123B34(NUFORCEOBJECT *arg0) {
 }
 
 
-/* Pool of asm-only fn_80123E98, fn_80124438, fn_80124930, ProcessForceObject (retail .rodata 0x801ACCC4..0x801ACD14). */
-static const u32 unk_801ACCC4[20] = { 0, 0x3F800000, 0x3DCCCCCD, 0x40A00000, 0x49F42400, 0, 0x3F800000, 0x3DCCCCCD, 0xBF800000, 0x40A00000, 0, 0x3F800000, 0x3DCCCCCD, 0x40A00000, 0x49F42400, 0xBF800000, 0, 0x40A00000, 0x49F42400, 0x3DCCCCCD };
+/* Pool of asm-only fn_80123E98, fn_80124438 (retail .rodata 0x801ACCC4..0x801ACCEC). */
+static const u32 unk_801ACCC4[10] = { 0, 0x3F800000, 0x3DCCCCCD, 0x40A00000, 0x49F42400, 0, 0x3F800000, 0x3DCCCCCD, 0xBF800000, 0x40A00000 };
+
+extern f32 lbl_8040998C;
+void fn_80126A84(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode);
+
+void fn_80124930(NUFORCEOBJECT *arg0, f32 *arg1) {
+    struct nuinstanim_s *anim;
+    f32 end;
+    f32 ltime;
+    f32 val = 0.0f;
+    s16 idx;
+
+    anim = fn_8001384C(&arg0->special);
+    idx = *(s16 *)((s8 *)arg0->params + 0xA);
+    end = *arg0->special.scene->instanim_data[anim->anim_ix];
+    if (!(arg0->flags & 0x80)) {
+        if (idx > -1) {
+            val = ((NUFORCESLOT *)SCENE_G->groups)[idx].timer;
+        }
+        ltime = anim->ltime;
+        lbl_8040998C = (1.0f / (end - 1.0f)) * (ltime - 1.0f);
+        if (anim->flags >= 0 && ltime >= end) {
+            if (!(arg0->flags & 1)) {
+                s32 mode = arg0->params->unk4;
+                if (mode == 0xA || mode == 0x14 || mode == 0x15 || mode == 0x16 || mode == 0x17 || mode == 0x18) {
+                    fn_80126A84(arg0, (NUFORCESLOT *)SCENE_G->groups, (s32)idx, arg0->params->unk4);
+                } else {
+                    arg0->timer = arg0->params->unk20;
+                }
+                if (!(arg0->params->unk14 & 0x100000)) {
+                    if (arg0 != NULL) {
+                        if (arg0->actor != NULL) {
+                            if (!(arg0->flags & 0x80) && (arg0->actor->flags20C & 0x01000000) && !(arg0->flags & 1)) {
+                                fn_800AC020(*arg0->actor->player->unk61C, 0.1f);
+                            }
+                            fn_80103590(arg0->actor, 0);
+                            arg0->actor->player->object = NULL;
+                            arg0->actor = NULL;
+                        }
+                        arg0->flags = (arg0->flags & 0xFF05) | 1;
+                    }
+                } else {
+                    arg0->flags |= 1;
+                }
+                if (lbl_8040AFB8 == 0 || !((u32)(lbl_803ED4B0[(s16)arg0->unkAC / 64] >> (arg0->unkAC & 0x3F)) & 1)) {
+                    if (arg0->unkAF == 0) {
+                        if (arg0->params->unk24 > 0 || arg0->params->unk28 != 0) {
+                            fn_8013CBAC(arg0->params->unk24, fn_8013EDCC(), (u8 *)arg0 + 0xD4,
+                                        (u8 *)arg0->params + 0x38, -1, 0,
+                                        (arg0->params->unk14 >> 0x13) & 1, 5.0f,
+                                        arg0->params->unk44, 2.0e+06f);
+                        }
+                        arg0->unkAF = 1;
+                    }
+                }
+                if (arg0->slotIds[1] != -1) {
+                    if (lbl_804011EC[(s16)arg0->unkAC] == 0) {
+                        lbl_804011EC[(s16)arg0->unkAC] = 1;
+                        fn_8006DE5C(arg0->slotIds[1], &arg0->unkC1[0x13]);
+                    }
+                }
+            }
+            if (!(arg0->params->unk14 & 0x100000)) {
+                arg0->flags &= 0xFFFD;
+            }
+        } else if (!(arg0->flags & 1)) {
+            f32 rate;
+            anim->flags |= 0x80000000;
+            rate = arg0->rate;
+            if (rate > 1.0f) {
+                arg0->rate = rate - lbl_80408E9C * 5.0f;
+                if (arg0->rate < 1.0f) {
+                    arg0->rate = 1.0f;
+                }
+            } else if (rate < 1.0f) {
+                arg0->rate = lbl_80408E9C * 5.0f + rate;
+                if (arg0->rate > 1.0f) {
+                    arg0->rate = 1.0f;
+                }
+            }
+            *arg1 = 0.0f;
+            {
+                s32 mode = arg0->params->unk4;
+                if (mode == 0xA || mode == 0x14 || mode == 0x15 || mode == 0x16 || mode == 0x17 || mode == 0x18) {
+                    *arg1 = lbl_8040998C * val;
+                }
+            }
+            anim->tfactor = *(f32 *)((s8 *)anim + 0x54) * arg0->rate;
+            if (fn_800130F4((struct nuhspecial_s *)arg0->unk34) != 0) {
+                anim = fn_8001384C((struct nuhspecial_s *)arg0->unk34);
+                if (anim != NULL) {
+                    s32 mode;
+                    anim->flags |= 0x80000000;
+                    anim->tfactor = *(f32 *)((s8 *)anim + 0x54) * arg0->rate;
+                    mode = arg0->params->unk4;
+                    if (mode != 0xA && mode != 0x16) {
+                        NUFORCEPOSOBJ *posObj = (NUFORCEPOSOBJ *)fn_80013550((s32)arg0->unk34);
+                        s32 mode2 = arg0->params->unk4;
+                        f32 offset = *arg1;
+                        posObj->pos = *(struct nuvec_s *)(arg0->unk34 + 0xC);
+                        switch (mode2) {
+                        case 20:
+                            posObj->pos.x += offset;
+                            break;
+                        case 21:
+                            posObj->pos.x -= offset;
+                            break;
+                        case 10:
+                            posObj->pos.y += offset;
+                            break;
+                        case 22:
+                            posObj->pos.y -= offset;
+                            break;
+                        case 23:
+                            posObj->pos.z += offset;
+                            break;
+                        case 24:
+                            posObj->pos.z -= offset;
+                            break;
+                        }
+                    }
+                }
+            }
+            lbl_804011EC[(s16)arg0->unkAC] = 0;
+        }
+    } else if (anim->ltime > 1.0f && !(arg0->flags & 1)) {
+        f32 rate;
+        anim->flags |= 0x80000000;
+        *arg1 = val;
+        {
+            s32 mode = arg0->params->unk4;
+            if (mode == 0xA || mode == 0x14 || mode == 0x15 || mode == 0x16 || mode == 0x17 || mode == 0x18) {
+                if (idx > -1) {
+                    val = ((NUFORCESLOT *)SCENE_G->groups)[idx].timer;
+                }
+                lbl_8040998C = (1.0f / (end - 1.0f)) * (anim->ltime - 1.0f);
+                *arg1 = lbl_8040998C * val;
+            }
+        }
+        rate = arg0->rate;
+        if (rate > -1.0f) {
+            arg0->rate = rate - lbl_80408E9C * 5.0f;
+            if (arg0->rate < -1.0f) {
+                arg0->rate = -1.0f;
+            }
+        } else if (rate < -1.0f) {
+            arg0->rate = lbl_80408E9C * 5.0f + rate;
+            if (arg0->rate > -1.0f) {
+                arg0->rate = -1.0f;
+            }
+        }
+        anim->tfactor = *(f32 *)((s8 *)anim + 0x54) * arg0->rate;
+        {
+            NUFORCEPOSOBJ *posObj = (NUFORCEPOSOBJ *)fn_80013550((s32)&arg0->special);
+            s32 mode2 = arg0->params->unk4;
+            f32 offset = *arg1;
+            posObj->pos = arg0->origin;
+            switch (mode2) {
+            case 20:
+                posObj->pos.x += offset;
+                break;
+            case 21:
+                posObj->pos.x -= offset;
+                break;
+            case 10:
+                posObj->pos.y += offset;
+                break;
+            case 22:
+                posObj->pos.y -= offset;
+                break;
+            case 23:
+                posObj->pos.z += offset;
+                break;
+            case 24:
+                posObj->pos.z -= offset;
+                break;
+            }
+        }
+        if (fn_800130F4((struct nuhspecial_s *)arg0->unk34) != 0) {
+            anim = fn_8001384C((struct nuhspecial_s *)arg0->unk34);
+            if (anim != NULL) {
+                s32 mode;
+                anim->flags |= 0x80000000;
+                anim->tfactor = *(f32 *)((s8 *)anim + 0x54) * arg0->rate;
+                mode = arg0->params->unk4;
+                if (mode != 0xA && mode != 0x16) {
+                    NUFORCEPOSOBJ *posObj = (NUFORCEPOSOBJ *)fn_80013550((s32)arg0->unk34);
+                    s32 mode2 = arg0->params->unk4;
+                    f32 offset = *arg1;
+                    posObj->pos = *(struct nuvec_s *)(arg0->unk34 + 0xC);
+                    switch (mode2) {
+                    case 20:
+                        posObj->pos.x += offset;
+                        break;
+                    case 21:
+                        posObj->pos.x -= offset;
+                        break;
+                    case 10:
+                        posObj->pos.y += offset;
+                        break;
+                    case 22:
+                        posObj->pos.y -= offset;
+                        break;
+                    case 23:
+                        posObj->pos.z += offset;
+                        break;
+                    case 24:
+                        posObj->pos.z -= offset;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* Pool of asm-only ProcessForceObject (retail .rodata 0x801ACD04..0x801ACD14). */
+static const u32 unk_801ACD04[4] = { 0, 0x40A00000, 0x49F42400, 0x3DCCCCCD };
 
 void fn_801258B4(void) {
     NUFORCEOBJECT *object;
