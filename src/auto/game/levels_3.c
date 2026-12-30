@@ -6354,8 +6354,8 @@ void KaminoDInit(void) {
 
 
 static const u32 unk_801A2260[1] __attribute__((section(".rodata"))) = { 0x40400000 };
-/* Retail .rodata 0x801A2264..0x801A2480 (pools of the functions above). */
-static const u32 unk_801A2264[135] = {
+/* Retail .rodata 0x801A2264..0x801A2354 (pools of the functions above). */
+static const u32 unk_801A2264[60] = {
     0x40A00000, 0x49F42400, 0x646F745F, 0x6F66665F, 0x30256400, 0x646F745F, 0x6F66665F, 0x25640000,
     0x646F745F, 0x666C6173, 0x685F3025, 0x64000000, 0x646F745F, 0x666C6173, 0x685F2564, 0,
     0x646F745F, 0x73656C65, 0x63745F30, 0x25640000, 0x646F745F, 0x73656C65, 0x63745F25, 0x64000000,
@@ -6363,16 +6363,232 @@ static const u32 unk_801A2264[135] = {
     0x66616465, 0x5F77696E, 0x646F7700, 0x74757272, 0x65743031, 0, 0x74757272, 0x65743032,
     0, 0x6A616E67, 0x6F666965, 0x6C643032, 0, 0x4E657874, 0x44697363, 0x6F54696C,
     0x65000000, 0x44697363, 0x6F436F6D, 0x706C6574, 0x65000000, 0x64697363, 0x6F5F6F66, 0x66000000,
-    0x64697363, 0x6F5F6F6E, 0, 0, 0x4B616D5F, 0x44697363, 0x6F466C6F, 0x6F725061,
-    0x6E656C4F, 0x6E000000, 0x4B616D5F, 0x44697363, 0x6F466C6F, 0x6F725061, 0x6E656C44, 0x6F6E6500,
-    0x4B616D5F, 0x466F7263, 0x65466965, 0x6C644F66, 0x66000000, 0x4B616D5F, 0x466F7263, 0x65466965,
-    0x6C644C70, 0, 0x4B616D5F, 0x53706172, 0x6B4C7000, 0, 0, 0x43300000,
-    0x80000000, 0x3F800000, 0x6C696768, 0x746C6576, 0x65725F6F, 0x66665F30, 0x31000000, 0x6C696768,
-    0x746C6576, 0x65725F6F, 0x66665F30, 0x32000000, 0x6C696768, 0x746C6576, 0x65725F6F, 0x66665F30,
-    0x33000000, 0x6C696768, 0x746C6576, 0x65725F6F, 0x66665F30, 0x34000000, 0x6C696768, 0x746C6576,
-    0x65725F6F, 0x66665F30, 0x35000000, 0x6C696768, 0x746C6576, 0x65725F6F, 0x66665F30, 0x36000000,
-    0x496E506F, 0x64730000, 0x73776974, 0x63685F6C, 0x65766572, 0x5F303162, 0, 0x636C6F73,
-    0x655F7665, 0x6E747300, 0, 0x656E6462, 0x6C6F636B, 0x5F623038, 0,
+    0x64697363, 0x6F5F6F6E, 0, 0,
+};
+
+extern void *fn_80013350(void *);
+extern f32 lbl_80409254;
+extern f32 lbl_80409258;
+extern s32 lbl_8040A688;
+
+struct kaminoc_flags_s {
+    u8 f0;
+    u8 f1;
+    u8 f2;
+};
+
+struct kaminoc_arr_s {
+    s32 unk0;
+    s32 specialA[16][3];
+    s32 specialB[32][3];
+    s32 specialC[16][3];
+    s32 obstacle304;
+    s32 obstacle308;
+    u8 unk30C[0x10];
+    s8 count;
+    u8 unk31D;
+    s8 active[2];
+    f32 unk320;
+    s32 msg324;
+    s32 msg328;
+};
+
+#define KC (*(struct kaminoc_arr_s *)&lbl_802DA3A0)
+
+static inline s32 KaminoCPickTile(s32 state, s32 exclude) {
+    s32 candidates[16];
+    s32 i;
+    s32 count = 0;
+
+    for (i = 0; i < KC.count; i++) {
+        if (i != exclude && KC.unk30C[i] == state) {
+            candidates[count] = i;
+            count++;
+        }
+    }
+    if (count != 0) {
+        i = NuRand(0) % count;
+        return candidates[i];
+    }
+    return -1;
+}
+
+#define KAMINO_IN_AREA(p) \
+    ((p) != NULL && ((_area = KC.unk0), (_bit = 1ULL << *(u8 *)((u8 *)(p) + 0x291)), (*(u64 *)((u8 *)_area + 0x30) & _bit) != 0))
+
+void fn_800BF2CC(void) {
+    s32 on[2];
+    s32 i;
+    s32 _area;
+    u64 _bit;
+
+    SetAIMessage(lbl_80408F58, lbl_801A2318, KC.msg324, 0.0f);
+    SetAIMessage(lbl_80408F58, lbl_801A2328, KC.msg328, 0.0f);
+
+    switch ((s8)KC.unk31D) {
+    case 0:
+        if (KAMINO_IN_AREA(lbl_80409004) || KAMINO_IN_AREA(lbl_80409008)) {
+            KC.unk31D = 1;
+            KC.unk320 = 0.0f;
+            KC.active[0] = KaminoCPickTile(0, -1);
+            KC.active[1] = KaminoCPickTile(0, KC.active[0]);
+            if (KC.active[0] != -1 && KC.active[1] != -1) {
+                for (i = 0; i < 2; i++) {
+                    KC.unk30C[KC.active[i]] = 1;
+                }
+            }
+        }
+        break;
+    case 1: {
+        s32 p1Tile = -1;
+        for (i = 0; i < 2; i++) {
+            s8 prev;
+            struct nuvec_s *pos;
+            s32 j;
+
+            on[i] = 0;
+            prev = KC.unk30C[KC.active[i]];
+            KC.unk30C[KC.active[i]] = 1;
+            pos = (struct nuvec_s *)fn_80013350(KC.specialB[KC.active[i]]);
+            for (j = 0; j < 8; j++) {
+                u8 *p = (u8 *)gPlayer1Pointer[j];
+                if (p != NULL && (*(u32 *)(p + 0x20C) & 0x80080000) == 0x80080000 && *(u8 *)(p + 0x285) != 0) {
+                    f32 dx = pos->x - *(f32 *)(p + 0x6C);
+                    f32 dy = pos->y - *(f32 *)(p + 0x70);
+                    f32 dz = pos->z - *(f32 *)(p + 0x74);
+                    if (dx * dx + dy * dy + dz * dz < lbl_80409254 * lbl_80409254) {
+                        on[i] = 1;
+                        KC.unk30C[KC.active[i]] = 2;
+                        if (p == (u8 *)lbl_80409004) {
+                            p1Tile = KC.active[i];
+                        }
+                        break;
+                    }
+                }
+            }
+            if (prev != (s8)KC.unk30C[KC.active[i]]
+                && (s8)KC.unk30C[KC.active[i]] == 2) {
+                lbl_8040A688 = fn_800133FC(KC.specialC[KC.active[i]]) + 0x30;
+                fn_8006DCD4((s32 *)"Kam_DiscoFloorPanelOn", lbl_8040A688);
+            }
+        }
+        if (on[0] != 0 && on[1] != 0) {
+            KC.unk320 = 0.0f;
+            for (i = 0; i < 2; i++) {
+                KC.unk30C[KC.active[i]] = 3;
+            }
+            KC.active[0] = KaminoCPickTile(0, -1);
+            KC.active[1] = KaminoCPickTile(0, KC.active[0]);
+            if (KC.active[0] == -1 || KC.active[1] == -1) {
+                KC.unk31D = 2;
+                for (i = 0; i < KC.count; i++) {
+                    KC.unk30C[i] = 0;
+                }
+                if (KC.obstacle308 != 0) {
+                    fn_80105500(lbl_80409410, *(s8 *)(KC.obstacle308 + 0x71), *(s8 *)(KC.obstacle308 + 0x72), 0);
+                    fn_80107A6C(KC.obstacle308, 0);
+                    if (lbl_8040A688 != 0) {
+                        fn_8006DCD4((s32 *)"Kam_DiscoFloorPanelDone", lbl_8040A688);
+                    }
+                }
+                if (lbl_803EAF84[0xA] == 0) {
+                    lbl_803EAF84[0xA] = 1;
+                    fn_8013F0AC(0xA);
+                }
+            } else {
+                for (i = 0; i < 2; i++) {
+                    KC.unk30C[KC.active[i]] = 1;
+                }
+            }
+        } else {
+            KC.unk320 += lbl_80408E9C;
+            if (KC.unk320 > lbl_80409258) {
+                KC.unk320 = 0.0f;
+                for (i = 0; i < 2; i++) {
+                    s32 tile = KaminoCPickTile(3, -1);
+                    if (tile != -1) {
+                        KC.unk30C[tile] = 0;
+                    }
+                }
+            }
+            if (lbl_80409008 == NULL) {
+                s32 ai;
+                if (lbl_80409004 == (void *)gPlayer1Pointer[0]) {
+                    ai = gPlayer1Pointer[1];
+                } else {
+                    ai = gPlayer1Pointer[0];
+                }
+                if (ai != 0) {
+                    if (p1Tile == KC.active[0]) {
+                        SetAIMessage(lbl_80408F58, lbl_801A2318, KC.msg324, (f32)(KC.active[1] + 1));
+                    } else if (p1Tile == KC.active[1]) {
+                        SetAIMessage(lbl_80408F58, lbl_801A2318, KC.msg324, (f32)(KC.active[0] + 1));
+                    }
+                }
+            }
+        }
+        break;
+    }
+    case 2:
+        SetAIMessage(lbl_80408F58, lbl_801A2328, KC.msg328, 1.0f);
+        if (!KAMINO_IN_AREA(lbl_80409004) && !KAMINO_IN_AREA(lbl_80409008)) {
+            KaminoCReset();
+            return;
+        }
+        break;
+    }
+
+    for (i = 0; i < KC.count; i++) {
+        fn_80013200(KC.specialA[i], 0);
+        fn_80013200(KC.specialB[i], 0);
+        fn_80013200(KC.specialB[i + 16], 0);
+        fn_80013200(KC.specialC[i], 0);
+        switch ((s8)KC.unk30C[i]) {
+        case 0:
+            fn_80013200(KC.specialA[i], 1);
+            break;
+        case 1:
+            fn_80013200(KC.specialB[i], 1);
+            break;
+        case 2:
+            fn_80013200(KC.specialB[i + 16], 1);
+            break;
+        case 3:
+            fn_80013200(KC.specialC[i], 1);
+            break;
+        }
+    }
+
+    ((struct kaminoc_flags_s *)lbl_8038E7A0)->f2 = (lbl_803EAEC4[0] != 0 && (*(u16 *)(lbl_803EAEC4[0] + 0x20) & 0x101) != 0);
+    ((struct kaminoc_flags_s *)lbl_8038E7A0)->f1 = (lbl_803EAEC8[0] != 0 && (*(u16 *)(lbl_803EAEC8[0] + 0x20) & 0x101) != 0);
+    if (lbl_803EAEC4[0] != 0 && (*(u16 *)(lbl_803EAEC4[0] + 0x20) & 0x100) && !(lbl_8040B154 & 1)) {
+        lbl_8040B154 |= 1;
+        fn_8006DCD4((s32 *)"Kam_ForceFieldOff", fn_800133FC((s32 *)lbl_802DA6CC) + 0x30);
+    }
+    if (fn_800130F4((s32 *)lbl_802DA6CC) != 0
+        && ((lbl_803EAEC4[0] != 0 && !(*(u16 *)(lbl_803EAEC4[0] + 0x20) & 0x100))
+            || (lbl_803EAEC4[1] != 0 && !(*(u16 *)(lbl_803EAEC4[1] + 0x20) & 0x100)))) {
+        fn_8006DCD4((s32 *)"Kam_ForceFieldLp", fn_800133FC((s32 *)lbl_802DA6CC) + 0x30);
+    }
+    if (((struct kaminoc_flags_s *)lbl_8038E7A0)->f1 != 0) {
+        fn_8006DCD4((s32 *)"Kam_SparkLp", fn_800133FC((s32 *)(lbl_803EAEC4[0] + 4)) + 0x30);
+    }
+    if (((struct kaminoc_flags_s *)lbl_8038E7A0)->f2 != 0) {
+        fn_8006DCD4((s32 *)"Kam_SparkLp", fn_800133FC((s32 *)(lbl_803EAEC8[0] + 4)) + 0x30);
+    }
+}
+
+#undef KC
+#undef KAMINO_IN_AREA
+
+/* Retail .rodata 0x801A23CC..0x801A2480 (pools of KaminoDInit and following functions). */
+static const u32 unk_801A23CC[45] = {
+    0x6C696768, 0x746C6576, 0x65725F6F, 0x66665F30, 0x31000000, 0x6C696768, 0x746C6576, 0x65725F6F,
+    0x66665F30, 0x32000000, 0x6C696768, 0x746C6576, 0x65725F6F, 0x66665F30, 0x33000000, 0x6C696768,
+    0x746C6576, 0x65725F6F, 0x66665F30, 0x34000000, 0x6C696768, 0x746C6576, 0x65725F6F, 0x66665F30,
+    0x35000000, 0x6C696768, 0x746C6576, 0x65725F6F, 0x66665F30, 0x36000000, 0x496E506F, 0x64730000,
+    0x73776974, 0x63685F6C, 0x65766572, 0x5F303162, 0, 0x636C6F73, 0x655F7665, 0x6E747300,
+    0, 0x656E6462, 0x6C6F636B, 0x5F623038, 0,
 };
 
 void KaminoEReset(void)

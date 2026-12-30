@@ -1,5 +1,9 @@
 #include "types.h"
 
+#define _STDARG_H
+#include "sn/include/va-ppc.h"
+typedef __gnuc_va_list va_list;
+
 extern void* memset();
 
 extern void* memset(void* p, s32 c, u32 n);
@@ -195,10 +199,7 @@ void fn_800385D4(void) {
         lbl_804080F0 = temp_r3;
     }
 }
-void fn_80039BE0(void)
-{
-}
-/* Pool of asm-only fn_80038058, fn_80038210, NuInitHardware, fn_80038628, fn_800395E8 (retail .rodata 0x80192B7C..0x80192D9C). */
+/* Pool of asm-only fn_80038058, fn_80038210, fn_80038628 (retail .rodata 0x80192B7C..0x80192D4C). */
 static const u32 unk_80192B7C[9] = { 0, 0x3F800000, 0x3F8CCCCD, 0x437F0000, 0, 0x41E00000, 0, 0x40000000, 0x3C888889 };
 static const char unk_80192BA0[] = "../nu2api.legogc/numath/ngc/VuMath.h";
 static const char unk_80192BC8[] = "VuMtxInitRot NOT fully implemented!";
@@ -212,8 +213,193 @@ static const char unk_80192CD4[] = "MEM: MAX-BUFFER-SIZE  = %u (%fMB)\n";
 static const char unk_80192CF8[] = "MEM: HEAP-BUFFER-SIZE = %u (%fMB)\n";
 static const char unk_80192D1C[] = "MEM: GAME-BUFFER-SIZE = %u (%fMB)\n";
 static const u32 unk_80192D40[3] = { 0x43300000, 0x80000000, 0x3A800000 };
-static const char unk_80192D4C[] = "NuInitHardware : Insufficient buffer space";
-static const u32 unk_80192D78[9] = { 0x3F800000, 0, 0x3F800000, 0x3DCCCCCD, 0x42FE0000, 0, 0x43300000, 0x80000000, 0x3C000000 };
+
+extern void NuDatFileOpenSize(s32, s32, s32);
+extern void *fn_80006038(char *, s32, s32);
+extern void fn_8000605C(void *);
+extern void fn_80016558(u32 *, u32 *);
+extern void *fn_800163F4(u32 *, u32 *, s32);
+extern void fn_8000AFB8(void);
+extern void NuVpInit(void);
+extern void fn_80024F0C(u32 *, s32);
+extern void fn_8002746C(s32, u32 *, u32 *);
+extern void fn_8002BD84(u32 *, u32 *);
+extern void fn_80024670(void);
+extern void fn_800248CC(void);
+extern void fn_8005A338(u32 *, u32 *);
+extern void fn_800281EC(void);
+extern void NuAnimInit(s32, u32 *, u32 *);
+extern void NuSoundInitV(u32 *, u32 *, ...);
+extern void fn_800410B8(void);
+extern void (*fn_80009948(const char *, s32))(const char *, ...);
+
+extern s32 lbl_80407A54;
+extern void *lbl_8040AD9C;
+extern u8 lbl_802895DC[];
+
+s32 NuInitHardware(u32 *arg0, u32 *arg1, ...) {
+    va_list ap;
+    u32 bufEnd;
+    u32 origEnd = *arg1;
+    s32 done = 0;
+    s32 datSize = 0;
+    char *pakName = NULL;
+    void **pad0 = NULL;
+    void **pad1 = NULL;
+    void **pad2 = NULL;
+    void **pad3 = NULL;
+    s32 v23 = 0x100000;
+    s32 v24 = 0x400;
+    void **v25 = NULL;
+    s32 v21 = 0;
+    s32 v22 = 0;
+    s32 v20 = 0;
+    s32 v19;
+    s32 i;
+
+    va_start(ap, arg1);
+    while (!done) {
+        switch (va_arg(ap, s32)) {
+        case 14:
+            (void)va_arg(ap, s32);
+            (void)va_arg(ap, s32);
+            break;
+        case 3:
+            (void)va_arg(ap, s32);
+            break;
+        case 4:
+            (void)va_arg(ap, s32);
+            break;
+        case 1:
+            datSize = va_arg(ap, s32);
+            break;
+        case 2:
+            (void)va_arg(ap, s32);
+            break;
+        case 16:
+            pakName = va_arg(ap, char *);
+            break;
+        case 17:
+            (void)va_arg(ap, s32);
+            break;
+        case 5:
+            v23 = va_arg(ap, s32);
+            break;
+        case 6:
+            v25 = va_arg(ap, void **);
+            (void)va_arg(ap, s32);
+            break;
+        case 7:
+            v21 = va_arg(ap, s32);
+            v22 = va_arg(ap, s32);
+            (void)va_arg(ap, s32);
+            (void)va_arg(ap, s32);
+            break;
+        case 27:
+            (void)va_arg(ap, s32);
+            (void)va_arg(ap, s32);
+            break;
+        case 10:
+            pad0 = va_arg(ap, void **);
+            break;
+        case 11:
+            pad1 = va_arg(ap, void **);
+            break;
+        case 12:
+            (void)va_arg(ap, s32);
+            break;
+        case 15:
+            (void)va_arg(ap, s32);
+            break;
+        case 18:
+            v24 = va_arg(ap, s32);
+            break;
+        case 19:
+            (void)va_arg(ap, s32);
+            break;
+        case 20:
+            (void)va_arg(ap, s32);
+            (void)va_arg(ap, s32);
+            (void)va_arg(ap, s32);
+            (void)va_arg(ap, s32);
+            break;
+        case 23:
+            (void)va_arg(ap, s32);
+            break;
+        case 29:
+            (void)va_arg(ap, s32);
+            break;
+        case 8:
+            v20 = va_arg(ap, s32);
+            v19 = va_arg(ap, s32);
+            break;
+        case 0:
+            done = 1;
+            break;
+        }
+    }
+    va_end(ap);
+
+    NuDatFileOpenSize(datSize, 0, 0);
+    lbl_80407A54 = 0;
+    if (pakName != NULL && pakName[0] != 0) {
+        fn_8000605C(fn_80006038(pakName, 0, 0));
+    }
+    bufEnd = origEnd;
+    fn_80016558(arg0, &bufEnd);
+    bufEnd = origEnd;
+    lbl_8040AD9C = fn_800163F4(arg0, &bufEnd, 0);
+    fn_8000AFB8();
+    NuVpInit();
+    fn_80024F0C(arg0, v24);
+    bufEnd = origEnd;
+    fn_8002746C(v23, arg0, &bufEnd);
+    bufEnd = origEnd;
+    fn_8002BD84(arg0, &bufEnd);
+    fn_80024670();
+    fn_800248CC();
+    bufEnd = origEnd;
+    fn_8005A338(arg0, &bufEnd);
+    fn_800281EC();
+    bufEnd = origEnd;
+    NuAnimInit(0x80, arg0, &bufEnd);
+    bufEnd = origEnd;
+    NuSoundInitV(arg0, &bufEnd, 0, 1, v21, 2, v22, 3, v20, 4, v19, 0);
+    if (pad0 != NULL) {
+        *pad0 = lbl_80289420;
+    }
+    if (pad1 != NULL) {
+        *pad1 = lbl_802894B4;
+    }
+    if (pad2 != NULL) {
+        *pad2 = lbl_80289548;
+    }
+    if (pad3 != NULL) {
+        *pad3 = lbl_802895DC;
+    }
+    if (v25 != NULL) {
+        bufEnd = origEnd;
+        *v25 = fn_800163F4(arg0, &bufEnd, 0);
+    }
+    if (*arg0 > origEnd) {
+        fn_80009948(unk_80192CA8, 0x1EA)("NuInitHardware : Insufficient buffer space");
+    }
+    for (i = 0; i < 5; i++) {
+        fn_800274BC(-1);
+        AXFXSetHooks(0xB00, 0x80808080, 1.0f);
+        fn_80027564();
+        NuRndrFootPrints(0);
+    }
+    fn_800410B8();
+    return 1;
+}
+
+/* Pool of asm-only fn_800395E8 (retail .rodata 0x80192D7C..0x80192D9C). */
+static const u32 unk_80192D7C[8] = { 0, 0x3F800000, 0x3DCCCCCD, 0x42FE0000, 0, 0x43300000, 0x80000000, 0x3C000000 };
+
+void fn_80039BE0(void)
+{
+}
 
 void fn_80039BE4(nudmaview_s* view)
 {

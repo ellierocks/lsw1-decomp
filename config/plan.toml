@@ -654,17 +654,6 @@ reason = "Best 14/24 (nusound3, PR 137); two parallel loop induction values allo
 candidates = 1
 
 
-[[parked]]
-function = "fn_800466E4"
-reason = "Best N/A (draft does not compile) (nusound3, PR 137); generated nested switches contain duplicate case 7 and guessed scalar/array globals. Next: reconstruct the message dispatch directly from target branch labels."
-candidates = 0
-
-
-[[parked]]
-function = "fn_80047978"
-reason = "Best N/A (draft does not compile) (nusound3, PR 137); duplicate case 7 and incompatible scalar/array assignments in generated message dispatch. Next: reconstruct the switch boundaries from GC rather than deleting a label."
-candidates = 0
-
 
 [[parked]]
 function = "fn_80045C48"
@@ -755,10 +744,6 @@ function = "fn_80038628"
 reason = "Best N/A (m2c cannot handle the dispatcher) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); no compiling draft. Next: Type the GC initialization state/dispatcher first; the Android donor is not a substitute."
 candidates = 0
 
-[[parked]]
-function = "NuInitHardware"
-reason = "Best N/A (draft does not compile) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); the hardware draft has a noninteger switch expression. Next: Type the GC initialization state/dispatcher first; the Android donor is not a substitute."
-candidates = 0
 
 [[parked]]
 function = "fn_800395E8"
@@ -892,7 +877,7 @@ candidates = 1
 
 [[parked]]
 function = "fn_8002DE44"
-reason = "Best 157/421 (ngc_mtl); m2c emits invalid void FIFO stores; local typed volatile repair compiles but GX state/stack layout differs. Next: Recover actual FIFO write widths and typed GXColor/matrix locals; do not use Ghidra omitted stores as evidence."
+reason = "retried: best 277/421 (work/fn_8002DE44/try6.c): -0x60 vs -0x58 frame and Loop 3 1-float-ahead FIFO interleaving; next: recover -0x58 stack layout and 1-float-ahead FIFO write order in Loop 3"
 candidates = 0
 
 [[parked]]
@@ -938,10 +923,6 @@ function = "clipPortal"
 reason = "Best 141/172 (nuqfnt, candidate in source), 170 emitted instructions. Inline transformed extents and rectangle intersection confirmed; register allocation, explicit minimum-x store arms and shared rejection epilogue remain different. Variant search did not close it; keep the 32-bit room argument so roomRecursive stays strict. Next: model intersection inputs separately from output extents to preserve both minimum-x stores and the maximum-pointer lifetime."
 candidates = 0
 
-[[parked]]
-function = "fn_8001FD98"
-reason = "Best viable draft 122/387 (nuqfnt, local work/fd98-unit.c). OpenSaga NuQFntPrintJustifiedRSW confirms word fitting and spacing; repaired seven FPR arguments, f32 scale loads and UTF16 scratch storage. An earlier 152/387 draft had incorrect integer scale loads and is rejected. Next: replace raw font accesses with the existing GC font view and aligned u16 line[256]/space[2], then reproduce the target 0x2d8 frame and retain the matched forwarding wrapper."
-candidates = 0
 
 [[parked]]
 function = "NuAnimData2Init"
@@ -1540,7 +1521,7 @@ candidates = 29
 
 [[parked]]
 function = "fn_800D756C"
-reason = "best 215/382: same stream as target but float reg order (target var_f26=f26,temp_f27=f27 vs mine swapped), extra f25 spill ranges, mtx ptr hoisted to r27 vs not; ~8 candidates; next: variant_search on do-while wrappers, per-use reload of lbl_801A53D4, address-of sp210 forms; best in work/hc/fn_800D756C_best.c"
+reason = "retried: best 333/382 (work/variant_search/fn_800D756C/best.c, body work/fn_800D756C/try3.c at 327/382): exact -0x2e0 frame and FPRs, remaining diffs are s32 slot reuse and 1.0f@ha hoisting; next: reuse one s32 across iconId/a2Byte/idx/maxStuds and hoist 1.0f@ha"
 candidates = 8
 
 
@@ -1850,10 +1831,6 @@ function = "OpenDoorObstacle"
 reason = "best 111/170: named float loads and scene lookup align; saved update/hold condition registers and part loop still differ; next: isolate the call-surviving comparisons, then reuse the CloseDoorObstacle part-base idiom"
 candidates = 17
 
-[[parked]]
-function = "fn_80105DEC"
-reason = "best 133/207: typed animation-time frame and matrix copy; next: reproduce the inlined name lookup join that moves the result through r3 before testing r27"
-candidates = 2
 
 [[parked]]
 function = "fn_801031E0"
@@ -1968,7 +1945,7 @@ candidates = 22
 
 [[parked]]
 function = "InitMapAI"
-reason = "91/125 (125/125 insns, 72.8%): outer 5-iter loop keeps slwi i*4 instead of BIV reversal (subic. r28,r28,1) + mr r24,r3 before memset; second 4-iter loop and 8-iter zero loop match 100%; OpenSaga 7bb2402a no-name-hit, JP PC 0x0044FC30 inferred pair; next: investigate ProDG GCC loop.c BIV reversal on outer 5-iter loop or permuter run"
+reason = "retried: best 121/125 (work/InitMapAI/try3.c, 125/125 insns): 4 insns differ at 0018..0030 around memset base r24 and r22=r24+0x28; next: struct-member layout on base array so r24 survives memset and derives r22"
 candidates = 12
 
 [[parked]]
@@ -2003,7 +1980,7 @@ candidates = 39
 
 [[parked]]
 function = "NuShaderSetLightConstants"
-reason = "best compile-error sweep: indirect-call types and undeclared sp8; next: fix the m2c prototypes then score"
+reason = "retried: best 153/160 (work/NuShaderSetLightConstants/try10.c, 160/160 insns): 7 insns differ around 0140 stwx r0,r9,r26 where retail keeps arg2 in r26 across NewRumble/RotDiff; next: permute try10.c for arg2 reg alloc across NewRumble/RotDiff"
 candidates = 0
 
 [[parked]]
@@ -2030,7 +2007,7 @@ candidates = 26
 
 [[parked]]
 function = "fn_8009C2A4"
-reason = "354/516 exact (513 vs 516 insns, -0x260 exact frame): second half (seg%step, flags64&0x800 with 1.0f, if/else-if mode 1-5, *out_mtx=mtx[1]) matches structurally; only diff is loop 2 &idx[i] GIV (r19) vs lwzx without spilling position (r4) during spl04..spl10 setup; next: keep spl10->pts in caller-saved r10/r12 or permute loop 2"
+reason = "retried: best 366/516 (work/fn_8009C2A4/try3.c, exact -0x260 frame; work/fn_8009C2A4/try2.c has exact Loop 2 setup and 100% second half with +1 reg shift): spl10->pts takes callee-saved r29 instead of caller-saved r10 evicting r14 to stack; next: keep spl10->pts in caller-saved r10/r12 in try2.c or permute Loop 2"
 candidates = 8
 
 [[parked]]
@@ -2191,16 +2168,6 @@ function = "SetupForceGlobalArray"
 reason = "best 471/474: single r9/r11 register choice on idx in Loop 4 (lwzx r11,r30,r9; cmpwi r11,-1; mulli r11,r11,0xd0 vs lwzx r9,r30,r9; cmpwi r9,-1; mulli r11,r9,0xd0; exact -0x180 frame, block-local _shadow/_decal helpers and prefix-copy loop match; OpenSaga no-name-hit); tried 1,156 permuter iters on idx block, inline GetSpecialName helper, pointer/struct defs; next: permute Loop 4 header/body together or check why idx does not coalesce with idx*0xd0"
 candidates = 29
 
-[[parked]]
-function = "fn_8012184C"
-reason = "best 298/535: typed NUFORCEOBJECT draft; saves r23-r31 not r22-r31, missing li r29,0, reverse-loop -1.0 reloaded; next: keep s32 one=1 live so GCC saves r22 without extra FPRs"
-candidates = 7
-
-
-[[parked]]
-function = "fn_800BF2CC"
-reason = "best 402/716: typed kaminoc_s draft matches 0x98 frame and stmw r16; ability checks still miss retail __ashldi3/crclr order and pick-loop reloads; next: write the unk31D switch with inlined ability tests that load unk0 before the shift call"
-candidates = 4
 
 [[parked]]
 function = "Menu_ResetAndReturn"

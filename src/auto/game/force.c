@@ -520,8 +520,211 @@ void fn_80121724(NUFORCESCENE *scene)
 }
 
 
-/* Pool of asm-only fn_8012184C (retail .rodata 0x801ACC58..0x801ACC6C). */
-static const u32 unk_801ACC58[5] = { 0, 0x3DCCCCCD, 0x3F800000, 0xBF800000, 0x40A00000 };
+extern u8 lbl_8040052C[0xC0];
+extern void fn_80013268(struct nuhspecial_s *, s32);
+extern void fn_80126E74(s32);
+
+static inline void ForceDetachObject(NUFORCEOBJECT *object) {
+    if (object != NULL) {
+        if (object->actor != NULL) {
+            if (!(object->flags & 0x80) && (object->actor->flags20C & 0x01000000) && !(object->flags & 1)) {
+                fn_800AC020(*object->actor->player->unk61C, 0.1f);
+            }
+            fn_80103590(object->actor, 0);
+            object->actor->player->object = NULL;
+            object->actor = NULL;
+        }
+        object->flags &= ~2;
+        object->flags &= ~8;
+        object->flags &= ~0x10;
+        object->flags &= ~0x20;
+        object->flags &= ~0x40;
+        object->flags &= ~0x80;
+        object->flags |= 1;
+    }
+}
+
+void fn_8012184C(s32 pad0, NUFORCEOBJECT *object) {
+    s16 sp8[0x180];
+    s32 sp308[0x180];
+    struct NUFORCEGROUP_s *group;
+    struct nuinstanim_s *anim;
+    s32 i = 0;
+    NUFORCEOBJECT *child = NULL;
+    s32 doneCount;
+
+    if (fn_800131B8(&object->special) != 0) {
+        group = object->group;
+        anim = fn_8001384C(&object->special);
+        memset(sp8, 0, sizeof(sp8));
+        memset(sp308, 0, sizeof(sp308));
+        if (object->params->unk34 & 0x90000000) {
+            lbl_8040052C[object->params->index] = 1;
+        }
+        if (anim != NULL && group->count > 0) {
+            if (object->flags & 1) {
+                if (object->actor != NULL) {
+                    if ((object->actor->player->unk61C[1] & 0x80) || object->actor->player->state == 9) {
+                        return;
+                    }
+                } else if (object->flags & 2) {
+                    object->flags &= ~3;
+                }
+                if (!(object->flags & 2)) {
+                    fn_80126E74((s32)object);
+                }
+                if (object->params->unk20 > 0.0f) {
+                    doneCount = 0;
+                    for (i = 0; i < group->count; i++) {
+                        child = group->items[i];
+                        if (sp308[(s16)child->unkAC] == 0) {
+                            child->timer -= lbl_80408E9C;
+                            sp308[(s16)child->unkAC] = 1;
+                            if (child->timer <= 0.0f) {
+                                doneCount++;
+                            }
+                        }
+                    }
+                    if (doneCount == group->count) {
+                        for (i = 0; i < group->count; i++) {
+                            child = group->items[i];
+                            ForceDetachObject(child);
+                            child->flags &= 0xFEFE;
+                            anim = fn_8001384C(&child->special);
+                            if (anim != NULL) {
+                                anim->flags |= 0x80000000;
+                                anim->tfactor = -*(f32 *)((u8 *)anim + 0x54);
+                                child->rate = 0.0f;
+                            }
+                        }
+                    }
+                } else {
+                    for (i = 0; i < group->count; i++) {
+                        child = group->items[i];
+                        ForceDetachObject(child);
+                        child->flags &= 0xFEFE;
+                        anim = fn_8001384C(&child->special);
+                        if (anim != NULL) {
+                            anim->flags |= 0x80000000;
+                            anim->tfactor = -*(f32 *)((u8 *)anim + 0x54);
+                            child->rate = 0.0f;
+                        }
+                    }
+                }
+            } else if ((object->params->unk34 & 0x90000000) && !(object->flags & 3)) {
+                if ((anim->flags & 0x80000000) == 0 && anim->ltime > 1.0f && object->actor == NULL) {
+                    for (i = 0; i < group->count; i++) {
+                        child = group->items[i];
+                        anim = fn_8001384C(&child->special);
+                        if (anim != NULL) {
+                            child->flags &= ~1;
+                            anim->flags |= 0x80000000;
+                            anim->tfactor = -*(f32 *)((u8 *)anim + 0x54);
+                            child->rate = -1.0f;
+                        }
+                    }
+                } else if ((anim->flags & 0x80000000) == 0) {
+                    if (!(object->flags & 0x4000) && anim->ltime <= 1.0f) {
+                        object->flags |= 0x4000;
+                        if (object->slotIds[2] != -1) {
+                            fn_8006DE5C(object->slotIds[2], (u8 *)object + 0xD4);
+                        }
+                        lbl_804005EC[(s16)object->unkAC] = 0;
+                        lbl_80400BEC[(s16)object->unkAC] = 0;
+                    }
+                    {
+                        s32 validCount;
+                        doneCount = 0;
+                        validCount = 0;
+                        for (i = 0; i < group->count; i++) {
+                            child = group->items[i];
+                            if (fn_800131B8(&child->special) != 0) {
+                                validCount++;
+                            }
+                            anim = fn_8001384C(&child->special);
+                            if (anim != NULL && anim->ltime > 1.0f) {
+                                doneCount++;
+                            }
+                        }
+                        anim = fn_8001384C(&child->special);
+                        if (doneCount == validCount && validCount != 0) {
+                            if (!(group->items[0]->flags & 2)) {
+                                for (i = 0; i < group->count; i++) {
+                                    child = group->items[i];
+                                    anim->flags |= 0x80000000;
+                                    anim->tfactor = -*(f32 *)((u8 *)anim + 0x54);
+                                    child->rate = 0.0f;
+                                }
+                            } else {
+                                for (i = 0; i < group->count; i++) {
+                                    child = group->items[i];
+                                    child->flags &= ~3;
+                                    anim = fn_8001384C(&child->special);
+                                    if (anim != NULL) {
+                                        f32 *data = child->special.scene->instanim_data[anim->anim_ix];
+                                        if (data != NULL) {
+                                            if (anim->ltime >= *data) {
+                                                ForceDetachObject(child);
+                                            }
+                                            anim->tfactor = -*(f32 *)((u8 *)anim + 0x54);
+                                        }
+                                    }
+                                    child->rate = 0.0f;
+                                }
+                            }
+                        }
+                    }
+                } else if ((fn_8001384C(&object->special)->flags & 0x80000000) != 0) {
+                    for (i = 0; i < group->count; i++) {
+                        child = group->items[i];
+                        if (sp8[(s16)child->unkAC] == 0) {
+                            anim = fn_8001384C(&child->special);
+                            if (anim != NULL && (anim->flags & 0x80000000) != 0) {
+                                fn_80013268(&child->special, 1);
+                            } else {
+                                fn_80013268(&child->special, 0);
+                            }
+                            if (!(child->flags & 3) && anim != NULL && (anim->flags & 0x80000000) != 0) {
+                                if (SCENE_G->unk198 == 0x39 && lbl_803EAEC4[0] != NULL
+                                    && object->params->index == lbl_803EAEC4[0]->params->index) {
+                                    if (child->rate > 0.0f) {
+                                        child->rate = 0.0f;
+                                    } else {
+                                        if (child->rate > -1.0f) {
+                                            child->rate -= lbl_80408E9C * 5.0f;
+                                            if (child->rate < -1.0f) {
+                                                child->rate = -1.0f;
+                                            }
+                                        } else if (child->rate < -1.0f) {
+                                            child->rate += lbl_80408E9C * 5.0f;
+                                            if (child->rate > -1.0f) {
+                                                child->rate = -1.0f;
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    if (child->rate > -1.0f) {
+                                        child->rate -= lbl_80408E9C * 5.0f;
+                                        if (child->rate < -1.0f) {
+                                            child->rate = -1.0f;
+                                        }
+                                    } else if (child->rate < -1.0f) {
+                                        child->rate += lbl_80408E9C * 5.0f;
+                                        if (child->rate > -1.0f) {
+                                            child->rate = -1.0f;
+                                        }
+                                    }
+                                }
+                                anim->tfactor = *(f32 *)((u8 *)anim + 0x54) * child->rate;
+                                sp8[(s16)child->unkAC] = 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 void fn_801220A8(void *unused, NUFORCEOBJECT *object)
 {
