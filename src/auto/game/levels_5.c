@@ -5270,12 +5270,511 @@ void Player_UpdateState(s32 arg0, s32 arg1) {
     }
 }
 
+s32 CheckDoors(void *);
+s32 CheckObstacles(void *);
+s32 MovePlayer(void *);
+s32 NuCameraSet(void *);
+#define NuCameraTransformClip ((s32(*)(void *, void *, s32, void *))NuCameraTransformClip)
+#define Player_UpdateState ((s32(*)(s32, s32))Player_UpdateState)
+#define fn_8006DCD4 ((s32(*)(void *, void *))fn_8006DCD4)
+s32 fn_80078F68(void);
+void fn_80098190(void *, void *, s32, s32, void *);
+void fn_80098858(void *);
+s32 fn_800A5DBC(void *, s32, s32);
+s32 fn_800A647C(void *);
+s32 fn_800A76AC(void *);
+void fn_800AB428(s32, s32, s32);
+void fn_800ABCC8(void);
+void fn_800ABD50(void *);
+#define fn_800B00B8 ((s32(*)(void *, f32, f32))fn_800B00B8)
+#define fn_800D1174 ((s32(*)(void *))fn_800D1174)
+#define fn_800D2AF0 ((s32(*)(void))fn_800D2AF0)
+#define fn_800D3ACC ((s32(*)(void *))fn_800D3ACC)
+void fn_800EC1C8(void *, void *);
+s32 fn_800EC68C(void *, void *);
+#define fn_80103D18 ((s32(*)(void))fn_80103D18)
+s32 fn_8010980C(void *);
+s32 fn_8010A0D8(void *);
+void fn_801269AC(void);
+s32 fn_80128D58(void);
+s32 fn_8013E34C(void *);
+void fn_8013EFD8(void *);
+
+struct d197c_93a8_s {
+    u8 pad0[0x43];
+    u8 b43;
+    u8 pad44[0x20];
+    f32 f64;
+};
+
+struct d197c_surf_s {
+    u8 b0;
+    s8 b1;
+    s16 s2;
+    u8 rest[0x34];
+};
+
+struct d197c_pl_s {
+    u8 pad0[0x144];
+    f32 f144;
+    u8 pad148[4];
+    u8 unk14C[0x5E0 - 0x14C];
+    f32 f5E0;
+    f32 f5E4;
+    u8 pad5E8[0x61C - 0x5E8];
+    s32 *padPtr;
+    u8 pad620[4];
+    struct d197c_surf_s *surf624;
+    u8 pad628[0x6AC - 0x628];
+    f32 f6AC;
+    f32 f6B0;
+    u8 pad6B4[0x6F8 - 0x6B4];
+    f32 f6F8;
+    u8 pad6FC[0x730 - 0x6FC];
+    f32 f730;
+    u8 pad734[0x754 - 0x734];
+    f32 f754;
+    u8 pad758[0x770 - 0x758];
+    f32 f770;
+    u8 pad774[0x7B0 - 0x774];
+    union {
+        s32 w;
+        struct {
+            u32 b31_27 : 5;
+            u8 b26 : 1;
+            u32 b25_0 : 26;
+        } bf;
+    } f7B0;
+    u8 pad7B4[0x7CA - 0x7B4];
+    u8 b7CA;
+    u8 pad7CB[0x7D5 - 0x7CB];
+    u8 b7D5;
+    u8 pad7D6[0x7DF - 0x7D6];
+    u8 b7DF;
+    u8 pad7E0[5];
+    u8 b7E5;
+    s8 b7E6;
+    u8 pad7E7[0x824 - 0x7E7];
+    f32 f824;
+    f32 f828;
+};
+
+struct d197c_obj_s {
+    u8 pad0[0x60];
+    struct fn_800D3814_list_s *unk60;
+    u8 *unk64;
+    u8 pad68[4];
+    struct nuvec_s v6C;
+    struct nuvec_s v78;
+    u8 pad84[0xC];
+    struct nuvec_s v90;
+    struct nuvec_s v9C;
+    u8 padA8[0xB4 - 0xA8];
+    f32 fB4;
+    f32 fB8;
+    f32 fBC;
+    f32 fC0;
+    f32 fC4;
+    u8 padC8[0x1EC - 0xC8];
+    f32 f1EC;
+    f32 f1F0;
+    u8 pad1F4[0x208 - 0x1F4];
+    s32 flags208;
+    union {
+        s32 w;
+        struct {
+            u32 b31_25 : 7;
+            u32 b24 : 1;
+            u32 b23_18 : 6;
+            u32 b17 : 1;
+            u32 b16_0 : 17;
+        } bf;
+    } f20C;
+    u8 pad210[0x284 - 0x210];
+    s8 b284;
+    u8 pad285[7];
+    u8 b28C;
+    u8 pad28D[2];
+    u8 b28F;
+    u8 b290;
+    u8 pad291[0x600 - 0x291];
+    struct d197c_surf_s surf600;
+    u8 pad638[0xEEC - 0x638];
+    struct d197c_pl_s *pl;
+    u8 padEF0[0xF08 - 0xEF0];
+    f32 fF08;
+    u8 padF0C[0x18];
+    s32 flagsF24;
+    s32 flagsF28;
+    u8 padF2C[0x1014 - 0xF2C];
+    f32 f1014;
+    f32 f1018;
+    u8 pad101C[8];
+    f32 f1024;
+    f32 f1028;
+    f32 f102C;
+    f32 f1030;
+    f32 f1034;
+    f32 f1038;
+    u8 pad103C[8];
+    f32 f1044;
+    u8 pad1048[0x1074 - 0x1048];
+    s16 s1074;
+    u8 pad1076[7];
+    u8 b107D;
+    u8 pad107E[0x1098 - 0x107E];
+};
+
+extern struct nuvec_s lbl_803E04C4;
+extern struct d197c_obj_s *lbl_8040979C;
+extern struct d197c_obj_s *lbl_804097A0;
+extern f32 lbl_804097A4;
+extern s32 lbl_804097A8;
+extern f32 lbl_804099A8;
+extern f32 lbl_804099B0;
+extern f32 lbl_8040B000;
+extern s32 lbl_8040B004;
+extern u8 lbl_8040B007[1];
+extern f32 lbl_8040B008;
+extern f32 lbl_8040B00C;
+
+static inline f32 d197c_vec_mag(struct nuvec_s *v) {
+    return NuFsqrt(v->z * v->z + (v->x * v->x + v->y * v->y));
+}
+
+void fn_800D197C(void) {
+    s32 i;
+    struct d197c_obj_s *obj;
+    s32 isSpecial;
+
+    fn_801269AC();
+    fn_800ABCC8();
+    fn_80128D58();
+    obj = (struct d197c_obj_s *)lbl_80409430;
+    for (i = 0; i < lbl_8040B058; i++, obj++) {
+        if ((obj->f20C.w & 0x80080000) == 0x80080000 && ((obj->flags208 & 0x400) || obj->pl == NULL)) {
+            obj->pl->f7B0.w &= ~0x04000000;
+            if (obj->f102C > 0.0f) {
+                obj->f102C -= lbl_80408E9C;
+            }
+            obj->f20C.bf.b17 = (obj->pl->b7DF == 0);
+            if (obj->pl != NULL) {
+                if (obj->pl->b7E6 == -1) {
+                    obj->pl->b7E5 = lbl_8040B007[0];
+                } else {
+                    obj->pl->b7E5 = obj->pl->b7E6;
+                }
+            }
+            if (obj->f1044 > 0.0f) {
+                obj->f1044 -= lbl_80408E9C;
+            }
+            if (obj->pl->f6B0 > 0.0f) {
+                obj->pl->f6B0 -= lbl_80408E9C;
+            }
+            MovePlayer(obj);
+        }
+    }
+    isSpecial = (lbl_8040AFB8 != 0) ? 1 : 0;
+    for (i = 0; i < 8; i++) {
+        obj = (struct d197c_obj_s *)gPlayer1Pointer[i];
+        if (obj != NULL && (obj->f20C.w & 0x80080000) == 0x80080000) {
+            obj->pl->f7B0.bf.b26 = (isSpecial != 0 && obj->b284 <= 1 && !obj->f20C.bf.b24);
+            if (obj->pl->f6F8 > 0.0f) {
+                obj->pl->f6F8 -= lbl_80408E9C;
+            }
+            if (obj->pl->f754 > 0.0f) {
+                obj->pl->f754 -= lbl_80408E9C;
+            }
+            if (obj->f102C > 0.0f) {
+                obj->f102C -= lbl_80408E9C;
+            }
+            if (obj->f1044 > 0.0f) {
+                obj->f1044 -= lbl_80408E9C;
+            }
+            if (obj->pl->f6B0 > 0.0f) {
+                obj->pl->f6B0 -= lbl_80408E9C;
+            }
+            obj->f20C.bf.b17 = (obj->pl->b7DF == 0);
+            if (obj->f20C.w & 0x01000000) {
+                if (*obj->pl->padPtr != 0) {
+                    fn_800ABD50(obj);
+                    fn_800A5DBC(obj, 0, 1);
+                }
+            } else if (*obj->pl->padPtr != 0) {
+                fn_800A5DBC(obj, 0, 0);
+            }
+            MovePlayer(obj);
+        }
+    }
+    lbl_8040B008 = -1000.0f;
+    fn_80103D18();
+    obj = (struct d197c_obj_s *)lbl_80409430;
+    for (i = 0; i < lbl_8040B058; i++, obj++) {
+        if ((obj->f20C.w & 0x80080000) == 0x80080000 && ((obj->flags208 & 0x400) || obj->pl == NULL)) {
+            fn_800A76AC(obj);
+            if (*(void **)((s8 *)lbl_80409410 + 0x2DC) != NULL && (obj->flagsF24 & 0x4000)) {
+                fn_80098190(*(void **)((s8 *)lbl_80409410 + 0x2DC), &obj->v6C, obj->surf600.b1, obj->surf600.s2, &obj->surf600);
+                fn_80098858(obj->pl->unk14C);
+            } else {
+                obj->surf600.b1 = obj->surf600.s2 = -1;
+            }
+            if (obj->surf600.b1 != -1) {
+                obj->pl->f730 = *(f32 *)(*(u8 **)(*(void **)((s8 *)lbl_80409410 + 0x2DC)) + obj->surf600.b1 * 0x104 + 0x6C);
+            }
+            if (obj->pl != NULL) {
+                fn_800D1174(obj);
+            }
+            if (obj->b28C != 0) {
+                NuCameraSet(obj);
+            }
+            if (obj->b28F == 1) {
+                obj->f1024 = 1.0f - (obj->f1034 / obj->f1038);
+            } else {
+                obj->f1024 = 1.0f;
+            }
+            {
+                u8 *d64 = obj->unk64;
+                f32 s = obj->f1024;
+                f32 b8 = s * *(f32 *)(d64 + 0x38);
+                f32 bc;
+                obj->fB8 = b8;
+                bc = obj->f1028 * b8;
+                obj->fB4 = *(f32 *)(d64 + 0x28) * b8;
+                obj->fC0 = bc * obj->f1030;
+                obj->fC4 = (obj->f1018 - obj->f1014) * s;
+                obj->fBC = bc;
+                if (obj->b107D != 0 && obj->pl != NULL && obj->pl->f6AC == 1.0f) {
+                    u8 *cfg = *(u8 **)(d64 + 0x20);
+                    s8 idx = *(s8 *)(cfg + 0xDC);
+                    if (idx != -1 && obj->unk60->ptr[idx] != 0 && obj->b290 != 0) {
+                        f32 r = s * *(f32 *)(cfg + 0x6C);
+                        obj->f1F0 = r;
+                        obj->f1EC = r;
+                        goto done_rad1;
+                    }
+                }
+                obj->f1EC = obj->fBC;
+                obj->f1F0 = obj->fC0;
+done_rad1:;
+            }
+            fn_8010980C(obj);
+            if (*(s32 *)((s8 *)lbl_80409410 + 0x19C) == 3 && obj->b28F == 0) {
+                fn_8010A0D8(obj);
+            }
+            if (obj->b107D <= 0xFE) {
+                obj->b107D++;
+            }
+            NuCameraTransformClip(&obj->pl->f5E0, &obj->v90, 1, NULL);
+            fn_800D3ACC(obj);
+        }
+        obj->flagsF24 &= 0x7FFFFFFF;
+        if (obj->fF08 > 0.0f) {
+            obj->fF08 -= lbl_80408E9C;
+        }
+    }
+    for (i = 0; i < 8; i++) {
+        obj = (struct d197c_obj_s *)gPlayer1Pointer[i];
+        if (obj != NULL && (obj->f20C.w & 0x80080000) == 0x80080000) {
+            if (lbl_8040AFB8 != 0) {
+                obj->pl->f824 = d197c_vec_mag(&obj->v78);
+            }
+            fn_800A76AC(obj);
+            if (lbl_8040AFB8 != 0) {
+                obj->pl->f828 = d197c_vec_mag(&obj->v78);
+            }
+            obj->pl->f730 = 0.0f;
+            if (obj->pl->surf624 != NULL) {
+                *obj->pl->surf624 = obj->surf600;
+            }
+            if (*(void **)((s8 *)lbl_80409410 + 0x2DC) != NULL && ((obj->f20C.w & 0x01000000) || lbl_8040AFB8 != 0)) {
+                fn_80098190(*(void **)((s8 *)lbl_80409410 + 0x2DC), &obj->v6C, obj->surf600.b1, obj->surf600.s2, &obj->surf600);
+                fn_80098858(obj->pl->unk14C);
+                if (obj->surf600.b1 != -1) {
+                    obj->pl->f730 = *(f32 *)(*(u8 **)(*(void **)((s8 *)lbl_80409410 + 0x2DC)) + obj->surf600.b1 * 0x104 + 0x6C);
+                }
+            } else {
+                obj->surf600.s2 = -1;
+                obj->surf600.b1 = -1;
+                {
+                    struct d197c_surf_s *sf = obj->pl->surf624;
+                    if (sf != NULL) {
+                        sf->s2 = -1;
+                        sf->b1 = -1;
+                    }
+                }
+            }
+            if (obj == (struct d197c_obj_s *)gPlayer1Pointer[0]) {
+                if (obj->surf600.b1 != -1) {
+                    u8 *tbl = *(u8 **)(*(void **)((s8 *)lbl_80409410 + 0x2DC));
+                    lbl_8040B004 = *(u8 *)(tbl + obj->surf600.b1 * 0x104 + 0x68);
+                    lbl_8040B000 = *(f32 *)(tbl + obj->surf600.b1 * 0x104 + 0x6C);
+                } else {
+                    {
+                        struct d197c_93a8_s *p93 = (struct d197c_93a8_s *)lbl_804093A8;
+                        lbl_8040B004 = p93->b43;
+                        lbl_8040B000 = p93->f64;
+                    }
+                }
+                lbl_8040B00C = lbl_8040B000;
+                if (lbl_8040B008 != -1000.0f) {
+                    lbl_8040B000 = lbl_8040B008;
+                }
+            }
+            obj->pl->b7E5 = lbl_8040B007[0];
+            fn_800D1174(obj);
+            if (obj->surf600.b1 != -1) {
+                lbl_803E04C4 = obj->v9C;
+                if (obj->pl->surf624 != NULL && obj->pl->surf624->b1 == -1) {
+                    *obj->pl->surf624 = obj->surf600;
+                }
+            } else {
+                lbl_803E04C4 = obj->v6C;
+            }
+            fn_800A647C(obj);
+            CheckObstacles(obj);
+            CheckDoors(obj);
+            fn_8013EFD8(obj);
+            if ((obj->f20C.w & 0x01000000) && obj->b28F == 0 && obj->pl->b7D5 == 0 && (obj->pl->b7DF != 0x12 || obj->pl->b7CA != 2)) {
+                fn_8013E34C(obj);
+            } else {
+                obj->pl->f144 = 1.0f;
+            }
+            if (obj->b28C != 0) {
+                NuCameraSet(obj);
+            }
+            if (obj->b28F == 1) {
+                obj->f1024 = 1.0f - (obj->f1034 / obj->f1038);
+            } else {
+                obj->f1024 = 1.0f;
+            }
+            {
+                u8 *d64 = obj->unk64;
+                f32 s = obj->f1024;
+                f32 b8 = s * *(f32 *)(d64 + 0x38);
+                f32 bc;
+                obj->fB8 = b8;
+                bc = obj->f1028 * b8;
+                obj->fB4 = *(f32 *)(d64 + 0x28) * b8;
+                obj->fC0 = bc * obj->f1030;
+                obj->fC4 = (obj->f1018 - obj->f1014) * s;
+                obj->fBC = bc;
+                if (obj->b107D != 0 && obj->pl != NULL && obj->pl->f6AC == 1.0f) {
+                    u8 *cfg = *(u8 **)(d64 + 0x20);
+                    s8 idx = *(s8 *)(cfg + 0xDC);
+                    if (idx != -1 && obj->unk60->ptr[idx] != 0 && obj->b290 != 0) {
+                        f32 r = s * *(f32 *)(cfg + 0x6C);
+                        obj->f1F0 = r;
+                        obj->f1EC = r;
+                        goto done_rad2;
+                    }
+                }
+                obj->f1EC = obj->fBC;
+                obj->f1F0 = obj->fC0;
+done_rad2:;
+            }
+            fn_8010980C(obj);
+            if (lbl_8040AFB8 != 0 && obj->b28F == 0 && obj->b28C != 0 && !(obj->pl->f7B0.w & 0x04000000)) {
+                fn_8010A0D8(obj);
+            }
+            if (obj->b107D <= 0xFE) {
+                obj->b107D++;
+            }
+            NuCameraTransformClip(&obj->pl->f5E0, &obj->v90, 1, NULL);
+            fn_800D3ACC(obj);
+        }
+    }
+    fn_800D2AF0();
+    i = fn_800B2ED4();
+    if (lbl_8040AFB8 == 0 && lbl_8040AFAC == 0 && lbl_8040AFA8 == 0 && lbl_80409118 == 0 && i != 0x16 && i != 0x17
+        && (*(s32 *)((s8 *)lbl_80409410 + 0x198) != 0x7B || fn_80078F68() == 0)) {
+        s32 lost = -1;
+        for (i = 0; i < 2; i++) {
+            struct d197c_obj_s *p = (struct d197c_obj_s *)gPlayer1Pointer[i];
+            if (p != NULL && p->b28F == 0 && p->pl->b7D5 == 0 && p->pl->b7DF != 0x24) {
+                if (p->flagsF28 & 0x20) {
+                    if (p->pl->f5E0 > -0.85f && p->pl->f5E0 < 0.85f && p->pl->f5E4 > -0.85f && p->pl->f5E4 < 0.85f) {
+                        s32 j;
+                        for (j = 0; j < 8; j++) {
+                            struct d197c_obj_s *q = (struct d197c_obj_s *)gPlayer1Pointer[j];
+                            if (q != NULL) {
+                                q->flagsF28 &= ~0x20;
+                            }
+                        }
+                    } else {
+                        struct d197c_obj_s *p2 = (struct d197c_obj_s *)gPlayer1Pointer[i];
+                        if (!(p2->pl->f770 >= 2.0f) && (p2->b28C != 0 || (!(p2->pl->f5E0 < -1.0f) && !(p2->pl->f5E0 > 1.0f) && !(p2->pl->f5E4 < -1.0f) && !(p2->pl->f5E4 > 1.0f)))) {
+                            if ((p2->flagsF24 & 0xC) == 0) {
+                                lbl_804099B0 = 0.01f;
+                            }
+                        }
+                    }
+                } else {
+                    struct d197c_obj_s *p0 = (struct d197c_obj_s *)gPlayer1Pointer[0];
+                    if (p0 != NULL && (p0->f20C.w & 0x01000000)) {
+                        struct d197c_obj_s *p1 = (struct d197c_obj_s *)gPlayer1Pointer[1];
+                        if (p1 != NULL && (p1->f20C.w & 0x01000000)) {
+                            if (p->pl->f770 >= 2.0f || (p->b28C == 0 && (p->pl->f5E0 < -1.0f || p->pl->f5E0 > 1.0f || p->pl->f5E4 < -1.0f || p->pl->f5E4 > 1.0f))) {
+                                lost = i;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (lost != -1) {
+            lbl_804099B0 = lbl_804099A8;
+            Player_UpdateState(lost, 0);
+            ((struct d197c_obj_s *)gPlayer1Pointer[lost])->flagsF28 |= 0x20;
+        }
+    }
+    if (lbl_804097A8 != 0) {
+        if (lbl_8040979C != NULL && lbl_804097A0 != NULL && lbl_8040979C != lbl_804097A0) {
+            if ((lbl_8040979C->f20C.w & 0x80080000) == 0x80080000 && lbl_8040979C->b28F == 0 && !(lbl_8040979C->flagsF24 & 8)
+                && (lbl_804097A0->f20C.w & 0x80080000) == 0x80080000 && lbl_804097A0->b28F == 0 && !(lbl_804097A0->flagsF24 & 8)
+                && fn_800EC68C(lbl_8040979C, lbl_804097A0) != 0) {
+                s16 id1;
+                s16 id2;
+                fn_8006DCD4("SwChar", &lbl_8040979C->v90);
+                fn_800B00B8(MenuHeader, 0.5f, 0.0f);
+                id1 = (gPlayer1Pointer[0] != NULL) ? ((struct d197c_obj_s *)gPlayer1Pointer[0])->s1074 : -1;
+                id2 = (gPlayerPointers[0] != NULL) ? ((struct d197c_obj_s *)gPlayerPointers[0])->s1074 : -1;
+                fn_800AB428(0, id1, id2);
+                fn_800EC1C8(lbl_8040979C, lbl_804097A0);
+                fn_800EC1C8(lbl_804097A0, lbl_8040979C);
+                lbl_8040979C->pl->f6F8 = 2.0f;
+                lbl_804097A0->pl->f6F8 = 2.0f;
+            }
+        }
+        lbl_8040979C = NULL;
+        lbl_804097A0 = NULL;
+        lbl_804097A4 = 0.0f;
+        lbl_804097A8 = 0;
+    } else if (lbl_804097A4 > 0.0f) {
+        lbl_804097A4 -= lbl_80408E9C;
+        if (lbl_804097A4 < 0.0f || lbl_8040979C == NULL || lbl_804097A0 == NULL
+            || (lbl_8040979C->f20C.w & 0x80080000) != 0x80080000 || lbl_8040979C->b28F != 0 || (lbl_8040979C->flagsF24 & 8)
+            || (lbl_804097A0->f20C.w & 0x80080000) != 0x80080000 || lbl_804097A0->b28F != 0 || (lbl_804097A0->flagsF24 & 8)) {
+            lbl_8040979C = NULL;
+            lbl_804097A0 = NULL;
+            lbl_804097A4 = 0.0f;
+            lbl_804097A8 = 0;
+        }
+    }
+}
+#undef NuCameraTransformClip
+#undef Player_UpdateState
+#undef fn_8006DCD4
+#undef fn_800B00B8
+#undef fn_800D1174
+#undef fn_800D2AF0
+#undef fn_800D3ACC
+#undef fn_80103D18
+
 #define fn_800B9ED4 ((s32 (*)(void))fn_800B9ED4)
 
-/* Retail .rodata 0x801A50A8..0x801A50D8 (stripped/unmatched pool). */
-static const u32 unk_801A50A8[12] = {
-    0x53774368, 0x61720000, 0, 0xC47A0000, 0x3F800000, 0xBF59999A, 0x3F59999A, 0x40000000,
-    0xBF800000, 0x3C23D70A, 0x3F000000, 0x3DCCCCCD,
+/* Retail .rodata 0x801A50D4..0x801A50D8 (stripped/unmatched pool). */
+static const u32 unk_801A50D4[1] __attribute__((section(".rodata"))) = {
+    0x3DCCCCCD,
 };
 
 s32 PodCollision(void *arg0, void *arg1) {
@@ -5501,10 +6000,301 @@ void fn_800D2E44(void *arg0, s32 arg1) {
     }
 }
 
-/* Retail .rodata 0x801A50F0..0x801A510C (stripped/unmatched pool). */
-static const u32 unk_801A50F0[7] = {
-    0, 0x3F800000, 0x41000000, 0, 0x3F800000, 0x3F000000, 0x7F7FFFFF,
+/* Retail .rodata 0x801A50F0..0x801A50FC (stripped/unmatched pool). */
+static const u32 unk_801A50F0[3] = {
+    0, 0x3F800000, 0x41000000,
 };
+
+void fn_800E3824(void *);
+extern s32 lbl_80409C98;
+struct d3054_obj_s;
+extern struct d3054_obj_s *lbl_8040B1B8;
+
+struct d3054_f440_s {
+    u32 pad0 : 12;
+    u32 b19 : 1;
+    u32 pad13 : 1;
+    u32 b16_17 : 2;
+    u32 pad16 : 16;
+};
+
+struct d3054_f24_s {
+    u32 pad0 : 10;
+    u32 b20_21 : 2;
+    u32 pad12 : 20;
+};
+
+struct d3054_grp_sub_s {
+    u8 pad0[0x2D];
+    u8 mask;
+    u8 pad2E[6];
+};
+
+struct d3054_grp_s {
+    struct d3054_obj_s *leader;
+    u8 pad4[3];
+    u8 count;
+    u8 stride;
+    u8 pad9[3];
+    struct d3054_obj_s **slots[16];
+    u32 mask4C;
+    u32 flags50;
+    struct d3054_grp_sub_s subs[1];
+};
+
+struct d3054_obj_s {
+    u8 pad0[0x6C];
+    struct nuvec_s v6C;
+    f32 f78;
+    u8 pad7C[4];
+    f32 f80;
+    u8 pad84[0xC];
+    struct nuvec_s v90;
+    struct nuvec_s v9C;
+    u8 padA8[0x1C4 - 0xA8];
+    struct nuvec_s v1C4;
+    u8 pad1D0[0x20C - 0x1D0];
+    s32 flags20C;
+    u8 pad210[0x284 - 0x210];
+    s8 b284;
+    u8 pad285[0x28F - 0x285];
+    u8 b28F;
+    u8 pad290[0x2A0 - 0x290];
+    u8 unk2A0[0x2F4 - 0x2A0];
+    s32 unk2F4;
+    u8 pad2F8[4];
+    s32 unk2FC;
+    f32 f300;
+    s32 unk304;
+    u8 pad308[4];
+    s32 unk30C;
+    f32 f310;
+    u8 pad314[4];
+    u64 unk318;
+    u8 pad320[0x390 - 0x320];
+    struct d3054_grp_s *grp;
+    u8 b394;
+    u8 pad395;
+    u8 b396;
+    u8 pad397[0x440 - 0x397];
+    struct d3054_f440_s f440;
+    u8 pad444[0xEEC - 0x444];
+    void *pl;
+    u8 padEF0[0xC];
+    s32 unkEFC;
+    f32 fF00;
+    u8 padF04[0x20];
+    struct d3054_f24_s f24;
+    u8 padF28[0x1034 - 0xF28];
+    f32 f1034;
+    f32 f1038;
+    u8 pad103C[0x1074 - 0x103C];
+    s16 s1074;
+    u8 pad1076[0x1081 - 0x1076];
+    u8 b1081;
+    u8 pad1082[3];
+    s8 b1085;
+};
+
+s32 fn_800D3054(s32 arg0_i, s32 arg1) {
+    struct d3054_obj_s *arg0 = (struct d3054_obj_s *)arg0_i;
+    s32 sfx1;
+    s32 sfx2;
+    struct d3054_obj_s *other;
+
+    if (*(s32 *)((s8 *)lbl_80409410 + 0x198) == 0x5A && lbl_804091F8 != 0 && arg0->s1074 == 0xE && arg0->b284 == -1) {
+        if (*(s32 *)&arg0->f24 & 2) {
+            KillParts(arg0, -1, -1, 1);
+        }
+    }
+    sfx1 = -1;
+    sfx2 = -1;
+    if (arg1 != 5) {
+        switch (arg0->s1074) {
+        case 0x77:
+        case 0x59:
+        case 0x26:
+            sfx1 = 0x1B;
+            break;
+        case 0x5E:
+            sfx1 = 0x24;
+            sfx2 = 0;
+            break;
+        case 0x78:
+        case 0x22:
+            sfx1 = 0x20;
+            break;
+        case 0x1F:
+            sfx1 = 0xF;
+            break;
+        case 0x36:
+            sfx1 = 0x1A;
+            break;
+        case 0x50:
+            sfx1 = 0x21;
+            break;
+        case 0x52:
+            sfx1 = 0x1F;
+            break;
+        case 0x4F:
+            sfx1 = 0x22;
+            break;
+        case 0x5D:
+            sfx1 = 0x2D;
+            break;
+        }
+        if (*(u8 *)((s8 *)arg0->pl + 0x7D5) == 0) {
+            fn_800E3824(arg0);
+        }
+        if (arg0->flags20C & 0x01000000) {
+            fn_800D4E70(arg0);
+            if (*(s32 *)((s8 *)lbl_80409410 + 0x19C) == 3) {
+                *(f32 *)((s8 *)arg0->pl + 0x708) = 0.0f;
+            }
+        }
+        if (sfx1 != -1) {
+            fn_800958F8(*(s32 *)((s8 *)lbl_80409410 + 0x1B8), sfx1, (s32)&arg0->v90);
+        }
+        if (sfx2 != -1) {
+            fn_8010B780(*(s32 *)((s8 *)lbl_80409410 + 0x1BC), sfx2, (s32)&arg0->v90);
+        }
+    }
+    *(u8 *)((s8 *)arg0->pl + 0x7D5) = 0;
+    if (arg1 == 5) {
+        arg1 = 3;
+    }
+    arg0->f78 = 0.0f;
+    arg0->f80 = 0.0f;
+    if (arg1 == 4) {
+        arg1 = 3;
+    }
+    arg0->b28F = arg1;
+    arg0->b1085 = 0;
+    {
+        void *pl = arg0->pl;
+        s8 st = *(s8 *)((s8 *)pl + 0x7DF);
+        if (st == 8 || *(u8 *)((s8 *)pl + 0x7CC) == 1) {
+            *(s8 *)((s8 *)pl + 0x7B4) = 1;
+        } else if (st == 7 || *(u8 *)((s8 *)pl + 0x7CC) == 2) {
+            *(s8 *)((s8 *)pl + 0x7B4) = 0;
+        }
+    }
+    fn_800ABA78((s32)arg0);
+    ResetPlayerContexts(arg0->pl);
+    if (arg0->flags20C & 0x01000000) {
+        fn_800B00B8((struct levels_fade_s *)MenuHeader, 1.0f, 0.0f);
+        arg0->v9C = arg0->v1C4;
+        arg0->v6C = arg0->v9C;
+        fn_800D3814(arg0);
+        AISysGetCharacterPathPos(*(void **)((s8 *)lbl_80409410 + 0x2E8), arg0, arg0->unk2A0, 0xFF, 1);
+    }
+    arg0->f1034 = 0.0f;
+    if (arg0->b28F != 3) {
+        arg0->b28F = 1;
+    }
+    if (arg0->b28F == 1) {
+        arg0->v9C = arg0->v6C;
+    }
+    if (arg0->b28F == 3) {
+        arg0->f1038 = 0.0f;
+    } else {
+        arg0->f1038 = 0.5f;
+    }
+    if (arg0->grp != NULL) {
+        struct d3054_grp_s *grp = arg0->grp;
+        u8 idx;
+        grp->mask4C &= ~(u32)(1ULL << arg0->b394);
+        grp = arg0->grp;
+        idx = arg0->b396;
+        { struct d3054_grp_sub_s *sub = &grp->subs[idx]; sub->mask &= ~(u32)(1ULL << (arg0->b394 - idx * grp->stride)); }
+        if (arg0->grp->leader == arg0) {
+            s32 i;
+            arg0->grp->leader = NULL;
+            if (arg0->grp->flags50 & 0x20000000) {
+                for (i = arg0->grp->count - 1; i >= 0; i--) {
+                    struct d3054_obj_s **slot = arg0->grp->slots[i];
+                    if (slot != NULL) {
+                        other = *slot;
+                        if (arg0 != other && (other->flags20C & 0x80080000) == 0x80080000 && other->b28F == 0) {
+                            arg0->grp->leader = other;
+                            break;
+                        }
+                    }
+                }
+            } else {
+                for (i = 0; i < arg0->grp->count; i++) {
+                    struct d3054_obj_s **slot = arg0->grp->slots[i];
+                    if (slot != NULL) {
+                        other = *slot;
+                        if (arg0 != other && (other->flags20C & 0x80080000) == 0x80080000 && other->b28F == 0) {
+                            arg0->grp->leader = other;
+                            goto done_leader;
+                        }
+                    }
+                }
+            }
+            done_leader:;
+        }
+    }
+    arg0->unk2F4 = 0;
+    arg0->unk2FC = 0;
+    arg0->f300 = 3.4028234e+38f;
+    arg0->unk30C = 0;
+    arg0->unk304 = 0;
+    arg0->unkEFC = 0;
+    arg0->f310 = 3.4028234e+38f;
+    arg0->unk318 = 0;
+    arg0->f440.b19 = 0;
+    arg0->f440.b16_17 = 0;
+    arg0->fF00 = 0.0f;
+    arg0->f24.b20_21 = 0;
+    arg0->b1081 = 0xFF;
+    if ((arg0->flags20C & 0x01000000) && lbl_8040AFB8 != 0) {
+        s32 cut;
+        void *g = lbl_80409410;
+        lbl_8040B1B8 = arg0;
+        if (*(s32 *)((s8 *)g + 0x19C) == 3) {
+            cut = (lbl_80409C98 != 0) ? 0x1F : 0x1E;
+        } else if (*(s32 *)((s8 *)lbl_80409410 + 0x19C) == 0xA) {
+            cut = 0x3A;
+        } else if (*(s32 *)((s8 *)lbl_80409410 + 0x19C) == 0xD) {
+            cut = 0x43;
+        } else {
+            cut = -1;
+        }
+        if (cut == -1 || fn_8011E9C4(cut) == 0) {
+            fn_800B9D2C(lbl_8040AFF4);
+            lbl_80408F2C = 1;
+        }
+        lbl_8040915C |= 0x67;
+    } else if (arg0->b284 != -1 && (*(s32 *)((s8 *)lbl_80409410 + 0x19C) == 0x12 || (*(s32 *)((s8 *)lbl_80409410 + 0x198) == 0x5B && lbl_80409330 != 0))) {
+        fn_800B9D2C(lbl_8040AFF4);
+        lbl_80409158 = 1;
+        lbl_8040915C |= 0x77;
+        lbl_80408F2C = 1;
+        fn_8013DE58((s32)lbl_80409410);
+    }
+    {
+        s32 i;
+        other = (struct d3054_obj_s *)lbl_80409430;
+        for (i = 0; i < lbl_8040B058; i++, other = (struct d3054_obj_s *)((u8 *)other + 0x1098)) {
+            if ((other->flags20C & 0x80080000) == 0x80080000 && other != arg0) {
+                void *pl = other->pl;
+                if (*(u8 *)((s8 *)pl + 0x7DF) == 0x1F) {
+                    if (*(void **)((s8 *)pl + 0x678) == arg0) {
+                        fn_801261FC(other, 0);
+                    } else {
+                        continue;
+                    }
+                }
+                if (*(void **)((s8 *)other->pl + 0x678) == arg0) {
+                    *(void **)((s8 *)other->pl + 0x678) = NULL;
+                }
+            }
+        }
+    }
+    return 1;
+}
 
 void PlayerTakeHit(void *arg0) {
     u8 saved;

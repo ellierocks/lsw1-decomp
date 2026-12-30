@@ -4714,10 +4714,81 @@ s32 fn_800F10B4(u8 *arg0, s32 *arg1, s32 arg2, s32 *arg3) {
     return 1;
 }
 
-/* Retail .rodata 0x801A91DC..0x801A93C0 (stripped/unmatched pool). */
-static const u32 unk_801A91DC[29] = {
+/* Retail .rodata 0x801A91DC..0x801A9208 (stripped/unmatched pool). */
+static const u32 unk_801A91DC[11] = {
     0x3E99999A, 0x3F800000, 0x47000000, 0x3E99999A, 0x3DCCCCCD, 0, 0x3F800000, 0x3E4CCCCD,
-    0x3E99999A, 0x3F400000, 0x3F800000, 0x3F000000, 0x53616265, 0x72537061, 0x726B7300, 0x3F800000,
+    0x3E99999A, 0x3F400000, 0x3F800000,
+};
+
+struct f1220_cfg_s {
+    u8 pad0[0xE4];
+    s8 bE4;
+};
+
+struct f1220_d64_s {
+    u8 pad0[0x20];
+    struct f1220_cfg_s *cfg;
+};
+
+struct f1220_mtx_s {
+    f32 m[16];
+};
+
+struct f1220_pl_s {
+    u8 pad0[0x194];
+    struct f1220_mtx_s mtx[1];
+};
+
+struct f1220_obj_s {
+    u8 pad0[0x64];
+    struct f1220_d64_s *d64;
+    u8 pad68[0xEEC - 0x68];
+    struct f1220_pl_s *pl;
+    u8 padEF0[0xF28 - 0xEF0];
+    u32 flagsF28;
+    u8 padF2C[0x1074 - 0xF2C];
+    s16 id;
+};
+
+void fn_800F1220(struct f1220_obj_s *arg0) {
+    s32 joints[2];
+    s32 sp34;
+    s32 sp30;
+    struct nuvec_s pts[3];
+    s32 count;
+    s32 i;
+    s32 j;
+
+    sp30 = arg0->d64->cfg->bE4;
+    if (arg0->id == 0x75) {
+        fn_800AC534(0x75, &sp30, &sp34, (arg0->flagsF28 >> 18) & 1);
+    }
+    if (arg0->id == 0x4A) {
+        count = 4;
+    } else if (arg0->id == 8) {
+        count = 2;
+    } else {
+        count = 1;
+    }
+    for (i = 0; i < count; i++) {
+        if (arg0->id == 0x4A) {
+            sp30 = (i == 0 || i == 3) ? 2 : 1;
+        }
+        if (fn_800F10B4((u8 *)arg0, joints, i, NULL) != 0) {
+            pts[0] = *(struct nuvec_s *)&arg0->pl->mtx[joints[0]].m[12];
+            pts[2] = *(struct nuvec_s *)&arg0->pl->mtx[joints[1]].m[12];
+            NuVecAdd(&pts[1], &pts[0], &pts[2]);
+            NuVecScale(&pts[1], &pts[1], 0.5f);
+            for (j = 0; j < 3; j++) {
+                fn_800958F8(*(s32 *)((s8 *)lbl_80409410 + 0x1B8), sp30, (s32)&pts[j]);
+            }
+        }
+    }
+}
+
+/* Retail .rodata 0x801A920C..0x801A9250 (stripped/unmatched pool). */
+static const u32 unk_801A920C[17] = {
+    0x53616265, 0x72537061, 0x726B7300, 0x3F800000,
     0x49F42400, 0x3F000000, 0x3E800000, 0x3FC00000, 0x49742400, 0, 0, 0x43300000,
     0x80000000, 0x37800080, 0x41200000, 0x3E99999A, 0x3F400000,
 };
@@ -4849,18 +4920,433 @@ void LightSabreLightCode(u8 *arg0) {
     }
 }
 
-static const u32 unk_801A9280[80] = {
+static const u32 unk_801A9280[40] = {
     0x436F6D62, 0x6F536162, 0x65723200, 0x436F6D62, 0x6F536162, 0x65723100, 0x3F800000,
     0x3F000000, 0x3EB33333, 0x3F19999A, 0, 0x3E99999A, 0x3F333333, 0x3E4CCCCD, 0x3DCCCCCD,
     0x3F800000, 0, 0x3E99999A, 0x3F19999A, 0x3F4F5C28, 0x3EFAE147, 0x3ECCCCCD, 0x4A466F72,
     0x63655573, 0x65000000, 0, 0x3F800000, 0x3E4CCCCD, 0xBF59999A, 0x3F59999A, 0x43300000,
     0x80000000, 0x37800080, 0x3F000000, 0x3E99999A, 0x49742400, 0x40000000, 0x40A00000, 0x41200000,
-    0x3F333333, 0x4A466F72, 0x63655075, 0x73680000, 0, 0x43300000, 0x80000000, 0x37800080,
-    0x3F19999A, 0x3E4CCCCD, 0x3F000000, 0x3F800000, 0, 0x40800000, 0x3E99999A, 0,
-    0x3F800000, 0x43300000, 0x80000000, 0x37800080, 0x3ECCCCCD, 0x3F000000, 0x3F4CCCCD, 0x3E4CCCCD,
-    0x41000000, 0x3DCCCCCD, 0x40800000, 0x3FC80000, 0x3E99999A, 0, 0, 0x43300000,
-    0x80000000, 0x37800080, 0x3F000000, 0x3F800000, 0x40000000, 0x40A00000, 0x41200000, 0x3E19999A,
-    0x49742400,
+    0x3F333333,
+};
+
+void *fn_800B99D0(void *, void *, s32, f32, f32);
+s32 fn_800C582C(void *, s32);
+extern void JangoRocket_Move(void);
+extern void fn_800C5640(void);
+extern void *lbl_803ED320[];
+extern f32 lbl_804097C4;
+extern f32 lbl_804097C8;
+
+struct f4e8c_proj_s {
+    u8 pad0[0x30];
+    struct nuvec_s v30;
+    u8 pad3C[0x80 - 0x3C];
+    struct nuvec_s vel;
+    u8 pad8C[0xD4 - 0x8C];
+    void *unkD4;
+    u8 padD8[0xE8 - 0xD8];
+    f32 fE8;
+    u8 padEC[0x104 - 0xEC];
+    s32 flags104;
+    u8 pad108[0x198 - 0x108];
+    void *fn198;
+    s32 unk19C;
+    u8 pad1A0[0x1EA - 0x1A0];
+    u8 b1EA;
+};
+
+struct f4e8c_pl_s {
+    u8 pad0[0x61C];
+    s32 *padPtr;
+    u8 pad620[0x640 - 0x620];
+    s32 unk640;
+    u8 pad644[0x64C - 0x644];
+    struct f4e8c_proj_s *proj;
+    u8 pad650[0x678 - 0x650];
+    void *target;
+    u8 pad67C[0x6A4 - 0x67C];
+    void *unk6A4;
+    u8 pad6A8[0x714 - 0x6A8];
+    f32 f714;
+    f32 f718;
+    u8 pad71C[0x7B3 - 0x71C];
+    s8 b7B3;
+    u8 pad7B4[0x7CB - 0x7B4];
+    u8 b7CB;
+    u8 pad7CC[0x7DA - 0x7CC];
+    s8 b7DA;
+    u8 pad7DB[4];
+    s8 b7DF;
+};
+
+struct f4e8c_obj_s {
+    u8 pad0[0x90];
+    struct nuvec_s pos;
+    u8 pad9C[0x1EC - 0x9C];
+    f32 f1EC;
+    f32 f1F0;
+    u8 pad1F4[0x20C - 0x1F4];
+    s32 flags20C;
+    u8 pad210[0x284 - 0x210];
+    s8 b284;
+    u8 b285;
+    u8 pad286[0xEEC - 0x286];
+    struct f4e8c_pl_s *pl;
+    u8 padEF0[0xF28 - 0xEF0];
+    s32 flagsF28;
+    u8 padF2C[0x1066 - 0xF2C];
+    u16 u1066;
+    u8 pad1068[0x1074 - 0x1068];
+    s16 s1074;
+};
+
+static inline f32 f4e8c_seek_f(f32 cur, f32 goal, f32 t) {
+    t *= lbl_80408E9C;
+    if (t > 1.0f) {
+        t = 1.0f;
+    }
+    return cur + (goal - cur) * t;
+}
+
+static inline void f4e8c_seek_vec(struct nuvec_s *cur, struct nuvec_s *goal, f32 t) {
+    t *= lbl_80408E9C;
+    if (t > 1.0f) {
+        t = 1.0f;
+    }
+    cur->x += (goal->x - cur->x) * t;
+    cur->y += (goal->y - cur->y) * t;
+    cur->z += (goal->z - cur->z) * t;
+}
+
+void fn_800F4E8C(u8 *arg0_u8, s32 arg1, s32 arg2, s32 arg3) {
+    struct f4e8c_obj_s *arg0 = (struct f4e8c_obj_s *)arg0_u8;
+    struct nuvec_s dir;
+    struct nuvec_s goalVel;
+    struct f4e8c_proj_s *forced = NULL;
+
+    if ((u8)arg0->pl->b7DF == 0x21) {
+        arg0->pl->b7DA = 1;
+        arg0->pl->f714 += lbl_80408E9C;
+        if (arg0->flags20C & 0x01000000) {
+            NewRumble(*arg0->pl->padPtr, (f32)(f64)fn_800B9ED4() * 1.5259022e-05f * 0.6f);
+        }
+        if (arg0->pl->proj != NULL) {
+            if (arg0->pl->proj->fn198 != (void *)fn_800C5640) {
+                if (arg0->pl->f714 < 0.2f) {
+                    arg0->pl->proj->vel.y = f4e8c_seek_f(arg0->pl->proj->vel.y, lbl_804097C4 * 0.5f, 2.0f * lbl_804097C8);
+                }
+                {
+                    struct f4e8c_proj_s *p = arg0->pl->proj;
+                    struct f4e8c_obj_s *owner = (struct f4e8c_obj_s *)p->unkD4;
+                    if (owner != NULL && owner->b284 == -1) {
+                        NuVecSub(&dir, &owner->pos, &p->v30);
+                        NuVecNorm(&dir, &dir);
+                    } else {
+                        NuVecRotateY(&dir, (struct nuvec_s *)lbl_801D5988, arg0->u1066);
+                    }
+                }
+                NuVecScale(&goalVel, &dir, lbl_804097C4);
+                f4e8c_seek_vec(&arg0->pl->proj->vel, &goalVel, lbl_804097C8);
+            }
+            arg0->pl->unk6A4 = arg0->pl->proj;
+            arg0->pl->b7B3 = 2;
+            SetHeadTarget(arg0, &arg0->pl->proj->v30, 1, 1.0f, 0.0f, 0.0f);
+            if (arg0->pl->proj->fn198 == (void *)JangoRocket_Move) {
+                arg0->pl->proj->fn198 = NULL;
+                arg0->pl->proj->unk19C = 0;
+                arg0->pl->proj->flags104 &= ~0x4000;
+                arg0->pl->proj->flags104 |= 0x80;
+                fn_80074934(arg0->pl->proj);
+            } else if (arg0->pl->proj->fn198 == (void *)fn_800C5640) {
+                if (arg0->pl->f714 >= 0.5f) {
+                    fn_800C582C(arg0->pl->proj, 0);
+                    fn_800B00B8(MenuHeader, lbl_804097C0, 0.0f);
+                }
+            }
+        }
+        if ((arg2 != 0 || (arg0->flagsF28 & 0x80000)) && arg0->pl->proj != NULL && arg0->pl->f718 >= 0.2f && arg0->pl->f714 < 1.0f) {
+            arg0->pl->f718 -= lbl_80408E9C;
+            if (arg0->pl->f718 <= 0.2f) {
+                arg0->pl->f718 = 0.2f;
+            }
+        } else {
+            arg0->pl->f718 -= lbl_80408E9C;
+            if (arg0->pl->f718 <= 0.0f) {
+                fn_801261FC(arg0, 0);
+            }
+        }
+    } else {
+        if (!(arg0->flags20C & 0x01000000)) {
+            if ((arg0->flagsF28 & 0x80000) && lbl_80409004 != NULL) {
+                forced = ((struct f4e8c_obj_s *)lbl_80409004)->pl->proj;
+            }
+        }
+        if ((arg0->flags20C & 0x01000000) || forced != NULL) {
+            if ((arg0->b285 != 0 || (arg0->s1074 == 0xF && arg0->pl->b7CB == 1))
+                && (arg0->pl->b7DF == -1 || (lbl_80409740[arg0->pl->b7DF] & 4) || arg0->pl->b7DF == 7 || arg0->pl->b7DF == 8)) {
+                struct f4e8c_proj_s *target;
+                if (forced == NULL) {
+                    target = (struct f4e8c_proj_s *)fn_800B99D0(arg0, &arg0->pos, 0x800A, (arg0->f1F0 > arg0->f1EC) ? arg0->f1F0 : arg0->f1EC, 4.0f);
+                } else {
+                    target = forced;
+                }
+                if (target != NULL) {
+                    arg0->pl->b7DA = 1;
+                    arg0->pl->unk6A4 = target;
+                    arg0->pl->b7B3 = 2;
+                    SetHeadTarget(arg0, &target->v30, 1, 1.0f, 0.0f, 0.0f);
+                    if (arg1 != 0 || forced != NULL) {
+                        s32 idx = -1;
+                        if (*(s32 *)((s8 *)lbl_80409410 + 0x198) == 0x67) {
+                            if (target == lbl_803ED320[0]) {
+                                idx = 0;
+                            } else if (target == lbl_803ED320[1]) {
+                                idx = 1;
+                            } else if (target == lbl_803ED320[2]) {
+                                idx = 2;
+                            }
+                        }
+                        if (idx != -1) {
+                            arg0->pl->proj = target;
+                            arg0->pl->b7DF = 0x21;
+                            arg0->pl->f714 = 0.0f;
+                            arg0->pl->f718 = 0.3f;
+                            arg0->pl->target = NULL;
+                            arg0->pl->unk640 = 0;
+                            fn_800B00B8(MenuHeader, lbl_804097C0, 0.0f);
+                        } else {
+                            struct f4e8c_proj_s *p;
+                            arg0->pl->proj = target;
+                            arg0->pl->proj->fE8 = 0.0f;
+                            arg0->pl->proj->flags104 |= 0x10000;
+                            arg0->pl->target = NULL;
+                            arg0->pl->unk640 = 0;
+                            arg0->pl->b7DF = 0x21;
+                            arg0->pl->f714 = 0.0f;
+                            arg0->pl->f718 = 0.3f;
+                            p = arg0->pl->proj;
+                            {
+                                s32 mask = 1 << arg0->b284;
+                                if ((s8)p->b1EA != -1) {
+                                    p->b1EA |= mask;
+                                } else {
+                                    p->b1EA = mask;
+                                }
+                            }
+                            fn_800B00B8(MenuHeader, lbl_804097C0, 0.0f);
+                        }
+                        fn_8006DCD4((s32 *)"JForcePush", &arg0->pos);
+                    }
+                }
+            }
+        }
+    }
+}
+
+extern s32 lbl_801A9320[];
+
+struct fp_pl_s;
+struct fp_obj_s;
+
+struct fp_mask_s {
+    u8 pad0[8];
+    u64 mask[1];
+};
+
+struct fp_grp_s {
+    void *items[0x80];
+    s32 count;
+    u8 pad204[0xC];
+};
+
+struct fp_obj_s {
+    u8 pad0[0x8];
+    u8 unk8[0x58];
+    void *unk60;
+    void *unk64;
+    u8 pad68[0x90 - 0x68];
+    f32 pos[3];
+    u8 pad9C[0x20C - 0x9C];
+    s32 flags20C;
+    u8 pad210[0x284 - 0x210];
+    s8 b284;
+    u8 b285;
+    u8 pad286[0x28C - 0x286];
+    u8 b28C;
+    u8 pad28D[2];
+    u8 b28F;
+    u8 pad290;
+    u8 b291;
+    u8 pad292[0x648 - 0x292];
+    f32 f648;
+    u8 pad64C[0xEEC - 0x64C];
+    struct fp_pl_s *pl;
+    u8 padEF0[0xF54 - 0xEF0];
+    f32 fF54;
+    u8 padF58[4];
+    f32 fF5C;
+    u8 padF60[0x1074 - 0xF60];
+    s16 s1074;
+    u8 pad1076[0x107C - 0x1076];
+    u8 b107C;
+    u8 pad107D[0x1084 - 0x107D];
+    u8 b1084;
+    s8 b1085;
+    u8 pad1086[0x1098 - 0x1086];
+};
+
+struct fp_pl_s {
+    u8 pad0[0x61C];
+    s32 *padPtr;
+    void *unk620;
+    u8 pad624[0x640 - 0x624];
+    s32 unk640;
+    u8 pad644[0x678 - 0x644];
+    struct fp_obj_s *target;
+    u8 pad67C[0x6A0 - 0x67C];
+    s32 unk6A0;
+    struct fp_obj_s *unk6A4;
+    u8 pad6A8[0x714 - 0x6A8];
+    f32 f714;
+    f32 f718;
+    u8 pad71C[0x7B3 - 0x71C];
+    s8 b7B3;
+    u8 pad7B4[0x7DA - 0x7B4];
+    s8 b7DA;
+    u8 pad7DB[4];
+    s8 b7DF;
+};
+
+void ForcePushCode(u8 *arg0_u8, s32 arg1, s32 arg2, s32 pad3) {
+    struct fp_obj_s *arg0 = (struct fp_obj_s *)arg0_u8;
+    f32 sp8[3];
+    struct fp_obj_s *obj;
+    struct fp_obj_s *best;
+
+    if (arg0->pl->b7DF == 0x1F) {
+        arg0->pl->b7DA = 1;
+        obj = arg0->pl->target;
+        if (obj != NULL && (obj->flags20C >= 0 || !(obj->flags20C & 0x80000) || obj->b28F != 0 || (u8)obj->pl->b7DF != 0x20)) {
+            arg0->pl->target = NULL;
+            if (obj->flags20C < 0 && (u8)obj->pl->b7DF == 0x20) {
+                s32 i;
+                obj->pl->target = NULL;
+                i = 0;
+                if (obj != NULL && obj->pl != NULL) {
+                    void *m = obj->pl->unk620;
+                    if (m != NULL) {
+                        void *sub = *(void **)((s8 *)m + 0x4C);
+                        if (*(s32 *)((s8 *)sub + 4) == 8) {
+                            struct fp_grp_s *grp = &(*(struct fp_grp_s **)((s8 *)lbl_80409410 + 0x598))[*(s32 *)((s8 *)sub + 8)];
+                            for (; i < grp->count; i++) {
+                                void *e = grp->items[i];
+                                *(u16 *)((s8 *)e + 0x20) &= 0xEFBC;
+                            }
+                        } else {
+                            *(u16 *)((s8 *)m + 0x20) &= 0xEFBC;
+                        }
+                    }
+                    obj->pl->unk6A0 = 0;
+                    obj->pl->b7DA = 0;
+                    obj->pl->unk6A4 = NULL;
+                    obj->pl->b7DF = -1;
+                }
+                fn_800B00B8(MenuHeader, lbl_804097C0, 0.0f);
+            }
+        }
+        {
+            struct fp_obj_s *t = arg0->pl->target;
+            if (t != NULL) {
+                best = t;
+                arg0->pl->unk6A4 = best;
+                arg0->pl->b7B3 = 1;
+                SetHeadTarget(arg0, best->pos, 1, 1.0f, 0.0f, 0.0f);
+                if (*(s32 *)(*(s8 **)((s8 *)best->unk60 + 0xC) + 0xBC) == 0 || fn_800956C0(best->unk8) == 0x2F) {
+                    arg0->pl->f714 += lbl_80408E9C;
+                }
+                NewRumble(*arg0->pl->padPtr, (f32)(f64)fn_800B9ED4() * 1.5259022e-05f * 0.4f);
+                if (arg0->pl->f714 >= ((obj->s1074 == 0x5E) ? 0.5f : 0.8f)
+                    || (arg0->pl->f714 >= 0.2f && obj->b107C != 0
+                        && (obj->s1074 == 0x5E || fn_8000ED40(obj->f648) < NuCosApprox(0x2AAA)))) {
+                    if (t->s1074 == 0x4D || t->b1084 > 1) {
+                        DeactivatePlayer(t, 8.0f);
+                        fn_800AC020(*arg0->pl->padPtr, 0.1f);
+                    } else if (ObjHitObj((s32)arg0, t, t->b1085) == 2) {
+                        KillRumble(arg0);
+                    }
+                    arg0->pl->f718 = 0.0f;
+                }
+            }
+        }
+        if (arg0->pl->f718 >= 0.2f && arg2 != 0 && arg0->pl->target != NULL) {
+            arg0->pl->f718 -= lbl_80408E9C;
+            if (arg0->pl->f718 <= 0.2f) {
+                arg0->pl->f718 = 0.2f;
+            }
+        } else {
+            arg0->pl->f718 -= lbl_80408E9C;
+            if (arg0->pl->f718 <= 0.0f) {
+                best = arg0->pl->target;
+                if (arg0->pl->f714 >= 0.4f && best != NULL && best->flags20C < 0 && best->b28F == 0) {
+                    s16 id = best->s1074;
+                    if (id == 2 || id == 0x40 || id == 0x41 || id == 0x2B || id == 0x4D || id == 0x3C) {
+                        DeactivatePlayer(best, 4.0f);
+                        NewRumble(*arg0->pl->padPtr, 0.5f);
+                    }
+                }
+                fn_801261FC(arg0, 0);
+            }
+        }
+    } else if ((arg0->flags20C & 0x01000000) && arg0->b285 != 0
+               && (arg0->pl->b7DF == -1 || (lbl_80409740[arg0->pl->b7DF] & 4) || arg0->pl->b7DF == 7 || arg0->pl->b7DF == 8)) {
+        f32 bestDist;
+        s32 i;
+        best = NULL;
+        obj = (struct fp_obj_s *)lbl_80409430;
+        bestDist = 1.5625f;
+        for (i = 0; i < lbl_8040B058; i++, obj++) {
+            if ((obj->flags20C & 0x80080000) == 0x80080000 && obj->b284 == -1 && obj->b28F == 0 && obj->b28C != 0) {
+                s16 id = obj->s1074;
+                if (id != 0x1F && (u8)obj->pl->b7DF != 0x1B
+                    && *(s32 *)(*(s8 **)((s8 *)obj->unk60 + 0xC) + 0xBC) != 0
+                    && (((*(s32 *)((s8 *)obj->unk64 + 4) & 0x80010) == 0x10)
+                        || id == 0x2B || id == 0x4D || id == 0x43
+                        || (id == 0x21 && ((*(s32 *)((s8 *)arg0->unk64 + 4) & 0xC) == 0xC)))) {
+                    f32 d = fn_8000CD08(arg0->pos, obj->pos, sp8);
+                    if (d < bestDist && (sp8[0] * arg0->fF54 + sp8[2] * arg0->fF5C) < 0.0f) {
+                        if (obj->s1074 == 0x2B || obj->s1074 == 0x4D
+                            || (((u32)((*(struct fp_mask_s **)((s8 *)lbl_80409410 + 0x2E0))->mask[arg0->b291] >> obj->b291)) & 1)) {
+                            bestDist = d;
+                            best = obj;
+                        }
+                    }
+                }
+            }
+        }
+        if (best != NULL) {
+            arg0->pl->b7DA = 1;
+            arg0->pl->unk6A4 = best;
+            arg0->pl->b7B3 = 1;
+            SetHeadTarget(arg0, best->pos, 1, 1.0f, 0.0f, 0.0f);
+            if (arg1 != 0) {
+                arg0->pl->target = best;
+                arg0->pl->unk640 = 0;
+                arg0->pl->b7DF = 0x1F;
+                arg0->pl->f714 = 0.0f;
+                arg0->pl->f718 = 0.3f;
+                fn_800B00B8(MenuHeader, lbl_804097C0, 0.0f);
+                obj = arg0->pl->target;
+                obj->pl->target = arg0;
+                obj->pl->b7DF = 0x20;
+                fn_8006DCD4(lbl_801A9320, arg0->pos);
+            }
+        }
+    }
+}
+
+static const u32 unk_801A9390[12] = {
+    0, 0, 0x43300000, 0x80000000, 0x37800080, 0x3F000000, 0x3F800000, 0x40000000,
+    0x40A00000, 0x41200000, 0x3E19999A, 0x49742400,
 };
 
 void fn_800F68D8(void *arg0) {

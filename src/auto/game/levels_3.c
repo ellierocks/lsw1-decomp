@@ -7128,6 +7128,55 @@ static const u32 unk_801A25B0[90] = {
     0x65744F70, 0x656E7300,
 };
 
+s32 GetNamedGameObject(s32, s32 *, s32);
+extern struct nuvec_s lbl_801A2648;
+extern s32 lbl_801A2654[];
+extern s32 lbl_801A2660[];
+extern const f32 lbl_801A2678[];
+extern const f32 lbl_801A267C[];
+extern const f32 lbl_801A2680[];
+extern const f32 lbl_801A2684[];
+extern const f32 lbl_801A2688[];
+extern const f32 lbl_801A268C[];
+extern const f32 lbl_801A2690[];
+extern const f32 lbl_801A2694[];
+extern const f32 lbl_801A2698[];
+
+DEFINE_INTRO_UPDATE(FactoryGIntroUpdate, lbl_801A267C)
+
+void FactoryGUpdate(void) {
+    struct nuvec_s pos = lbl_801A2648;
+    s32 i;
+
+    if (lbl_804091F8 != 0) {
+        fn_800BB20C(0, 0, 4, lbl_801A2678[0]);
+    } else if (FactoryGIntroUpdate(4, lbl_801A267C[0]) != 0) {
+        fn_8011E9C4(0x34);
+    }
+    if (lbl_8040B164 != 0 || (lbl_8040B164 = GetNamedGameObject(lbl_80409410->unk2E8, lbl_801A2654, 0)) != 0) {
+        {
+            s32 obj = lbl_8040B164;
+            *(f32 *)((s8 *)obj + 0x6C) = lbl_801A2680[0];
+            *(f32 *)((s8 *)obj + 0x70) = lbl_801A2684[0];
+            *(f32 *)((s8 *)obj + 0x74) = lbl_801A2688[0];
+        }
+        *(s16 *)((s8 *)lbl_8040B164 + 0x27E) =
+            (s16)((s32)(NuSinApprox((s32)(NuFmod(NuRndrHackWaterLevel[0], lbl_801A2678[0]) * lbl_801A268C[0] * lbl_801A2690[0])) * lbl_801A2694[0] * lbl_801A2698[0]) - 0x4000);
+    }
+    if (lbl_804092C4 != -1) {
+        fn_8006DCD4(lbl_801A2660, (s32)&pos);
+        lbl_804092C4 = 0;
+        for (i = 0; i < 4; i++) {
+            if ((*(u16 *)((s8 *)lbl_803EAEC4[i] + 0x20)) & 1) {
+                lbl_804092C4++;
+            }
+        }
+        if (lbl_804092C4 == 4) {
+            lbl_804092C4 = -1;
+        }
+    }
+}
+
 extern s32 lbl_801A26CC[];
 extern s32 lbl_801A26E0[];
 extern s32 lbl_801A26F8[];
@@ -10073,6 +10122,170 @@ s32 fn_800C9E44(void)
 }
 
 void NuMtlSetCurrentRenderPlane(s32);
+
+void AIScriptLoadScriptTxt(s32 *, s32 *, s32 *, s32);
+s32 NuFileExists(s32 *);
+void fn_80015BD0();
+struct ca018_mtl_s {
+    u8 pad0[0xB8];
+    s8 unkB8;
+    u8 padB9[4];
+    s8 unkBD;
+    s8 unkBE;
+    u8 padBF[3];
+    s8 unkC2;
+    u8 padC3[2];
+    s8 unkC5;
+    u8 padC6[0xA];
+    f32 unkD0;
+    f32 unkD4;
+    f32 unkD8;
+    u8 padDC[0x14];
+    f32 unkF0;
+    s32 unkF4;
+    s16 unkF8;
+};
+struct ca018_mtl_s *fn_80024C18(s32);
+void fn_80024CD4(struct ca018_mtl_s *);
+void fn_80024D0C(s32 *);
+s32 fn_80024DC8(s32 *, s32 *, s32 *);
+void fn_80027BF4(s32 *);
+void fn_800282D8(s32, f32, f32, f32, f32);
+void fn_8002CEF0();
+void fn_80043050();
+void fn_80043F1C();
+void fn_8005CDF4(s32 *, s32 *, s32 *, s32 *, s32 *, s32, s32, s32);
+void fn_80064A50(s32 *);
+void fn_80066328();
+void fn_8006647C(void *);
+s32 fn_8006A6C8(s32 *, s32, s32);
+void fn_8006B1E0();
+void fn_80071E9C(s32, s32 *, s32 *);
+s32 fn_80075760(s32 *, s32, void *);
+void *fn_800911D0(s32 *, s32 *, s32, s32, s32 *, s32);
+void fn_8009D9D8();
+void fn_800A1F9C();
+void fn_800A1FF0();
+void fn_800B4834();
+void fn_8010B140(s32 *, s32 *, s32 *);
+void fn_801409B4(s32 *, s32 *, s32 *, s32);
+extern s32 fn_800A1F94[];
+extern s32 lbl_801A4C74[];
+extern s32 lbl_801A4C88[];
+extern s32 lbl_801A4C9C[];
+extern s32 lbl_801A4CAC[];
+extern s32 lbl_801A4CC0[];
+extern s32 lbl_801A4CD0[];
+extern s32 lbl_801A4CE4[];
+extern s32 lbl_801A4CF8[];
+extern f32 lbl_801A4D00[];
+extern f32 lbl_801A4D04[];
+extern f32 lbl_801A4D08[];
+extern f32 lbl_801A4D0C[];
+extern const f32 lbl_801A4D10[];
+extern const f32 lbl_801A4D14[];
+extern s32 lbl_801DE70C[];
+extern s32 lbl_80313298[];
+extern s32 lbl_8038E704[];
+extern s32 *lbl_80408E60;
+extern s32 lbl_80408F5C;
+struct ca018_scn1A0_s {
+    u8 pad0[0x74];
+    s32 unk74;
+};
+struct ca018_scn_s {
+    u8 pad0[0x1A0];
+    struct ca018_scn1A0_s *unk1A0;
+};
+extern struct ca018_scn_s *lbl_80408F60;
+extern s32 lbl_804098E0;
+extern s32 lbl_804098E4;
+extern s32 lbl_804098E8;
+extern struct ca018_mtl_s *lbl_8040AF7C;
+
+typedef union { s32 i; void *p; } VP_CA018;
+
+void fn_800CA018(void) {
+    char sp8[0x800];
+    char sp808[0x100];
+    s32 sp908;
+    s32 sp90C;
+    s32 var_r30;
+
+    sp908 = lbl_80408F70;
+    ((VP_CA018 *)&lbl_80408F6C)->i = (((VP_CA018 *)&lbl_80408F6C)->i + 0x3F) & 0xFFFFFFC0;
+    lbl_80408F5C = fn_8002A4B0((&((VP_CA018 *)&lbl_80408F6C)->i), &sp908, lbl_80408E60);
+    ((VP_CA018 *)&lbl_80408F6C)->i = (((VP_CA018 *)&lbl_80408F6C)->i + 0x3F) & 0xFFFFFFC0;
+    sp908 = lbl_80408F70;
+    sp90C = lbl_80408F70;
+    fn_8005CDF4((&((VP_CA018 *)&lbl_80408F6C)->i), &sp908, (&((VP_CA018 *)&lbl_80408F6C)->i), &sp90C, lbl_801A4C74, 0x100, 0x200, 0x100);
+    fn_80064A50(lbl_80313298);
+    fn_800282D8(lbl_8038E704[0], lbl_801A4D00[0], lbl_801A4D04[0], lbl_801A4D08[0], lbl_801A4D0C[0]);
+    fn_8002CEF0();
+    fn_80071E9C(0x20, (&((VP_CA018 *)&lbl_80408F6C)->i), &lbl_80408F70);
+    fn_8006B1E0();
+    NuStrCpy((s32 *)sp808, (s32)lbl_801A4C88);
+    if (NuFileExists((s32 *)sp808) != 0) {
+        lbl_804098E0 = fn_8006A6C8((s32 *)sp808, 0, 0);
+    }
+    NuStrCpy((s32 *)sp808, (s32)lbl_801A4C9C);
+    if (NuFileExists((s32 *)sp808) != 0) {
+        lbl_804098E4 = fn_8006A6C8((s32 *)sp808, 5, 0);
+    }
+    lbl_80408F74 = fn_800911D0((&((VP_CA018 *)&lbl_80408F6C)->i), &lbl_80408F70, 0x100, 0x42, lbl_801DE70C, 0);
+    sp90C = lbl_80408F70;
+    ((VP_CA018 *)&lbl_80408F6C)->i = (((VP_CA018 *)&lbl_80408F6C)->i + 0x3F) & 0xFFFFFFC0;
+    fn_8010B140((&((VP_CA018 *)&lbl_80408F6C)->i), &sp90C, lbl_801A4CAC);
+    fn_800B4834();
+    fn_801409B4(&lbl_804098D8, (&((VP_CA018 *)&lbl_80408F6C)->i), &lbl_80408F70, 0x40);
+    ((VP_CA018 *)&lbl_80408F6C)->i = (((VP_CA018 *)&lbl_80408F6C)->i + 0xFF) & 0xFFFFFF00;
+    {
+        struct ca018_mtl_s *mtl = fn_80024C18(1);
+        lbl_8040AF7C = mtl;
+        mtl->unkBD = 2;
+        mtl->unkD0 = lbl_801A4D10[0];
+        mtl->unkD4 = lbl_801A4D10[0];
+        mtl->unkD8 = lbl_801A4D10[0];
+    }
+    lbl_8040AF7C->unkBE = 1;
+    lbl_8040AF7C->unkF0 = lbl_801A4D14[0];
+    lbl_8040AF7C->unkB8 = 1;
+    lbl_8040AF7C->unkC5 = 1;
+    lbl_8040AF7C->unkC2 = 1;
+    (*(s16 *)((s8 *)lbl_8040AF7C + 0xF8)) = 0xFF;
+    sp90C = lbl_80408F70;
+    lbl_8040AF7C->unkF4 = fn_80024DC8(lbl_801A4CC0, (&((VP_CA018 *)&lbl_80408F6C)->i), &sp90C);
+    fn_80024CD4(lbl_8040AF7C);
+    for (var_r30 = 0; var_r30 < 0x800; var_r30++) {
+        sp8[var_r30] = (s8)(((s32 (*)(void))fn_800B9ED4)() >> 8);
+    }
+    fn_80027BF4((s32 *)sp8);
+    fn_80043F1C();
+    fn_80043050();
+    fn_8009D9D8();
+    fn_800A1F9C();
+    fn_80066328();
+    fn_80015BD0();
+    fn_80024D0C(fn_800A1F94);
+    fn_800A1FF0();
+    sp90C = lbl_80408F70;
+    ((VP_CA018 *)&lbl_80408F6C)->i = (((VP_CA018 *)&lbl_80408F6C)->i + 0x3F) & 0xFFFFFFC0;
+    {
+        struct ca018_scn_s *scn = (struct ca018_scn_s *)fn_8002A4B0((&((VP_CA018 *)&lbl_80408F6C)->i), &sp90C, lbl_801A4CD0);
+        lbl_80408F60 = scn;
+        scn->unk1A0->unk74 |= 0x08000000;
+    }
+    fn_8006647C(lbl_80408F60);
+    InitStarField();
+    NuMtlSetCurrentRenderPlane(0xF);
+    NuStrCpy((s32 *)sp808, (s32)lbl_801A4CE4);
+    if (NuFileExists((s32 *)sp808) != 0) {
+        lbl_804098E8 = fn_80075760((s32 *)sp808, 0, lbl_80408F60);
+    }
+    NuMtlSetCurrentRenderPlane(0);
+    AIScriptLoadScriptTxt(lbl_801A4CF8, (&((VP_CA018 *)&lbl_80408F6C)->i), &lbl_80408F70, 0);
+}
+
 void GameLoadCharacterModels(void *, s32);
 extern u8 lbl_803E82B4[];
 extern void *lbl_804093E8;
@@ -10122,6 +10335,67 @@ void fn_800CA388(void)
         lbl_804093EC = p2;
     }
     lbl_804093E4 = 1;
+}
+
+extern f32 lbl_801A4EB0[];
+extern f32 lbl_801A4EB4[];
+extern f32 lbl_8040941C;
+extern f32 lbl_80409420;
+extern f32 lbl_80409424;
+extern f32 lbl_80409428;
+
+struct cbd6c_b044_s {
+    void *u0;
+    void **u4;
+    void **u8;
+};
+
+void fn_800CBD6C(void) {
+    struct numtx_s m;
+    f32 nearDist;
+    f32 farDist;
+    s32 i;
+
+    if (*(s32 *)((s8 *)lbl_80409410 + 0x198) == 0x28) {
+        nearDist = lbl_80409424;
+        farDist = lbl_80409428;
+    } else {
+        nearDist = lbl_8040941C;
+        farDist = lbl_80409420;
+    }
+    for (i = 0; i < 8; i++) {
+        if (fn_800130F4((s32 *)((i * 0xC) + (s8 *)lbl_802DA1F8)) != 0) {
+            if (*(s32 *)((s8 *)lbl_80409410 + 0x198) == 0x28) {
+                if (fn_80013890((s32)((i * 0xC) + (s8 *)lbl_802DA1F8), (s32)lbl_803EAD24) != 0) {
+                    fn_80013200((s32 *)((i * 0xC) + (s8 *)lbl_802DA1F8), 0);
+                    if (((struct cbd6c_b044_s *)lbl_803EB044)->u4 != NULL && !(*(u16 *)((s8 *)(*((struct cbd6c_b044_s *)lbl_803EB044)->u4) + 0x20) & 0x101)) {
+                        continue;
+                    }
+                } else if (fn_80013890((s32)((i * 0xC) + (s8 *)lbl_802DA1F8), (s32)lbl_803EAD30) != 0) {
+                    fn_80013200((s32 *)((i * 0xC) + (s8 *)lbl_802DA1F8), 0);
+                    if (((struct cbd6c_b044_s *)lbl_803EB044)->u8 != NULL && !(*(u16 *)((s8 *)(*((struct cbd6c_b044_s *)lbl_803EB044)->u8) + 0x20) & 0x101)) {
+                        continue;
+                    }
+                }
+            }
+            {
+                f32 dist;
+                f32 alpha;
+                m = *(struct numtx_s *)fn_800133FC((s32 *)((i * 0xC) + (s8 *)lbl_802DA1F8));
+                dist = NuVecDist((struct nuvec_s *)&m._30, gCameraState, NULL);
+                if (dist < nearDist) {
+                    alpha = lbl_801A4EB0[0];
+                } else if (dist < farDist) {
+                    alpha = (dist - nearDist) / (farDist - nearDist);
+                } else {
+                    alpha = lbl_801A4EB4[0];
+                }
+                if (alpha > lbl_801A4EB0[0]) {
+                    fn_800272A0((s32 *)((i * 0xC) + (s8 *)lbl_802DA1F8), (s32)&m, alpha);
+                }
+            }
+        }
+    }
 }
 
 void fn_800CBF60(struct levels_cbf60_s *arg0) {
