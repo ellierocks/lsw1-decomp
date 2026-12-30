@@ -571,10 +571,6 @@ function = "NuPPLoadBuffer"
 reason = "167/195 exact in local timing-register variant: typed header, JP-guided common return and grouped overlap placement still differ in byteswap scheduling and pointer/register association. Retail passes an undefined r21 timing value; retained defined scaffold is 158/195. Next: recover the timing macro and two inline swap/cursor helper lifetimes before retaining that variant."
 candidates = 2
 
-[[parked]]
-function = "NuPPUnpack"
-reason = "18/300 exact (284 emitted): raw m2c, a typed 0x84-byte scratch object and widened/volatile literal views do not reproduce the decoder source shape; best frame is 0x90. No decoder C body retained. Next: reconstruct register unions and explicit carry/refill labels from GC, preserving the observed load-then-shift literal behavior; donor and inferred JP pair are not acceptance evidence."
-candidates = 2
 
 
 [[parked]]
@@ -860,10 +856,6 @@ function = "fn_8002FDEC"
 reason = "retried: best 229/265 (score 37, 266 vs 265 insns, work/fn_8002FDEC/t5_rigid_u16.c): direct out[arg1->rigid_idx[j]] fixes j=r6 in both inner and rigid loops (note float fields needed vs struct copy lwz/stw), and skin=&arg1->skins[i++] eliminates mr r10,r4 but strength-reduces i*12; remaining: outer num_skins loop emits addi r4,r10,1 + mr r10,r4 instead of in-place addi r7,r7,1 (and lbl_8021FBC8/FC08 need void*[] typing); next: inspect RTL for why i and i+1 fail to coalesce across the inner loop without strength-reducing i*12"
 candidates = 58
 
-[[parked]]
-function = "fn_8002F220"
-reason = "Best 72/329 (ngc_mtl); sweep-only deformation loop has raw weight/vertex arithmetic and one unverified reference. Next: Confirm packed input strides, weights and referenced data from GC and helper callers."
-candidates = 6
 
 [[parked]]
 function = "fn_8002D1F4"
@@ -2015,15 +2007,7 @@ function = "fn_8006A6C8"
 reason = "best 339/401: exact -0x4b0 frame and ver thresholds (>6, >0x15, >0x21, >8, >11, >12, >14, >26) with varargs fn_8006F8A8; remaining diffs in ver<5||ver>0x22 branch layout, lbl_803B6DB8/lbl_8038E820 store order, and cr-spill/base-ptr regalloc; next: match shared return-(-1) block and slot narrowing before voiceCount loop"
 candidates = 46
 
-[[parked]]
-function = "SockSysCamera"
-reason = "best 587/1201 exact from a 267/1201 refreshed sweep seed; typed stack vectors and 12-byte player stride recover the 0x180 frame, but ProDG saves f21-f31 versus retail f23-f31; next: preserve the two NuVecDist results in stack locals across the second call, then measure float live ranges around the player loop"
-candidates = 23
 
-[[parked]]
-function = "fn_80098D48"
-reason = "best 954/2214 exact from an 821/2214 refreshed sweep seed; byte buffers and stack-resident parsed floats remove 18 spurious FPR saves, but the frame is 0x248 versus retail 0x238; next: model one float parse with an inline helper and an explicit output pointer, then compare the store/reload at 80098FFC before applying the shape to other fields"
-candidates = 7
 
 [[parked]]
 function = "edobjConvertPathToAnim"
