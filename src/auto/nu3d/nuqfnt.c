@@ -1,7 +1,5 @@
 #include "types.h"
 
-extern void fn_8001FD98(s32 a, s32 b, s32 c, s32 d, s32 e);
-
 extern f32 lbl_80407CBC;
 
 extern f32 lbl_80407CC4;
@@ -203,12 +201,162 @@ s32 fn_8001FBB0(u32 mode)
     }
     return old;
 }
-/* Retail .rodata 0x80190AD4..0x80190B28 (stripped/unmatched pool). */
-static const u32 unk_80190AD4[21] = {
-    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E7533, 0x642F6E67, 0x635F6F62, 0x6A2F2E2E,
-    0x2F6E7571, 0x666E742E, 0x63000000, 0x576F7264, 0x62756666, 0x206F7665, 0x72666C6F, 0x77000000,
-    0, 0x43300000, 0x80000000, 0, 0,
-};
+void *fn_80009948(const char *, s32);
+void fn_8002C9E4(void *, VUFNT *, f32, f32);
+void fn_8002CAC8(void *, VUFNT *, f32, f32, f32);
+void fn_8002CB54(void *, VUFNT *, s32);
+void fn_8002CB60(void *, VUFNT *, u16 *, s32);
+void fn_8002CD0C(VUFNT *, void *);
+
+static inline f32 NuQFntGetWidth_inline(VUFNT *font, u16 *text)
+{
+    f32 scale = *font->x_scale;
+    f32 width = 0.0f;
+    while (*text != 0) {
+        u16 c = *text++;
+        f32 w = font->glyphs[c].width;
+        if (c == 0x20 && lbl_80407CC4 != 0.0f) {
+            w = lbl_80407CC4;
+        }
+        width += (w + font->ic_gap) * scale;
+    }
+    return width * lbl_80407CB8;
+}
+
+f32 fn_8001FD98(void *a, VUFNT *font, u16 *text, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 maxWidth, f32 lineSpacing, s32 color, void *mtx)
+{
+    u16 wordbuf[256];
+    u16 spaceStr[2] = { 0x20 };
+    f32 savedSpace = lbl_80407CC4;
+    f32 savedGap = font->ic_gap;
+    f32 spaceW;
+    f32 spacePixW;
+    f32 lineH;
+    s32 lineCount;
+
+    spaceW = savedSpace;
+    if (savedSpace == 0.0f) {
+        spaceW = font->space_width;
+    }
+
+    fn_8002CB54(a, font, color);
+    fn_8002C9E4(a, font, sx, sy);
+    lbl_80407CC4 = spaceW;
+    spacePixW = NuQFntGetWidth_inline(font, spaceStr);
+    lineCount = 0;
+
+    if (mtx != NULL) {
+        fn_8002CD0C(font, mtx);
+    }
+
+    lineH = *font->y_scale * font->height * lbl_80407CBC;
+
+    do {
+        f32 lineW = 0.0f;
+        s32 wordCount = 0;
+        s32 extraSpaces = 0;
+        u16 *lineStart = text;
+        u16 *wordStart;
+        s32 outLen;
+
+        font->ic_gap = savedGap;
+        fn_8002C9E4(a, font, sx, sy);
+
+        do {
+            s32 wordLen;
+            s32 wordSpaces;
+            f32 wordW;
+
+            wordStart = text;
+            wordLen = 0;
+            wordSpaces = 0;
+            while (*text != 0 && (*text != 0x20 || text[1] == 0x21 || text[1] == 0x3F || text[1] == 0x2E || text[1] == 0x2C)) {
+                if (*text == 0x20) {
+                    wordSpaces++;
+                } else {
+                    wordbuf[wordLen] = *text;
+                    wordbuf[wordLen + 1] = 0;
+                    if (NuQFntGetWidth_inline(font, wordbuf) > maxWidth) {
+                        wordbuf[wordLen] = 0;
+                        break;
+                    }
+                    wordLen++;
+                }
+                text++;
+            }
+
+            if (wordLen > 0x100) {
+                ((void (*)(const char *, ...))fn_80009948("../nu2api.legogc/nu3d/ngc_obj/../nuqfnt.c", 0x17A))("Wordbuff overflow");
+            }
+
+            while (*text == 0x20) {
+                text++;
+            }
+
+            wordbuf[wordLen] = 0;
+            wordW = NuQFntGetWidth_inline(font, wordbuf);
+
+            if (wordCount == 0 || lineW + wordW + spacePixW * (f32)(wordCount + extraSpaces + wordSpaces) <= maxWidth) {
+                lineW += wordW;
+                extraSpaces += wordSpaces;
+                wordCount++;
+            } else {
+                text = wordStart;
+                goto line_done;
+            }
+        } while (*text != 0);
+        wordStart = text;
+
+line_done:
+        do {
+            if (wordStart - lineStart > 0x100) {
+                ((void (*)(const char *, ...))fn_80009948("../nu2api.legogc/nu3d/ngc_obj/../nuqfnt.c", 0x192))("Wordbuff overflow");
+            }
+        } while (0);
+
+        outLen = 0;
+        while (lineStart < wordStart) {
+            u16 ch = *lineStart;
+            if (ch == 0x20) {
+                wordbuf[outLen++] = ch;
+                lineStart++;
+                while (*lineStart == 0x20) {
+                    lineStart++;
+                }
+            } else {
+                wordbuf[outLen++] = ch;
+                lineStart++;
+            }
+        }
+        wordbuf[outLen] = 0;
+
+        if (wordCount == 1 && *text != 0) {
+            fn_8002C9E4(a, font, sx * (maxWidth / lineW), sy);
+        }
+
+        if (*text == 0 || wordCount == 1) {
+            lbl_80407CC4 = spaceW;
+        } else {
+            s32 gaps = (wordCount + extraSpaces) - 1;
+            lbl_80407CC4 = (spaceW * (maxWidth - lineW)) / (spacePixW * (f32)(gaps < 0 ? 0 : gaps));
+        }
+
+        fn_8002CAC8(a, font, x, y + (f32)lineCount * lineH * lineSpacing, z);
+        if (mtx != NULL) {
+            fn_8002CB60(a, font, wordbuf, 2);
+        } else {
+            fn_8002CB60(a, font, wordbuf, 0);
+        }
+        lineCount++;
+    } while (*text != 0);
+
+    lbl_80407CC4 = savedSpace;
+    font->ic_gap = savedGap;
+    return (f32)lineCount * lineH * lineSpacing;
+}
+
+/* Retail .rodata 0x80190B20..0x80190B28 (alignment padding after int-to-float double). */
+static const u32 unk_80190B20[2] __attribute__((section(".rodata"))) = { 0, 0 };
 
 void fn_800203A4(f32 a)
 {
@@ -239,9 +387,9 @@ f32 fn_800203C8(VUFNT* font, u16* text)
     return width * lbl_80407CB8;
 }
 
-void fn_8002043C(s32 a, s32 b, s32 c, s32 d)
+f32 fn_8002043C(VUFNT *font, u16 *text, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 maxWidth, f32 lineSpacing, s32 color, void *mtx)
 {
-    fn_8001FD98(0, a, b, c, d);
+    return fn_8001FD98(NULL, font, text, x, y, z, sx, sy, maxWidth, lineSpacing, color, mtx);
 }
 
 /* Unreferenced trailing alignment word at 0x80190B2C. */
