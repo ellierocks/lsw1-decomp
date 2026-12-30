@@ -4714,10 +4714,81 @@ s32 fn_800F10B4(u8 *arg0, s32 *arg1, s32 arg2, s32 *arg3) {
     return 1;
 }
 
-/* Retail .rodata 0x801A91DC..0x801A93C0 (stripped/unmatched pool). */
-static const u32 unk_801A91DC[29] = {
+/* Retail .rodata 0x801A91DC..0x801A9208 (stripped/unmatched pool). */
+static const u32 unk_801A91DC[11] = {
     0x3E99999A, 0x3F800000, 0x47000000, 0x3E99999A, 0x3DCCCCCD, 0, 0x3F800000, 0x3E4CCCCD,
-    0x3E99999A, 0x3F400000, 0x3F800000, 0x3F000000, 0x53616265, 0x72537061, 0x726B7300, 0x3F800000,
+    0x3E99999A, 0x3F400000, 0x3F800000,
+};
+
+struct f1220_cfg_s {
+    u8 pad0[0xE4];
+    s8 bE4;
+};
+
+struct f1220_d64_s {
+    u8 pad0[0x20];
+    struct f1220_cfg_s *cfg;
+};
+
+struct f1220_mtx_s {
+    f32 m[16];
+};
+
+struct f1220_pl_s {
+    u8 pad0[0x194];
+    struct f1220_mtx_s mtx[1];
+};
+
+struct f1220_obj_s {
+    u8 pad0[0x64];
+    struct f1220_d64_s *d64;
+    u8 pad68[0xEEC - 0x68];
+    struct f1220_pl_s *pl;
+    u8 padEF0[0xF28 - 0xEF0];
+    u32 flagsF28;
+    u8 padF2C[0x1074 - 0xF2C];
+    s16 id;
+};
+
+void fn_800F1220(struct f1220_obj_s *arg0) {
+    s32 joints[2];
+    s32 sp34;
+    s32 sp30;
+    struct nuvec_s pts[3];
+    s32 count;
+    s32 i;
+    s32 j;
+
+    sp30 = arg0->d64->cfg->bE4;
+    if (arg0->id == 0x75) {
+        fn_800AC534(0x75, &sp30, &sp34, (arg0->flagsF28 >> 18) & 1);
+    }
+    if (arg0->id == 0x4A) {
+        count = 4;
+    } else if (arg0->id == 8) {
+        count = 2;
+    } else {
+        count = 1;
+    }
+    for (i = 0; i < count; i++) {
+        if (arg0->id == 0x4A) {
+            sp30 = (i == 0 || i == 3) ? 2 : 1;
+        }
+        if (fn_800F10B4((u8 *)arg0, joints, i, NULL) != 0) {
+            pts[0] = *(struct nuvec_s *)&arg0->pl->mtx[joints[0]].m[12];
+            pts[2] = *(struct nuvec_s *)&arg0->pl->mtx[joints[1]].m[12];
+            NuVecAdd(&pts[1], &pts[0], &pts[2]);
+            NuVecScale(&pts[1], &pts[1], 0.5f);
+            for (j = 0; j < 3; j++) {
+                fn_800958F8(*(s32 *)((s8 *)lbl_80409410 + 0x1B8), sp30, (s32)&pts[j]);
+            }
+        }
+    }
+}
+
+/* Retail .rodata 0x801A920C..0x801A9250 (stripped/unmatched pool). */
+static const u32 unk_801A920C[17] = {
+    0x53616265, 0x72537061, 0x726B7300, 0x3F800000,
     0x49F42400, 0x3F000000, 0x3E800000, 0x3FC00000, 0x49742400, 0, 0, 0x43300000,
     0x80000000, 0x37800080, 0x41200000, 0x3E99999A, 0x3F400000,
 };
