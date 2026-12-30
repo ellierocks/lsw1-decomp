@@ -154,6 +154,12 @@ extern f32 lbl_8040AF3C;
 f32 NuFsqrt(f32);
 
 f32 fn_8000ED40(f32);
+extern s32 NuStrCpy(char *, char *);
+extern char *NuStrIStr(char *, char *);
+extern s32 NuStrLen(char *);
+extern s32 NuAToI(char *);
+extern f32 fn_800077E8(char *);
+extern s32 NuSpecialFind(struct nugscn_s *, struct nuhspecial_s *, char *, s32);
 
 struct socksys_speed_s {
     u8 unknown00[0x78];
@@ -285,18 +291,58 @@ struct socksys_segment_s {
 
 struct socksys_rail_s {
     struct nugspline_s *camera;
-    u8 pad04[0x10];
+    struct nugspline_s *a;
+    struct nugspline_s *b;
+    struct nugspline_s *c;
+    struct nugspline_s *d;
     struct nugspline_s *midpoint;
-    u8 pad18[0x14];
+    struct nugspline_s *left;
+    struct nugspline_s *right;
+    struct nugspline_s *look;
+    struct nugspline_s *lateral;
+    struct nugspline_s *trackin;
     u16 segment_count;
     u8 pad2e;
     u8 flag2f;
     struct socksys_segment_s *segments;
     struct socksys_rotation_s *camera_rotations;
     struct socksys_rotation_s *midpoint_rotations;
-    u8 pad3c[0xd8 - 0x3c];
+    u8 pad3c[0x28];
+    u16 flags;
+    u8 pad66[2];
+    u8 type68;
+    u8 look_ahead_segments;
+    u16 input_yaw;
+    f32 current_speed;
+    f32 mid_range_inner;
+    f32 mid_range_outer;
+    f32 mid_force_yscale;
+    f32 unk7c;
+    f32 unk80;
+    f32 look_ratio_xz;
+    f32 look_ratio_y;
+    f32 camera_position_seek;
+    f32 camera_angle_seek;
+    f32 pad94;
+    f32 camera_local_x_ratio;
+    f32 camera_vertical_ratio;
+    f32 camera_lateral_ratio;
+    struct nuvec_s camera_arena_offset;
+    f32 camera_rail_offset;
+    struct nuvec_s camera_arena_blend;
+    f32 camera_distance_to_target;
+    f32 camera_pullback_ratio;
+    f32 single_player_pullback;
+    f32 two_player_pullback;
+    f32 camera_height_above_ground;
+    f32 camera_shake;
     u32 overlapExclusionMask[1];
-    u8 padDC[0x104 - 0xdc];
+    char name[16];
+    f32 overlap_blend_ratio;
+    struct nuvec_s extra_vec;
+    struct nuhspecial_s *objects;
+    u16 object_count;
+    u8 pad102[2];
 };
 
 struct socksys_rails_s {
@@ -860,52 +906,839 @@ s32 fn_8009CAEC(const struct socksys_rail_s *rail, s32 index)
     return 0;
 }
 
-/* Pool of asm-only fn_80098D48, SockSysCamera, fn_8009C2A4 (retail .rodata 0x8019E1A0..0x8019E4F4). */
-static const char unk_8019E1A0[] = "sock_start=";
-static const char unk_8019E1AC[] = "sock_end";
-static const u32 unk_8019E1B8[2] __attribute__((section(".rodata"))) = { 0x63697263, 0x75697400 };
-static const char unk_8019E1C0[] = "current_speed=";
-static const char unk_8019E1D0[] = "mid_range_inner=";
-static const char unk_8019E1E4[] = "mid_range_outer=";
-static const char unk_8019E1F8[] = "mid_force_yscale=";
-static const char unk_8019E20C[] = "mid_force=y";
-static const char unk_8019E218[] = "mid_force=xz";
-static const char unk_8019E228[] = "mid_force=xyz";
-static const char unk_8019E238[] = "mid_force_down";
-static const char unk_8019E248[] = "cam_scale_lateral";
-static const char unk_8019E25C[] = "cam_look_ratio=";
-static const char unk_8019E26C[] = "cam_look_ratio_y=";
-static const char unk_8019E280[] = "campos_seek=";
-static const char unk_8019E290[] = "camang_seek=";
-static const char unk_8019E2A0[] = "cam_segments_ahead=";
-static const char unk_8019E2B4[] = "cam_lateral_ratio=";
-static const char unk_8019E2C8[] = "cam_vertical_ratio=";
-static const char unk_8019E2DC[] = "cam_x_offset=";
-static const char unk_8019E2EC[] = "cam_y_offset=";
-static const char unk_8019E2FC[] = "cam_z_offset=";
-static const char unk_8019E30C[] = "cam_rail_offset=";
-static const char unk_8019E320[] = "cam_arena_offset=";
-static const char unk_8019E334[] = "offset_blend_ratio=";
-static const char unk_8019E348[] = "offset_blend_x_ratio=";
-static const char unk_8019E360[] = "offset_blend_y_ratio=";
-static const char unk_8019E378[] = "offset_blend_z_ratio=";
-static const char unk_8019E390[] = "cam_dist_to_target=";
-static const char unk_8019E3A4[] = "cam_dist_ratio=";
-static const char unk_8019E3B4[] = "ignore_socks=";
-static const char unk_8019E3C4[] = "y_limits";
-static const u32 unk_8019E3D0[2] __attribute__((section(".rodata"))) = { 0x6E616D65, 0x3D220000 };
-static const char unk_8019E3D8[] = "move_angle=";
-static const char unk_8019E3E4[] = "cam_behind_setting=";
-static const char unk_8019E3F8[] = "cam_blend_time=";
-static const char unk_8019E408[] = "cam_1player_zoom=";
-static const char unk_8019E41C[] = "cam_pullback_ratio=";
-static const char unk_8019E430[] = "player_drift";
-static const char unk_8019E440[] = "cam_height_above_terrain=";
-static const char unk_8019E45C[] = "cam_shake=";
-static const char unk_8019E468[] = "burnout_threshold=";
-static const char unk_8019E47C[] = "burnout_intensity=";
-static const char unk_8019E490[] = "burnout_flare=";
-static const u32 unk_8019E4A0[21] = { 0x6F626A3D, 0x22000000, 0, 0x3F800000, 0x3F800000, 0, 0, 0, 0x3F800000, 0, 0, 0, 0x43300000, 0x80000000, 0x3F800000, 0x3F000000, 0x40A00000, 0x49F42400, 0x43300000, 0x80000000, 0x3F800000 };
+struct socksys_type_entry_s {
+    char *name;
+    u8 value;
+    u8 pad[3];
+};
+
+static inline s32 socksys_parse_int(char *text, char *tmp, s32 *out)
+{
+    s32 i = 0;
+    while ((text[i] >= '0' && text[i] <= '9') || (i == 0 && text[i] == '-')) {
+        tmp[i] = text[i];
+        i++;
+    }
+    if (i == 0) {
+        return 0;
+    }
+    tmp[i] = '\0';
+    *out = NuAToI(tmp);
+    return i;
+}
+
+static inline s32 socksys_parse_float(char *text, char *tmp, f32 *out)
+{
+    s32 i = 0;
+    s32 dot = 0;
+    while ((text[i] >= '0' && text[i] <= '9') || (text[i] == '.' && dot == 0) || (i == 0 && text[i] == '-')) {
+        if (text[i] == '.') {
+            dot = 1;
+        }
+        tmp[i] = text[i];
+        i++;
+    }
+    if (i == 0) {
+        return 0;
+    }
+    tmp[i] = '\0';
+    *out = fn_800077E8(tmp);
+    return i;
+}
+
+static inline s32 socksys_find_float(char *text, const char *key, char *tmp, f32 *out)
+{
+    char *p = NuStrIStr(text, (char *)key);
+    if (p != NULL) {
+        f32 val;
+        p += NuStrLen((char *)key);
+        if (socksys_parse_float(p, tmp, &val) != 0) {
+            *out = val;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+static inline s32 socksys_find_int(char *text, const char *key, char *tmp, s32 *out)
+{
+    char *p = NuStrIStr(text, (char *)key);
+    if (p != NULL) {
+        s32 val;
+        p += NuStrLen((char *)key);
+        if (socksys_parse_int(p, tmp, &val) != 0) {
+            *out = val;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+static inline s32 socksys_extract_ident(char *text, char *out, s32 max_len)
+{
+    s32 i = 0;
+    while (text[i] != '"') {
+        if ((text[i] >= 'a' && text[i] <= 'z') || (text[i] >= 'A' && text[i] <= 'Z') ||
+            (text[i] >= '0' && text[i] <= '9') || text[i] == '_') {
+            out[i] = text[i];
+            i++;
+            if (i >= max_len) {
+                break;
+            }
+        } else {
+            break;
+        }
+    }
+    out[i] = '\0';
+    return i;
+}
+
+static inline s32 socksys_parse_int_list(char *text, char *tmp, s32 *list, s32 max_count)
+{
+    s32 count = 0;
+next_int:
+    if (count < max_count) {
+        s32 len = socksys_parse_int(text, tmp, &list[count]);
+        if (len != 0) {
+            text += len;
+            count++;
+            if (*text == ',') {
+                text++;
+                goto next_int;
+            }
+        }
+    }
+    return count;
+}
+
+static inline s32 socksys_extract_ident2(char *text, char *out, s32 max_len)
+{
+    s32 i = 0;
+    u8 c = (u8)text[0];
+    if (c != '"') {
+        do {
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                (c >= '0' && c <= '9') || c == '_') {
+                out[i] = text[i];
+                i++;
+                if (i >= max_len) {
+                    break;
+                }
+            } else {
+                break;
+            }
+            c = (u8)text[i];
+        } while (c != '"');
+    }
+    out[i] = '\0';
+    return i;
+}
+
+static inline void socksys_set_bit(struct socksys_rail_s *rail, s32 index)
+{
+    rail->overlapExclusionMask[index / 32] |= 1 << (index & 31);
+}
+
+s32 fn_80098D48(struct socksys_rails_s *sock_sys, char *text, struct socksys_type_entry_s *table, u32 *buf,
+                void *buf_end, struct nugscn_s *gscn)
+{
+    char start_tag[16];
+    char end_tag[16];
+    char key_buf[64];
+    char val_buf[64];
+    s32 ignore_list[32];
+    struct nuhspecial_s spec;
+    char num_buf[32];
+    s32 sock_idx;
+    f32 fval;
+    s32 ival;
+    char *p;
+    char *end;
+    char *next_start;
+    char *q;
+    s32 saved_char;
+    s32 n;
+    struct socksys_rail_s *sock;
+
+    if (sock_sys == NULL) {
+        return 0;
+    }
+    if (text == NULL) {
+        return 0;
+    }
+    {
+        NuStrCpy(start_tag, "sock_start=");
+        NuStrCpy(end_tag, "sock_end");
+
+    loop:
+        text = NuStrIStr(text, start_tag);
+        if (text != NULL) {
+            p = text + NuStrLen(start_tag);
+            next_start = NuStrIStr(p, start_tag);
+            end = NuStrIStr(p, end_tag);
+            if (end != NULL && (next_start == NULL || next_start >= end) &&
+                (n = socksys_parse_int(p, num_buf, &sock_idx)) != 0 && sock_idx >= 0 && sock_idx <= 31) {
+                sock = &sock_sys->rails[sock_idx];
+                p += n;
+                saved_char = *end;
+                *end = '\0';
+
+                if (table != NULL) {
+                    s32 found;
+                    ival = 0;
+                    found = 0;
+                    while (!found && table[ival].name != NULL) {
+                        if (NuStrIStr(p, table[ival].name) != NULL) {
+                            sock->type68 = table[ival].value;
+                            found = 1;
+                        } else {
+                            ival++;
+                        }
+                    }
+                }
+
+                if (NuStrIStr(p, "circuit") != NULL) {
+                    sock->flag2f = 1;
+                }
+                if (socksys_find_float(p, "current_speed=", num_buf, &fval) != 0) {
+                    sock->current_speed = fval;
+                }
+                if (socksys_find_float(p, "mid_range_inner=", num_buf, &fval) != 0) {
+                    if (fval >= 0.0f) {
+                        sock->mid_range_inner = fval;
+                    }
+                }
+                if (socksys_find_float(p, "mid_range_outer=", num_buf, &fval) != 0) {
+                    if (fval >= 0.0f && fval > sock->mid_range_inner) {
+                        sock->mid_range_outer = fval;
+                    } else {
+                        sock->mid_range_outer = sock->mid_range_inner;
+                    }
+                }
+                if (socksys_find_float(p, "mid_force_yscale=", num_buf, &fval) != 0) {
+                    if (fval > 0.0f) {
+                        sock->mid_force_yscale = fval;
+                    }
+                }
+
+                if (NuStrIStr(p, "mid_force=y") != NULL) {
+                    sock->flags |= 2;
+                } else if (NuStrIStr(p, "mid_force=xz") != NULL) {
+                    sock->flags |= 4;
+                } else if (NuStrIStr(p, "mid_force=xyz") != NULL) {
+                    sock->flags |= 4;
+                    sock->flags ^= 4;
+                }
+
+                if (NuStrIStr(p, "mid_force_down") != NULL) {
+                    sock->flags |= 8;
+                }
+                if (NuStrIStr(p, "cam_scale_lateral") != NULL) {
+                    sock->flags |= 0x800;
+                }
+
+                if (socksys_find_float(p, "cam_look_ratio=", num_buf, &fval) != 0) {
+                    if (fval < 0.0f) {
+                        fval = 0.0f;
+                    } else if (fval > 1.0f) {
+                        fval = 1.0f;
+                    }
+                    sock->unk7c = fval;
+                    sock->unk80 = fval;
+                    sock->look_ratio_xz = fval;
+                    sock->look_ratio_y = fval;
+                }
+                if (socksys_find_float(p, "cam_look_ratio_y=", num_buf, &fval) != 0) {
+                    if (fval < 0.0f) {
+                        fval = 0.0f;
+                    } else if (fval > 1.0f) {
+                        fval = 1.0f;
+                    }
+                    sock->unk80 = fval;
+                    sock->look_ratio_y = fval;
+                }
+                if (socksys_find_float(p, "campos_seek=", num_buf, &fval) != 0) {
+                    sock->camera_position_seek = fn_8000ED40(fval);
+                }
+                if (socksys_find_float(p, "camang_seek=", num_buf, &fval) != 0) {
+                    sock->camera_angle_seek = fn_8000ED40(fval);
+                }
+                if (socksys_find_int(p, "cam_segments_ahead=", num_buf, &ival) != 0) {
+                    if (ival > 0) {
+                        sock->look_ahead_segments = (u8)ival;
+                    }
+                }
+                if (socksys_find_float(p, "cam_lateral_ratio=", num_buf, &fval) != 0) {
+                    sock->camera_local_x_ratio = fval;
+                    sock->camera_lateral_ratio = fval;
+                }
+                if (socksys_find_float(p, "cam_vertical_ratio=", num_buf, &fval) != 0) {
+                    sock->camera_vertical_ratio = fval;
+                }
+                if (socksys_find_float(p, "cam_x_offset=", num_buf, &fval) != 0) {
+                    sock->camera_arena_offset.x = fval;
+                }
+                if (socksys_find_float(p, "cam_y_offset=", num_buf, &fval) != 0) {
+                    sock->camera_arena_offset.y = fval;
+                }
+                if (socksys_find_float(p, "cam_z_offset=", num_buf, &fval) != 0) {
+                    sock->camera_arena_offset.z = fval;
+                }
+                if (socksys_find_float(p, "cam_rail_offset=", num_buf, &fval) != 0) {
+                    sock->camera_rail_offset = fval;
+                }
+                if (socksys_find_float(p, "cam_arena_offset=", num_buf, &fval) != 0) {
+                    sock->camera_rail_offset = fval;
+                }
+                if (socksys_find_float(p, "offset_blend_ratio=", num_buf, &fval) != 0) {
+                    if (fval > 0.0f) {
+                        sock->camera_arena_blend.x =
+                            sock_sys->rails[sock_idx].camera_arena_blend.y =
+                            sock_sys->rails[sock_idx].camera_arena_blend.z = fval;
+                    }
+                }
+                if (socksys_find_float(p, "offset_blend_x_ratio=", num_buf, &fval) != 0) {
+                    if (fval > 0.0f) {
+                        sock->camera_arena_blend.x = fval;
+                    }
+                }
+                if (socksys_find_float(p, "offset_blend_y_ratio=", num_buf, &fval) != 0) {
+                    if (fval > 0.0f) {
+                        sock->camera_arena_blend.y = fval;
+                    }
+                }
+                if (socksys_find_float(p, "offset_blend_z_ratio=", num_buf, &fval) != 0) {
+                    if (fval > 0.0f) {
+                        sock->camera_arena_blend.z = fval;
+                    }
+                }
+                if (socksys_find_float(p, "cam_dist_to_target=", num_buf, &fval) != 0) {
+                    sock->camera_distance_to_target = fval;
+                }
+                if (socksys_find_float(p, "cam_dist_ratio=", num_buf, &fval) != 0) {
+                    sock->camera_pullback_ratio = fval;
+                }
+
+                NuStrCpy(key_buf, "ignore_socks=");
+                {
+                    q = NuStrIStr(p, key_buf);
+                    if (q != NULL) {
+                        s32 count;
+                        q += NuStrLen(key_buf);
+                        count = socksys_parse_int_list(q, num_buf, ignore_list, 32);
+                        for (ival = 0; ival < count; ival++) {
+                            s32 idx = ignore_list[ival];
+                            if ((u32)idx <= 31 && idx != sock_idx) {
+                                socksys_set_bit(sock, idx);
+                            }
+                        }
+                    }
+                }
+
+                if (NuStrIStr(p, "y_limits") != NULL) {
+                    sock->flags |= 0x20;
+                }
+
+                sock->name[0] = '\0';
+                NuStrCpy(key_buf, "name=\"");
+                {
+                    q = NuStrIStr(p, key_buf);
+                    if (q != NULL) {
+                        ival = socksys_extract_ident(q + NuStrLen(key_buf), val_buf, 15);
+                        if (ival > 0) {
+                            NuStrCpy(sock->name, val_buf);
+                        }
+                    }
+                }
+
+                if (socksys_find_int(p, "move_angle=", num_buf, &ival) != 0) {
+                    sock->flags |= 0x40;
+                    sock->input_yaw = (u16)(((ival % 360) << 16) / 360);
+                }
+                if (socksys_find_float(p, "cam_behind_setting=", num_buf, &fval) != 0) {
+                    sock->flags |= 0x80;
+                    sock->camera_local_x_ratio = fval;
+                    sock->camera_vertical_ratio = fval;
+                    sock->camera_lateral_ratio = fval;
+                }
+                if (socksys_find_float(p, "cam_blend_time=", num_buf, &fval) != 0) {
+                    sock->overlap_blend_ratio = fval;
+                }
+                if (socksys_find_float(p, "cam_1player_zoom=", num_buf, &fval) != 0) {
+                    if (fval > 0.0f) {
+                        sock->single_player_pullback = fval;
+                    }
+                }
+                if (socksys_find_float(p, "cam_pullback_ratio=", num_buf, &fval) != 0) {
+                    sock->two_player_pullback = fval;
+                }
+                if (NuStrIStr(p, "player_drift") != NULL) {
+                    sock->flags |= 0x100;
+                }
+                if (socksys_find_float(p, "cam_height_above_terrain=", num_buf, &fval) != 0) {
+                    if (fval > 0.0f) {
+                        sock->camera_height_above_ground = fval;
+                    }
+                }
+                if (socksys_find_float(p, "cam_shake=", num_buf, &fval) != 0) {
+                    sock->camera_shake = fval;
+                }
+                if (socksys_find_float(p, "burnout_threshold=", num_buf, &fval) != 0) {
+                    sock->extra_vec.x = fn_8000ED40(fval);
+                }
+                if (socksys_find_float(p, "burnout_intensity=", num_buf, &fval) != 0) {
+                    sock->extra_vec.y = fn_8000ED40(fval);
+                }
+                if (socksys_find_float(p, "burnout_flare=", num_buf, &fval) != 0) {
+                    sock->extra_vec.z = fn_8000ED40(fval);
+                }
+
+                if (buf != NULL && buf_end != NULL && gscn != NULL) {
+                    s32 key_len;
+                    q = p;
+                    *buf = (*buf + 3) & ~3;
+                    sock->objects = (struct nuhspecial_s *)*buf;
+                    NuStrCpy(key_buf, "obj=\"");
+                    key_len = NuStrLen(key_buf);
+                    while ((q = NuStrIStr(q, key_buf)) != NULL) {
+                        ival = socksys_extract_ident2(q + key_len, val_buf, 63);
+                        if (ival > 0) {
+                            if (NuSpecialFind(gscn, &spec, val_buf, 1) != 0) {
+                                sock->objects[sock->object_count] = spec;
+                                sock->object_count++;
+                            }
+                            q += key_len + ival + 1;
+                        } else {
+                            q += key_len;
+                        }
+                    }
+                    if (sock->object_count != 0) {
+                        *buf += sock->object_count * sizeof(struct nuhspecial_s);
+                    } else {
+                        sock->objects = NULL;
+                    }
+                }
+
+                *end = (char)saved_char;
+                text = end + NuStrLen(end_tag);
+            } else {
+                text += NuStrLen(start_tag);
+            }
+            goto loop;
+        }
+    }
+
+    return 0;
+}
+
+f32 fn_8005A470(struct nuvec_s *, s32, f32, f32);
+
+static inline void socksys_perspect_midpoint(struct nuvec_s *out, struct nuvec_s *p0, struct nuvec_s *p1,
+                                             struct nuvec_s *cam)
+{
+    f32 d[2];
+    f32 t;
+    d[0] = NuVecDist(cam, p0, NULL);
+    d[1] = NuVecDist(cam, p1, NULL);
+    t = d[0] / (d[0] + d[1]);
+    out->x = p0->x + (p1->x - p0->x) * t;
+    out->y = p0->y + (p1->y - p0->y) * t;
+    out->z = p0->z + (p1->z - p0->z) * t;
+}
+
+static inline s32 socksys_bit_set(struct socksys_rail_s *rail, s32 index)
+{
+    if (rail->overlapExclusionMask[index / 32] & (1 << (index & 31))) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline f32 socksys_enforce_y_limits(f32 y, struct socksys_position_s *pos, struct socksys_rails_s *sys)
+{
+    if (sys != NULL) {
+        if (y < pos->camera_point.y) {
+            y = pos->camera_point.y;
+        } else if (sys->rails[pos->rail].midpoint != NULL && y > pos->rail_point.y) {
+            y = pos->rail_point.y;
+        }
+    }
+    return y;
+}
+
+static inline s32 socksys_segments_ahead(struct socksys_rail_s *rail, s32 seg, s32 *from, s32 *to)
+{
+    s32 found = 0;
+    if (rail->look_ahead_segments != 0) {
+        s32 ahead;
+        *from = seg;
+        ahead = rail->look_ahead_segments;
+        if (rail->flag2f != 0) {
+            while (ahead > 0) {
+                (*from)++;
+                if (*from == rail->segment_count + 1) {
+                    *from = 0;
+                }
+                ahead--;
+            }
+            *to = *from + 1;
+            if (*to == rail->segment_count + 1) {
+                *to = 0;
+            }
+            found = 1;
+        } else {
+            while (ahead > 0 && *from < rail->segment_count - 1) {
+                found = 1;
+                ahead--;
+                (*from)++;
+                *to = *from + 1;
+            }
+        }
+    }
+    return found;
+}
+
+s32 SockSysCamera(struct socksys_rails_s *sock_sys, struct nuvec_s *fallback_camera_position, s32 socket_changed,
+                  struct nuvec_s *player_camera_positions, struct nuvec_s *player_positions, s32 player_count,
+                  struct socksys_position_s *camera_socket_position, struct nuvec_s *camera_position,
+                  struct nuvec_s *camera_target, f32 *overlap_blend, f32 *position_seek, f32 *angle_seek,
+                  f32 *camera_shake, struct nuvec_s *extra_out)
+{
+    struct nuvec_s average_camera_position;
+    struct nuvec_s average_player_position;
+    struct nuvec_s accumulated_target;
+    struct nuvec_s scratch = { 0.0f, 0.0f, 0.0f };
+    struct nuvec_s candidate_camera;
+    struct nuvec_s look_position;
+    struct nuvec_s displacement;
+    struct nuvec_s local_right;
+    struct nuvec_s limit_delta;
+    s32 i;
+    f32 magnitude;
+    f32 side;
+    f32 half_width;
+    f32 height_sum;
+    f32 pair_offset;
+    f32 working_scale;
+    s32 contributing_sockets;
+    f32 two_player_pullback;
+    f32 single_player_pullback;
+    f32 camera_height_above_ground;
+
+    if (sock_sys == NULL) {
+        return 0;
+    }
+
+    average_camera_position.x = average_camera_position.y = average_camera_position.z = 0.0f;
+    average_player_position.x = average_player_position.y = average_player_position.z = 0.0f;
+    for (i = 0; i < player_count; i++) {
+        NuVecAdd(&average_camera_position, &average_camera_position, &player_camera_positions[i]);
+        NuVecAdd(&average_player_position, &average_player_position, &player_positions[i]);
+    }
+    working_scale = 1.0f / (f32)player_count;
+    NuVecScale(&average_camera_position, &average_camera_position, working_scale);
+    NuVecScale(&average_player_position, &average_player_position, working_scale);
+
+    if (player_count == 2 && socket_changed == 0) {
+        socksys_perspect_midpoint(camera_target, &player_camera_positions[0], &player_camera_positions[1],
+                                  fallback_camera_position);
+    } else {
+        *camera_target = average_camera_position;
+    }
+
+    fn_80098190(sock_sys, &average_camera_position, camera_socket_position->rail,
+                camera_socket_position->segment, camera_socket_position);
+    if (camera_socket_position->rail == -1) {
+        *camera_position = *fallback_camera_position;
+        return 0;
+    }
+
+    camera_position->x = camera_position->y = camera_position->z = 0.0f;
+    accumulated_target.x = accumulated_target.y = accumulated_target.z = 0.0f;
+    contributing_sockets = 0;
+    *overlap_blend = 0.0f;
+    *position_seek = 0.0f;
+    *angle_seek = 0.0f;
+    *camera_shake = 0.0f;
+    if (extra_out != NULL) {
+        extra_out->x = 0.0f;
+        extra_out->y = 0.0f;
+        extra_out->z = 0.0f;
+    }
+
+    two_player_pullback = 0.0f;
+    single_player_pullback = 0.0f;
+    camera_height_above_ground = 0.0f;
+    for (i = 0; i < lbl_8040AF50; i++) {
+        struct socksys_position_s *candidate = &lbl_803D996C[i];
+        if (socket_changed == 0 || candidate->rail == camera_socket_position->rail ||
+            socksys_bit_set(&sock_sys->rails[camera_socket_position->rail], candidate->rail) == 0) {
+            struct socksys_rail_s *sock = &sock_sys->rails[candidate->rail];
+            f32 lateral_ratio;
+
+            if ((sock->flags & 0x80) != 0) {
+                struct nuvec_s local_x = { 1.0f, 0.0f, 0.0f };
+                struct nuvec_s local_y = { 0.0f, 1.0f, 0.0f };
+                f32 projection_x;
+                f32 projection_y;
+                NuVecSub(&scratch, &average_camera_position, &candidate->rail_point);
+                NuVecRotateX(&local_x, &local_x, candidate->camera_rotation.x);
+                NuVecRotateY(&local_x, &local_x, candidate->camera_rotation.y);
+                NuVecRotateX(&local_y, &local_y, candidate->camera_rotation.x);
+                NuVecRotateY(&local_y, &local_y, candidate->camera_rotation.y);
+                projection_x = NuVecDot(&scratch, &local_x);
+                projection_y = NuVecDot(&scratch, &local_y);
+                projection_x *= sock->camera_local_x_ratio;
+                projection_y *= sock->camera_vertical_ratio;
+                NuVecScale(&local_x, &local_x, projection_x);
+                NuVecScale(&local_y, &local_y, projection_y);
+                NuVecAdd(&candidate_camera, &local_x, &local_y);
+                NuVecAdd(&candidate_camera, &candidate_camera, &candidate->camera_point);
+            } else {
+                candidate_camera = candidate->camera_point;
+            }
+
+            if (sock->camera_rail_offset != 0.0f) {
+                scratch.x = scratch.y = 0.0f;
+                scratch.z = 1.0f;
+                NuVecRotateX(&scratch, &scratch, candidate->camera_rotation.x);
+                NuVecRotateY(&scratch, &scratch, candidate->camera_rotation.y);
+                working_scale = sock->camera_rail_offset;
+                candidate_camera.x += scratch.x * working_scale;
+                candidate_camera.y += scratch.y * working_scale;
+                candidate_camera.z += scratch.z * working_scale;
+            }
+
+            if (sock->lateral != NULL) {
+                socksys_point_on_segment(&scratch, sock->lateral, candidate->segment,
+                                         candidate->next_segment, candidate->fraction);
+                local_right.x = 1.0f;
+                local_right.y = local_right.z = 0.0f;
+                NuVecRotateY(&local_right, &local_right, candidate->midpoint_rotation.y);
+                displacement.x = scratch.x - candidate->rail_point.x;
+                displacement.z = scratch.z - candidate->rail_point.z;
+                side = local_right.x * displacement.x + local_right.z * displacement.z;
+                magnitude = side;
+
+                socksys_point_on_segment(&scratch, sock->a, candidate->segment,
+                                         candidate->next_segment, candidate->fraction);
+                displacement.x = scratch.x - candidate->rail_point.x;
+                displacement.z = scratch.z - candidate->rail_point.z;
+                half_width = NuFsqrt(displacement.x * displacement.x + displacement.z * displacement.z);
+                socksys_point_on_segment(&scratch, sock->b, candidate->segment,
+                                         candidate->next_segment, candidate->fraction);
+                displacement.x = scratch.x - candidate->rail_point.x;
+                displacement.z = scratch.z - candidate->rail_point.z;
+                half_width += NuFsqrt(displacement.x * displacement.x + displacement.z * displacement.z);
+                half_width *= 0.5f;
+                if (half_width > 0.0f) {
+                    lateral_ratio = working_scale * (magnitude / half_width);
+                } else {
+                    lateral_ratio = 0.0f;
+                }
+            } else {
+                lateral_ratio = sock->camera_lateral_ratio;
+            }
+
+            if (lateral_ratio != 0.0f && (sock->flags & 0x80) == 0) {
+                displacement.x = (average_camera_position.x - candidate->rail_point.x) * lateral_ratio;
+                displacement.z = (average_camera_position.z - candidate->rail_point.z) * lateral_ratio;
+                if (sock->left != NULL || sock->right != NULL) {
+                    s32 have_limit;
+                    magnitude = NuFsqrt(displacement.x * displacement.x + displacement.z * displacement.z);
+                    local_right.x = 1.0f;
+                    local_right.y = local_right.z = 0.0f;
+                    NuVecRotateY(&local_right, &local_right, candidate->midpoint_rotation.y);
+                    side = local_right.x * displacement.x + local_right.z * displacement.z;
+                    have_limit = 0;
+                    if (side < 0.0f) {
+                        if (sock->left != NULL) {
+                            socksys_point_on_segment(&scratch, sock->left, candidate->segment,
+                                                     candidate->next_segment, candidate->fraction);
+                            have_limit = 1;
+                        }
+                    } else if (sock->right != NULL) {
+                        socksys_point_on_segment(&scratch, sock->right, candidate->segment,
+                                                 candidate->next_segment, candidate->fraction);
+                        have_limit = 1;
+                    }
+                    if (have_limit) {
+                        limit_delta.x = scratch.x - candidate->camera_point.x;
+                        limit_delta.z = scratch.z - candidate->camera_point.z;
+                        half_width = NuFsqrt(limit_delta.x * limit_delta.x + limit_delta.z * limit_delta.z);
+                        if (magnitude > half_width) {
+                            working_scale = half_width / magnitude;
+                            displacement.x *= working_scale;
+                            displacement.z *= working_scale;
+                        }
+                    }
+                }
+                candidate_camera.x += displacement.x;
+                candidate_camera.z += displacement.z;
+            }
+
+            if (sock->camera_vertical_ratio != 0.0f && (sock->flags & 0x80) == 0) {
+                displacement.y = (average_camera_position.y - candidate->rail_point.y) * sock->camera_vertical_ratio;
+                candidate_camera.y += displacement.y;
+            }
+
+            if ((sock->camera_arena_blend.x > 0.0f || sock->camera_arena_blend.y > 0.0f ||
+                 sock->camera_arena_blend.z > 0.0f) &&
+                (sock->camera_arena_offset.x != 0.0f || sock->camera_arena_offset.y != 0.0f ||
+                 sock->camera_arena_offset.z != 0.0f)) {
+                NuVecAdd(&scratch, &average_player_position, &sock->camera_arena_offset);
+                if (1.0f > sock->camera_arena_blend.x) {
+                    candidate_camera.x += (scratch.x - candidate_camera.x) * sock->camera_arena_blend.x;
+                } else {
+                    candidate_camera.x = scratch.x;
+                }
+                if (1.0f > sock->camera_arena_blend.y) {
+                    candidate_camera.y += (scratch.y - candidate_camera.y) * sock->camera_arena_blend.y;
+                } else {
+                    candidate_camera.y = scratch.y;
+                }
+                if (1.0f > sock->camera_arena_blend.z) {
+                    candidate_camera.z += (scratch.z - candidate_camera.z) * sock->camera_arena_blend.z;
+                } else {
+                    candidate_camera.z = scratch.z;
+                }
+                if ((sock->flags & 0x20) != 0) {
+                    candidate_camera.y = socksys_enforce_y_limits(candidate_camera.y, candidate, sock_sys);
+                }
+            } else if (sock->camera_arena_offset.y != 0.0f) {
+                s32 player;
+                height_sum = 0.0f;
+                for (player = 0; player < player_count; player++) {
+                    height_sum += player_camera_positions[player].y;
+                    height_sum += sock->camera_arena_offset.y;
+                }
+                candidate_camera.y = height_sum / (f32)player_count;
+                if ((sock->flags & 0x20) != 0) {
+                    candidate_camera.y = socksys_enforce_y_limits(candidate_camera.y, candidate, sock_sys);
+                }
+            }
+
+            if (sock->camera_distance_to_target != 0.0f) {
+                NuVecSub(&scratch, camera_target, &candidate_camera);
+                NuVecNorm(&scratch, &scratch);
+                candidate_camera.x = camera_target->x - scratch.x * sock->camera_distance_to_target;
+                candidate_camera.y = camera_target->y - scratch.y * sock->camera_distance_to_target;
+                candidate_camera.z = camera_target->z - scratch.z * sock->camera_distance_to_target;
+            } else if (sock->camera_pullback_ratio != 0.0f) {
+                candidate_camera.x += (camera_target->x - candidate_camera.x) * sock->camera_pullback_ratio;
+                candidate_camera.y += (camera_target->y - candidate_camera.y) * sock->camera_pullback_ratio;
+                candidate_camera.z += (camera_target->z - candidate_camera.z) * sock->camera_pullback_ratio;
+            }
+
+            if (!(sock->look_ratio_xz == 1.0f && sock->look_ratio_y == 1.0f && sock->look_ahead_segments == 0)) {
+                if (sock->look != NULL) {
+                    socksys_point_on_segment(&look_position, sock->look, candidate->segment,
+                                             candidate->next_segment, candidate->fraction);
+                } else {
+                    s32 look_from;
+                    s32 look_to;
+                    s32 segments_ahead;
+                    look_position.x = look_position.y = 0.0f;
+                    look_position.z = NuVecDist(&candidate_camera, camera_target, NULL);
+                    segments_ahead = socksys_segments_ahead(sock, candidate->segment, &look_from, &look_to);
+                    if (segments_ahead != 0) {
+                        u16 pitch = (u16)(s32)(sock->camera_rotations[look_from].x +
+                                               socksys_rotation_delta(sock->camera_rotations[look_from].x,
+                                                                      sock->camera_rotations[look_to].x) *
+                                                   candidate->fraction);
+                        u16 yaw = (u16)(s32)(sock->camera_rotations[look_from].y +
+                                             socksys_rotation_delta(sock->camera_rotations[look_from].y,
+                                                                    sock->camera_rotations[look_to].y) *
+                                                 candidate->fraction);
+                        NuVecRotateX(&look_position, &look_position, pitch);
+                        NuVecRotateY(&look_position, &look_position, yaw - 0x1555);
+                    } else {
+                        NuVecRotateX(&look_position, &look_position, candidate->camera_rotation.x);
+                        NuVecRotateY(&look_position, &look_position, candidate->camera_rotation.y);
+                    }
+                    NuVecAdd(&look_position, &look_position, &candidate_camera);
+                }
+                accumulated_target.x +=
+                    look_position.x + (camera_target->x - look_position.x) * sock->look_ratio_xz;
+                accumulated_target.y +=
+                    look_position.y + (camera_target->y - look_position.y) * sock->look_ratio_y;
+                accumulated_target.z +=
+                    look_position.z + (camera_target->z - look_position.z) * sock->look_ratio_xz;
+            } else {
+                NuVecAdd(&accumulated_target, &accumulated_target, camera_target);
+            }
+
+            *overlap_blend += sock->overlap_blend_ratio;
+            NuVecAdd(camera_position, camera_position, &candidate_camera);
+            *position_seek += sock->camera_position_seek;
+            *angle_seek += sock->camera_angle_seek;
+            *camera_shake += sock->camera_shake;
+            single_player_pullback += sock->single_player_pullback;
+            two_player_pullback += sock->two_player_pullback;
+            camera_height_above_ground += sock->camera_height_above_ground;
+            if (extra_out != NULL) {
+                extra_out->x += sock->extra_vec.x;
+                extra_out->y += sock->extra_vec.y;
+                extra_out->z += sock->extra_vec.z;
+            }
+            contributing_sockets++;
+        }
+    }
+
+    if (contributing_sockets > 0) {
+        working_scale = 1.0f / (f32)contributing_sockets;
+        *overlap_blend *= working_scale;
+        NuVecScale(camera_position, camera_position, working_scale);
+        *position_seek *= working_scale;
+        *angle_seek *= working_scale;
+        *camera_shake *= working_scale;
+        NuVecScale(camera_target, &accumulated_target, working_scale);
+        single_player_pullback *= working_scale;
+        two_player_pullback *= working_scale;
+        camera_height_above_ground *= working_scale;
+        if (extra_out != NULL) {
+            extra_out->x *= working_scale;
+            extra_out->y *= working_scale;
+            extra_out->z *= working_scale;
+        }
+    }
+
+    if (camera_height_above_ground > 0.0f) {
+        height_sum = fn_8005A470(camera_position, -1, 0.0f, 5.0f);
+        if (height_sum != 2000000.0f && camera_position->y < height_sum + camera_height_above_ground) {
+            camera_position->y = height_sum + camera_height_above_ground;
+        }
+    }
+
+    if (player_count == 1 && single_player_pullback != 0.0f) {
+        working_scale = NuVecDist(camera_target, camera_position, &scratch);
+        if (working_scale > 1.0f) {
+            NuVecNorm(&scratch, &scratch);
+            if (working_scale - single_player_pullback < 1.0f) {
+                single_player_pullback = working_scale - 1.0f;
+            }
+            camera_position->x += scratch.x * single_player_pullback;
+            camera_position->y += scratch.y * single_player_pullback;
+            camera_position->z += scratch.z * single_player_pullback;
+        }
+    }
+
+    if (player_count == 2 && two_player_pullback != 0.0f) {
+        pair_offset = NuVecDist(&player_camera_positions[0], &player_camera_positions[1], NULL);
+        pair_offset *= -two_player_pullback;
+        working_scale = NuVecDist(camera_target, camera_position, &scratch);
+        NuVecNorm(&scratch, &scratch);
+        if (working_scale - pair_offset < 1.0f) {
+            pair_offset = working_scale - 1.0f;
+        }
+        camera_position->x += scratch.x * pair_offset;
+        camera_position->y += scratch.y * pair_offset;
+        camera_position->z += scratch.z * pair_offset;
+    }
+    return 1;
+}
+
+static const u32 unk_8019E4E8[3] = { 0x43300000, 0x80000000, 0x3F800000 };
 
 f32 fn_8009CB2C(s32 *arg0, void *arg1) {
     u8 temp_r0;

@@ -59,9 +59,9 @@ static u8 lbl_8021FA28[0x4] __attribute__((section(".bss")));
 /* fn_80030A98 loads one float at a 12-byte stride in this range. */
 f32 lbl_8021FA2C[0x17C / sizeof(f32)] __attribute__((section(".bss")));
 s32 lbl_8021FBA8[0x20 / sizeof(s32)] __attribute__((section(".bss")));
-static u8 lbl_8021FBC8[0x20] __attribute__((section(".bss")));
-static u8 lbl_8021FBE8[0x20] __attribute__((section(".bss")));
-static u8 lbl_8021FC08[0x38] __attribute__((section(".bss")));
+static void *lbl_8021FBC8[8] __attribute__((section(".bss")));
+static s32 lbl_8021FBE8[8] __attribute__((section(".bss")));
+static void *lbl_8021FC08[14] __attribute__((section(".bss")));
 static u8 lbl_8021FC40[0x40] __attribute__((section(".bss")));
 static u8 lbl_8021FC80[0x30] __attribute__((section(".bss")));
 s32 lbl_8021FCB0[0x1000 / sizeof(s32)] __attribute__((section(".bss")));
@@ -561,8 +561,8 @@ void fn_80030A70(void)
     }
 }
 
-/* Retail .rodata 0x80191fc8..0x80192190 (stripped/unmatched pool). */
-static const u32 unk_80191FC8[114] = {
+/* Retail .rodata 0x80191fc8..0x80192160 (stripped/unmatched pool). */
+static const u32 unk_80191FC8[102] = {
     0x40000000, 0x42FE0000, 0, 0x47C35000, 0x437F0000, 0, 0x43300000, 0,
     0x437F0000, 0x3F800000, 0x3F800000, 0x437F0000, 0x43300000, 0, 0x437F0000, 0,
     0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
@@ -575,9 +575,167 @@ static const u32 unk_80191FC8[114] = {
     0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74,
     0x65642100, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E7533, 0x642F6E75, 0x646C6973,
     0x745F6765, 0x6E2E6800, 0x44697370, 0x6C617920, 0x6C697374, 0x20627566, 0x66657220, 0x6F766572,
-    0x666C6F77, 0x2E000000, 0, 0x3F000000, 0xBF000000, 0x3F800000, 0x534B494E, 0,
-    0x44FFE000, 0x44FFE000, 0x43300000, 0x80000000, 0x3B808081, 0x42415400, 0x44FFE000, 0x44FFE000,
-    0x3F800000, 0x3F800000,
+    0x666C6F77, 0x2E000000, 0, 0x3F000000, 0xBF000000, 0x3F800000,
+};
+
+extern void DCFlushRange(void *, u32);
+extern void *lbl_8040AD9C;
+extern void fn_80016660(void *, u32, const char *);
+extern u32 fn_800166C4(void *, u32);
+
+struct ngc_s16vec_s {
+    s16 x;
+    s16 y;
+    s16 z;
+};
+
+struct ngc_skin_w_s {
+    u16 idx;
+    u8 weight;
+    u8 pad;
+};
+
+struct ngc_skin_bone_s {
+    u16 unk0;
+    u16 mtxIdx;
+    u32 count;
+    struct ngc_skin_w_s *weights;
+};
+
+struct ngc_skin_geom_s {
+    u8 pad0[8];
+    u16 vtxCount;
+    u8 padA[6];
+    struct ngc_s16vec_s **vtx;
+    u8 pad14[0xC];
+    void *mtxOut;
+    u8 pad24[8];
+    u16 boneCount;
+    u8 pad2E[2];
+    struct ngc_skin_bone_s *bones;
+    u8 pad34[4];
+    u16 rigidCount;
+    u8 pad3A[2];
+    u16 *rigidIndices;
+    u16 maxMtxIdx;
+};
+
+static inline s32 find_skin_cache(s32 key)
+{
+    s32 i;
+    for (i = 0; i < 8; i++) {
+        if (lbl_8021FBA8[i] == key) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void fn_8002F220(u32 *buf, struct ngc_skin_geom_s *arg1, struct numtx_s *mtxs, struct ngc_skin_geom_s *arg3)
+{
+    struct ngc_s16vec_s *src;
+    struct ngc_s16vec_s *out;
+    u32 i;
+    u32 j;
+    u16 idx;
+
+    i = find_skin_cache((s32)*arg1->vtx);
+    if (i != -1) {
+        *arg3->vtx = lbl_8021FBC8[i];
+        arg3->mtxOut = lbl_8021FC08[i];
+        return;
+    }
+
+    fn_80016660(lbl_8040AD9C, 3, "SKIN");
+    src = *arg1->vtx;
+    *buf = (*buf + 0x1F) & ~0x1F;
+    out = (struct ngc_s16vec_s *)*buf;
+    *buf += arg1->vtxCount * sizeof(struct ngc_s16vec_s);
+    memset(out, 0, arg1->vtxCount * sizeof(struct ngc_s16vec_s));
+
+    for (i = 0; i < arg1->boneCount; i++) {
+        struct ngc_skin_bone_s *bone = &arg1->bones[i];
+        if (bone->count != 0) {
+            struct numtx_s *m = &mtxs[bone->mtxIdx];
+            s32 m00 = (s32)(m->_00 * 2047.0f);
+            s32 m01 = (s32)(m->_01 * 2047.0f);
+            s32 m02 = (s32)(m->_02 * 2047.0f);
+            s32 m10 = (s32)(m->_10 * 2047.0f);
+            s32 m11 = (s32)(m->_11 * 2047.0f);
+            s32 m12 = (s32)(m->_12 * 2047.0f);
+            s32 m20 = (s32)(m->_20 * 2047.0f);
+            s32 m21 = (s32)(m->_21 * 2047.0f);
+            s32 m22 = (s32)(m->_22 * 2047.0f);
+            s32 m30 = (s32)(m->_30 * 2047.0f);
+            s32 m31 = (s32)(m->_31 * 2047.0f);
+            s32 m32 = (s32)(m->_32 * 2047.0f);
+
+            for (j = 0; j < bone->count; j++) {
+                u8 w;
+                s16 vx, vy, vz;
+                s32 tx, ty, tz;
+                idx = bone->weights[j].idx;
+                w = bone->weights[j].weight;
+                vx = src[idx].x;
+                vy = src[idx].y;
+                vz = src[idx].z;
+                tx = (vx * m00 + vy * m10 + vz * m20 + m30 * 1023) >> 11;
+                ty = (vx * m01 + vy * m11 + vz * m21 + m31 * 1023) >> 11;
+                tz = (vx * m02 + vy * m12 + vz * m22 + m32 * 1023) >> 11;
+                out[idx].x += (tx * w) >> 8;
+                out[idx].y += (ty * w) >> 8;
+                out[idx].z += (tz * w) >> 8;
+            }
+        }
+    }
+
+    for (j = 0; j < arg1->rigidCount; j++) {
+        idx = arg1->rigidIndices[j];
+        out[idx].x = src[idx].x;
+        out[idx].y = src[idx].y;
+        out[idx].z = src[idx].z;
+    }
+
+    DCFlushRange(out, arg1->vtxCount * sizeof(struct ngc_s16vec_s));
+    *arg3->vtx = out;
+
+    if (arg1->rigidCount != 0) {
+        f32 (*dstMtx)[12];
+        *buf = (*buf + 3) & ~3;
+        dstMtx = (f32 (*)[12])*buf;
+        *buf += (arg1->maxMtxIdx + 1) * 0x30;
+        for (i = 0; i < (u32)(arg1->maxMtxIdx + 1); i++) {
+            dstMtx[i][0] = mtxs[i]._00;
+            dstMtx[i][4] = mtxs[i]._01;
+            dstMtx[i][8] = mtxs[i]._02;
+            dstMtx[i][1] = mtxs[i]._10;
+            dstMtx[i][5] = mtxs[i]._11;
+            dstMtx[i][9] = mtxs[i]._12;
+            dstMtx[i][2] = mtxs[i]._20;
+            dstMtx[i][6] = mtxs[i]._21;
+            dstMtx[i][10] = mtxs[i]._22;
+            dstMtx[i][3] = mtxs[i]._30;
+            dstMtx[i][7] = mtxs[i]._31;
+            dstMtx[i][11] = mtxs[i]._32;
+        }
+        arg3->mtxOut = dstMtx;
+    }
+
+    i = find_skin_cache(0);
+    if (i != -1) {
+        lbl_8021FBA8[i] = (s32)*arg1->vtx;
+        lbl_8021FBC8[i] = *arg3->vtx;
+        lbl_8021FBE8[i] = 0;
+        lbl_8021FC08[i] = arg3->mtxOut;
+    }
+
+    fn_800166C4(lbl_8040AD9C, 3);
+}
+
+/* Retail .rodata 0x8019216c..0x80192190 (stripped/unmatched pool). */
+static const u32 unk_8019216C[9] = {
+    0x44FFE000, 0x43300000, 0x80000000, 0x3B808081, 0x42415400, 0x44FFE000, 0x44FFE000, 0x3F800000,
+    0x3F800000,
 };
 
 void *NuCameraGetViewMtx(void);
