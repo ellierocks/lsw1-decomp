@@ -118,7 +118,7 @@ extern f32 lbl_80409D10;
 void fn_800D6C50(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
 s32 fn_8014BBE0();
 extern s32 Shop_UpdateCodes[];
-extern s32 Shop_UpdateMainMenu[];
+s32 Shop_UpdateMainMenu(void *);
 extern s32 Shop_UpdateSubMenu[];
 extern s32 gShopUpdateCallback;
 extern f32 lbl_801AF9A8[];
@@ -1122,8 +1122,8 @@ s32 SelectShopItem(ShopItem *items, s32 index) {
     return 1;
 }
 
-/* Retail .rodata 0x801AF77C..0x801AF908 (stripped/unmatched pool). */
-static const u32 unk_801AF77C[99] = {
+/* Retail .rodata 0x801AF77C..0x801AF8F0 (stripped/unmatched pool). */
+static const u32 unk_801AF77C[93] = {
     0x73686F70, 0x5F256300, 0x48696E74, 0, 0x696E666F, 0, 0x43686172, 0,
     0x7061646D, 0x655F6765, 0x6F5F6963, 0x6F6E0000, 0x45787472, 0x61000000, 0x746F6F6C, 0x5F626F78,
     0, 0x436F6465, 0, 0x73686F70, 0x5F717565, 0x7374696F, 0x6E000000, 0x69636F6E,
@@ -1135,9 +1135,149 @@ static const u32 unk_801AF77C[99] = {
     0x43686561, 0x74000000, 0, 0x3F800000, 0x47000000, 0x3F000000, 0, 0x3F800000,
     0x47000000, 0x3F000000, 0x53686F70, 0x5F4E6F74, 0x456E7566, 0x4D756E79, 0, 0x4D656E75,
     0x4D6F7665, 0, 0x4D656E75, 0x4261636B, 0, 0, 0x3F800000, 0x47000000,
-    0x3F000000, 0x3E4CCCCD, 0x4D656E75, 0x53656C65, 0x63740000, 0, 0x3E4CCCCD, 0x3E99999A,
-    0x3F800000, 0x47000000, 0x3F000000,
+    0x3F000000, 0x3E4CCCCD, 0x4D656E75, 0x53656C65, 0x63740000,
 };
+
+void CancelHint(void);
+f32 NuCosApprox(s32);
+void fn_800B00B8(void *, f32, f32);
+extern s32 Shop_DrawCodes[];
+extern s32 Shop_DrawSubMenu3D[];
+extern s32 gShopOpenSubMenuPending;
+extern s32 gShopSecretCodeBuffer;
+extern s8 gShopSecretCodeCursor;
+extern s32 gShopSubMenuTransitionState;
+typedef struct { u8 pad0[0x72]; u8 type; u8 pad73[0x90 - 0x73]; } ShopCat;
+extern ShopCat kamino_e[];
+extern s32 lbl_80409C0C;
+extern s32 lbl_80409C14;
+extern f32 lbl_8040A7B4;
+extern f32 lbl_8040A7D0;
+extern s32 lbl_8040B2A4;
+extern s32 str_Shop_MenuBack[];
+extern s32 str_Shop_MenuMove[];
+extern s32 str_Shop_MenuSelect[];
+
+#define SHOP_CLAMP01(x) (((x) < 1.0f ? (x) : 1.0f) < 0.0f ? 0.0f : ((x) < 1.0f ? (x) : 1.0f))
+
+s32 Shop_UpdateMainMenu(void *arg0) {
+    s32 prevCat = gShopCurrentCategory;
+
+    if (gShopMenuTransitionTimer >= 0.0f) {
+        lbl_8040B0D4 = 0.0f;
+        gShopMenuTransitionTimer -= lbl_80408E9C;
+    }
+    if (gShopBackPending != 0) {
+        lbl_8040B0D4 = 0.0f;
+    }
+    lbl_80409C0C = 0;
+    CancelHint();
+    lbl_8040A7B4 = 0.2f;
+    if (gShopMenuTransitionTimer < 0.0f) {
+        s32 left = *(s32 *)((s8 *)arg0 + 0x60);
+        lbl_80409C14 = 0;
+        if (left != 0) {
+            gShopOpenSubMenuPending = 0;
+            gShopPreviousSelection = gShopCurrentCategory;
+            gShopCurrentCategory--;
+            if (gShopCurrentCategory < 0) {
+                gShopCurrentCategory = 0;
+            } else {
+                lbl_80409C0C = 1;
+            }
+            gShopMenuTransitionTimer = lbl_80409BFC;
+            if (lbl_80409C14 == 0) {
+                lbl_80409C14 = 1;
+                ((s32(*)(void *, void *))fn_8006DCD4)(str_Shop_MenuMove, lbl_80401834);
+            }
+        } else if (*(s32 *)((s8 *)arg0 + 0x64) != 0) {
+            gShopOpenSubMenuPending = 0;
+            gShopPreviousSelection = gShopCurrentCategory;
+            gShopCurrentCategory++;
+            if (gShopCurrentCategory > 2) {
+                gShopCurrentCategory = 3;
+            } else {
+                lbl_80409C0C = 1;
+            }
+            gShopMenuTransitionTimer = lbl_80409BFC;
+            if (lbl_80409C14 == 0) {
+                lbl_80409C14 = 1;
+                ((s32(*)(void *, void *))fn_8006DCD4)(str_Shop_MenuMove, lbl_80401834);
+            }
+        }
+        if (*(s32 *)((s8 *)arg0 + 0x68) != 0) {
+            gShopPreviousSelection = gShopCurrentCategory;
+            gShopMenuTransitionTimer = lbl_80409BFC;
+            gShopCurrentCategory = -1;
+            gShopOpenSubMenuPending = 1;
+            ((s32(*)(void *, void *))fn_8006DCD4)(str_Shop_MenuSelect, NULL);
+        } else if (*(s32 *)((s8 *)arg0 + 0x6C) != 0) {
+            gShopPreviousSelection = gShopCurrentCategory;
+            gShopMenuTransitionTimer = lbl_80409BFC;
+            gShopCurrentCategory = -1;
+            gShopBackPending = 1;
+            ((s32(*)(void *, void *))fn_8006DCD4)(str_Shop_MenuBack, NULL);
+        }
+    }
+    if (gShopCurrentCategory != prevCat) {
+        lbl_8040B0D4 = 0.0f;
+        fn_800B00B8(MenuHeader, 0.3f, 0.0f);
+    }
+    if (gShopMenuTransitionTimer >= 0.0f && gShopPreviousSelection != gShopCurrentCategory) {
+        f32 t = gShopMenuTransitionTimer / lbl_80409BFC;
+        f32 a = 1.0f - t;
+        a = 1.0f - (NuCosApprox((s32)(a * 32768.0f)) + 1.0f) * 0.5f;
+        t = 1.0f - (NuCosApprox((s32)(t * 32768.0f)) + 1.0f) * 0.5f;
+        if (gShopPreviousSelection != -1) {
+            a = SHOP_CLAMP01(a);
+            ((f32 *)lbl_802E9B88)[gShopPreviousSelection] = ((f32 *)lbl_802E9B78)[gShopPreviousSelection] + (((f32 *)lbl_802E9B68)[gShopPreviousSelection] - ((f32 *)lbl_802E9B78)[gShopPreviousSelection]) * a;
+            t = SHOP_CLAMP01(t);
+            ((f32 *)lbl_802E9C00)[gShopPreviousSelection] = ((f32 *)lbl_802E9BF0)[gShopPreviousSelection] + (((f32 *)lbl_802E9BE0)[gShopPreviousSelection] - ((f32 *)lbl_802E9BF0)[gShopPreviousSelection]) * t;
+        }
+        if (gShopCurrentCategory != -1) {
+            f32 ca = SHOP_CLAMP01(a);
+            f32 cb;
+            ((f32 *)lbl_802E9B88)[gShopCurrentCategory] = ((f32 *)lbl_802E9B68)[gShopCurrentCategory] + (((f32 *)lbl_802E9B78)[gShopCurrentCategory] - ((f32 *)lbl_802E9B68)[gShopCurrentCategory]) * ca;
+            cb = SHOP_CLAMP01(t);
+            ((f32 *)lbl_802E9C00)[gShopCurrentCategory] = ((f32 *)lbl_802E9BE0)[gShopCurrentCategory] + (((f32 *)lbl_802E9BF0)[gShopCurrentCategory] - ((f32 *)lbl_802E9BE0)[gShopCurrentCategory]) * cb;
+        }
+    }
+    if (gShopOpenSubMenuPending != 0 && gShopMenuTransitionTimer <= 0.0f) {
+        ShopCat *cat;
+        gShopOpenSubMenuPending = 0;
+        gShopCurrentCategory = gShopPreviousSelection;
+        cat = &kamino_e[gShopCurrentCategory];
+        if (cat->type == 2) {
+            gShopUpdateCallbackStack[++gShopUpdateCallbackDepth] = (s32)gShopUpdateCallback;
+            gShopSecretCodeCursor = 0;
+            lbl_8040B2A4 = 0xB;
+            gShopPreviousSelection = -1;
+            gShopUpdateCallback = (s32)Shop_UpdateCodes;
+            memset(&gShopSecretCodeBuffer, 0x41, 6);
+            gShopDrawCallbackStack[++gShopDrawCallbackDepth] = (s32)gShopDrawCallback;
+            lbl_8040A7D0 = 0.0f;
+            gShopSubMenuTransitionState = 1;
+            gShopMenuTransitionTimer = lbl_80409BFC;
+            gShopDrawCallback = (s32)Shop_DrawCodeBuyFeedback;
+            gShopDrawAltCallback = (s32)Shop_DrawCodes;
+        } else {
+            gShopSubMenuTransitionState = 1;
+            lbl_8040A7D0 = 0.0f;
+            gShopUpdateCallbackStack[++gShopUpdateCallbackDepth] = (s32)gShopUpdateCallback;
+            gShopMenuTransitionTimer = lbl_80409BFC;
+            gShopUpdateCallback = (s32)Shop_UpdateSubMenu;
+            gShopDrawCallbackStack[++gShopDrawCallbackDepth] = (s32)gShopDrawCallback;
+            gShopDrawCallback = (s32)Shop_DrawSubMenu3D;
+            gShopDrawAltCallback = (s32)fn_8014BE90;
+        }
+    }
+    if (gShopBackPending != 0 && gShopMenuTransitionTimer < 0.0f) {
+        gShopUpdateCallback = 0;
+        return 5;
+    }
+    return 7;
+}
+#undef SHOP_CLAMP01
 
 s32 Shop_UpdateMenu(void) {
     s32 z;
