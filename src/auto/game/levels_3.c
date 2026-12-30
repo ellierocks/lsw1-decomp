@@ -10121,6 +10121,67 @@ void fn_800CA388(void)
     lbl_804093E4 = 1;
 }
 
+extern f32 lbl_801A4EB0[];
+extern f32 lbl_801A4EB4[];
+extern f32 lbl_8040941C;
+extern f32 lbl_80409420;
+extern f32 lbl_80409424;
+extern f32 lbl_80409428;
+
+struct cbd6c_b044_s {
+    void *u0;
+    void **u4;
+    void **u8;
+};
+
+void fn_800CBD6C(void) {
+    struct numtx_s m;
+    f32 nearDist;
+    f32 farDist;
+    s32 i;
+
+    if (*(s32 *)((s8 *)lbl_80409410 + 0x198) == 0x28) {
+        nearDist = lbl_80409424;
+        farDist = lbl_80409428;
+    } else {
+        nearDist = lbl_8040941C;
+        farDist = lbl_80409420;
+    }
+    for (i = 0; i < 8; i++) {
+        if (fn_800130F4((s32 *)((i * 0xC) + (s8 *)lbl_802DA1F8)) != 0) {
+            if (*(s32 *)((s8 *)lbl_80409410 + 0x198) == 0x28) {
+                if (fn_80013890((s32)((i * 0xC) + (s8 *)lbl_802DA1F8), (s32)lbl_803EAD24) != 0) {
+                    fn_80013200((s32 *)((i * 0xC) + (s8 *)lbl_802DA1F8), 0);
+                    if (((struct cbd6c_b044_s *)lbl_803EB044)->u4 != NULL && !(*(u16 *)((s8 *)(*((struct cbd6c_b044_s *)lbl_803EB044)->u4) + 0x20) & 0x101)) {
+                        continue;
+                    }
+                } else if (fn_80013890((s32)((i * 0xC) + (s8 *)lbl_802DA1F8), (s32)lbl_803EAD30) != 0) {
+                    fn_80013200((s32 *)((i * 0xC) + (s8 *)lbl_802DA1F8), 0);
+                    if (((struct cbd6c_b044_s *)lbl_803EB044)->u8 != NULL && !(*(u16 *)((s8 *)(*((struct cbd6c_b044_s *)lbl_803EB044)->u8) + 0x20) & 0x101)) {
+                        continue;
+                    }
+                }
+            }
+            {
+                f32 dist;
+                f32 alpha;
+                m = *(struct numtx_s *)fn_800133FC((s32 *)((i * 0xC) + (s8 *)lbl_802DA1F8));
+                dist = NuVecDist((struct nuvec_s *)&m._30, gCameraState, NULL);
+                if (dist < nearDist) {
+                    alpha = lbl_801A4EB0[0];
+                } else if (dist < farDist) {
+                    alpha = (dist - nearDist) / (farDist - nearDist);
+                } else {
+                    alpha = lbl_801A4EB4[0];
+                }
+                if (alpha > lbl_801A4EB0[0]) {
+                    fn_800272A0((s32 *)((i * 0xC) + (s8 *)lbl_802DA1F8), (s32)&m, alpha);
+                }
+            }
+        }
+    }
+}
+
 void fn_800CBF60(struct levels_cbf60_s *arg0) {
     s32 i;
 
