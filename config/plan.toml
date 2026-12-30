@@ -654,17 +654,6 @@ reason = "Best 14/24 (nusound3, PR 137); two parallel loop induction values allo
 candidates = 1
 
 
-[[parked]]
-function = "fn_800466E4"
-reason = "Best N/A (draft does not compile) (nusound3, PR 137); generated nested switches contain duplicate case 7 and guessed scalar/array globals. Next: reconstruct the message dispatch directly from target branch labels."
-candidates = 0
-
-
-[[parked]]
-function = "fn_80047978"
-reason = "Best N/A (draft does not compile) (nusound3, PR 137); duplicate case 7 and incompatible scalar/array assignments in generated message dispatch. Next: reconstruct the switch boundaries from GC rather than deleting a label."
-candidates = 0
-
 
 [[parked]]
 function = "fn_80045C48"
@@ -755,10 +744,6 @@ function = "fn_80038628"
 reason = "Best N/A (m2c cannot handle the dispatcher) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); no compiling draft. Next: Type the GC initialization state/dispatcher first; the Android donor is not a substitute."
 candidates = 0
 
-[[parked]]
-function = "NuInitHardware"
-reason = "Best N/A (draft does not compile) (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); the hardware draft has a noninteger switch expression. Next: Type the GC initialization state/dispatcher first; the Android donor is not a substitute."
-candidates = 0
 
 [[parked]]
 function = "fn_800395E8"
@@ -938,10 +923,6 @@ function = "clipPortal"
 reason = "Best 141/172 (nuqfnt, candidate in source), 170 emitted instructions. Inline transformed extents and rectangle intersection confirmed; register allocation, explicit minimum-x store arms and shared rejection epilogue remain different. Variant search did not close it; keep the 32-bit room argument so roomRecursive stays strict. Next: model intersection inputs separately from output extents to preserve both minimum-x stores and the maximum-pointer lifetime."
 candidates = 0
 
-[[parked]]
-function = "fn_8001FD98"
-reason = "Best viable draft 122/387 (nuqfnt, local work/fd98-unit.c). OpenSaga NuQFntPrintJustifiedRSW confirms word fitting and spacing; repaired seven FPR arguments, f32 scale loads and UTF16 scratch storage. An earlier 152/387 draft had incorrect integer scale loads and is rejected. Next: replace raw font accesses with the existing GC font view and aligned u16 line[256]/space[2], then reproduce the target 0x2d8 frame and retain the matched forwarding wrapper."
-candidates = 0
 
 [[parked]]
 function = "NuAnimData2Init"
@@ -1850,10 +1831,6 @@ function = "OpenDoorObstacle"
 reason = "best 111/170: named float loads and scene lookup align; saved update/hold condition registers and part loop still differ; next: isolate the call-surviving comparisons, then reuse the CloseDoorObstacle part-base idiom"
 candidates = 17
 
-[[parked]]
-function = "fn_80105DEC"
-reason = "best 133/207: typed animation-time frame and matrix copy; next: reproduce the inlined name lookup join that moves the result through r3 before testing r27"
-candidates = 2
 
 [[parked]]
 function = "fn_801031E0"
@@ -2191,16 +2168,6 @@ function = "SetupForceGlobalArray"
 reason = "best 471/474: single r9/r11 register choice on idx in Loop 4 (lwzx r11,r30,r9; cmpwi r11,-1; mulli r11,r11,0xd0 vs lwzx r9,r30,r9; cmpwi r9,-1; mulli r11,r9,0xd0; exact -0x180 frame, block-local _shadow/_decal helpers and prefix-copy loop match; OpenSaga no-name-hit); tried 1,156 permuter iters on idx block, inline GetSpecialName helper, pointer/struct defs; next: permute Loop 4 header/body together or check why idx does not coalesce with idx*0xd0"
 candidates = 29
 
-[[parked]]
-function = "fn_8012184C"
-reason = "best 298/535: typed NUFORCEOBJECT draft; saves r23-r31 not r22-r31, missing li r29,0, reverse-loop -1.0 reloaded; next: keep s32 one=1 live so GCC saves r22 without extra FPRs"
-candidates = 7
-
-
-[[parked]]
-function = "fn_800BF2CC"
-reason = "best 402/716: typed kaminoc_s draft matches 0x98 frame and stmw r16; ability checks still miss retail __ashldi3/crclr order and pick-loop reloads; next: write the unk31D switch with inlined ability tests that load unk0 before the shift call"
-candidates = 4
 
 [[parked]]
 function = "Menu_ResetAndReturn"
