@@ -6912,6 +6912,55 @@ static const u32 unk_801A25B0[90] = {
     0x65744F70, 0x656E7300,
 };
 
+s32 GetNamedGameObject(s32, s32 *, s32);
+extern struct nuvec_s lbl_801A2648;
+extern s32 lbl_801A2654[];
+extern s32 lbl_801A2660[];
+extern const f32 lbl_801A2678[];
+extern const f32 lbl_801A267C[];
+extern const f32 lbl_801A2680[];
+extern const f32 lbl_801A2684[];
+extern const f32 lbl_801A2688[];
+extern const f32 lbl_801A268C[];
+extern const f32 lbl_801A2690[];
+extern const f32 lbl_801A2694[];
+extern const f32 lbl_801A2698[];
+
+DEFINE_INTRO_UPDATE(FactoryGIntroUpdate, lbl_801A267C)
+
+void FactoryGUpdate(void) {
+    struct nuvec_s pos = lbl_801A2648;
+    s32 i;
+
+    if (lbl_804091F8 != 0) {
+        fn_800BB20C(0, 0, 4, lbl_801A2678[0]);
+    } else if (FactoryGIntroUpdate(4, lbl_801A267C[0]) != 0) {
+        fn_8011E9C4(0x34);
+    }
+    if (lbl_8040B164 != 0 || (lbl_8040B164 = GetNamedGameObject(lbl_80409410->unk2E8, lbl_801A2654, 0)) != 0) {
+        {
+            s32 obj = lbl_8040B164;
+            *(f32 *)((s8 *)obj + 0x6C) = lbl_801A2680[0];
+            *(f32 *)((s8 *)obj + 0x70) = lbl_801A2684[0];
+            *(f32 *)((s8 *)obj + 0x74) = lbl_801A2688[0];
+        }
+        *(s16 *)((s8 *)lbl_8040B164 + 0x27E) =
+            (s16)((s32)(NuSinApprox((s32)(NuFmod(NuRndrHackWaterLevel[0], lbl_801A2678[0]) * lbl_801A268C[0] * lbl_801A2690[0])) * lbl_801A2694[0] * lbl_801A2698[0]) - 0x4000);
+    }
+    if (lbl_804092C4 != -1) {
+        fn_8006DCD4(lbl_801A2660, (s32)&pos);
+        lbl_804092C4 = 0;
+        for (i = 0; i < 4; i++) {
+            if ((*(u16 *)((s8 *)lbl_803EAEC4[i] + 0x20)) & 1) {
+                lbl_804092C4++;
+            }
+        }
+        if (lbl_804092C4 == 4) {
+            lbl_804092C4 = -1;
+        }
+    }
+}
+
 extern s32 lbl_801A26CC[];
 extern s32 lbl_801A26E0[];
 extern s32 lbl_801A26F8[];
