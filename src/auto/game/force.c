@@ -432,6 +432,124 @@ void fn_801205AC(NUFORCESCENE *scene)
 
 
 
+/* Pool of asm-only fn_8011FB44, fn_8011FCCC (retail .rodata 0x801ACBE4..0x801ACC00). */
+static const u32 unk_801ACBE4[7] = { 0, 0x3F800000, 0, 0x3F800000, 0x3F000000, 0x43300000, 0x80000000 };
+
+s32 NuStrICmp(const char *, const char *);
+
+struct f12073c_anim_s {
+    u8 pad0[0x4C];
+    f32 f4C;
+    u32 flags50;
+};
+
+struct f12073c_sub_s {
+    s32 unk0;
+    s32 type;
+    s32 idx;
+};
+
+struct f12073c_grp_s {
+    u8 *items[0x80];
+    s32 count;
+};
+
+struct f12073c_obj_s {
+    const char *name;
+    u8 unk4[0xC];
+    struct nuvec_s v10;
+    u8 pad1C[4];
+    u16 flags20;
+    u8 pad22[0x4C - 0x22];
+    struct f12073c_sub_s *sub;
+    u8 pad50[0x6C - 0x50];
+    struct f12073c_grp_s *grp;
+    u8 pad70[0xF4 - 0x70];
+};
+
+struct f12073c_mtx_s {
+    f32 m[12];
+    struct nuvec_s pos;
+    f32 w;
+};
+
+static inline struct f12073c_obj_s *f12073c_find(const char *name) {
+    u8 *g = (u8 *)lbl_80409410;
+    struct f12073c_obj_s *cur = *(struct f12073c_obj_s **)(g + 0x58C);
+    s32 i;
+    if (*(s32 *)(g + 0x57C) != 0) {
+        return NULL;
+    }
+    for (i = 0; i < *(s32 *)(g + 0x590); i++, cur++) {
+        if (NuStrICmp(cur->name, name) == 0) {
+            return cur;
+        }
+    }
+    return NULL;
+}
+
+void fn_8012073C(struct f12073c_obj_s *arg0, const char *arg1) {
+    if (arg0 == NULL && arg1 != NULL) {
+        arg0 = f12073c_find(arg1);
+    }
+    if (arg0 != NULL) {
+        if (arg0->sub->type == 8) {
+            struct f12073c_grp_s *grp = arg0->grp;
+            s32 i;
+            for (i = 0; i < grp->count; i++) {
+                struct f12073c_obj_s *item = (struct f12073c_obj_s *)grp->items[i];
+                struct f12073c_anim_s *anim;
+                item->flags20 |= 0x101;
+                anim = (struct f12073c_anim_s *)fn_8001384C((struct nuhspecial_s *)item->unk4);
+                if (anim != NULL) {
+                    anim->f4C = 3.4028234e+38f;
+                    anim->flags50 &= 0x7FFFFFFF;
+                }
+            }
+        } else {
+            struct f12073c_anim_s *anim;
+            arg0->flags20 |= 1;
+            anim = (struct f12073c_anim_s *)fn_8001384C((struct nuhspecial_s *)arg0->unk4);
+            if (anim != NULL) {
+                s32 idx;
+                s32 type;
+                anim->flags50 &= 0x7FFFFFFF;
+                anim->f4C = 3.4028234e+38f;
+                idx = arg0->sub->idx;
+                if (idx > -1) {
+                    type = arg0->sub->type;
+                    if (type == 0xA || type == 0x14 || type == 0x15 || type == 0x16 || type == 0x17 || type == 0x18) {
+                        struct f12073c_mtx_s *mtx = (struct f12073c_mtx_s *)fn_80013550((s32)arg0->unk4);
+                        f32 off = *(f32 *)(*(u8 **)((s8 *)lbl_80409410 + 0x594) + idx * 0x14 + 4);
+                        s32 t = arg0->sub->type;
+                        mtx->pos = arg0->v10;
+                        switch (t) {
+                        case 20:
+                            mtx->pos.x += off;
+                            break;
+                        case 21:
+                            mtx->pos.x -= off;
+                            break;
+                        case 10:
+                            mtx->pos.y += off;
+                            break;
+                        case 22:
+                            mtx->pos.y -= off;
+                            break;
+                        case 23:
+                            mtx->pos.z += off;
+                            break;
+                        case 24:
+                            mtx->pos.z -= off;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 void fn_801209A4(NUFORCESCENE *scene)
 {
     s32 entryIndex;
@@ -492,8 +610,8 @@ void fn_801209A4(NUFORCESCENE *scene)
     }
 }
 
-/* Pool of asm-only fn_8011FB44, fn_8011FCCC, fn_8012073C, fn_80120AEC, fn_80120EF8 (retail .rodata 0x801ACBE4..0x801ACC48). */
-static const u32 unk_801ACBE4[25] = { 0, 0x3F800000, 0, 0x3F800000, 0x3F000000, 0x43300000, 0x80000000, 0x7F7FFFFF, 0, 0x3F800000, 0x3F000000, 0x43300000, 0x80000000, 0x37800080, 0x3D99999A, 0, 0x3DCCCCCD, 0x3F800000, 0x3F000000, 0x43300000, 0x80000000, 0x37800080, 0x3D99999A, 0x40A00000, 0x49F42400 };
+/* Pool of asm-only fn_80120AEC, fn_80120EF8 (retail .rodata 0x801ACC04..0x801ACC48). */
+static const u32 unk_801ACC04[17] = { 0, 0x3F800000, 0x3F000000, 0x43300000, 0x80000000, 0x37800080, 0x3D99999A, 0, 0x3DCCCCCD, 0x3F800000, 0x3F000000, 0x43300000, 0x80000000, 0x37800080, 0x3D99999A, 0x40A00000, 0x49F42400 };
 
 void fn_80121724(NUFORCESCENE *scene)
 {
