@@ -10065,10 +10065,124 @@ void fn_801056B0(u8 *world)
     }
 }
 
-/* Retail .rodata 0x801A9B48..0x801A9B60 (stripped/unmatched pool). */
-static const u32 unk_801A9B48[6] = {
-    0x3E4CCCCD, 0x3F800000, 0x40400000, 0x7F7FFFFF, 0, 0x3F800000,
+/* Retail .rodata 0x801A9B48..0x801A9B58 (stripped/unmatched pool). */
+static const u32 unk_801A9B48[4] = {
+    0x3E4CCCCD, 0x3F800000, 0x40400000, 0x7F7FFFFF,
 };
+
+void NuAnimCurveSetApplyToMatrix(void *, void *, void *);
+void *fn_800133E4(void *);
+s32 fn_800135B0(void *);
+void fn_80016944(void *, f32, void *);
+s32 fn_800BA244(void *);
+
+struct Fn80105DEC_Mtx {
+    f32 m[16];
+};
+
+struct Fn80105DEC_Inst {
+    struct Fn80105DEC_Mtx mtx; /* 0x00 */
+    u8 pad40[0x18];
+    f32 time; /* 0x58 */
+    u8 animIdx; /* 0x5C */
+    u8 pad5D[3];
+};
+
+struct Fn80105DEC_Entry {
+    u8 *scn; /* 0x00 */
+    u8 pad04[0x2C];
+    u8 flags; /* 0x30 */
+    u8 unk31; /* 0x31 */
+    s16 unk32; /* 0x32 */
+};
+
+struct Fn80105DEC_Obj {
+    u8 pad00[0x18];
+    u32 flags; /* 0x18 */
+    u8 pad1C[2];
+    u8 count; /* 0x1E */
+    u8 unk1F; /* 0x1F */
+    u8 unk20; /* 0x20 */
+    u8 pad21[2];
+    u8 unk23; /* 0x23 */
+    u8 pad24[0x6C];
+    f32 unk90; /* 0x90 */
+    u8 pad94[0xC];
+    s32 unkA0; /* 0xA0 */
+    u8 padA4[4];
+    struct Fn80105DEC_Entry entries[1]; /* 0xA8 */
+};
+
+struct Fn80105DEC_Force {
+    u8 pad00[4];
+    u8 spec[0x48]; /* 0x04 */
+    u8 *info; /* 0x4C */
+    u8 pad50[0xA4];
+};
+
+void *fn_80105DEC(u8 *arg0, const char *arg1) {
+    struct Fn80105DEC_Obj *obj = (struct Fn80105DEC_Obj *)arg0;
+    s32 i;
+
+    if (obj == NULL) {
+        u8 *found = scene_find(lbl_80409410, arg1);
+        obj = (struct Fn80105DEC_Obj *)found;
+    }
+    if (obj != NULL) {
+        obj->flags &= ~0x20;
+        obj->unk1F = 0;
+        obj->unk20 = 0;
+        obj->unk23 = 0;
+        obj->unk90 = 0.0f;
+        obj->unkA0 = 0;
+
+        for (i = 0; i < obj->count; i++) {
+            if ((obj->entries[i].flags & 0x18) == 0) {
+                s32 ok = 1;
+                s32 j;
+                for (j = 0; j < *(s32 *)(lbl_80409410 + 0x590); j++) {
+                    if (fn_80013890((s32)(*(struct Fn80105DEC_Force **)(lbl_80409410 + 0x58C))[j].spec, &obj->entries[i]) != 0) {
+                        s32 t = *(s32 *)((*(struct Fn80105DEC_Force **)(lbl_80409410 + 0x58C))[j].info + 4);
+                        if (t == 0x19 || t == 0x1A) {
+                            ok = 0;
+                            break;
+                        }
+                    }
+                }
+                if (ok != 0 && fn_800BA244(&obj->entries[i]) != 0) {
+                    struct Fn80105DEC_Inst *inst = (struct Fn80105DEC_Inst *)fn_8001384C(&obj->entries[i]);
+                    if (inst != NULL) {
+                        u8 *scn = obj->entries[i].scn;
+                        u8 *anim = (*(u8 ***)(scn + 0x50))[inst->animIdx];
+                        if (anim != NULL) {
+                            struct Fn80105DEC_Mtx *pos = (struct Fn80105DEC_Mtx *)fn_800133E4(&obj->entries[i]);
+                            s32 animTime[5];
+                            fn_80016944(anim, 1.0f, animTime);
+                            NuAnimCurveSetApplyToMatrix(**(void ***)((u8 *)(*(void ***)(anim + 0xC))[animTime[2]] + 8), animTime, inst);
+                            inst->time = 1.0f;
+                            (*(struct Fn80105DEC_Mtx **)(scn + 0x4C))[inst - *(struct Fn80105DEC_Inst **)(scn + 0x48)] = inst->mtx;
+                            inst->mtx.m[12] += pos->m[12];
+                            inst->mtx.m[13] += pos->m[13];
+                            inst->mtx.m[14] += pos->m[14];
+                        }
+                    }
+                }
+                obj->entries[i].unk31 = 0;
+            }
+        }
+
+        if (*(s32 *)(lbl_80409410 + 0x1C4) != 0) {
+            for (i = 0; i < obj->count; i++) {
+                obj->entries[i].unk32 = -1;
+                if (fn_800130F4(&obj->entries[i]) != 0) {
+                    obj->entries[i].unk32 = fn_800135B0(&obj->entries[i]);
+                }
+            }
+        }
+        return obj;
+    }
+    return NULL;
+}
 
 void fn_80106128(void *arg0) {
     u8 *p = arg0;
