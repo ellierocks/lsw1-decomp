@@ -1241,11 +1241,6 @@ candidates = 16
 
 
 [[parked]]
-function = "fn_8011AC30"
-reason = "best 22/26: ProDG coalesces both loop-entry pointer copies or reloads globals and shifts the guard; next: type both owning global declarations and check whether ProDG retains the preheader copies"
-candidates = 46
-
-[[parked]]
 function = "fn_80040B4C"
 reason = "best 23/54 (hc-20261127-023020, PR #222): narrow stride changes allocation width; full-width 21/54 merges the two masks and shifts the node loop registers; in-tree source scores 15/54: target computes -align twice (no CSE) with size copied to r8; next: separate inline alignment helpers (blocks CSE of the two negs), inspect ProDG RTL before tuning the node loop, permuter burst"
 candidates = 32
@@ -1431,11 +1426,6 @@ candidates = 5
 function = "UpdatePulses"
 reason = "best 186/230: target stores the 0x80/0x78 zeros through a GPR (mine uses an FPR) and else-branch loads schedule differently; 32 candidates; next: check the 180 s permuter output (score 1080, work/permute/UpdatePulses) for semantic validity, signature is void UpdatePulses(s32 *)"
 candidates = 38
-
-[[parked]]
-function = "fn_800CC284"
-reason = "best 21/30: compiler hoists lbl_801D63A4 lis and merges [0]/[1] access; target reloads lis for [0] and sets var=1/0 on separate paths; next: permuter on tbl access form"
-candidates = 9
 
 [[parked]]
 function = "fn_800CC8BC"

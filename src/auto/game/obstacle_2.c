@@ -2993,7 +2993,7 @@ void fn_800E2770(void) {
     s16 none;
     none = -1;
     pp = (struct Fn800E2770Player **)gPlayer1Pointer;
-    b = lbl_8040B0D8.b;
+    b = lbl_8040B0DC;
     h = lbl_8040B0D8.h;
     for (i = 0; i < 2; i++, pp++, b++, h++) {
         p = *pp;
@@ -3001,8 +3001,8 @@ void fn_800E2770(void) {
             *h = p->s1074;
             *b = p->b20C_7;
         } else {
-            *h = none;
-            *b = 0;
+            *(volatile s16 *)h = none;
+            *(volatile u8 *)b = 0;
         }
     }
 }
