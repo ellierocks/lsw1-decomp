@@ -64,7 +64,25 @@ s32 memset();
 f32 fn_8000CD08(void *, void *, s32 *);
 struct forceobj_s {
     char *name;
-    u8 id[0xF0];
+    u8 id[0x1C];
+    u16 flags;
+    s16 index;
+    u8 pad24[0x28];
+    struct force_params_s {
+        u8 pad0[0x34];
+        u32 flags;
+    } *params;
+    u8 pad50[0x24];
+    f32 radius;
+    f32 position[3];
+    u8 pad84[0x70];
+};
+struct force_world_s {
+    u8 pad0[0x57C];
+    s32 disabled;
+    u8 pad580[0xC];
+    struct forceobj_s *objects;
+    s32 count;
 };
 extern s32 NuStrICmp(const char *a, const char *b);
 extern s32 fn_80013890(void *a, void *b);
@@ -334,6 +352,39 @@ void *fn_801272FC(void *arg0, void *arg1, s32 arg2, s32 arg3) {
 }
 
 
+
+s32 fn_8012741C(struct force_world_s *world, struct NUGAMEOBJECT_s *actor, s32 filter, s32 ignoreDistance)
+{
+    s32 delta[3];
+    register s32 count asm("r30") = 0;
+    register s32 i asm("r27");
+    struct forceobj_s *obj;
+
+    if (world->disabled)
+        return 0;
+    obj = world->objects;
+    i = 0;
+    if (count < world->count) do {
+        if (obj->flags & 3)
+            continue;
+        if (filter) {
+            s32 flags = obj->params->flags;
+            s16 id;
+            if (!(flags & 0x02000000))
+                continue;
+            if (!(flags & 0x10000000))
+                continue;
+            if (!(actor->characterData->flags04 & 4))
+                continue;
+            id = obj->index;
+            if (id != -1 && id == *(s16 *)((u8 *)actor + 0x282))
+                continue;
+        }
+        if (ignoreDistance || fn_8000CD08(obj->position, (u8 *)actor + 0x90, delta) < obj->radius)
+            count++;
+    } while (i++, obj++, i < world->count);
+    return count;
+}
 
 void fn_80127518(struct g7518 *p) {
     s32 i;

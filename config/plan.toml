@@ -1009,11 +1009,6 @@ reason = "best 203/248: float live ranges, path-copy scheduling and loop registe
 candidates = 84
 
 [[parked]]
-function = "fn_8012741C"
-reason = "best 57/63: scan index and result count swap r27/r30; next: compare the loop induction variable and accumulator's allocation priorities in the ProDG RTL dumps"
-candidates = 43
-
-[[parked]]
 function = "AddDynamicCreature"
 reason = "retried: best 409/431 (exact 431 insns, work/AddDynamicCreature/try4.c): prologue/epilogue, f31=0.0f, all 6 rodata constants, hp order, group row copy, and 01BC..06B8 match 100%; only 00F8..01B8 15-stmt init block scheduling/regalloc remains; next: exact statement order + fF24 bitfield clear placement in 00F8..01B8"
 candidates = 122
@@ -1466,11 +1461,6 @@ candidates = 11
 function = "fn_800CC8BC"
 reason = "retried: best 31/45: exact 45 insns, outer/inner lbl_804093E0 exit shape (0080 blr vs b loc_9C + mr r5,r0) and lbl_801DC9C4+4 vs lbl_801DC9C4 base; next: test inline helper or struct layout for lbl_801DC9C4 without +4 folding"
 candidates = 14
-
-[[parked]]
-function = "fn_800CE9DC"
-reason = "best 42/48: register allocation order (r26-r28 table pointers) differs; next: longer permuter run"
-candidates = 16
 
 
 [[parked]]

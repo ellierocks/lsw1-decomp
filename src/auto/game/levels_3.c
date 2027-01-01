@@ -11679,6 +11679,24 @@ void fn_800CE980(void) {
     lbl_80409354 = fn_8011EBF4(lbl_80409410, 0x50);
 }
 
+extern char lbl_801A2BEC[];
+extern s32 lbl_801A2BF8[];
+
+void fn_800CE9DC(void)
+{
+    char name[16];
+    s32 i;
+
+    for (i = 0; i < 6; i++) {
+        sprintf(name, lbl_801A2BEC, i + 1);
+        if (NuSpecialFind(lbl_80409410->unk1C0, (s32 *)&lbl_803ED2C0[i], (s32 *)name, 1))
+            lbl_803ED308[i] = fn_8008EFD0(fn_80013380(&lbl_803ED2C0[i]), lbl_80409358);
+        else
+            lbl_803ED308[i] = NULL;
+    }
+    NuSpecialFind(lbl_80409410->unk1C0, lbl_803EAD24, lbl_801A2BF8, 1);
+}
+
 void KashyyykCInit(void) {
     lbl_803EAEC4[0] = FindForceObject(lbl_80409410, lbl_801A2C08, 0);
 }
