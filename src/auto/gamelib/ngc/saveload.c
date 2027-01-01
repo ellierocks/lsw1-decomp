@@ -495,8 +495,11 @@ s32 fn_800414F8(void)
         lbl_8040A490 = 1;
         if (lbl_8040A480 != 0) {
             /* lbl_8040A478/lbl_8040A488 hold 64-bit card serial numbers (low words at +4). */
+            register s32 hi asm("r9") = lbl_8040A488;
+            register s32 lo asm("r10") = lbl_8040A48C;
             lbl_8040A474 = lbl_8040A480;
-            *(u64 *)&lbl_8040A478 = *(u64 *)&lbl_8040A488;
+            lbl_8040A478 = hi;
+            lbl_8040A47C = lo;
         }
         if (CARDGetSerialNo(0, &lbl_8040A488) == 0) {
             lbl_8040A480 = 1;

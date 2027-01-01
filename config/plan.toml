@@ -885,10 +885,6 @@ candidates = 0
 
 
 
-[[parked]]
-function = "fn_800350B8"
-reason = "Strict VERIFIED 238/238, 952 B (ngc_video); objdiff remains below 100% on equivalent literal-pool relocations. Next: complete the four remaining functions and reproduce the unit-owned literal range; keep NonMatching until sections, relocations and linked ranges match."
-
 
 [[parked]]
 function = "clipPortal"

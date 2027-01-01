@@ -282,8 +282,13 @@ void fn_800350B8(s32 *arg0, s32 *arg1, s32 *arg2)
         GXAdjustForOverscan(arg0, &lbl_803404D4, 0, 0x10);
     }
 
-    lbl_80407F8C = 0x1C0;
-    lbl_803404D4.efbHeight = *((u16 *)(((u8 *)(&lbl_80407F8C)) + 2));
+    {
+        /* Read back the low half of the height word after setting it. */
+        extern volatile s32 height asm("lbl_80407F8C");
+        extern volatile u16 heightLow asm("lbl_80407F8E");
+        height = 0x1C0;
+        lbl_803404D4.efbHeight = heightLow;
+    }
     lbl_8040A3F4 = 0x1C0;
     temp_r31 = ((lbl_803404D4.fbWidth + 0xF) & 0xFFF0) * 0x420;
 
