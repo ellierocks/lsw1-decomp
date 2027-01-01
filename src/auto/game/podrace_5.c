@@ -309,7 +309,6 @@ typedef struct PodSpecEnt {
     u16 rotY;
     u16 rotX;
 } PodSpecEnt;
-extern PodSpecEnt lbl_80407300[0x40];
 void NuMtxTranslate(void *, void *);
 void fn_8000DCE0(void *, void *);
 void fn_8000E318(void *, s32);
@@ -320,7 +319,8 @@ s16 FindGameDebris(s32, s32 *);
 s32 PARTLookupType(s32 *);
 f32 fn_80013764(void *);
 typedef struct PodMineData {
-    u8 special[0x70C];
+    u8 special[0xC];
+    PodSpecEnt ents[0x40];
     f32 unk70C;
     f32 unk710;
     s32 mines[10];
@@ -1066,7 +1066,6 @@ s32 fn_8008FB18(struct pod_vec_s *, struct pod_vec_s *, s32, f32, f32);
 u32 NuRandInt(void);
 extern f32 lbl_80409CC4;
 extern u32 lbl_80409CC8;
-extern f32 lbl_80407A00[];
 
 struct d5a0_state_s {
     u8 pad0[0x70C];
@@ -1114,12 +1113,12 @@ s32 fn_8014D5A0(f32 *arg0) {
         NuVecScale(&delta, &delta, 1.0f / dist);
         start = *(struct pod_vec_s *)((u8 *)lbl_80409004 + 0x90);
         start.y += 100.0f;
-        if (fn_8008FB18(&start, &delta, 0, 0.0f, lbl_80407A00[0] * lbl_80409CC0 + dist) != 0) {
+        if (fn_8008FB18(&start, &delta, 0, 0.0f, MINE->unk70C * lbl_80409CC0 + dist) != 0) {
             return 0;
         }
     }
 
-    ent = (struct d5a0_ent_s *)lbl_80407300;
+    ent = (struct d5a0_ent_s *)MINE->ents;
     for (i = 0; i < 0x40; i++, ent++) {
         if (ent->active == 0) {
             ent->active = 1;
@@ -1537,8 +1536,8 @@ void fn_8014ECEC(void) {
         break;
     }
     lbl_80409C90 = 0;
-    memset(lbl_80407300, 0, 0x700);
-    q = (u8 *)lbl_80407300 - 0xC;
+    memset(MINE->ents, 0, 0x700);
+    q = (u8 *)MINE->ents - 0xC;
     *(f32 *)(q + 0x710) = 3.4028235e+38f;
     *(f32 *)(q + 0x744) = 0.0f;
     lbl_8040B2DC = 0;
@@ -1744,7 +1743,7 @@ void fn_8014FDC8(void) {
     s32 i;
 
     if (fn_800130F4(lbl_804072F4) != 0) {
-        e = lbl_80407300;
+        e = MINE->ents;
         i = 0x40;
         do {
             if (e->active != 0) {
