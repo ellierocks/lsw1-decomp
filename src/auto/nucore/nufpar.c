@@ -290,7 +290,7 @@ s32 fn_800061D8(struct nufpar_s* p)
     }
 }
 
-static inline u8 FParReadByte(struct nufpar_s* p)
+static inline u8 FParReadByte(struct nufpar_s* p, s32 skip)
 {
     s32 left = p->bufferEnd;
     s32 read;
@@ -299,17 +299,23 @@ static inline u8 FParReadByte(struct nufpar_s* p)
         if (p->bufferEnd + 1 >= (s32)p->fileSize) return 0;
         left = p->fileSize - left;
         read = NuFileRead(p->file, p->fileBuffer, left > 0x1000 ? 0x1000 : left);
-        {
+        if (skip) {
             s32 end = p->bufferEnd;
             p->bufferStart = end + 1;
             p->bufferEnd = end + read;
+        } else {
+            /* Keep the two stores in retail order when the caller consumes the byte. */
+            register s32 end asm("r9") = p->bufferEnd;
+            s32 sum = end + read;
+            *(volatile s32 *)&p->bufferEnd = sum;
+            *(volatile s32 *)&p->bufferStart = end + 1;
         }
         if (!read) return 0;
     }
     {
         s32 pos = p->charPos;
         u8 c;
-        c = p->fileBuffer[pos - p->bufferStart];
+        c = skip ? 0 : p->fileBuffer[pos - p->bufferStart];
         p->charPos = pos + 1;
         return c;
     }
@@ -317,8 +323,8 @@ static inline u8 FParReadByte(struct nufpar_s* p)
 
 s32 fn_8000606C(struct nufpar_s* p)
 {
-    u16 a = FParReadByte(p);
-    u16 b = FParReadByte(p);
+    u16 a = FParReadByte(p, 0);
+    u16 b = FParReadByte(p, 0);
     s32 result;
     if (p->isUtf16 == 2) result = (a << 8) | b;
     else result = a | (b << 8);
@@ -332,24 +338,28 @@ s32 fn_80006398(struct nufpar_s* p)
     s32 quoted = 0;
     s32 found;
     s8 c;
+    s32 current;
     if (p->isUtf16) return fn_800061D8(p);
+    current = p->lineNum;
     len = 0;
     found = 0;
     line = p->line.b;
     p->linePos = 0;
     {
-        s32 nextLine = p->lineNum + 1;
+        s32 nextLine = current + 1;
 next_line:
         p->lineNum = nextLine;
         for (;;) {
-            c = (s8)FParReadByte(p);
+            c = (s8)FParReadByte(p, 0);
             switch (c) {
             case '\r':
-                (s8)FParReadByte(p);
+                (s8)FParReadByte(p, 1);
             case '\n':
                 if (!len || !found) {
                     found = 0;
                     nextLine = p->lineNum + 1;
+                    /* Keep the blank-line reset separate from the comment path. */
+                    asm("" : : "r"(found));
                     goto next_line;
                 }
             case 0:
@@ -366,9 +376,9 @@ next_line:
                     if (!len || !found) {
                         s32 done = 0;
                         do {
-                            c = (s8)FParReadByte(p);
+                            c = (s8)FParReadByte(p, 0);
                             switch (c) {
-                            case '\r': (s8)FParReadByte(p);
+                            case '\r': (s8)FParReadByte(p, 1);
                             case '\n': case 0: done = 1; break;
                             }
                         } while (!done);
@@ -379,9 +389,9 @@ next_line:
                         goto next_line;
                     }
                     for (;;) {
-                        c = (s8)FParReadByte(p);
+                        c = (s8)FParReadByte(p, 0);
                         switch (c) {
-                        case '\r': (s8)FParReadByte(p);
+                        case '\r': (s8)FParReadByte(p, 1);
                         case '\n': case 0:
                             line[len] = 0;
                             return len;
