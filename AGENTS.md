@@ -16,3 +16,7 @@
 - Driving Dolphin needs her go-ahead each session, since she may be playing. Long permuter runs
   (`tools/permute_long.sh`) also wait until she asks.
 - Leave merged worktrees in place: their ignored `work/` holds parked research.
+- Keep going: after a merge, start the next plan item without asking. Stop only when `agent-usage` says
+  stop, when the 30-minute no-match rule triggers with the queue exhausted, or for a question only she
+  can answer (game knowledge).
+- The final message is one table of totals, not a per-PR recap.

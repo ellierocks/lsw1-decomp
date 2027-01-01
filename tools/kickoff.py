@@ -209,7 +209,9 @@ def stale_commits(meta: dict | None, mtime: float | None, applied_sources: set[s
     if head and git("cat-file", "-t", head) == "commit":
         commits, basis = changed_commits(f"{head}..HEAD"), f"since {head[:8]}"
     elif mtime is not None:
-        commits, basis = changed_commits(f"--since=@{int(mtime)}", "HEAD"), "since results.json was written"
+        # "@N +0000" is always an epoch. A bare "@N" under nine digits is approxidate text: "@1" is
+        # "the 1st of this month at this time of day", which is now on the 1st.
+        commits, basis = changed_commits(f"--since=@{int(mtime)} +0000", "HEAD"), "since results.json was written"
     else:
         return None, "no sweep"
     if commits is None:
@@ -1260,6 +1262,15 @@ def _extract_ledger_seed(target: dict) -> str | None:
         return None
 
 
+# AGENTS.md "Ellie" says the same; other models read the start brief, not AGENTS.md.
+KEEP_GOING = (
+    "Keep going: after the merge, start the next plan item without asking. Stop only when",
+    "  `agent-usage` says stop, when 30 min pass without a strict match and the queue is exhausted,",
+    "  or for a question only Ellie can answer (game knowledge). End with one table of totals,",
+    "  not a per-PR recap.",
+)
+
+
 def start_target_brief(item: dict, targets: list[dict], rows: list[dict] | None,
                        minutes: float | None, per_min: float) -> tuple[list[str], dict | None, list[str]]:
     """Format the concise start brief for a code plan item.
@@ -1492,6 +1503,9 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
         print(f"  python3 tools/score_fn.py {queue[0] if queue else 'NAME'} {src} --diff-json")
         print(f"  python3 tools/sprint_finish.py --unit {src} --matched-from-diff --merge "
               "--parked 'FN=score: mismatch; next: idea' --deferred FN ...")
+    print()
+    for line in KEEP_GOING:
+        print(line)
     return 0
 
 

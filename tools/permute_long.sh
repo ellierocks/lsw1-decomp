@@ -151,11 +151,14 @@ queue_summary=$pdir/queue_summary$suffix.txt
 backlog=$pdir/backlog$suffix.txt
 lock=$pdir/backlog$suffix.lock
 pidfile=$pdir/queue$suffix.pid
-# Test hooks: seconds per "hour" and the idle poll interval.
+# Test hooks: seconds per "hour", the idle poll interval, and a file to read the time from
+# (deadlines and the stall gate then follow that file; job timeouts stay on the real clock).
 hour_secs=${PERMUTE_LONG_HOUR_SECS:-3600}
 poll=${PERMUTE_LONG_POLL:-10}
 
-fnow() { date +%s.%N; }
+fnow() {
+    if [ -n "${PERMUTE_LONG_CLOCK:-}" ]; then cat "$PERMUTE_LONG_CLOCK"; else date +%s.%N; fi
+}
 
 # Lines of the queue log from the latest 'start' line on.
 log_since_start() {
