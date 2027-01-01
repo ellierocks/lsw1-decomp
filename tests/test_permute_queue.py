@@ -24,7 +24,7 @@ print("base: 100")
 """
 
 # Behaviour by target prefix: match* -> output-0, improve* -> output-50, fail* -> exit 3,
-# slow* -> sleep long, climb* -> a new best every 0.1 s, anything else -> sleep briefly with no output.
+# slow* -> sleep long, climb* -> a new best every 0.25 s, anything else -> sleep briefly with no output.
 FAKE_JOB = """#!/usr/bin/env bash
 name=$1
 dir=work/permute/$name
@@ -36,7 +36,7 @@ case $name in
     improve*) sleep "${JOB_SECS:-0.12}"; mkdir -p "$dir/output-50-1" ;;
     fail*) echo "boom"; echo "$(date +%s.%N) end $name" >>events.txt; exit 3 ;;
     slow*) exec sleep "${SLOW_SECS:-30}" ;;
-    climb*) for i in 9 8 7 6 5 4; do sleep 0.1; mkdir -p "$dir/output-${i}0-1"; done ;;
+    climb*) for i in 9 8 7 6 5 4; do sleep 0.25; mkdir -p "$dir/output-${i}0-1"; done ;;
     first) while [[ ! -e release-first ]]; do sleep 0.02; done ;;
     *) sleep "${JOB_SECS:-0.12}" ;;
 esac
@@ -243,9 +243,11 @@ class SlotTests(QueueCase):
         self.assertFalse((self.pdir / "queue.pid").exists())
 
     def test_stall_gate_cycles_stuck_targets_and_keeps_climbers(self):
-        # an "hour" is 1 s here, so --stall 12 is 0.2 s; per-target cap 10 s
+        # Allow CI startup and polling jitter before the first improvement.
+        # Six 0.25 s steps span more than the 0.8 s stall window, so the
+        # climber must still reset the deadline to finish.
         start = time.time()
-        rc, out = self.run_queue("--stall", "12", "2", "10", "slow1", "climb1", "slow2")
+        rc, out = self.run_queue("--stall", "48", "2", "10", "slow1", "climb1", "slow2")
         self.assertEqual(rc, 0, out)
         self.assertLess(time.time() - start, 8)
         finish = {line.split()[1]: line for line in self.log().splitlines() if line.startswith("finish ")}
@@ -253,7 +255,7 @@ class SlotTests(QueueCase):
         self.assertIn("stalled=1", finish["slow2"])
         self.assertNotIn("stalled", finish["climb1"])
         self.assertIn("best=40", finish["climb1"])
-        self.assertIn("stall=12", self.log())
+        self.assertIn("stall=48", self.log())
 
     def test_backlog_is_deduped_in_order(self):
         self.run_queue("2", "5", "b", "a", "b", "c", "a")
