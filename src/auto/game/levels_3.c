@@ -9437,7 +9437,7 @@ extern struct nuvec_s lbl_803E8408;
 extern s32 lbl_803ED40C[];
 extern u8 lbl_803E029B[];
 
-s32 fn_800CC31C(void *);
+void fn_800CC31C(void *);
 s32 fn_80098190(s32, s32, s32, s32, struct sockposition_s *);
 
 struct c8e38_spline_s {
@@ -9954,6 +9954,27 @@ static inline void fn_800C9648_end_ep(void)
     }
 }
 
+inline void fn_800CC31C(void *arg)
+{
+    struct Fn800C9648Door *door = arg;
+
+    lbl_80409094 = 0;
+    if (door->spl != NULL) {
+        lbl_803E83FC = *(struct nuvec_s *)door->spl->pts;
+        lbl_80409094 = 1;
+        lbl_803E8408 = *(struct nuvec_s *)(door->spl->pts + door->spl->ptsize);
+    } else if (door->splName[0] != 0) {
+        lbl_80409094 = 1;
+        NuStrCpy((s32 *)lbl_801DC9A4, (s32)door->splName);
+    } else {
+        return;
+    }
+    lbl_8040B090 = door->unk8C;
+    lbl_8040B084 = door->unk90;
+    lbl_8040B080 = door->unk8C;
+    lbl_80409098 = door->flags & 4;
+}
+
 s32 fn_800C9648(s32 arg0_i, s32 arg1)
 {
     struct Fn800C9648Door *door = (struct Fn800C9648Door *)arg0_i;
@@ -10000,23 +10021,8 @@ s32 fn_800C9648(s32 arg0_i, s32 arg1)
         if (lbl_80409410->unk198 == 0x70 && *(s16 *)lbl_802E0BC4 == 0) {
             VaderAStartCollapseStage();
         }
-        lbl_80409094 = 0;
-        if (door->spl != NULL) {
-            lbl_803E83FC = *(struct nuvec_s *)door->spl->pts;
-            lbl_80409094 = 1;
-            lbl_803E8408 = *(struct nuvec_s *)(door->spl->pts + door->spl->ptsize);
-        } else if (door->splName[0] != 0) {
-            lbl_80409094 = 1;
-            NuStrCpy((s32 *)lbl_801DC9A4, (s32)door->splName);
-        } else {
-            goto done_door;
-        }
-        lbl_8040B090 = door->unk8C;
-        lbl_8040B084 = door->unk90;
-        lbl_8040B080 = door->unk8C;
-        lbl_80409098 = door->flags & 4;
+        fn_800CC31C(door);
     }
-done_door:
     lbl_8040915C |= 8;
     if (lbl_804093B0 != -1 && lbl_804093B0 != lbl_80409410->unk198) {
         if (lbl_80409410->unk19C == 0x15) {

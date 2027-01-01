@@ -1438,11 +1438,6 @@ reason = "best 21/30: compiler hoists lbl_801D63A4 lis and merges [0]/[1] access
 candidates = 9
 
 [[parked]]
-function = "fn_800CC31C"
-reason = "best 48/56: only reg alloc in first vec copy (r8/r7/r10/r6 vs r10/r8/r6/r7); next: permuter on copy form"
-candidates = 11
-
-[[parked]]
 function = "fn_800CC8BC"
 reason = "retried: best 31/45: exact 45 insns, outer/inner lbl_804093E0 exit shape (0080 blr vs b loc_9C + mr r5,r0) and lbl_801DC9C4+4 vs lbl_801DC9C4 base; next: test inline helper or struct layout for lbl_801DC9C4 without +4 folding"
 candidates = 14
