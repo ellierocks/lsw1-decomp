@@ -366,7 +366,6 @@ typedef struct PodSpecEnt {
     u16 rotY;
     u16 rotX;
 } PodSpecEnt;
-extern PodSpecEnt lbl_80407300[0x40];
 void NuMtxTranslate(void *, void *);
 void fn_8000DCE0(void *, void *);
 void fn_8000E318(void *, s32);
@@ -383,7 +382,8 @@ extern s32 str_Podrace_Mine[];
 extern s32 str_Podrace_MinePart[];
 extern s32 str_Podrace_MinePop[];
 typedef struct PodMineData {
-    u8 special[0x70C];
+    u8 special[0xC];
+    PodSpecEnt ents[0x40];
     f32 unk70C;
     f32 unk710;
     s32 mines[10];

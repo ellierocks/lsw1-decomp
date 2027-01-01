@@ -6622,10 +6622,24 @@ void KaminoEReset(void)
     KAM->msg[2] = SetAIMessage(lbl_80408F58, "ResetTurrets", 0, 0.0f);
     KAM->chk[0] = CheckAIMessage(lbl_80408F58, lbl_801A20B4, 0);
     KAM->chk[1] = CheckAIMessage(lbl_80408F58, "MiniCutStarted", 0);
-    for (i = 0; i < KAMLVL->ent_count; i++) {
+    i = 0;
+    if (i < KAMLVL->ent_count) {
         if (KAMLVL->ents[i].type == 0x2D) {
             KAM->ent = &KAMLVL->ents[i];
-            break;
+        } else {
+            s32 offset;
+        next:
+            asm("" ::: "memory");
+            if (++i >= KAMLVL->ent_count) {
+                return;
+            }
+            offset = i * sizeof(struct kaminoe_ent_s);
+            asm("" : "+r"(offset));
+            if (*(offset + (u8 *)KAMLVL + 0x65D) == 0x2D) {
+                *(struct kaminoe_ent_s **)lbl_802DA6EC = (struct kaminoe_ent_s *)(offset + (u8 *)KAMLVL->ents);
+                return;
+            }
+            goto next;
         }
     }
 }

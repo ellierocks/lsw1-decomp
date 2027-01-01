@@ -47,6 +47,4 @@ u8 lbl_80407178[0xC] __attribute__((section(".bss")));
 u8 lbl_80407184[0xC] __attribute__((section(".bss")));
 u8 lbl_80407190[0x24] __attribute__((section(".bss")));
 u8 lbl_804071B4[0x140] __attribute__((section(".bss")));
-u8 lbl_804072F4[0xC] __attribute__((section(".bss")));
-u8 lbl_80407300[0x700] __attribute__((section(".bss")));
-u8 lbl_80407A00[0x3C] __attribute__((section(".bss")));
+u8 lbl_804072F4[0x748] __attribute__((section(".bss")));
