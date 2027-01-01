@@ -24,7 +24,8 @@ print("base: 100")
 """
 
 # Behaviour by target prefix: match* -> output-0, improve* -> output-50, fail* -> exit 3,
-# slow* -> sleep long, climb* -> a new best every 0.25 s, anything else -> sleep briefly with no output.
+# slow* -> sleep long, climb* -> a new best per step-N file the test creates, anything else -> sleep
+# briefly with no output.
 FAKE_JOB = """#!/usr/bin/env bash
 name=$1
 dir=work/permute/$name
@@ -36,7 +37,8 @@ case $name in
     improve*) sleep "${JOB_SECS:-0.12}"; mkdir -p "$dir/output-50-1" ;;
     fail*) echo "boom"; echo "$(date +%s.%N) end $name" >>events.txt; exit 3 ;;
     slow*) exec sleep "${SLOW_SECS:-30}" ;;
-    climb*) for i in 9 8 7 6 5 4; do sleep 0.25; mkdir -p "$dir/output-${i}0-1"; done ;;
+    climb*) for i in 9 8 7 6 5 4; do
+            while [[ ! -e step-$i ]]; do sleep 0.02; done; mkdir -p "$dir/output-${i}0-1"; done ;;
     first) while [[ ! -e release-first ]]; do sleep 0.02; done ;;
     *) sleep "${JOB_SECS:-0.12}" ;;
 esac
@@ -91,13 +93,24 @@ class QueueCase(unittest.TestCase):
         path = self.pdir / "queue.log"
         return path.read_text() if path.exists() else ""
 
-    def wait_for(self, text, timeout=5):
-        end = time.time() + timeout
-        while time.time() < end:
-            if text in self.log():
-                return
+    def wait_until(self, cond, what, timeout=20):
+        """Poll for an event. The timeout only bounds a failing run."""
+        end = time.monotonic() + timeout
+        while not cond():
+            if time.monotonic() > end:
+                self.fail(f"{what}; queue log:\n{self.log()}")
             time.sleep(0.02)
-        self.fail(f"{text!r} not in queue log:\n{self.log()}")
+
+    def wait_for(self, text):
+        self.wait_until(lambda: text in self.log(), f"{text!r} not in queue log")
+
+    def set_clock(self, now):
+        """Make the queue read NOW as the time (PERMUTE_LONG_CLOCK) instead of the wall clock."""
+        clock = self.root / "clock"
+        tmp = self.root / "clock.tmp"
+        tmp.write_text(f"{now:.3f}\n")
+        tmp.replace(clock)
+        self.env["PERMUTE_LONG_CLOCK"] = str(clock)
 
     def events(self):
         rows = []
@@ -179,16 +192,19 @@ class SlotTests(QueueCase):
         self.assertFalse((self.pdir / "backlog.txt").exists())
 
     def test_total_deadline_stops_launches_and_keeps_backlog(self):
-        self.env.update(PERMUTE_LONG_HOUR_SECS="0.6", JOB_SECS="0.36")
-        names = [f"t{i}" for i in range(8)]
-        started = time.time()
-        rc, _ = self.run_queue("--total", "2", "1", "5", *names)
-        self.assertEqual(rc, 0)
-        self.assertLess(time.time() - started, 5)
-        launched = self.log().count("launch ")
-        self.assertTrue(2 <= launched < 8, self.log())
+        # The queue's clock is a file: a 120 s total passes while the third job is held open.
+        self.env["PERMUTE_LONG_HOUR_SECS"] = "60"
+        self.set_clock(1000)
+        names = ["t0", "t1", "first", *(f"t{i}" for i in range(3, 8))]
+        p = self.start("--total", "2", "1", "5", *names)
+        self.wait_for("launch first")
+        self.set_clock(1000 + 120)
+        (self.root / "release-first").touch()
+        p.communicate(timeout=20)
+        self.assertEqual(p.returncode, 0)
+        self.assertEqual(self.log().count("launch "), 3, self.log())
         left = (self.pdir / "backlog.txt").read_text().split()
-        self.assertEqual(left, names[launched:])
+        self.assertEqual(left, names[3:])
         self.assertIn(f"not started ({len(left)}):", self.summary())
         self.assertIn(f"  {names[-1]}", self.summary())
 
@@ -231,7 +247,8 @@ class SlotTests(QueueCase):
     def test_sigterm_writes_summary_and_keeps_backlog(self):
         p = self.start("1", "5", "slow1", "slow2", "slow3")
         self.wait_for("launch slow1")
-        time.sleep(0.3)
+        events = self.root / "events.txt"
+        self.wait_until(lambda: events.exists() and "start slow1" in events.read_text(), "slow1 never started")
         p.send_signal(signal.SIGTERM)
         out, _ = p.communicate(timeout=8)
         summary = self.summary()
@@ -243,13 +260,28 @@ class SlotTests(QueueCase):
         self.assertFalse((self.pdir / "queue.pid").exists())
 
     def test_stall_gate_cycles_stuck_targets_and_keeps_climbers(self):
-        # Allow CI startup and polling jitter before the first improvement.
-        # Six 0.25 s steps span more than the 0.8 s stall window, so the
-        # climber must still reset the deadline to finish.
-        start = time.time()
-        rc, out = self.run_queue("--stall", "48", "2", "10", "slow1", "climb1", "slow2")
-        self.assertEqual(rc, 0, out)
-        self.assertLess(time.time() - start, 8)
+        # The queue's clock is a file only this test moves, so no scheduling delay can stall the
+        # climber: each new best is on disk before the clock moves 10 s, far inside the 48 s window.
+        # Six steps span 60 s, so the climber finishes only if a new best resets the deadline.
+        self.env["PERMUTE_LONG_HOUR_SECS"] = "60"
+        now = 1000
+        self.set_clock(now)
+        p = self.start("--stall", "48", "2", "10", "slow1", "climb1", "slow2")
+        for i in (9, 8, 7, 6, 5, 4):
+            (self.root / f"step-{i}").touch()
+            best = self.pdir / "climb1" / f"output-{i}0-1"
+            self.wait_until(best.exists, f"climb1 never reached {best.name}")
+            now += 10
+            self.set_clock(now)
+        self.wait_for("finish climb1")
+        end = time.monotonic() + 30
+        while p.poll() is None:  # run the clock on until both stuck targets have stalled
+            self.assertLess(time.monotonic(), end, self.log())
+            now += 48
+            self.set_clock(now)
+            time.sleep(0.05)
+        out, _ = p.communicate(timeout=20)
+        self.assertEqual(p.returncode, 0, out)
         finish = {line.split()[1]: line for line in self.log().splitlines() if line.startswith("finish ")}
         self.assertIn("rc=125", finish["slow1"])
         self.assertIn("stalled=1", finish["slow2"])

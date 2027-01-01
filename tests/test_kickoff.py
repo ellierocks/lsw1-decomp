@@ -94,6 +94,8 @@ class LaneTableTests(unittest.TestCase):
 
 
 class StalenessTests(unittest.TestCase):
+    COMMIT_TIME = 1_700_000_000  # every fixture commit carries this date, so nothing depends on the clock
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -107,6 +109,8 @@ class StalenessTests(unittest.TestCase):
     def git(self, *args):
         return subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@t",
                                "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
+                              env={**os.environ, "GIT_AUTHOR_DATE": f"{self.COMMIT_TIME} +0000",
+                                   "GIT_COMMITTER_DATE": f"{self.COMMIT_TIME} +0000"},
                               check=True, capture_output=True, text=True).stdout.strip()
 
     def commit(self, path, text):
@@ -171,7 +175,11 @@ class StalenessTests(unittest.TestCase):
     def test_mtime_fallback_and_unknown_commit(self):
         rows = [row("a", "u1", 4, 1, 2)]
         self.assertEqual(ko.sweep_status(rows, None, 4e9)["state"], "fresh")
+        # 2027-01-01: git read `--since=@1` as "the 1st of this month, now", so this was "fresh"
+        # whenever the second ticked over after the fixture's commit. Only on the 1st of a month.
         self.assertEqual(ko.sweep_status(rows, None, 1.0)["state"], "stale")  # base commit is newer
+        self.assertEqual(ko.sweep_status(rows, None, self.COMMIT_TIME - 1)["state"], "stale")
+        self.assertEqual(ko.sweep_status(rows, None, self.COMMIT_TIME + 1)["state"], "fresh")
         self.assertEqual(ko.sweep_status(rows, {"head": "0" * 40}, 4e9)["state"], "fresh")  # falls back
 
 
@@ -373,6 +381,8 @@ class StartTests(unittest.TestCase):
         self.assertEqual((base["lane"], base["item"], base["queue"]), ("plan", "first", ["t2", "t1"]))
         self.assertNotIn("off_plan", base)
         self.assertEqual((self.events()[0]["lane"], self.events()[0]["item"]), ("plan", "first"))
+        self.assertTrue(out.rstrip().endswith("\n".join(ko.KEEP_GOING)), out)  # the brief ends on the stop conditions
+        self.assertIn("`agent-usage` says stop", out)
         self.assertEqual(self.run_main("--start", "--item", "first")[0], 0)  # idempotent
         self.assertIn("already open", self.run_main("--start", "--item", "first")[1])
         self.plan_claims = {"items": {"first": {"by": "elsewhere", "mine": False}}, "stale": []}
