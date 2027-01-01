@@ -16,7 +16,20 @@ f32 fn_8000ED40(f32);
 
 
 
-typedef struct { char pad[0x130]; f32 f130; f32 f134; char pad2[0x176-0x138]; s8 b176; s8 b177; } AFFD8Obj;
+extern s32 lbl_8040AFA8;
+extern s32 lbl_8040B0AC;
+extern f32 lbl_804090B4;
+extern f32 lbl_8040A644;
+
+typedef struct {
+    u8 pad[0x81];
+    s8 b81;
+    s16 h82;
+    u8 pad84[0x130 - 0x84];
+    f32 f130, f134, f138, f13c, f140, f144, f148, f14c, f150, f154, f158;
+    u8 pad15c[0x174 - 0x15c];
+    s8 b174, b175, b176, b177;
+} AFFD8Obj;
 
 s32 fn_800B2ED4();
 
@@ -396,8 +409,33 @@ void fn_800AFF54(void)
 
 }
 
-/* Asm-only pools for fn_800AD4C4, fn_800AFDC0, fn_800AFF58 (0x8019FFA8..0x801A0054). */
-static const u32 unk_8019FFA8[43] = { 0, 0x3F000000, 0x3F800000, 0x3FC00000, 0x40000000, 0, 0x43300000, 0x80000000, 0x46000000, 0x41200000, 0x40A00000, 0x49F42400, 0x43300000, 0, 0x40800000, 0x3DCCCCCD, 0x42C80000, 0x41000000, 0x411522D1, 0x47800000, 0x40B95810, 0x3D4CCCCD, 0x40E5DB23, 0x40400000, 0x44088000, 0x3EAA7EFA, 0x3F000000, 0x3F800000, 0, 0x3E800000, 0x3E800000, 0x3F000000, 0x3F000000, 0x3F000000, 0x3F400000, 0x3F666666, 0x3E800000, 0xBF3504F4, 0x3F000000, 0, 0x3F800000, 0, 0x3F800000 };
+/* Asm-only pools for fn_800AD4C4, fn_800AFDC0 (0x8019FFA8..0x801A004C). */
+static const u32 unk_8019FFA8[41] = { 0, 0x3F000000, 0x3F800000, 0x3FC00000, 0x40000000, 0, 0x43300000, 0x80000000, 0x46000000, 0x41200000, 0x40A00000, 0x49F42400, 0x43300000, 0, 0x40800000, 0x3DCCCCCD, 0x42C80000, 0x41000000, 0x411522D1, 0x47800000, 0x40B95810, 0x3D4CCCCD, 0x40E5DB23, 0x40400000, 0x44088000, 0x3EAA7EFA, 0x3F000000, 0x3F800000, 0, 0x3E800000, 0x3E800000, 0x3F000000, 0x3F000000, 0x3F000000, 0x3F400000, 0x3F666666, 0x3E800000, 0xBF3504F4, 0x3F000000, 0, 0x3F800000 };
+
+void fn_800AFF58(AFFD8Obj *cam)
+{
+    f32 x;
+    struct NULEVELINFO_s *info;
+    cam->b174 = cam->b175 = -1;
+    cam->f130 = 0.0f;
+    cam->f150 = 1.0f;
+    cam->f144 = 0.0f;
+    cam->f148 = 0.0f;
+    cam->f14c = 0.0f;
+    cam->f13c = 0.0f;
+    cam->f138 = 0.0f;
+    cam->b81 = cam->h82 = -1;
+    lbl_8040AFA8 = 0;
+    info = lbl_80409410->unk1A8;
+    lbl_8040B0AC = 1;
+    x = *(f32 *)((u8 *)info + 0x74);
+    lbl_8040B06C = 0;
+    /* Keep the global float load after the reset stores. */
+    asm("" : "+m"(lbl_804090B4));
+    cam->f154 = x;
+    cam->f158 = *(f32 *)((u8 *)lbl_80409410->unk1A8 + 0x78);
+    lbl_8040A644 = lbl_804090B4;
+}
 
 void JudderGameCamera(AFFD8Obj *o, s8 arg1, s8 arg2, f32 farg0) {
     f32 temp_f1;

@@ -10532,6 +10532,21 @@ s32 fn_800CC610(void) {
     return (lbl_802DA3A0.unk31D ^ 2) == 0;
 }
 
+extern f32 lbl_801A4EBC[];
+
+void fn_800CC628(void)
+{
+    register s32 value asm("r30");
+    s32 msg = lbl_80409238;
+    do {
+        value = msg && (*(f32 *)(msg + 0x28) != lbl_801A4EBC[0]) ? 10 : 0;
+    } while (0);
+    fn_80105500(lbl_80409410, 1, value, 1);
+    fn_80105500(lbl_80409410, 5, value, 1);
+    fn_80105500(lbl_80409410, 6, 10, 1);
+    fn_80105500(lbl_80409410, 7, 10, 1);
+}
+
 void fn_800CC6C4(void)
 {
     f32 t0 = lbl_801A4EC0[0];

@@ -907,6 +907,43 @@ void NuTexSetTextureStates(void)
     }
 }
 
+void fn_80012514(u8 *arg0)
+{
+    struct nudlist_mtlbuf_s *m = (struct nudlist_mtlbuf_s *)arg0;
+    if (*m->ids) {
+        struct fn_800127D8_outer **items = m->items;
+        u8 *cur = (u8 *)m->marks[m->page];
+        u8 *prev = (u8 *)m->marks[m->page ^ 1];
+        s32 nbytes = (m->count + 7) / 8;
+        s32 i = 0;
+        s32 index = 0;
+        if (i < nbytes) {
+            u8 *p = prev;
+            u8 *c = cur;
+            do {
+                register s32 raw asm("r0") = *c++;
+                s32 old = *p++;
+                s32 bits = raw;
+                /* Equal mark bytes skip eight unchanged items. */
+                if (bits == old) {
+                    index += 8;
+                } else {
+                    s32 j;
+                    for (j = 0; j < 8; j++) {
+                        if ((bits >> j) & 1)
+                            items[index]->info[1] = 0;
+                        else
+                            items[index]->info[1] = 1;
+                        if (++index >= m->count)
+                            return;
+                    }
+                }
+                i++;
+            } while (i < nbytes);
+        }
+    }
+}
+
 void fn_800127D8(struct fn_800127D8_outer* o)
 {
     struct fn_800127D8_inner* p = o->inner;
@@ -925,7 +962,6 @@ void fn_8000A834(s32);
 void fn_8000A86C(s32);
 void fn_80010120(void);
 void fn_8002C2D8(void);
-void fn_80012514(u8*);
 void fn_8001168C(u8*);
 void fn_8001280C(void)
 {

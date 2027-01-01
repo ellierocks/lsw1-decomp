@@ -709,11 +709,6 @@ reason = "Best 146/319 (nudlist, PR 141); Render dispatch/matrix/material calls 
 candidates = 12
 
 
-[[parked]]
-function = "fn_80012514"
-reason = "retried: best 49/62 (score 13, 61 vs 62 insns, work/fn_80012514/p49.c): curp=marks[page] before prev=marks[page^1] plus if(i<nbytes){u8* p=prev; u8* c=curp; do{...}while(i<nbytes);} matches 0000..0058 including both mr r4,r9 and mr r5,r0; only remaining diff is mr r6,r0 at 0068 (lbz r0,0(r5); mr r6,r0 vs lbz r6,0(r5)) and r30/r31 swap; next: find why retail reloads/copies *c into r6 via r0 (note c[-1] hits 62/62 insns at 45/62 with lbz r5,-1(r6))"
-candidates = 45
-
 
 [[parked]]
 function = "fn_8002B978"
@@ -1077,11 +1072,6 @@ candidates = 3
 function = "fn_80072028"
 reason = "best 212/250: preamble reg alloc + mr r10,r9 copy of lbl_8040AE5C + addi form of lbl_80348074.y in nested check; next: permuter burst or different local/pointer shape"
 candidates = 25
-
-[[parked]]
-function = "NuGCutSceneSysPostBackgroundLoad"
-reason = "retried: best 18/19: exit stw B uses t (r9) not p (r10) - cprop of p=t into exit block; 2nd pass ~20 more shapes (rotated while, t=n at end, inline push/pop with &p, two-def p) + 180s permuter (only semantics-breaking p=t inside if(p) scored better); next: exit block with a second reaching def of p that is semantically equal, or asm-level evidence of a helper call order"
-candidates = 23
 
 [[parked]]
 function = "fn_8003A878"
@@ -1468,11 +1458,6 @@ reason = "best 21/30: compiler hoists lbl_801D63A4 lis and merges [0]/[1] access
 candidates = 9
 
 [[parked]]
-function = "fn_800CC628"
-reason = "best 33/39: insns identical, r31 vs r30 (target stmw r30 saves an extra unused r31); next: find second callee-saved pseudo"
-candidates = 5
-
-[[parked]]
 function = "fn_800CC31C"
 reason = "best 48/56: only reg alloc in first vec copy (r8/r7/r10/r6 vs r10/r8/r6/r7); next: permuter on copy form"
 candidates = 11
@@ -1674,11 +1659,6 @@ candidates = 20
 function = "fn_800AFDC0"
 reason = "best 57/75: the two vectors and matrix fit the retail stack slots, but the candidate carries their addresses across calls and saves extra GPRs; next: recover the matrix call signatures and lifetime from adjacent callers"
 candidates = 36
-
-[[parked]]
-function = "fn_800AFF58"
-reason = "best 21/32: modeled the byte, halfword and floating fields and reproduced two -1 loads, but the byte stores use the wrong constant pseudos and the global reset stores schedule differently; next: recover the shared MenuHeader and level config field types from neighboring functions"
-candidates = 32
 
 [[parked]]
 function = "NuHGobjRndrMtxDwa"
