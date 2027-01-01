@@ -1047,8 +1047,7 @@ void fn_80012980(s32 slot)
     fn_8000A86C(state->mutex);
 }
 
-extern s32 lbl_8040A2E4;
-extern s32 lbl_8040A2E8;
+extern struct nudlist_pair_s lbl_8040A2E4;
 void fn_80012A1C(void)
 {
     struct nudlist_state_s* state = &lbl_801B0F88;
@@ -1059,7 +1058,7 @@ void fn_80012A1C(void)
         cmd[1] = 4;
         *(s32*)(cmd + 4) = 0;
         cmd[0] = -0x7c;
-        *(struct nudlist_pair_s*)&lbl_8040A2E4 = *(struct nudlist_pair_s*)o->f10;
+        lbl_8040A2E4 = *(struct nudlist_pair_s*)o->f10;
         fn_8002BFC0(&lbl_8040A2E4, 0);
         o->f14 = o->f10;
     }

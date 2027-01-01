@@ -234,8 +234,6 @@ s32 fn_800D95B8();
 
 extern f32 lbl_801A4ED0[];
 
-extern void *lbl_802DA6E4[];
-
 s32 fn_8014CFA4();
 
 extern s32 lbl_804091F8;
