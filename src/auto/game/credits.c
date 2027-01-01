@@ -702,7 +702,7 @@ void fn_8010B780(void *arg0, s32 arg1, s32 arg2) {
 
 
 extern s32 lbl_80409918;
-extern const f32 lbl_801AA13C[];
+extern const f32 lbl_801AA140 __attribute__((section(".rodata")));
 extern void fn_80024C64(void *);
 extern void NuStrCat(char *, const char *);
 
@@ -716,7 +716,7 @@ void fn_8010B7D8(char *name, CMtl **out, VP *cur, VP *end) {
             lbl_80409918++;
         (*out)->bb = 0;
         (*out)->bc = 0;
-        (*out)->f0 = lbl_801AA13C[1];
+        (*out)->f0 = lbl_801AA140;
         (*out)->be = 1;
         (*out)->b8 = 2;
         (*out)->b9 = 1;
@@ -739,7 +739,8 @@ void fn_8010B7D8(char *name, CMtl **out, VP *cur, VP *end) {
 }
 
 /* Shared pool for fn_8010B464 and fn_8010B7D8. */
-const f32 lbl_801AA13C[] = { 0.5f, 1.0f };
+const f32 lbl_801AA13C __attribute__((section(".rodata"))) = 0.5f;
+const f32 lbl_801AA140 __attribute__((section(".rodata"))) = 1.0f;
 
 void fn_8010B940(s32 arg0, s32 arg1, s32 arg2) {
     fn_800CFE08(arg1, 0, 0);
