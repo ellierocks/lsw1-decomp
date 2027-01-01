@@ -37,7 +37,8 @@ typedef struct gcut_scene_view {
 } gcut_scene_view;
 typedef struct gcut_instance_view {
     struct gcut_instance_view* next;
-    u8 pad04[0x14];
+    struct gcut_instance_view* prev;
+    u8 pad08[0x10];
     gcut_matrix matrix;
     gcut_scene_view* scene;
     u8 pad5c[4];
@@ -570,8 +571,8 @@ void fn_8003AA94(gcut_instance_view* instance)
     if (*(s32*)((u8*)instance + 0xa4))
         instNuGCutCharSysRender(instance);
     if (instance->next)
-        *(gcut_instance_view**)((u8*)instance->next + 4) = *(gcut_instance_view**)((u8*)instance + 4);
-    previous = *(gcut_instance_view**)((u8*)instance + 4);
+        instance->next->prev = instance->prev;
+    previous = instance->prev;
     if (previous)
         previous->next = instance->next;
     else
@@ -1931,6 +1932,28 @@ inline void NuGCutSceneSysRender(s32 arg)
     for (; instance; instance = instance->next)
         fn_8003C754(instance, arg);
 }
+void NuGCutSceneSysPostBackgroundLoad(void)
+{
+    if (lbl_8040A428) {
+        gcut_instance_view *item;
+        gcut_instance_view *pending = (gcut_instance_view *)lbl_8040A428;
+        register gcut_instance_view *head asm("r10") = (gcut_instance_view *)lbl_8040A42C;
+        do {
+            item = pending;
+            pending = pending->next;
+            item->next = head;
+            if (head)
+                head->prev = item;
+            head = item;
+            /* Keep the new list head live through the loop exit. */
+            asm("" : "+r"(head));
+            item->prev = NULL;
+        } while (pending);
+        lbl_8040A42C = (s32)head;
+        lbl_8040A428 = (s32)pending;
+    }
+}
+
 inline void fn_8003F178(s32 a)
 {
     lbl_804081B8 = a;

@@ -10532,6 +10532,21 @@ s32 fn_800CC610(void) {
     return (lbl_802DA3A0.unk31D ^ 2) == 0;
 }
 
+extern f32 lbl_801A4EBC[];
+
+void fn_800CC628(void)
+{
+    register s32 value asm("r30");
+    s32 msg = lbl_80409238;
+    do {
+        value = msg && (*(f32 *)(msg + 0x28) != lbl_801A4EBC[0]) ? 10 : 0;
+    } while (0);
+    fn_80105500(lbl_80409410, 1, value, 1);
+    fn_80105500(lbl_80409410, 5, value, 1);
+    fn_80105500(lbl_80409410, 6, 10, 1);
+    fn_80105500(lbl_80409410, 7, 10, 1);
+}
+
 void fn_800CC6C4(void)
 {
     f32 t0 = lbl_801A4EC0[0];
@@ -11662,6 +11677,24 @@ void fn_800CE980(void) {
     lbl_8040934C = CheckAIMessage(lbl_80408F58, lbl_801A2BB8, 0);
     lbl_80409350 = CheckAIMessage(lbl_80408F58, lbl_801A2BC8, 0);
     lbl_80409354 = fn_8011EBF4(lbl_80409410, 0x50);
+}
+
+extern char lbl_801A2BEC[];
+extern s32 lbl_801A2BF8[];
+
+void fn_800CE9DC(void)
+{
+    char name[16];
+    s32 i;
+
+    for (i = 0; i < 6; i++) {
+        sprintf(name, lbl_801A2BEC, i + 1);
+        if (NuSpecialFind(lbl_80409410->unk1C0, (s32 *)&lbl_803ED2C0[i], (s32 *)name, 1))
+            lbl_803ED308[i] = fn_8008EFD0(fn_80013380(&lbl_803ED2C0[i]), lbl_80409358);
+        else
+            lbl_803ED308[i] = NULL;
+    }
+    NuSpecialFind(lbl_80409410->unk1C0, lbl_803EAD24, lbl_801A2BF8, 1);
 }
 
 void KashyyykCInit(void) {
