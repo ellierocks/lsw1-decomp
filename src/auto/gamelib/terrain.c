@@ -341,7 +341,7 @@ typedef struct terrainscan_s {
     terrainpoly_s *hit_poly;
     terrainpoly_s *poly;
     f32 best_t;
-    u8 pad9c[4];
+    f32 raw_t;
     f32 fieldA0;
     f32 unk_a4;
     terrainvec_s norm;
@@ -1385,6 +1385,209 @@ s32 fn_8005241C(terrainvec_s *p, f32 r) {
     }
     return 0;
 }
+s32 fn_8004F6B8(terrainvec_s *, f32, f32, f32, f32, f32, f32, f32, f32, f32);
+s32 fn_80051908(s32, s32, s32 *, s32);
+extern const f32 lbl_80195054[];
+extern const f32 lbl_80195058[];
+
+s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2) {
+    terrainvec_s candidate;
+    f32 lastZ;
+    s32 edgeMask;
+    f32 min1;
+    f32 best;
+    f32 min2;
+    f32 minEdge1;
+    f32 minEdge2;
+    f32 minVertex;
+    f32 rawTime;
+    f32 y1;
+    f32 originZ1;
+    f32 y2;
+    f32 originZ2;
+    f32 z1;
+    f32 offset1;
+    f32 originY1;
+    f32 z2;
+    f32 offset2;
+    f32 originY2;
+    f32 originX1;
+    f32 originX2;
+    f32 x1;
+    f32 x2;
+    f32 normalY;
+    f32 t;
+    s32 testFirst;
+    s32 testSecond;
+    s32 hit;
+    u8 edgeFlags;
+    u8 vertexFlags1;
+    u8 vertexFlags2;
+
+    x1 = (lbl_8040AE5C->pos.x - (lbl_8040AE5C->rad * poly->normal.x)) - poly->verts[0].x;
+    candidate.x = x1;
+    t = lbl_80195054[0];
+    hit = 0;
+    testFirst = 0;
+    y1 = (lbl_8040AE5C->pos.y - (lbl_8040AE5C->rad * poly->normal.y)) - poly->verts[0].y;
+    candidate.y = y1;
+    z1 = (lbl_8040AE5C->pos.z - (lbl_8040AE5C->rad * poly->normal.z)) - poly->verts[0].z;
+    candidate.z = z1;
+    if ((start1 > t) && (end1 < t)) {
+        t = start1 / (start1 - end1);
+        testFirst = 1;
+        candidate.x = (lbl_8040AE5C->delta.x * t) + x1;
+        candidate.y = (lbl_8040AE5C->delta.y * t) + y1;
+        candidate.z = (lbl_8040AE5C->delta.z * t) + z1;
+    } else if ((start1 <= lbl_80195054[0]) && (end1 <= lbl_80195054[0])) {
+        min1 = -lbl_8040AE5C->rad;
+        if ((start1 >= min1) && (end1 >= min1)) {
+            offset1 = -start1;
+            t = start1;
+            testFirst = 1;
+            candidate.x += offset1 * poly->normal.x;
+            candidate.y += offset1 * poly->normal.y;
+            candidate.z += offset1 * poly->normal.z;
+        }
+    }
+    if (testFirst != 0) {
+        originZ1 = poly->verts[0].z;
+        originX1 = poly->verts[0].x;
+        originY1 = poly->verts[0].y;
+        lastZ = poly->verts[2].z - originZ1;
+        if (fn_8004F6B8(&poly->normal, candidate.x, candidate.y, candidate.z,
+                poly->verts[1].x - originX1, poly->verts[1].y - originY1, poly->verts[1].z - originZ1,
+                poly->verts[2].x - originX1, poly->verts[2].y - originY1, lastZ) != 0) {
+            best = lbl_8040AE5C->best_t;
+            if (t <= best) {
+                lbl_8040AE5C->type = start1 > lbl_80195054[0] ? 1 : 0x11;
+                hit = 1;
+                lbl_8040AE5C->best_t = t;
+                lbl_8040AE5C->norm.x = poly->normal.x;
+                lbl_8040AE5C->norm.y = poly->normal.y;
+                lbl_8040AE5C->norm.z = poly->normal.z;
+                lbl_8040AE5C->unk35 = poly->unk63 & 1;
+            }
+        }
+    }
+    normalY = poly->normal2.y;
+    if (normalY < lbl_80195058[0]) {
+        testSecond = 0;
+        x2 = (lbl_8040AE5C->pos.x - (lbl_8040AE5C->rad * poly->normal2.x)) - poly->verts[3].x;
+        candidate.x = x2;
+        y2 = (lbl_8040AE5C->pos.y - (lbl_8040AE5C->rad * normalY)) - poly->verts[3].y;
+        candidate.y = y2;
+        z2 = (lbl_8040AE5C->pos.z - (lbl_8040AE5C->rad * poly->normal2.z)) - poly->verts[3].z;
+        candidate.z = z2;
+        if ((start2 > 0.0f) && (end2 < 0.0f)) {
+            t = start2 / (start2 - end2);
+            testSecond = 1;
+            candidate.x = (lbl_8040AE5C->delta.x * t) + x2;
+            candidate.y = (lbl_8040AE5C->delta.y * t) + y2;
+            candidate.z = (lbl_8040AE5C->delta.z * t) + z2;
+        } else if ((start2 <= lbl_80195054[0]) && (end2 <= lbl_80195054[0])) {
+            min2 = -lbl_8040AE5C->rad;
+            if ((start2 >= min2) && (end2 >= min2)) {
+                offset2 = -start2;
+                t = start2;
+                testSecond = 1;
+                candidate.x += offset2 * poly->normal2.x;
+                candidate.y += offset2 * poly->normal2.y;
+                candidate.z += offset2 * poly->normal2.z;
+            }
+        }
+        if (testSecond != 0) {
+            originZ2 = poly->verts[3].z;
+            originX2 = poly->verts[3].x;
+            originY2 = poly->verts[3].y;
+            lastZ = poly->verts[1].z - originZ2;
+            if ((fn_8004F6B8(&poly->normal2, candidate.x, candidate.y, candidate.z,
+                poly->verts[2].x - originX2, poly->verts[2].y - originY2, poly->verts[2].z - originZ2,
+                poly->verts[1].x - originX2, poly->verts[1].y - originY2, lastZ) != 0) && (t < lbl_8040AE5C->best_t)) {
+                lbl_8040AE5C->type = start2 > lbl_80195054[0] ? 1 : 0x11;
+                lbl_8040AE5C->best_t = t;
+                lbl_8040AE5C->norm.x = poly->normal2.x;
+                lbl_8040AE5C->norm.y = poly->normal2.y;
+                lbl_8040AE5C->norm.z = poly->normal2.z;
+                /* Finish the normal before recording the second face flag. */
+                asm("" : : "m"(lbl_8040AE5C->norm.z));
+                lbl_8040AE5C->unk35 = ((u8) poly->unk63 >> 1U) & 1;
+                hit = 1;
+            }
+        }
+    }
+    /* Test the remaining edges and vertices for a nonzero radius. */
+    if (lbl_8040AE5C->rad != lbl_80195054[0]) {
+        lbl_8040AE5C->poly = poly;
+        edgeMask = 0xF;
+        fn_8004F240(poly);
+        minEdge1 = -lbl_8040AE5C->rad;
+        if (start1 >= minEdge1) {
+            if (fn_80051908(0, 1, &edgeMask, 0xC) != 0) {
+                hit |= 1;
+                lbl_8040AE5C->pad89 = 1;
+                lbl_8040AE5C->unk35 = poly->unk63 & 1;
+            }
+            if (fn_80051908(2, 0, &edgeMask, 0xA) != 0) {
+                hit |= 1;
+                lbl_8040AE5C->pad89 = 3;
+                lbl_8040AE5C->unk35 = poly->unk63 & 1;
+            }
+        }
+        if (fn_80051908(1, 2, &edgeMask, 9) != 0) {
+            hit |= 1;
+            lbl_8040AE5C->pad89 = 2;
+            edgeFlags = poly->unk63;
+            lbl_8040AE5C->unk35 = (edgeFlags & 1) | ((edgeFlags & 2) >> 1);
+        }
+        if (poly->normal2.y < lbl_80195058[0]) {
+            minEdge2 = -lbl_8040AE5C->rad;
+            if (start2 >= minEdge2) {
+                if (fn_80051908(1, 3, &edgeMask, 5) != 0) {
+                    hit |= 1;
+                    lbl_8040AE5C->pad89 = 4;
+                    lbl_8040AE5C->unk35 = ((u8) poly->unk63 >> 1U) & 1;
+                }
+                if (fn_80051908(3, 2, &edgeMask, 3) != 0) {
+                    hit |= 1;
+                    lbl_8040AE5C->pad89 = 5;
+                    lbl_8040AE5C->unk35 = ((u8) poly->unk63 >> 1U) & 1;
+                }
+                if ((edgeMask & 8) && (fn_80052224(3) != 0)) {
+                    hit = 1;
+                    lbl_8040AE5C->unk35 = ((u8) poly->unk63 >> 1U) & 1;
+                }
+            }
+        }
+        minVertex = -lbl_8040AE5C->rad;
+        if (start1 >= minVertex) {
+            if ((edgeMask & 1) && (fn_80052224(0) != 0)) {
+                hit = 1;
+                lbl_8040AE5C->unk35 = poly->unk63 & 1;
+            }
+            if ((edgeMask & 2) && (fn_80052224(1) != 0)) {
+                vertexFlags1 = poly->unk63;
+                hit = 1;
+                lbl_8040AE5C->unk35 = (vertexFlags1 & 1) | ((vertexFlags1 & 2) >> 1);
+            }
+        }
+        if ((edgeMask & 4) && (fn_80052224(2) != 0)) {
+            vertexFlags2 = poly->unk63;
+            hit = 1;
+            lbl_8040AE5C->unk35 = (vertexFlags2 & 1) | ((vertexFlags2 & 2) >> 1);
+        }
+    }
+    if (hit != 0) {
+        lbl_8040AE5C->hit_poly = poly;
+    }
+    rawTime = lbl_8040AE5C->best_t;
+    lbl_8040AE5C->raw_t = rawTime;
+    if (rawTime < lbl_80195054[0]) {
+        lbl_8040AE5C->best_t = lbl_80195054[0];
+    }
+    return hit;
+}
+
 void fn_8005592C(void)
 {
     s32 mode = lbl_8040AE5C->type;
@@ -1439,7 +1642,7 @@ void fn_8005592C(void)
     lbl_8040A5A0 = index;
 }
 /* Retail .rodata before fn_800559FC's pool: stripped data (rodata_layout.py placeholders). */
-static const u32 unk_80195054[30] = { 0, 0x47800000, 0, 0x42800000, 0xB851B717, 0x3F800000, 0x3BA3D70A, 0x3A03126F, 0xBA03126F, 0, 0x4479F99A, 0x47800000, 0, 0x4479F99A, 0x47800000, 0x3DCCCCCD, 0x3D4CCCCD, 0, 0x3CA3D70A, 0x4F000000, 0x3DCCCCCD, 0x3D4CCCCD, 0, 0x3CA3D70A, 0x3F800000, 0x477FFF00, 0x47800000, 0x3F000000, 0x4F000000, 0x4F000000 };
+static const u32 unk_80195058[29] = { 0x47800000, 0, 0x42800000, 0xB851B717, 0x3F800000, 0x3BA3D70A, 0x3A03126F, 0xBA03126F, 0, 0x4479F99A, 0x47800000, 0, 0x4479F99A, 0x47800000, 0x3DCCCCCD, 0x3D4CCCCD, 0, 0x3CA3D70A, 0x4F000000, 0x3DCCCCCD, 0x3D4CCCCD, 0, 0x3CA3D70A, 0x3F800000, 0x477FFF00, 0x47800000, 0x3F000000, 0x4F000000, 0x4F000000 };
 
 void fn_800559FC(void)
 {
