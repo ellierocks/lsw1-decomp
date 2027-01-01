@@ -1260,11 +1260,6 @@ reason = "best 66/80: arg0 copy-register structure (r28 vs r3) and loop reg assi
 candidates = 51
 
 [[parked]]
-function = "fn_8010B7D8"
-reason = "best 75/90: constants not shared across stores, lwz r3/r30 order; next: two do-while wraps or macro-style init, permuter burst"
-candidates = 117
-
-[[parked]]
 function = "fn_8010B464"
 reason = "retried: best 96/99 (work/hc/b464_best.c): loads emit last-source-first, so source x,y,z in both branches gives target order z,x,y but y/z get f0/f12 swapped (93/99); 216 per-branch load x store orders, decl orders, ternaries, per-branch stores (cross-jumped) and a 180 s permuter burst all <=96; next: raise z's global-alloc priority (extra refs merged later, as fn_8010B35C's duplicated hit=1) or a vec3 helper/inline"
 candidates = 279

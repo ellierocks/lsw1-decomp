@@ -701,6 +701,47 @@ void fn_8010B780(void *arg0, s32 arg1, s32 arg2) {
 }
 
 
+extern s32 lbl_80409918;
+extern const f32 lbl_801AA140 __attribute__((section(".rodata")));
+extern void fn_80024C64(void *);
+extern void NuStrCat(char *, const char *);
+
+void fn_8010B7D8(char *name, CMtl **out, VP *cur, VP *end) {
+    char path[64] = "stuff\\";
+    VP limit;
+
+    if (name) {
+        *out = fn_80024C18(1);
+        if (!*(s32 *)((u8 *)*out + 0xcc))
+            lbl_80409918++;
+        (*out)->bb = 0;
+        (*out)->bc = 0;
+        (*out)->f0 = lbl_801AA140;
+        (*out)->be = 1;
+        (*out)->b8 = 2;
+        (*out)->b9 = 1;
+        (*out)->c0 = 1;
+        NuStrCat(path, name);
+        cur->p = (cur->p + 15) & ~15;
+        NuStrCat(path, ".pnt");
+        cur->p = (cur->p + 15) & ~15;
+        limit = *end;
+        (*out)->f4 = fn_80024DC8((s32)path, cur, limit);
+        if (!(*out)->f4) {
+            fn_80024C64(*out);
+            *out = NULL;
+        } else {
+            fn_80024CD4(*out);
+        }
+    } else {
+        *out = NULL;
+    }
+}
+
+/* Shared pool for fn_8010B464 and fn_8010B7D8. */
+const f32 lbl_801AA13C __attribute__((section(".rodata"))) = 0.5f;
+const f32 lbl_801AA140 __attribute__((section(".rodata"))) = 1.0f;
+
 void fn_8010B940(s32 arg0, s32 arg1, s32 arg2) {
     fn_800CFE08(arg1, 0, 0);
     fn_8000DD40(arg0, lbl_8040B05C);
@@ -708,9 +749,6 @@ void fn_8010B940(s32 arg0, s32 arg1, s32 arg2) {
     NuMtxTranslate(arg0, arg2);
 }
 
-
-/* Pool of asm-only fn_8010B7D8, fn_8010B464 (retail .rodata 0x801AA12C..0x801AA144). */
-static const u32 unk_801AA12C[6] = { 0x73747566, 0x665C0000, 0x2E706E74, 0, 0x3F000000, 0x3F800000 };
 
 void AddWaterSplash(void *arg0, void *arg1) {
     fn_8009595C((*(s32 *)((s8 *)(lbl_80409410) + (0x1B8))), 0xB, (*(f32 *)((s8 *)(arg1) + (0))), (*(f32 *)((s8 *)(arg0) + (0x224))), (*(f32 *)((s8 *)(arg1) + (8))));
