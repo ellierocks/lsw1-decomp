@@ -186,12 +186,7 @@ static u8 lbl_802DA388[0xC] __attribute__((section(".bss")));
 static u8 lbl_802DA394[0xC] __attribute__((section(".bss")));
 struct kaminoc_s lbl_802DA3A0 __attribute__((section(".bss")));
 static u8 lbl_802DA6CC[0xC] __attribute__((section(".bss")));
-s32 lbl_802DA6D8[0xC / sizeof(s32)] __attribute__((section(".bss")));
-void * lbl_802DA6E4[0x8 / sizeof(void *)] __attribute__((section(".bss")));
-static u8 lbl_802DA6EC[0x8] __attribute__((section(".bss")));
-static u8 lbl_802DA6F4[0x30] __attribute__((section(".bss")));
-static u8 lbl_802DA724[0x4] __attribute__((section(".bss")));
-static u8 lbl_802DA728[0x28] __attribute__((section(".bss")));
+s32 lbl_802DA6D8[0x78 / sizeof(s32)] __attribute__((section(".bss")));
 s32 lbl_802DA750[0xC / sizeof(s32)] __attribute__((section(".bss")));
 s32 lbl_802DA75C[0xC / sizeof(s32)] __attribute__((section(".bss")));
 s32 lbl_802DA768[0xC / sizeof(s32)] __attribute__((section(".bss")));
@@ -6622,24 +6617,10 @@ void KaminoEReset(void)
     KAM->msg[2] = SetAIMessage(lbl_80408F58, "ResetTurrets", 0, 0.0f);
     KAM->chk[0] = CheckAIMessage(lbl_80408F58, lbl_801A20B4, 0);
     KAM->chk[1] = CheckAIMessage(lbl_80408F58, "MiniCutStarted", 0);
-    i = 0;
-    if (i < KAMLVL->ent_count) {
+    for (i = 0; i < KAMLVL->ent_count; i++) {
         if (KAMLVL->ents[i].type == 0x2D) {
             KAM->ent = &KAMLVL->ents[i];
-        } else {
-            s32 offset;
-        next:
-            asm("" ::: "memory");
-            if (++i >= KAMLVL->ent_count) {
-                return;
-            }
-            offset = i * sizeof(struct kaminoe_ent_s);
-            asm("" : "+r"(offset));
-            if (*(offset + (u8 *)KAMLVL + 0x65D) == 0x2D) {
-                *(struct kaminoe_ent_s **)lbl_802DA6EC = (struct kaminoe_ent_s *)(offset + (u8 *)KAMLVL->ents);
-                return;
-            }
-            goto next;
+            break;
         }
     }
 }
@@ -7226,6 +7207,8 @@ void fn_800C169C(void)
 {
     struct nuinstanim_s *ia;
     struct nuhspecial_s *group;
+    /* A second name for the handle: retail materializes its address again for this read. */
+    extern struct nuhspecial_s door asm("lbl_802DA774");
     f32 end;
     s32 *sp;
     u8 active;
@@ -7337,7 +7320,7 @@ void fn_800C169C(void)
     }
     if (fn_800130F4(lbl_802DA774) != 0) {
         ia = NuSpecialGetInstAnim(SPECIAL(lbl_802DA774));
-        end = *SPECIAL(lbl_802DA750)[3].scene->instanim_data[ia->anim_ix];
+        end = *door.scene->instanim_data[ia->anim_ix];
         if ((ia->ltime > (lbl_804092E8 + 42.0f)) && (ia->ltime < lbl_804092EC) && !(lbl_8040B154 & 0x1000)) {
             lbl_8040B154 |= 0x1000;
             fn_8006DCD4(lbl_801A26CC, fn_800133FC(lbl_802DA774) + 0x30);
@@ -11179,7 +11162,7 @@ s32 fn_800CD980(void) {
     s32 var_r3;
 
     var_r3 = fn_800D515C(7, 1, 1);
-    if ((var_r3 != 0) && ((void *) lbl_802DA6E4[0] != NULL) && ((*(f32 *)((s8 *)(lbl_802DA6E4[0]) + (0x28))) == lbl_801A4ED0[0])) {
+    if ((var_r3 != 0) && (lbl_802DA6D8[3] != 0) && ((*(f32 *)((s8 *)lbl_802DA6D8[3] + 0x28)) == lbl_801A4ED0[0])) {
         var_r3 = ((s32 (*)(void))fn_800D95B8)();
     }
     return var_r3;

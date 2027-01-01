@@ -234,8 +234,6 @@ s32 fn_800D95B8();
 
 extern f32 lbl_801A4ED0[];
 
-extern void *lbl_802DA6E4[];
-
 s32 fn_8014CFA4();
 
 extern s32 lbl_804091F8;
@@ -3191,8 +3189,6 @@ void fn_8010BB08(void);
 void fn_8011FCCC(void *);
 
 void fn_8013DB18(void *);
-
-extern f32 lbl_801A19FC[];
 
 extern s32 lbl_80409158;
 
@@ -6208,13 +6204,13 @@ void fn_800B9E4C(s32 arg0)
 {
     if (lbl_80409158 != 0 || arg0 == 1) {
         lbl_8040B128 = 1;
-        lbl_8040B0C8 = lbl_801A19FC[0];
-        lbl_8040B12C = lbl_801A19FC[0];
+        lbl_8040B0C8 = 0.0f;
+        lbl_8040B12C = 0.0f;
         fn_8013DB18(lbl_80409410);
         fn_8011FCCC(lbl_80409410);
     }
     lbl_8040B138 = 0;
-    lbl_8040B134 = lbl_801A19FC[0];
+    lbl_8040B134 = 0.0f;
     lbl_8040B13C = 0;
     lbl_8040B140 = 0;
     lbl_8040B130 = 0;
@@ -6500,9 +6496,9 @@ s32 fn_800BA74C(s32 arg0) {
     return -1;
 }
 
-/* Retail .rodata 0x801A1A04..0x801A1A1C (stripped/unmatched pool). */
-static const u32 unk_801A19FC[6] = {
-    0, 0x42700000, 0x3F800000, 0, 0x4CBEBC20, 0x3F000000,
+/* Retail .rodata 0x801A1A04..0x801A1A18 (stripped/unmatched pool). */
+static const u32 unk_801A1A04[5] = {
+    0x42700000, 0x3F800000, 0, 0x4CBEBC20, 0x3F000000,
 };
 
 #define NuSpecialGetInstAnim ((struct nuinstanim_s *(*)(struct nuhspecial_s *))fn_8001384C)

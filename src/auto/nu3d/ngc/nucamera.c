@@ -161,8 +161,6 @@ struct camera_record {
 };
 
 extern struct camera_record lbl_803378CC[];
-/* lbl_80337924 is lbl_803378CC[0].mask; the target relocation names it. */
-extern u32 lbl_80337924[];
 extern s32 lbl_80407CE0;
 extern s32 lbl_8040AD54;
 s32 fn_80021784(struct camera_child40 *, struct numtx_s, struct nuvec_s);
@@ -724,6 +722,8 @@ void fn_80022DE8(struct nuvec_s* p)
 
 void fn_8002303C(s32 mask, s32 value)
 {
+    /* A second name for the array: retail materializes the mask address separately. */
+    extern struct camera_record records[] asm("lbl_803378CC");
     struct nuvec_s direction;
     s32 previous;
     s32 i, j;
@@ -743,7 +743,7 @@ void fn_8002303C(s32 mask, s32 value)
     for (i = 0; i < lbl_80407CE0; i++) {
         if (lbl_803378CC[i].group != previous) {
             previous = lbl_803378CC[i].group;
-            if ((lbl_80337924[i * 0x1a] & mask) == value) {
+            if ((records[i].mask & mask) == value) {
                 dx = lbl_803378CC[i].mtx._30 - lbl_80313268.mtx._30;
                 dy = lbl_803378CC[i].mtx._31 - lbl_80313268.mtx._31;
                 dz = lbl_803378CC[i].mtx._32 - lbl_80313268.mtx._32;
