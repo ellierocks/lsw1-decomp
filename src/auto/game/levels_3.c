@@ -10450,6 +10450,11 @@ void fn_800CBF60(struct levels_cbf60_s *arg0) {
     fn_80147088(arg0);
 }
 
+s32 fn_800CC284(u8 *obj, s32 index)
+{
+    return boulder_has_cat(obj, lbl_801D63A4[index]);
+}
+
 void SceneSelect_HandleEntry(void)
 {
     lbl_801DC964[0] = 0;

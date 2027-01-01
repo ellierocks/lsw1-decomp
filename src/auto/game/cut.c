@@ -430,7 +430,8 @@ extern void *lbl_8040AF70;
 typedef struct {
     u8 pad0[0x64];
     f32 unk64;
-    u8 pad68[0x10];
+    u8 pad68[0xC];
+    f32 unk74;
     f32 unk78;
     u8 pad7C[0x10];
     f32 unk8C;
@@ -441,7 +442,8 @@ typedef struct {
 typedef struct {
     u8 pad0[0x6C];
     f32 unk6C;
-    u8 pad70[0x20];
+    u8 pad70[0x1C];
+    f32 unk8C;
     f32 unk90;
     u8 pad94[0x5C];
     f32 unkF0;
@@ -631,6 +633,7 @@ void fn_8011AC18(f32 x);
 
 void fn_8011AC24(f32 x);
 
+void fn_8011AC30(f32 farg0);
 void fn_8011AC98(f32 farg0);
 
 void fn_8011AD00(f32 farg0);
@@ -1092,6 +1095,18 @@ void fn_8011AC18(f32 x)
 void fn_8011AC24(f32 x)
 {
     *(f32*)(lbl_8040B250 + 112) = x;
+}
+
+void fn_8011AC30(f32 farg0)
+{
+    s32 i;
+
+    ((CutLightState *)lbl_8040B250)->unk74 = fn_8000ED40(farg0);
+    if (((CutLightHolder *)lbl_8040B254)->list != NULL) {
+        for (i = 0; i < 0x20; i++) {
+            ((CutLightHolder *)lbl_8040B254)->list->entries[i].unk8C = ((CutLightState *)lbl_8040B250)->unk74;
+        }
+    }
 }
 
 void fn_8011AC98(f32 farg0)
