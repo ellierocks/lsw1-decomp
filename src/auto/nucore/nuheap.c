@@ -17,7 +17,7 @@ struct nuheap_s {
 };
 
 struct nuheap_s* fn_80008A60(u8** cursor, s32 unused, u32 size);
-void* NuHeap(struct nuheap_s* heap, s32 size, s32 alignment);
+void* NuHeapAllocAlignedNamed(struct nuheap_s* heap, s32 size, s32 alignment);
 
 struct nuheap_s* fn_80008A60(u8** cursor, s32 unused, u32 size)
 {
@@ -60,11 +60,11 @@ struct nuheap_s* fn_80008A60(u8** cursor, s32 unused, u32 size)
     return 0;
 }
 
-void (*fn_8000995C(char* file, s32 line))();
+void (*NuWarningProlog(char* file, s32 line))();
 static const char lbl_8018DFA4[] = "../nu2api.legogc/nucore/ngc_obj/../nuheap.c";
 static const char lbl_8018DFD0[0x18] = "NuHeap: Out of memory\n";
 
-void* NuHeap(struct nuheap_s* heap, s32 size, s32 alignment)
+void* NuHeapAllocAlignedNamed(struct nuheap_s* heap, s32 size, s32 alignment)
 {
     struct nuheap_block_s* head = (struct nuheap_block_s*)((u8*)heap->base + 0x10);
     struct nuheap_block_s* block;
@@ -78,7 +78,7 @@ void* NuHeap(struct nuheap_s* heap, s32 size, s32 alignment)
     block = head;
     if (block) goto search;
 failed:
-    fn_8000995C(lbl_8018DFA4, 0x1be)(lbl_8018DFD0);
+    NuWarningProlog(lbl_8018DFA4, 0x1be)(lbl_8018DFD0);
     return 0;
 search:
     for (;;) {

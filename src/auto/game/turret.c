@@ -2,7 +2,7 @@
 
 typedef struct { s32 w[16]; } Blk40;
 extern void* memset();
-extern void (*fn_80009948(char*, s32))(char*, ...);
+extern void (*NuErrorProlog(char*, s32))(char*, ...);
 extern char str_SourceFile_Turret[];
 extern char str_Assert_Turret_OutOfMemory[];
 s32 fn_800716B0(s32);
@@ -17,14 +17,14 @@ extern char lbl_801B0ECC[];
 extern char lbl_801B0EF0[];
 extern f32 lbl_801AEF4C[];
 extern f32 lbl_801AEF50[];
-extern Blk40 *fn_800133FC(void *);
+extern Blk40 *NuSpecialGetDrawMtx(void *);
 extern Blk40 *fn_800133E4(void *);
-extern void fn_80013200(void *, s32);
+extern void NuSpecialSetVisibility(void *, s32);
 s32 fn_80013890(s32, void *);
-void fn_800AC020(s32, f32);
+void NewBuzz(s32, f32);
 void NewRumbleAllPlayers(f32, f32);
 void JudderGameCamera(void *, s32, s32, f32);
-void fn_80120EF8(s32, s32, s32);
+void BlowUpForceObject(s32, s32, s32);
 extern char MenuHeader[];
 extern char *gPlayer1Pointer[];
 extern f32 lbl_801AF000[];
@@ -32,7 +32,7 @@ extern f32 lbl_801AF004[];
 extern f32 lbl_801AF008[];
 extern f32 lbl_801AF00C[];
 
-void fn_8013FA74(void) {
+void SetLevelLights(void) {
     struct { char unk0[0xC0]; f32 v[3]; char unkCC[0x78]; } buf;
     f32 out[4];
 
@@ -46,14 +46,14 @@ void fn_8013FA74(void) {
     fn_8002DB1C(out);
 }
 
-void fn_8013FB54(s32 arg0, s32 arg1) {
+void ResetLights(s32 arg0, s32 arg1) {
     fn_800716B0(arg1);
     if (arg0 != 0) {
         fn_80071720((*(s32 *)((s8 *)(lbl_80409410) + (0x760))), arg1, arg0, 0, -1, lbl_801AEF54[0]);
     }
 }
 
-void fn_8013FBB4(void) {
+void SetZeroLights(void) {
     char buf[0xC];
 
     memset(buf, 0, 0xC);
@@ -61,7 +61,7 @@ void fn_8013FBB4(void) {
     fn_8002DAD0(lbl_801B0ECC);
 }
 
-void fn_8013FC1C(s32 arg0, f32 farg0) {
+void FindAndSetLights(s32 arg0, f32 farg0) {
     char buf[0x144];
 
     memset(buf, 0, 0x144);
@@ -71,7 +71,7 @@ void fn_8013FC1C(s32 arg0, f32 farg0) {
     fn_800716D4(buf);
 }
 
-void fn_801403BC(char *arg0) {
+void ResetTurrets(char *arg0) {
     char *base;
     char *p;
     s32 i;
@@ -86,7 +86,7 @@ void fn_801403BC(char *arg0) {
                 char *o;
                 s32 next = i + 1;
                 char *np = p + 0x78;
-                Blk40 *d = fn_800133FC(p + 0x18);
+                Blk40 *d = NuSpecialGetDrawMtx(p + 0x18);
                 *d = *fn_800133E4(p + 0x18);
                 *(s32 *)(p + 0x30) = 0;
                 *(s32 *)(p + 0x24) = 0;
@@ -94,11 +94,11 @@ void fn_801403BC(char *arg0) {
                 if (o != NULL && ((*(u32 *)(o + 0xd8) >> i) & 1)) {
                     char *e = base + i * 0x78;
                     *(u16 *)(e + 0x72) |= 0x80;
-                    fn_80013200(p + 0x18, 0);
+                    NuSpecialSetVisibility(p + 0x18, 0);
                 } else {
                     *(u8 *)(p + 0x73) = *(u8 *)(p + 0x74);
                     *(u16 *)(p + 0x6e) = *(u16 *)(p + 0x70);
-                    fn_80013200(p + 0x18, 1);
+                    NuSpecialSetVisibility(p + 0x18, 1);
                 }
                 i = next;
                 p = np;
@@ -107,7 +107,7 @@ void fn_801403BC(char *arg0) {
     }
 }
 
-void fn_80140504(s32 a, char *self, s32 b, s32 idx) {
+void HitTurret(s32 a, char *self, s32 b, s32 idx) {
     if (!(*(u16 *)(self + 0x6E) & 1) && *(u8 *)(self + 0x73) != 0) {
         s32 t = *(u8 *)(self + 0x73) - 1;
         *(u8 *)(self + 0x73) = t;
@@ -122,7 +122,7 @@ void fn_80140504(s32 a, char *self, s32 b, s32 idx) {
                 do {
                     if (fn_80013890(*(s32 *)p + 4, self + 0x18) != 0) {
                         found = 1;
-                        fn_80120EF8(*(s32 *)p, 1, idx);
+                        BlowUpForceObject(*(s32 *)p, 1, idx);
                         p = 0;
                     } else {
                         i++;
@@ -132,11 +132,11 @@ void fn_80140504(s32 a, char *self, s32 b, s32 idx) {
             }
             if (*(u16 *)(self + 0x6E) & 0x20) {
                 *(u16 *)(self + 0x6E) |= 0x40;
-                fn_80013200(self + 0x18, 1);
+                NuSpecialSetVisibility(self + 0x18, 1);
                 return;
             }
             if (found == 0) {
-                fn_80013200(self + 0x18, 0);
+                NuSpecialSetVisibility(self + 0x18, 0);
             }
             *(u16 *)(self + 0x6E) |= 0x80;
             return;
@@ -144,7 +144,7 @@ void fn_80140504(s32 a, char *self, s32 b, s32 idx) {
         if (idx != -1) {
             char *pl = gPlayer1Pointer[idx];
             if (*(s32 *)(pl + 0x20C) & 0x01000000) {
-                fn_800AC020(**(s32 **)(*(char **)(pl + 0xEEC) + 0x61C), lbl_801AF00C[0]);
+                NewBuzz(**(s32 **)(*(char **)(pl + 0xEEC) + 0x61C), lbl_801AF00C[0]);
             }
         }
     }
@@ -156,7 +156,7 @@ struct NUTURRET_s* CreateTurretSys(char** cursor, char** end, struct nugscn_s* s
     *cursor = (char*)(((u32)*cursor + 3) & ~3);
     turret = (struct NUTURRET_s*)*cursor;
     if (*cursor + sizeof(*turret) >= *end) {
-        fn_80009948(str_SourceFile_Turret, 0xaa)(str_Assert_Turret_OutOfMemory);
+        NuErrorProlog(str_SourceFile_Turret, 0xaa)(str_Assert_Turret_OutOfMemory);
         return NULL;
     }
     *cursor += sizeof(*turret);
@@ -173,7 +173,7 @@ extern s32 lbl_801E1720[];
 extern s32 lbl_801E1744[];
 extern s32 lbl_801E1768[];
 
-void fn_8013FB08(void) {
+void SetPanelLights(void) {
     fn_8002D9E8(lbl_801E1744, lbl_801E1720, ((s8 *)lbl_801E1744) + 0xC, ((s8 *)lbl_801E1720) + 0xC, ((s8 *)lbl_801E1744) + 0x18, ((s8 *)lbl_801E1720) + 0x18);
     fn_8002DAD0(lbl_801E1768);
 }

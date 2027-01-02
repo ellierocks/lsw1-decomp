@@ -1,5 +1,5 @@
 #include "types.h"
-extern void *fn_80013380(void *);
+extern void *NuSpecialGetDrawPos(void *);
 extern f32 lbl_804099B0;
 extern f32 lbl_804099E0;
 
@@ -30,7 +30,7 @@ extern s32 fn_8000ABDC(f32, f32);
 s32 CancelHint();
 extern s32 lbl_803E0278[];
 
-s32 fn_800D99AC();
+s32 CurrentHintId();
 
 s32 FindObstacle(s32);
 
@@ -56,11 +56,11 @@ s32 FindObstacle(s32);
 
 extern s32 lbl_8040B108;
 
-s32 fn_80109294(s32);
+s32 FindTube(s32);
 
 extern void *lbl_80408DF0;
 
-u8 *fn_80109128(u8 *scene, const char *name);
+u8 *FindDoorTrigger(u8 *scene, const char *name);
 
 u32 NuAToI(char *);
 
@@ -77,10 +77,10 @@ extern char lbl_801AD850[];
 extern char lbl_801AD858[];
 
 extern void fn_80103F64(void);
-extern void fn_80103F70(void *, f32);
+extern void SetForceBack(void *, f32);
 extern char lbl_801AD9F4[];
 
-extern void fn_800B02E0(void *, f32, f32, f32);
+extern void NewGameCameraShake(void *, f32, f32, f32);
 extern u8 MenuHeader[];
 extern char str_ScriptParam_Mul[];
 extern char str_ScriptParam_SpeedEq[];
@@ -114,7 +114,7 @@ struct gameaiscript_f24_s {
     u32 unk1e : 2;
 };
 
-extern void fn_800D3054(void *, s32);
+extern void KillGameObject(void *, s32);
 extern char str_ScriptCategory_Character[];
 extern char str_ScriptParam_Respawn[];
 extern char str_ScriptParam_RespawnAtOrigin[];
@@ -131,22 +131,22 @@ extern void AISysGetCharacterPathPos(s32, void *, void *, s32, s8);
 extern u8 *gPlayer1Pointer[];
 extern char str_ScriptParam_Name[];
 
-extern void fn_800D875C(s32, s32);
+extern void SetHint(s32, s32);
 extern char str_ScriptParam_ID[];
 
-extern void fn_800D99C8(s32);
+extern void SetHintComplete(s32);
 
-extern void fn_8011E9C4(void);
+extern void NewCutScene(void);
 
 extern char str_ScriptParam_Origin[];
 
-extern void fn_80074880(void *, s32);
+extern void KillPart(void *, s32);
 extern void PartKill_ForceThrow(void);
 extern s32 lbl_80408888;
 extern u8 *lbl_8040AEFC;
 
 extern void fn_800ABCC8(void);
-extern s32 fn_800EC9B8(void *, void *);
+extern s32 TagCharacter(void *, void *);
 
 extern char lbl_801AD9FC[];
 
@@ -180,19 +180,19 @@ struct gameaiscript_20c_s {
     u32 unk12 : 14;
 };
 
-s32 fn_800955A8(s32, void *);
+s32 SetAnimTimeRandom(s32, void *);
 
 s32 CloseDoorObstacle(s32, s32);
 
-s32 fn_8007EBD0(s32, s32 *);
+s32 AIScriptSetStateByName(s32, s32 *);
 extern s32 str_ScriptState_InActive[];
 
-s32 fn_80108710(s32, s32);
+s32 LockDoor(s32, s32);
 
 s32 GetTableLocator();
 extern s32 lbl_804093AC;
 
-s32 fn_801087C4(s32, s32);
+s32 UnLockDoor(s32, s32);
 extern s32 lbl_80409940;
 extern s32 lbl_8040B25C;
 extern u8 lbl_80409998;
@@ -202,16 +202,16 @@ extern s32 lbl_801B0F08[];
 
 extern f32 lbl_8040900C;
 
-extern s32 fn_80108DA8(void *, s32);
+extern s32 ObstacleChainPhase(void *, s32);
 
-extern s32 fn_80103494(void *);
+extern s32 UsingForceFreeze(void *);
 
-extern s32 fn_8012CCCC(struct gameaiscript_owner_s *);
+extern s32 CanFightLikeAJedi(struct gameaiscript_owner_s *);
 
-extern s32 fn_800CC284(struct gameaiscript_owner_s *, s32);
+extern s32 IsCatagory(struct gameaiscript_owner_s *, s32);
 
 extern s32 FindAnimIX(s32, char *);
-extern void fn_80095558(void *, s32);
+extern void ResetAnimPacket(void *, s32);
 
 extern void CallDexter(void *);
 extern s32 lbl_804093AC;
@@ -226,27 +226,27 @@ extern void AIMoveInstruction(void *, void *, f32, void *, s32, f32);
 extern s32 (*lbl_80408D2C)(char *, void *);
 
 extern s32 NuSpecialFind(void *, void *, char *, s32);
-extern void fn_800135B0(void *);
+extern void NuSpecialGetInstanceix(void *);
 extern s32 fn_8005A5F8(void);
 extern s32 lbl_8040AE4C;
 
-extern s32 fn_800130F4(void *);
-extern s32 fn_8001384C(void *);
+extern s32 NuSpecialExists(void *);
+extern s32 NuSpecialGetInstAnim(void *);
 
 extern u32 lbl_8040B188;
 
 extern u8 lbl_803EACC4[];
 
-extern s32 fn_800D8664(void *);
+extern s32 HintAvailable(void *);
 
-extern s32 fn_800D98F0(void *);
+extern s32 HintComplete(void *);
 
-s32 fn_800AFF58(s32 *);
+s32 ResetGameCamera(s32 *);
 
-f32 fn_8009CB2C(void *, void *);
+f32 MidDistanceFromSockStart(void *, void *);
 extern void *lbl_80409410;
 
-f32 fn_8009CB2C(void *, void *);
+f32 MidDistanceFromSockStart(void *, void *);
 extern void *lbl_80409410;
 
 u64 __ashldi3(s32, s32, u32);
@@ -269,14 +269,14 @@ struct gameaiscript_440_s {
     u32 unk1d : 3;
 };
 
-void fn_800ABA78(u8 *);
+void ClearPlayerContext(u8 *);
 void ResetPlayerContexts(void *);
 
 extern char str_ScriptParam_State[];
 extern void *fn_8008386C(char *, void *);
 extern void AIScriptProcessorInit(void *, void *, void *, s32, s32, s32, s32, void *, void *);
 
-extern void fn_801091AC(void *, char *);
+extern void ResetDoorTrigger(void *, char *);
 extern void *lbl_80409410;
 
 extern s32 str_ScriptState_Base[];
@@ -284,7 +284,7 @@ void ResetAICreature(void *, void *);
 
 extern u8 *FindTurret(void *, char *);
 
-extern void fn_80013200(void *, s32);
+extern void NuSpecialSetVisibility(void *, s32);
 extern void *memset(void *, s32, u32);
 
 extern f32 fn_8000C038(void);
@@ -293,14 +293,14 @@ extern char str_ScriptDir_Clockwise[];
 extern char str_ScriptDir_Reverse[];
 extern char str_ScriptTarget_Random2[];
 
-extern void fn_801034C4(void *, s32);
+extern void SetForceFreezeTarget(void *, s32);
 extern s32 lbl_804099E4;
 
 struct gameaiscript_vec_s {
     f32 x, y, z;
 };
 
-extern void fn_800A41D8(void *, s32, s32);
+extern void NewPlayerCharacter(void *, s32, s32);
 
 extern void *NuCameraGetViewMtx(void);
 extern void SetHeadTarget(void *, s32, s32, f32, f32, f32);
@@ -331,8 +331,8 @@ extern char lbl_801AD83C[];
 
 extern char str_ScriptParam_Multiplier[];
 extern char str_ScriptParam_SnapToSpeed[];
-extern void fn_80098190(s32, void *, s32, s32, void *);
-extern void fn_80098858(void *);
+extern void ComplexSockPosition(s32, void *, s32, s32, void *);
+extern void ComplexSockAngles(void *);
 extern void CurrentStart(void *, s32, s32);
 
 struct gameaiscript_sockpos_s {
@@ -386,7 +386,7 @@ struct gameaiscript_18_s {
     s32 w[6];
 };
 
-extern void NuMtxToQuat(void *, void *, s32, f32);
+extern void StartBigJump(void *, void *, s32, f32);
 extern char str_ScriptParam_TgtCharacter[];
 extern char str_ScriptAction_Slam[];
 extern char str_ScriptParam_JumpFactor[];
@@ -407,7 +407,7 @@ extern char str_ScriptParam_Character[];
 extern char str_Bool_FALSE[];
 extern char str_ScriptFlag_StillDoTakeHitAnim[];
 
-extern void fn_800E6394(char *, f32, s32, f32, void *);
+extern void PlayRepeatSfx(char *, f32, s32, f32, void *);
 extern char str_ScriptParam_NameEq[];
 extern char lbl_801AD878[];
 extern char lbl_801AD884[];
@@ -443,7 +443,7 @@ extern f32 lbl_80409714;
 extern f32 lbl_80408E9C;
 extern void fn_80103A78(void *, void *, void *, f32, f32);
 extern void fn_8000DC80(void *, void *);
-extern void fn_80072410(void *);
+extern void AddPart2(void *);
 extern void NewRumble(void *, f32);
 extern s32 PartCollide();
 extern char str_ScriptParam_X[];
@@ -458,11 +458,11 @@ extern char str_ScriptParam_DZEq[];
 
 extern void *AIPathFindNode(void *, void *, char *);
 
-extern s32 fn_8011EBF4(void *, s32);
+extern s32 FindCutSceneInst(void *, s32);
 
 extern void fn_80107A6C(void *, s32);
 
-extern void fn_80108930(void *, s32, s32);
+extern void FreeObstacleChainAnims(void *, s32, s32);
 
 struct gameaiscript_iama_s {
     u8 unk0[0xc];
@@ -501,7 +501,7 @@ struct gameaiscript_obs18_s {
 };
 
 extern char lbl_801AD82C[];
-extern void fn_80105500(void *, s32, s32, s32);
+extern void SetObstacleChainPhase(void *, s32, s32, s32);
 
 extern char lbl_801AD810[];
 
@@ -510,7 +510,7 @@ extern s32 NuAngSub(s32, s32);
 
 extern void *lbl_80408F74;
 extern s32 FindGameDebris(void *, char *);
-extern void fn_80063E14(s32 *, void *, void *, s32);
+extern void AddFiniteShotDebrisEffect(s32 *, void *, void *, s32);
 
 extern char str_ScriptFlag_DontCheckTerrain[];
 extern struct gameaiscript_vec_s lbl_803E04C4;
@@ -527,7 +527,7 @@ struct gameaiscript_cnx_s {
     u32 flags[2];
 };
 
-extern struct gameaiscript_cnx_s *fn_8008A6D4(void *, void *, char *, char *, s32 *);
+extern struct gameaiscript_cnx_s *AIPAthFindPathCnx(void *, void *, char *, char *, s32 *);
 
 struct gameaiscript_splinepos_s {
     u8 unk0[7];
@@ -563,7 +563,7 @@ struct gameaiscript_pathstate_s {
     s32 unk14;
 };
 
-extern void fn_8008B4D8(void *, u8 *, struct gameaiscript_pathstate_s *, s32, s32);
+extern void AISysGetPathPos(void *, u8 *, struct gameaiscript_pathstate_s *, s32, s32);
 extern f32 fn_8000ED40(f32);
 
 extern f32 lbl_801AEBDC[];
@@ -641,12 +641,12 @@ extern s32 abs(s32);
 
 extern u32 NuRandInt(void);
 extern void *fn_801272FC(void *, void *, s32, s32);
-extern void *fn_800133FC(void *);
+extern void *NuSpecialGetDrawMtx(void *);
 
 extern void *ObjectControllerCreate(void *, char *);
 extern void NuStrCpy(char *, char *);
-extern void (*fn_80009948(char *, s32))();
-extern void fn_80108D2C(void *, s32, s32);
+extern void (*NuErrorProlog(char *, s32))();
+extern void ObjectControllerSetOnRange(void *, s32, s32);
 extern char lbl_801AD758[];
 extern char lbl_801AD790[];
 extern char lbl_801AD7F0[];
@@ -767,7 +767,7 @@ extern u8 lbl_803E0198[];
 extern char str_ScriptParam_WaitTime[];
 
 
-f32 fn_8012D13C(u8 *a)
+f32 GetCharacterGoalSpeed(u8 *a)
 {
     u8 *b;
 
@@ -785,22 +785,22 @@ f32 fn_8012D13C(u8 *a)
 }
 
 
-f32 fn_8012D1CC(s32 arg0) {
+f32 GetViewRange(s32 arg0) {
     return (*(f32 *)((s8 *)((*(void **)((s8 *)(((arg0 * 0x48) + (*(s32 *)((s8 *)(lbl_80408DF0) + (0x20))))) + (0x20)))) + (0x84)));
 }
 
 
-f32 fn_8012D1E8(s32 arg0) {
+f32 GetHearDistance(s32 arg0) {
     return (*(f32 *)((s8 *)((*(void **)((s8 *)(((arg0 * 0x48) + (*(s32 *)((s8 *)(lbl_80408DF0) + (0x20))))) + (0x20)))) + (0x88)));
 }
 
 
-f32 fn_8012D204(s32 arg0) {
+f32 GetMaxViewHeight(s32 arg0) {
     return (*(f32 *)((s8 *)((*(void **)((s8 *)(((arg0 * 0x48) + (*(s32 *)((s8 *)(lbl_80408DF0) + (0x20))))) + (0x20)))) + (0x8C)));
 }
 
 
-f32 fn_8012D220(s32 arg0) {
+f32 GetMinViewHeight(s32 arg0) {
     return (*(f32 *)((s8 *)((*(void **)((s8 *)(((arg0 * 0x48) + (*(s32 *)((s8 *)(lbl_80408DF0) + (0x20))))) + (0x20)))) + (0x90)));
 }
 
@@ -880,7 +880,7 @@ f32 Condition_LocatedCollectable(void *sys, void *process, struct gameaiscript_p
                 if (!(c[0x3b] & 1)) {
                 if (((struct gameaiscript_pathstate_s *)(obj + 0x66c))->unkC & 0x8000)
                     return 1.0f;
-                fn_8008B4D8(sys, c, (struct gameaiscript_pathstate_s *)(obj + 0x66c), 0, 1);
+                AISysGetPathPos(sys, c, (struct gameaiscript_pathstate_s *)(obj + 0x66c), 0, 1);
                 if (((struct gameaiscript_pathstate_s *)(obj + 0x66c))->unkC & 0x8000) {
                     c[0x3b] |= 2;
                     c[0x3d] = *((struct gameaiscript_pathstate_s *)(obj + 0x66c))->unk4;
@@ -996,7 +996,7 @@ s32 Action_GoToDoorTrigger(void *sys, void *process, struct gameaiscript_packet_
                 if (NuStrIStr(params[i], str_ScriptParam_Name) != 0) {
                     i++;
                     if (i < count)
-                        *(u8 **)(pk + 0xb4) = fn_80109128((u8 *)lbl_80409410, params[i]);
+                        *(u8 **)(pk + 0xb4) = FindDoorTrigger((u8 *)lbl_80409410, params[i]);
                 } else if ((value = NuStrIStr(params[i], str_ScriptParam_WaitTime)) != 0) {
                     *(f32 *)((u8 *)process + 0x40) = AIParamToFloat(packet, value + 9);
                 }
@@ -1079,7 +1079,7 @@ s32 Action_GoToDoorTrigger(void *sys, void *process, struct gameaiscript_packet_
                     if (*(u32 *)(object + 0x678) & 0x8000)
                         AIMoveInstruction(packet, target + 0x38, 0.0f, object + 0x66c, 1, 0.0f);
                     else
-                        fn_8008B4D8(sys, *targetAddress + 0x38, (struct gameaiscript_pathstate_s *)(object + 0x66c), 0, 1);
+                        AISysGetPathPos(sys, *targetAddress + 0x38, (struct gameaiscript_pathstate_s *)(object + 0x66c), 0, 1);
                 } else {
                     *(u8 **)(object + 0x660) = 0;
                 }
@@ -1308,7 +1308,7 @@ s32 Action_BigJumpToLocator(void *sys, void *process, struct gameaiscript_packet
         locator = *(u8 **)((u8 *)packet + 0xb4);
         if (locator != 0) {
             struct gameaiscript_vec_s *position = (struct gameaiscript_vec_s *)(locator + 0x10);
-            NuMtxToQuat(object, position, 0, factor);
+            StartBigJump(object, position, 0, factor);
             *(struct gameaiscript_pathstate_s *)(object + 0x3ac) =
                 *(struct gameaiscript_pathstate_s *)(locator + 0x20);
             *(struct gameaiscript_vec_s *)(object + 0x3c4) = *position;
@@ -1353,7 +1353,7 @@ s32 Action_BigJump(void *sys, void *process, struct gameaiscript_packet_s *packe
             }
         }
         if (target != 0) {
-            NuMtxToQuat(object, target + 0x1c4, slam, factor);
+            StartBigJump(object, target + 0x1c4, slam, factor);
             *(struct gameaiscript_18_s *)(object + 0x3ac) = *(struct gameaiscript_18_s *)(target + 0x3ac);
             *(struct gameaiscript_vec_s *)(object + 0x3c4) = *(struct gameaiscript_vec_s *)(target + 0x3c4);
         }
@@ -1543,8 +1543,8 @@ s32 Action_AttackOpponent(void *sys, void *process, struct gameaiscript_packet_s
             opponentObject + 0x10c, 1, *(f32 *)(pk + 0x134));
         enabled = lbl_804091F8;
         *(u32 *)(object + 0xf24) |= 0x08000000;
-        if (enabled != 0 && fn_800CC284((struct gameaiscript_owner_s *)object, 0) == 0 &&
-            fn_800CC284((struct gameaiscript_owner_s *)object, 1) == 0 && (s8)object[0x284] != -1) {
+        if (enabled != 0 && IsCatagory((struct gameaiscript_owner_s *)object, 0) == 0 &&
+            IsCatagory((struct gameaiscript_owner_s *)object, 1) == 0 && (s8)object[0x284] != -1) {
             *(f32 *)((u8 *)process + 0x40) -= lbl_80408E9C;
             if (*(f32 *)((u8 *)process + 0x40) < 0.0f) {
                 *(f32 *)((u8 *)process + 0x40) = 0.5f;
@@ -1623,7 +1623,7 @@ s32 Action_EngageObject(void *sys, void *process, struct gameaiscript_packet_s *
                 if (found != 0) {
                     bestDistance = 3.4028235e38f;
                     for (index = 0; index < found; index++) {
-                        position = fn_80013380(&specials[index]);
+                        position = NuSpecialGetDrawPos(&specials[index]);
                         distance = fn_8000CD08((u8 *)packet->owner + 0x6c, position, &delta);
                         if (distance < bestDistance) {
                             *(struct gameaiscript_vec_s **)(pk + 0xb4) = position;
@@ -1632,7 +1632,7 @@ s32 Action_EngageObject(void *sys, void *process, struct gameaiscript_packet_s *
                     }
                 }
             } else if (NuSpecialFind(*(void **)((u8 *)lbl_80409410 + 0x1c0), &special, name, 1) != 0) {
-                *(void **)(pk + 0xb4) = fn_80013380(&special);
+                *(void **)(pk + 0xb4) = NuSpecialGetDrawPos(&special);
             }
         }
         if (*(void **)(pk + 0xb4) == 0)
@@ -1816,7 +1816,7 @@ s32 Action_FollowSpline(void *sys, void *process, struct gameaiscript_packet_s *
             MoveSplinePosition((struct gameaiscript_splinepos_s *)(obj + 0x69c), speed * lbl_80408E9C);
             if (((struct gameaiscript_splinepos_s *)(obj + 0x69c))->finished != 0) {
                 if (pk[0xb2] != 0)
-                    fn_800D3054(obj, 5);
+                    KillGameObject(obj, 5);
                 else {
                     v.z = z;
                     v.x = 0.0f;
@@ -1938,7 +1938,7 @@ s32 Action_FollowSock(void *sys, void *process, struct gameaiscript_packet_s *pa
         return 1;
     sock = object + 0x600;
     if (!(*(u32 *)(object + 0xf24) & 0x4000))
-        fn_80098190(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), object + 0x6c, (s8)object[0x601],
+        ComplexSockPosition(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), object + 0x6c, (s8)object[0x601],
             *(s16 *)(object + 0x602), sock);
     if (*(u32 *)(object + 0xf24) & 0x10000)
         MoveSockPosition(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), sock, -lbl_804099FC, &info);
@@ -1961,8 +1961,8 @@ s32 Action_FollowSock(void *sys, void *process, struct gameaiscript_packet_s *pa
 }
 
 #define InitSplinePosition ((void (*)(void *, void *, f32, s32))InitSplinePosition)
-extern f32 fn_800D0030(void *, s32);
-extern void fn_800CF3D8(void *, f32, void *, u16 *, s32, s32);
+extern f32 SplineLength(void *, s32);
+extern void PointAlongSpline(void *, f32, void *, u16 *, s32, s32);
 extern void *AddDynamicCreature(s32, void *, u16, char *, s32, s32, s32);
 
 struct gameaiscript_spline_f24_s {
@@ -2068,10 +2068,10 @@ s32 Action_CreateSplineCreatures(void *sys, void *process, struct gameaiscript_p
             if (groupSize > 1) {
                 NuRand(0);
             }
-            len = fn_800D0030(spline, looping);
+            len = SplineLength(spline, looping);
             for (i = 0; i < groupSize; i++) {
                 u8 *obj;
-                fn_800CF3D8(spline, dist, &pos, &angle, 0, 0);
+                PointAlongSpline(spline, dist, &pos, &angle, 0, 0);
                 if (hasSpeed != 0 && speedMul < lbl_801AD500[0]) {
                     angle = NuAngAdd(angle, 0x8000);
                 }
@@ -2212,7 +2212,7 @@ s32 Action_AddPart(void *sys, void *process, struct gameaiscript_packet_s *packe
             else if ((p = NuStrIStr(params[i], str_ScriptParam_Z)) != 0)
                 pos.z = AIParamToFloat(packet, p + 2);
         }
-        if (fn_800130F4(special) != 0) {
+        if (NuSpecialExists(special) != 0) {
             fn_80103A78(dir, &pos, lbl_80409004, lbl_80409714, lbl_80409710);
             fn_8000DC80(mtx, &pos);
             part = lbl_801BB478;
@@ -2226,7 +2226,7 @@ s32 Action_AddPart(void *sys, void *process, struct gameaiscript_packet_s *packe
             part.unk30 = 0x29b;
             part.collide = PartCollide;
             part.unk8c = lbl_80408E9C;
-            fn_80072410(&part);
+            AddPart2(&part);
             NewRumble(**(void ***)(*(u8 **)(lbl_80409004 + 0xeec) + 0x61c), 0.5f);
         }
     }
@@ -2360,8 +2360,8 @@ s32 Action_RaceOpponent(void *sys, void *process, struct gameaiscript_packet_s *
     }
     MoveSockPosition(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), obj + 0x600, lbl_804099FC, &info);
     if ((opp = *(u8 **)(pk + 0x64)) != 0 && *(u8 **)(opp + 4) != 0) {
-        d = fn_8009CB2C(*(void **)((u8 *)lbl_80409410 + 0x2dc), obj + 0x600)
-            - fn_8009CB2C(*(void **)((u8 *)lbl_80409410 + 0x2dc), opp + 0x600) - *(f32 *)(pk + 0xb8);
+        d = MidDistanceFromSockStart(*(void **)((u8 *)lbl_80409410 + 0x2dc), obj + 0x600)
+            - MidDistanceFromSockStart(*(void **)((u8 *)lbl_80409410 + 0x2dc), opp + 0x600) - *(f32 *)(pk + 0xb8);
         if (d > *(f32 *)(pk + 0xb8) * 0.5f)
             *(f32 *)(obj + 0xf04) = 0.9f;
         else if (d < -(*(f32 *)(pk + 0xb8) * 0.5f))
@@ -2421,11 +2421,11 @@ s32 Action_ZamMovement(void *sys, void *process, struct gameaiscript_packet_s *p
     MoveSockPosition(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), obj + 0x600, lbl_804099FC, &info);
     if (lbl_80409004 != 0) {
         if (lbl_80409008 != 0)
-            avg = (fn_8009CB2C(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), lbl_80409004 + 0x600)
-                   + fn_8009CB2C(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), lbl_80409008 + 0x600)) * 0.5f;
+            avg = (MidDistanceFromSockStart(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), lbl_80409004 + 0x600)
+                   + MidDistanceFromSockStart(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), lbl_80409008 + 0x600)) * 0.5f;
         else
-            avg = fn_8009CB2C(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), lbl_80409004 + 0x600);
-        d = avg + *(f32 *)(pk + 0xb8) - fn_8009CB2C(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), obj + 0x600);
+            avg = MidDistanceFromSockStart(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), lbl_80409004 + 0x600);
+        d = avg + *(f32 *)(pk + 0xb8) - MidDistanceFromSockStart(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), obj + 0x600);
         if (*(f32 *)(obj + 0xf04) < 1.0f) {
             if (d > 0.0f)
                 *(f32 *)(obj + 0xf04) = 1.0f;
@@ -2470,9 +2470,9 @@ s32 Action_MakeExplosion(void *sys, void *process, struct gameaiscript_packet_s 
                 type = FindGameDebris(lbl_80408F74, p + 5);
         }
         if (v.x != 3.4028235e38f && v.y != 3.4028235e38f && v.z != 3.4028235e38f)
-            fn_80063E14(&handle, *(void **)(*(u8 **)(*(u8 **)((u8 *)lbl_80409410 + 0x1b8) + 8) + type * 0x14), &v, 1);
+            AddFiniteShotDebrisEffect(&handle, *(void **)(*(u8 **)(*(u8 **)((u8 *)lbl_80409410 + 0x1b8) + 8) + type * 0x14), &v, 1);
         else if (obj != 0)
-            fn_80063E14(&handle, *(void **)(*(u8 **)(*(u8 **)((u8 *)lbl_80409410 + 0x1b8) + 8) + type * 0x14), obj + 0x90, 1);
+            AddFiniteShotDebrisEffect(&handle, *(void **)(*(u8 **)(*(u8 **)((u8 *)lbl_80409410 + 0x1b8) + 8) + type * 0x14), obj + 0x90, 1);
     }
     return 1;
 }
@@ -2524,9 +2524,9 @@ s32 Action_CycleCharacter(void *sys, void *process, struct gameaiscript_packet_s
         if (pk[0xb2] <= 7) {
             if (*(f32 *)(pk + 0xbc) == 0.0f
                 || *(f32 *)(*(u8 **)(*(u8 **)((u8 *)packet->owner + 0x64) + 0x20) + 0x18) >= *(f32 *)(pk + 0xbc)) {
-                if (fn_800CC284(object, pk[0xb2]) != 0)
+                if (IsCatagory(object, pk[0xb2]) != 0)
                     return 1;
-                if (pk[0xb3] <= 7 && fn_800CC284(object, pk[0xb3]) != 0)
+                if (pk[0xb3] <= 7 && IsCatagory(object, pk[0xb3]) != 0)
                     return 1;
             }
             *(f32 *)((u8 *)process + 0x40) += lbl_80408E9C;
@@ -2604,7 +2604,7 @@ s32 Action_CnxController(void *sys, void *process, struct gameaiscript_packet_s 
     s32 i;
 
     if (packet != 0) {
-        fn_80009948(str_SourceFile_GameAIScript, 0x1D21)(str_Assert_ActionCnxController_LevelScriptOnly);
+        NuErrorProlog(str_SourceFile_GameAIScript, 0x1D21)(str_Assert_ActionCnxController_LevelScriptOnly);
     }
     if (firstTime != 0) {
         for (i = 0; i < count; i++) {
@@ -2702,7 +2702,7 @@ s32 Action_ObjectController(void *sys, void *process, struct gameaiscript_packet
     s32 i;
 
     if (packet != 0) {
-        fn_80009948(str_SourceFile_GameAIScript, 0x1D8A)(str_Assert_ActionCnxController_LevelScriptOnly);
+        NuErrorProlog(str_SourceFile_GameAIScript, 0x1D8A)(str_Assert_ActionCnxController_LevelScriptOnly);
     }
     if (firstTime != 0) {
         for (i = 0; i < count; i++) {
@@ -2746,7 +2746,7 @@ s32 Action_ObjectController(void *sys, void *process, struct gameaiscript_packet
                         startFrame = (s32)AIParamToFloat(packet, buf);
                         endFrame = (s32)AIParamToFloat(packet, p);
                         if (endFrame >= startFrame)
-                            fn_80108D2C(ctrl, startFrame, endFrame);
+                            ObjectControllerSetOnRange(ctrl, startFrame, endFrame);
                     }
                 }
             }
@@ -2924,8 +2924,8 @@ s32 Action_UseForce(void *sys, void *process, struct gameaiscript_packet_s *pack
             }
         }
         force = *(u8 **)(pk + 0xb4);
-        if (force != 0 && fn_800130F4(force + 4) != 0) {
-            if (fn_800CC284(object, 0) == 0 && fn_800CC284(object, 1) == 0) {
+        if (force != 0 && NuSpecialExists(force + 4) != 0) {
+            if (IsCatagory(object, 0) == 0 && IsCatagory(object, 1) == 0) {
                 if (lbl_804091F8 != 0) {
                     *(f32 *)((u8 *)process + 0x40) -= lbl_80408E9C;
                     if (*(f32 *)((u8 *)process + 0x40) < 0.0f) {
@@ -2935,8 +2935,8 @@ s32 Action_UseForce(void *sys, void *process, struct gameaiscript_packet_s *pack
                 }
                 return 0;
             }
-            if (fn_800130F4(force + 4) != 0) {
-                *(void **)(pk + 0x19c) = (u8 *)fn_800133FC(force + 4) + 0x30;
+            if (NuSpecialExists(force + 4) != 0) {
+                *(void **)(pk + 0x19c) = (u8 *)NuSpecialGetDrawMtx(force + 4) + 0x30;
                 *(u32 *)(*(u8 **)(*(u8 **)(object + 0xeec) + 0x61c) + 0x58) |= 0x2000;
                 *(void **)(*(u8 **)(object + 0xeec) + 0x620) = force;
                 if (pk[0xb2] != 0) {
@@ -3048,7 +3048,7 @@ s32 Action_SetPathCnxFlag(void *sys, void *process, struct gameaiscript_packet_s
                 on = 0;
         }
         if (from != 0 && to != 0
-            && (cnx = fn_8008A6D4(sys, *(void **)(*(u8 **)((u8 *)sys + 0xc) + 8), from, to, &idx)) != 0) {
+            && (cnx = AIPAthFindPathCnx(sys, *(void **)(*(u8 **)((u8 *)sys + 0xc) + 8), from, to, &idx)) != 0) {
             if (on != 0) {
                 cnx->flags[idx] |= flags;
                 cnx->flags[idx] &= ~clear;
@@ -3107,7 +3107,7 @@ s32 Action_PlaySfx(void *sys, void *process, struct gameaiscript_packet_s *packe
         if (pos == 0 && v.x != 3.4028235e38f && v.y != 3.4028235e38f && v.z != 3.4028235e38f)
             pos = &v;
         if (name != 0)
-            fn_800E6394(name, startDelay, playCount, repDelay, pos);
+            PlayRepeatSfx(name, startDelay, playCount, repDelay, pos);
     }
     return 1;
 }
@@ -3127,8 +3127,8 @@ static const u32 unk_801AD8B4[74] = {
 };
 
 #define AIPathFindLocator ((void *(*)(void *, char *))AIPathFindLocator)
-extern void *fn_80013380(void *);
-extern void fn_800B01C4(void *, void *, f32, f32, f32, f32, s32, s32);
+extern void *NuSpecialGetDrawPos(void *);
+extern void GameCameraMakeMiniCut2(void *, void *, f32, f32, f32, f32, s32, s32);
 
 s32 Action_CameraCut(void *sys, void *process, struct gameaiscript_packet_s *packet,
     char **params, s32 count, s32 firstTime, f32 time)
@@ -3159,7 +3159,7 @@ s32 Action_CameraCut(void *sys, void *process, struct gameaiscript_packet_s *pac
     if (firstTime != 0) {
         for (i = 0; i < count; i++) {
             if (NuStrICmp(lbl_801AD8B4, params[i]) == 0) {
-                fn_800B01C4(0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0);
+                GameCameraMakeMiniCut2(0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0);
                 return 1;
             } else if (NuStrICmp(lbl_801AD8BC, params[i]) == 0) {
                 useCurCam = 1;
@@ -3228,7 +3228,7 @@ s32 Action_CameraCut(void *sys, void *process, struct gameaiscript_packet_s *pac
             }
         } else if (tgtObj != 0) {
             if (NuSpecialFind(*(void **)((u8 *)lbl_80409410 + 0x1c0), &special, tgtObj, 1) != 0) {
-                tgt = (struct gameaiscript_vec_s *)fn_80013380(&special);
+                tgt = (struct gameaiscript_vec_s *)NuSpecialGetDrawPos(&special);
             }
         } else if (tgtPos.x != 3.4028234663852886e+38f && tgtPos.y != 3.4028234663852886e+38f && tgtPos.z != 3.4028234663852886e+38f) {
             tgt = &tgtPos;
@@ -3257,7 +3257,7 @@ s32 Action_CameraCut(void *sys, void *process, struct gameaiscript_packet_s *pac
                 NuVecRotateY(&camPos, &camPos, rotY);
                 NuVecAdd(&camPos, &camPos, tgt);
             }
-            fn_800B01C4(&camPos, tgt, start, end, blendIn, blendOut, followTarget, borders);
+            GameCameraMakeMiniCut2(&camPos, tgt, start, end, blendIn, blendOut, followTarget, borders);
         }
     }
     return 1;
@@ -3526,7 +3526,7 @@ f32 Condition_ObstacleChainPhase(void *sys, void *process, void *packet, char *n
     s32 chain;
 
     if (obstacle != 0 && (chain = *(s8 *)((u8 *)obstacle + 0x71)) != -1)
-        return (f32)fn_80108DA8(lbl_80409410, chain) + 1.0f;
+        return (f32)ObstacleChainPhase(lbl_80409410, chain) + 1.0f;
     return -1.0f;
 }
 
@@ -3545,7 +3545,7 @@ f32 Condition_GadgetActive(void *sys, void *process, void *packet, char *param, 
 
 
 void Condition_TubeActiveInit(void) {
-    fn_80109294(lbl_80409410);
+    FindTube(lbl_80409410);
 }
 
 
@@ -3657,7 +3657,7 @@ f32 Condition_IAm_Level(void *sys, void *process, void *arg2, s8 *arg3, s32 arg4
 }
 
 
-s32 fn_80135CBC(void *process, char *param)
+s32 Condition_CategoryIsInit(void *process, char *param)
 {
     s32 i;
 
@@ -3673,7 +3673,7 @@ s32 fn_80135CBC(void *process, char *param)
 
 f32 Condition_CategoryIs(void *sys, void *process, struct gameaiscript_packet_s *packet, char *name, s32 category)
 {
-    if (category != -1 && packet != 0 && packet->owner != 0 && fn_800CC284(packet->owner, category) != 0)
+    if (category != -1 && packet != 0 && packet->owner != 0 && IsCatagory(packet->owner, category) != 0)
         return 1.0f;
     return 0.0f;
 }
@@ -3681,7 +3681,7 @@ f32 Condition_CategoryIs(void *sys, void *process, struct gameaiscript_packet_s 
 
 f32 Condition_PlayerCategoryIs(void *sys, void *process, void *packet, char *name, s32 category)
 {
-    if (category != -1 && lbl_80409004 != 0 && fn_800CC284((struct gameaiscript_owner_s *)lbl_80409004, category) != 0)
+    if (category != -1 && lbl_80409004 != 0 && IsCatagory((struct gameaiscript_owner_s *)lbl_80409004, category) != 0)
         return 1.0f;
     return 0.0f;
 }
@@ -3733,7 +3733,7 @@ f32 Condition_IAmA(void *sys, void *process, void *arg2, char *param, s32 arg4) 
 
 f32 Condition_CanFightLikeAJedi(void *sys, void *process, struct gameaiscript_packet_s *packet)
 {
-    if (packet != 0 && packet->owner != 0 && packet->owner->object != 0 && fn_8012CCCC(packet->owner) != 0)
+    if (packet != 0 && packet->owner != 0 && packet->owner->object != 0 && CanFightLikeAJedi(packet->owner) != 0)
         return 1.0f;
     return 0.0f;
 }
@@ -4079,7 +4079,7 @@ s32 Condition_PlayerOnObjectInit(void *process, char *param)
     struct { s32 a, b, c; } special;
 
     if (lbl_8040AE4C != 0 && NuSpecialFind(*(void **)((u8 *)lbl_80409410 + 0x1c0), &special, param, 1) != 0) {
-        fn_800135B0(&special);
+        NuSpecialGetInstanceix(&special);
         return fn_8005A5F8();
     }
     return -1;
@@ -4114,7 +4114,7 @@ s32 Condition_EitherPlayerOnObjectInit(void *process, char *param)
     struct { s32 a, b, c; } special;
 
     if (lbl_8040AE4C != 0 && NuSpecialFind(*(void **)((u8 *)lbl_80409410 + 0x1c0), &special, param, 1) != 0) {
-        fn_800135B0(&special);
+        NuSpecialGetInstanceix(&special);
         return fn_8005A5F8();
     }
     return -1;
@@ -4146,7 +4146,7 @@ s32 Condition_OnObjectInit(void *process, char *param)
     struct { s32 a, b, c; } special;
 
     if (lbl_8040AE4C != 0 && NuSpecialFind(*(void **)((u8 *)lbl_80409410 + 0x1c0), &special, param, 1) != 0) {
-        fn_800135B0(&special);
+        NuSpecialGetInstanceix(&special);
         return fn_8005A5F8();
     }
     return -1;
@@ -4344,8 +4344,8 @@ f32 Condition_StuckTime_Level(void *sys, void *process, void *arg2) {
 }
 
 
-void fn_80136D84(void *unused, const char *name) {
-    fn_80109128((u8 *)lbl_80409410, name);
+void Condition_PlayerOnDoorTriggerInit(void *unused, const char *name) {
+    FindDoorTrigger((u8 *)lbl_80409410, name);
 }
 
 
@@ -4548,8 +4548,8 @@ s32 Condition_AnimationFinishedInit(void *process, char *param)
     s32 special[3];
 
     NuSpecialFind(*(void **)((u8 *)lbl_80409410 + 0x1c0), special, param, 1);
-    if (fn_800130F4(special) != 0)
-        return fn_8001384C(special);
+    if (NuSpecialExists(special) != 0)
+        return NuSpecialGetInstAnim(special);
     return 0;
 }
 
@@ -4578,8 +4578,8 @@ s32 Condition_RigidAnimFrameInit(void *process, char *param)
     s32 special[3];
 
     NuSpecialFind(*(void **)((u8 *)lbl_80409410 + 0x1c0), special, param, 1);
-    if (fn_800130F4(special) != 0)
-        return fn_8001384C(special);
+    if (NuSpecialExists(special) != 0)
+        return NuSpecialGetInstAnim(special);
     return 0;
 }
 
@@ -4610,7 +4610,7 @@ s32 Condition_CutSceneFinishedInit(void *process, char *param)
 {
     s32 idx = FindCutScene(param);
 
-    return idx != -1 ? fn_8011EBF4(lbl_80409410, idx) : 0;
+    return idx != -1 ? FindCutSceneInst(lbl_80409410, idx) : 0;
 }
 
 
@@ -4653,8 +4653,8 @@ f32 Condition_SockDistanceToPlayer(s32 pad0, s32 pad1, void *arg2) {
             temp_r0 = (*(u8 *)((s8 *)(lbl_80409004) + (0x601)));
             temp_r31 = *temp_r5;
             if (((s8) temp_r0 != -1) && ((s8) temp_r0 == (s8) (*(u8 *)((s8 *)(temp_r31) + (0x601))))) {
-                temp_f31 = fn_8009CB2C((*(s32 *)((s8 *)(lbl_80409410) + (0x2DC))), lbl_80409004 + 0x600);
-                return temp_f31 - fn_8009CB2C((*(s32 *)((s8 *)(lbl_80409410) + (0x2DC))), temp_r31 + 0x600);
+                temp_f31 = MidDistanceFromSockStart((*(s32 *)((s8 *)(lbl_80409410) + (0x2DC))), lbl_80409004 + 0x600);
+                return temp_f31 - MidDistanceFromSockStart((*(s32 *)((s8 *)(lbl_80409410) + (0x2DC))), temp_r31 + 0x600);
             }
         }
     }
@@ -4679,8 +4679,8 @@ f32 Condition_SockDistanceToOpponent(s32 pad0, s32 pad1, void *arg2) {
                 temp_r31 = *temp_r9;
                 temp_r0 = (*(u8 *)((s8 *)(temp_r4_2) + (0x601)));
                 if (((s8) temp_r0 != -1) && ((s8) temp_r0 == (s8) (*(u8 *)((s8 *)(temp_r31) + (0x601))))) {
-                    temp_f31 = fn_8009CB2C((*(s32 *)((s8 *)(lbl_80409410) + (0x2DC))), temp_r4_2 + 0x600);
-                    return temp_f31 - fn_8009CB2C((*(s32 *)((s8 *)(lbl_80409410) + (0x2DC))), temp_r31 + 0x600);
+                    temp_f31 = MidDistanceFromSockStart((*(s32 *)((s8 *)(lbl_80409410) + (0x2DC))), temp_r4_2 + 0x600);
+                    return temp_f31 - MidDistanceFromSockStart((*(s32 *)((s8 *)(lbl_80409410) + (0x2DC))), temp_r31 + 0x600);
                 }
             }
         }
@@ -4762,7 +4762,7 @@ f32 Condition_FinishedSpline(void *sys, void *process, void *arg2) {
 
 
 f32 Condition_CurrentHintId(void) {
-    return (f32) (f64) fn_800D99AC();
+    return (f32) (f64) CurrentHintId();
 }
 
 
@@ -4776,7 +4776,7 @@ s32 Condition_HintAvailableInit(void *process, char *param)
 
 f32 Condition_HintAvailable(void *sys, void *process, void *packet, char *name, void *hint)
 {
-    if (hint != 0 && fn_800D8664(hint) != 0)
+    if (hint != 0 && HintAvailable(hint) != 0)
         return 1.0f;
     return 0.0f;
 }
@@ -4784,7 +4784,7 @@ f32 Condition_HintAvailable(void *sys, void *process, void *packet, char *name, 
 
 f32 Condition_HintComplete(void *sys, void *process, void *packet, char *name, void *hint)
 {
-    if (hint != 0 && fn_800D98F0(hint) != 0)
+    if (hint != 0 && HintComplete(hint) != 0)
         return 1.0f;
     return 0.0f;
 }
@@ -4804,7 +4804,7 @@ f32 Condition_UsingForceFreeze(void *sys, void *process, struct gameaiscript_pac
 {
     if (packet == 0 || packet->owner == 0 || packet->owner->object == 0)
         return 0.0f;
-    return fn_80103494(packet->owner->object);
+    return UsingForceFreeze(packet->owner->object);
 }
 
 
@@ -4923,7 +4923,7 @@ s32 Action_ResetDoorTrigger(void *sys, void *process, struct gameaiscript_packet
             if (NuStrIStr(params[i], str_ScriptParam_Name) != 0) {
                 i++;
                 if (i < count)
-                    fn_801091AC(lbl_80409410, params[i]);
+                    ResetDoorTrigger(lbl_80409410, params[i]);
             }
         }
     }
@@ -4938,7 +4938,7 @@ s32 Action_Activate(void *sys, s32 arg1, void *arg2) {
     if (arg2 != NULL && (owner = *(u8 **)((u8 *)arg2 + 0x50)) != NULL && (object = *(u8 **)owner) != NULL) {
         if (object[0x346] == 0xff) {
             *(u32 *)(owner + 0x20c) |= 0x80000;
-            fn_8007EBD0(arg1, str_ScriptState_Base);
+            AIScriptSetStateByName(arg1, str_ScriptState_Base);
         } else {
             ResetAICreature(object, sys);
         }
@@ -4954,7 +4954,7 @@ s32 Action_DeActivate(void *sys, s32 arg1, void *arg2) {
         temp_r5 = (*(void **)((s8 *)(arg2) + (0x50)));
         if ((temp_r5 != NULL) && ((s32) (*(s32 *)((s8 *)(temp_r5) + (0))) != 0)) {
             (*(s32 *)((s8 *)(temp_r5) + (0x20C))) = (s32) ((*(s32 *)((s8 *)(temp_r5) + (0x20C))) & 0xFFF7FFFF);
-            fn_8007EBD0(arg1, str_ScriptState_InActive);
+            AIScriptSetStateByName(arg1, str_ScriptState_InActive);
         }
     }
     return 1;
@@ -5131,7 +5131,7 @@ s32 Action_Kill(void *sys, void *process, struct gameaiscript_packet_s *packet,
         if (target != 0) {
             ((struct gameaiscript_f24_s *)(target + 0xf24))->respawn = respawn;
             ((struct gameaiscript_f24_s *)(target + 0xf24))->respawnAtOrigin = atOrigin;
-            fn_800D3054(target, 5);
+            KillGameObject(target, 5);
         }
     }
     return 1;
@@ -5333,7 +5333,7 @@ s32 Action_ForceFreeze(void *sys, void *process, struct gameaiscript_packet_s *p
                 if ((p = NuStrIStr(params[i], str_ScriptCategory_Character)) != 0)
                     target = (u8 *)GetNamedGameObject(sys, p + 10, 0);
             }
-            fn_801034C4(object, (s32)target);
+            SetForceFreezeTarget(object, (s32)target);
         }
         if (*(u8 **)(*(u8 **)(object + 0xeec) + 0x650) != 0) {
             target = *(u8 **)(*(u8 **)(object + 0xeec) + 0x650);
@@ -5813,12 +5813,12 @@ s32 Action_SetFormationCommander(void *sys, void *process, struct gameaiscript_p
         *(u32 *)((u8 *)packet + 0x1a0) |= 0x40;
         s = *(s16 *)(object + 0x1074);
         if (s == 2 || s == 0x40 || s == 0x41) {
-            fn_800A41D8(object, 0x3f, *(s16 *)(object + 0x1074));
+            NewPlayerCharacter(object, 0x3f, *(s16 *)(object + 0x1074));
             m = *(u8 **)(object + 0x64);
             object[0x1085] = (*(u8 **)(m + 0x20))[0xc2];
             object[0x1084] = (*(u8 **)(m + 0x20))[0xc2];
         } else if (s == 0x65) {
-            fn_800A41D8(object, 0x67, 0x65);
+            NewPlayerCharacter(object, 0x67, 0x65);
             m = *(u8 **)(object + 0x64);
             object[0x1085] = (*(u8 **)(m + 0x20))[0xc2];
             object[0x1084] = (*(u8 **)(m + 0x20))[0xc2];
@@ -5836,7 +5836,7 @@ s32 Action_RemoveThrownForceObjects(void *sys, void *process, struct gameaiscrip
 
     for (i = 0; i < lbl_80408888; i++, obj += 0x1f4) {
         if (*(s32 *)(obj + 0x128) < 0 && *(void **)(obj + 0x1a8) == (void *)PartKill_ForceThrow)
-            fn_80074880(obj, 0);
+            KillPart(obj, 0);
     }
     return 1;
 }
@@ -5982,9 +5982,9 @@ s32 Action_UseCurrentSpeed(void *sys, void *process, struct gameaiscript_packet_
             *(u32 *)(object + 0xf24) |= 0x4000;
             if (snap == 0)
                 return 1;
-            fn_80098190(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), object + 0x6c, (s8)object[0x601],
+            ComplexSockPosition(*(s32 *)((u8 *)lbl_80409410 + 0x2dc), object + 0x6c, (s8)object[0x601],
                 *(s16 *)(object + 0x602), object + 0x600);
-            fn_80098858(*(u8 **)(object + 0xeec) + 0x14c);
+            ComplexSockAngles(*(u8 **)(object + 0xeec) + 0x14c);
         }
         if (snap != 0)
             CurrentStart(object, 1, 1);
@@ -6088,8 +6088,8 @@ s32 Action_SetVisibility(void *sys, void *process, struct gameaiscript_packet_s 
             else if (NuStrIStr(params[i], str_Bool_FALSE) != 0)
                 on = 0;
         }
-        if (fn_800130F4(special) != 0)
-            fn_80013200(special, on);
+        if (NuSpecialExists(special) != 0)
+            NuSpecialSetVisibility(special, on);
     }
     return 1;
 }
@@ -6173,7 +6173,7 @@ s32 Action_CameraShake(void *sys, void *process, struct gameaiscript_packet_s *p
             else if ((p = NuStrIStr(params[i], str_ScriptParam_SpeedEq)) != 0)
                 speed = AIParamToFloat(packet, p + 6);
         }
-        fn_800B02E0(MenuHeader, mul, duration, speed);
+        NewGameCameraShake(MenuHeader, mul, duration, speed);
     }
     return 1;
 }
@@ -6183,7 +6183,7 @@ s32 Action_ResetGameCamera(void *sys, void *process, struct gameaiscript_packet_
     char **params, s32 count, s32 firstTime)
 {
     if (firstTime != 0) {
-        fn_800AFF58(MenuHeader);
+        ResetGameCamera(MenuHeader);
     }
     return 1;
 }
@@ -6202,7 +6202,7 @@ s32 Action_PlayCutScene(void *sys, void *process, struct gameaiscript_packet_s *
                 name = p + 5;
         }
         if (name != 0 && FindCutScene(name) != -1)
-            fn_8011E9C4();
+            NewCutScene();
     }
     return 1;
 }
@@ -6247,7 +6247,7 @@ s32 Action_SetHint(void *sys, void *process, struct gameaiscript_packet_s *packe
             if ((p = NuStrIStr(params[i], str_ScriptParam_ID)) != 0)
                 id = AIParamToFloat(packet, p + 3);
         }
-        fn_800D875C(id, 0);
+        SetHint(id, 0);
     }
     return 1;
 }
@@ -6265,7 +6265,7 @@ s32 Action_SetHintComplete(void *sys, void *process, struct gameaiscript_packet_
             if ((p = NuStrIStr(params[i], str_ScriptParam_ID)) != 0)
                 id = AIParamToFloat(packet, p + 3);
         }
-        fn_800D99C8(id);
+        SetHintComplete(id);
     }
     return 1;
 }
@@ -6310,7 +6310,7 @@ s32 Action_SetAnimation(void *sys, void *process, struct gameaiscript_packet_s *
         if (count == 1)
             anim = FindAnimIX(*(s32 *)(object + 0x64), params[0]);
         if (anim != -1)
-            fn_80095558(object + 8, anim);
+            ResetAnimPacket(object + 8, anim);
     }
     return 1;
 }
@@ -6325,7 +6325,7 @@ s32 Action_AnimTimeRandom(void *sys, void *process, void *arg2) {
         if (temp_r4 != NULL) {
             temp_r4_2 = *temp_r4;
             if (temp_r4_2 != NULL) {
-                fn_800955A8((*(s32 *)((s8 *)(temp_r4_2) + (0x60))), temp_r4_2 + 8);
+                SetAnimTimeRandom((*(s32 *)((s8 *)(temp_r4_2) + (0x60))), temp_r4_2 + 8);
             }
         }
     }
@@ -6335,7 +6335,7 @@ s32 Action_AnimTimeRandom(void *sys, void *process, void *arg2) {
 
 s32 Action_LockDoor(void *sys, void *process, void *packet, s32 *arg3, s32 arg4, s32 arg5) {
     if ((arg5 != 0) && (arg4 != 0)) {
-        fn_80108710(*arg3, 0);
+        LockDoor(*arg3, 0);
     }
     return 1;
 }
@@ -6343,7 +6343,7 @@ s32 Action_LockDoor(void *sys, void *process, void *packet, s32 *arg3, s32 arg4,
 
 s32 Action_UnLockDoor(void *sys, void *process, void *packet, s32 *arg3, s32 arg4, s32 arg5) {
     if ((arg5 != 0) && (arg4 != 0)) {
-        fn_801087C4(*arg3, 0);
+        UnLockDoor(*arg3, 0);
     }
     return 1;
 }
@@ -6471,7 +6471,7 @@ s32 Action_SetObstacleChainPhase(void *sys, void *process, struct gameaiscript_p
                 obstacle = ((u8 *(*)(void *, char *))FindObstacle)(lbl_80409410, params[i]);
         }
         if (obstacle != 0 && (chain = (s8)obstacle[0x71]) != -1)
-            fn_80105500(lbl_80409410, chain, phase - 1, 0);
+            SetObstacleChainPhase(lbl_80409410, chain, phase - 1, 0);
     }
     return 1;
 }
@@ -6488,7 +6488,7 @@ s32 Action_EndLoopingAnimation(void *sys, void *process, struct gameaiscript_pac
         for (i = 0; i < count; i++)
             name = params[i];
         if (name != 0 && (obstacle = ((void *(*)(void *, char *))FindObstacle)(lbl_80409410, name)) != 0)
-            fn_80108930(obstacle, 0, 0);
+            FreeObstacleChainAnims(obstacle, 0, 0);
     }
     return 1;
 }
@@ -6633,7 +6633,7 @@ s32 Action_ResetContext(void *sys, void *process, struct gameaiscript_packet_s *
             }
         }
         if (target != 0) {
-            fn_800ABA78(target);
+            ClearPlayerContext(target);
             ResetPlayerContexts(*(void **)(target + 0xeec));
         }
     }
@@ -6755,7 +6755,7 @@ s32 Action_SetTaggable(void *sys, void *process, struct gameaiscript_packet_s *p
             }
             if (target != 0) {
                 if (off != 0 && (*(u32 *)(target + 0x20c) & 0x01000000)) {
-                    if (fn_800EC9B8(target, tagger) == 0)
+                    if (TagCharacter(target, tagger) == 0)
                         off = 0;
                     fn_800ABCC8();
                 }
@@ -6867,7 +6867,7 @@ s32 Action_TagCharacter(void *sys, void *process, struct gameaiscript_packet_s *
                     tagger = (void *)GetNamedGameObject(sys, p + 7, 0);
             }
             if (target != 0) {
-                fn_800EC9B8(target, tagger);
+                TagCharacter(target, tagger);
                 fn_800ABCC8();
             }
         }
@@ -6934,7 +6934,7 @@ s32 Action_SetForceBack(void *sys, void *process, struct gameaiscript_packet_s *
         }
         if (enable != 0) {
             if (target != 0)
-                fn_80103F70(target, force);
+                SetForceBack(target, force);
         } else {
             fn_80103F64();
         }
@@ -7049,7 +7049,7 @@ struct FpMoveView {
 
 
 #define AI (*(struct FpMoveView **)(*(u8 **)(sys + 0x1380) + 4))
-s32 Action_FollowPlayer_Level(u8 *sys, void *processor, u8 *packet, s32 *params, s32 count, s32 firstTime)
+s32 Action_GameFollowPlayer(u8 *sys, void *processor, u8 *packet, s32 *params, s32 count, s32 firstTime)
 {
     s32 i;
     u8 *target;

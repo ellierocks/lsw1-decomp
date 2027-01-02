@@ -8,13 +8,13 @@ extern struct NUGAMEOBJECT_s* lbl_80409430;
 
 extern s32 lbl_8040912C;
 
-extern s32 fn_800A8DAC(void*, void*, void*, void*, void*, void*, struct NUGAMEOBJECT_s*, u32);
+extern s32 GameDrawCharacterModel(void*, void*, void*, void*, void*, void*, struct NUGAMEOBJECT_s*, u32);
 
-extern void fn_800AA4A8(struct NUGAMEOBJECT_s*);
+extern void DrawParaphernalia(struct NUGAMEOBJECT_s*);
 
-void fn_800B9D44(void *);
+void GameSetMusicVolume(void *);
 
-void fn_800B9DC8(void *);
+void GameSetSoundVolume(void *);
 
 extern char lbl_803E0298[];
 
@@ -47,7 +47,7 @@ struct CRROOTDATA_s {
     char pad27C[0x20];
 };
 
-void fn_800AC7AC();
+void StoreInitialOffsetRootFn();
 
 void NuHGobjEvalAnim2Root(void *hgobj, void *anim, f32 time, s32 njanims, void *janim, void *mtx_array, void *rootfn, void *rootdata);
 
@@ -101,9 +101,9 @@ struct NULEVELAVAILABILITY_s {
     } levels[0];
 };
 
-s32 fn_800AC340(s32);
+s32 CollectIndex(s32);
 
-s32 fn_800CC764(s32);
+s32 EpisodeComplete(s32);
 
 struct NUCHARACTERAVAILABILITY_s {
     char pad0[0x1EC];
@@ -112,7 +112,7 @@ struct NUCHARACTERAVAILABILITY_s {
 
 s32 APILoadCharacterModels(s32, s32, s32 *, s32 *, s32);
 
-s32 (*fn_80009970(const char *, s32))();
+s32 (*NuDebugMsgProlog(const char *, s32))();
 
 extern s32 lbl_80408F6C;
 
@@ -122,13 +122,13 @@ extern s32 lbl_80408F7C;
 
 extern s32 lbl_80408F80;
 
-s32 fn_8006F8B0();
+s32 rtlDynamicAlloc();
 
-void fn_80071A70(s32, s32);
+void rtlDynamicSetType(s32, s32);
 
-void fn_80071B78(s32, f32, f32);
+void rtlDynamicSetRadii(s32, f32, f32);
 
-void fn_80071C04(s32, f32 *, s32);
+void rtlDynamicSetColours(s32, f32 *, s32);
 
 extern struct NUGAMEOBJECT_s *gPlayer1Pointer[];
 
@@ -136,17 +136,17 @@ extern f32 lbl_802DA01C[];
 
 u64 __lshrdi3();
 
-void fn_800868B4(void *, void *);
+void AddToAIGroup(void *, void *);
 
-s32 fn_8008F180(void *, u8, f32, f32, f32);
+s32 CreateAIGroup(void *, u8, f32, f32, f32);
 
-void *fn_800A55D4(u8, s32);
+void *AddCreature(u8, s32);
 
 extern f32 lbl_8019FB9C[];
 
 extern s32 lbl_80408FB4;
 
-s32 fn_800B9ED4(void);
+s32 qrand(void);
 
 extern f32 lbl_80408E9C;
 
@@ -156,13 +156,13 @@ static inline void creatureResetTimer(char *obj)
 {
     *(s16 *)(obj + 0x50) = 1;
     *(f32 *)(obj + 0x24) = 0.0f;
-    *(f32 *)(obj + 0x28) = (f32)fn_800B9ED4() * 1.5259022e-05f * 7.0f + 8.0f;
+    *(f32 *)(obj + 0x28) = (f32)qrand() * 1.5259022e-05f * 7.0f + 8.0f;
     *(f32 *)(obj + 0x20) = 0.0f;
 }
 
 void ResetPlayerContexts(void *);
 
-void fn_80103EA8(void *);
+void ResetForceGlow(void *);
 
 struct CRVEC_s { f32 x, y, z; };
 
@@ -170,13 +170,13 @@ extern struct CRVEC_s lbl_801D5964;
 
 extern f32 lbl_8040902C;
 
-void fn_80095558(void *, s32);
+void ResetAnimPacket(void *, s32);
 
-void fn_800955A8(void *, void *);
+void SetAnimTimeRandom(void *, void *);
 
-void fn_800ABC50(void *);
+void SetGameObjectCharacterData(void *);
 
-void fn_800ABEB0(void *, s32);
+void ResetCharacterIdle(void *, s32);
 
 struct CRPKT_s {
     char pad0[0x144];
@@ -191,7 +191,7 @@ struct CRPKT_s {
     u8 b7E6;
 };
 
-void fn_80098190(void *, void *, s32, s32, void *);
+void ComplexSockPosition(void *, void *, s32, s32, void *);
 
 void *memset(void *, s32, u32);
 
@@ -203,7 +203,7 @@ void fn_8001AF60(s32);
 
 void fn_8001AF70(void);
 
-s32 fn_800BA014(s32, void *);
+s32 Draw3DObjectMtx(s32, void *);
 
 s32 fn_800CF9D8(void *, s32, void *, f32);
 
@@ -227,15 +227,15 @@ struct CRPKT_AA178_s {
     } mats[1];
 };
 
-s32 fn_800952D8(s32);
+s32 APICharacterLoaded(s32);
 
 s32 fn_8009D158(void);
 
 void fn_8009D160(void *, s32, s32, s32);
 
-s32 fn_800B2ED4(void);
+s32 GetMenuID(void);
 
-void fn_800AC85C(void);
+void LoadSingleCharacter(void);
 
 extern s32 gDebugLevelStreamingEnabled;
 
@@ -251,15 +251,15 @@ extern f32 lbl_8040B020;
 
 void fn_8000D134(void *, void *, void *);
 
-void NuSpecialFindMultiWC(void *, void *);
+void NuSpecialDrawAt(void *, void *);
 
-s32 fn_800130F4(void *);
+s32 NuSpecialExists(void *);
 
-s32 fn_80095630(void *, s32, s32, s32);
+s32 AnimPlaying(void *, s32, s32, s32);
 
-void fn_800A9794(struct NUGAMEOBJECT_s *, s32);
+void DrawWeapons(struct NUGAMEOBJECT_s *, s32);
 
-void fn_800F78FC(void *, s32, f32, f32);
+void DrawForceGlowSprite(void *, s32, f32, f32);
 
 extern u8 lbl_801D59C6[];
 
@@ -283,11 +283,11 @@ static inline void drawExtra100(struct NUGAMEOBJECT_s *arg0, s32 arg1)
         s8 idx = *(s8 *)((char *)arg0->characterData->config + 0xDE);
         if (idx != -1 && ((struct CRCHARMODEL_s *)arg0->characterModel)->parts[idx] != NULL) {
             mtx = *(struct CRMTX_s *)((char *)arg0->playerPacket + (idx << 6) + 0x194);
-            fn_800BA014(0x100, &mtx);
+            Draw3DObjectMtx(0x100, &mtx);
             if (arg1 != 0) {
                 fn_800CF9D8(&mtx, (u8)arg0->unk1064[0x1B], &mtx2, *(f32 *)((char *)arg0 + 0x1040));
                 fn_8001AF60(0);
-                fn_800BA014(0x100, &mtx2);
+                Draw3DObjectMtx(0x100, &mtx2);
                 fn_8001AF70();
             }
         }
@@ -296,9 +296,9 @@ static inline void drawExtra100(struct NUGAMEOBJECT_s *arg0, s32 arg1)
 
 f32 NuSinApprox(s32);
 
-s32 fn_80095AF8(s32, s32, s32 *);
+s32 InModelList(s32, s32, s32 *);
 
-void fn_800D6968(s32, f32, s32, f32, s32, f32, f32, f32, f32);
+void DrawPlayerIcon(s32, f32, s32, f32, s32, f32, f32, f32, f32);
 
 struct CRPOS2_s {
     f32 x;
@@ -373,9 +373,9 @@ struct cr_char_entry_s {
     u8 pad24[0x24];
 };
 
-extern void fn_80103988(void);
+extern void Move_DEFAULT(void);
 
-extern void fn_801039D0(void);
+extern void Animate_DEFAULT(void);
 
 extern struct cr_char_data_s lbl_801D2CE4;
 
@@ -463,9 +463,9 @@ static inline s32 fn_800A2A9C_should_skip(struct NUGAMEOBJECT_s *obj, s32 j)
     switch (*(s16 *)((char *)obj + 0x1074)) {
     case 0xF:
         if (j == 6
-            && fn_80095630((char *)obj + 8, 1, 1, 0) == 0
-            && fn_80095630((char *)obj + 8, 5, 1, 0) == 0
-            && fn_80095630((char *)obj + 8, 0xD, 1, 0) == 0) {
+            && AnimPlaying((char *)obj + 8, 1, 1, 0) == 0
+            && AnimPlaying((char *)obj + 8, 5, 1, 0) == 0
+            && AnimPlaying((char *)obj + 8, 0xD, 1, 0) == 0) {
             return 1;
         }
         break;
@@ -484,7 +484,7 @@ struct cr_plane_s {
     struct creature_vec_s dir;
 };
 
-extern s32 fn_800D01C4(struct creature_vec_s *, struct creature_vec_s *, struct creature_vec_s *, struct creature_vec_s *, f32 *, f32);
+extern s32 OnOrInsidePlane(struct creature_vec_s *, struct creature_vec_s *, struct creature_vec_s *, struct creature_vec_s *, f32 *, f32);
 
 extern struct cr_plane_s lbl_803E8310;
 
@@ -613,19 +613,19 @@ struct cr_obj_41d8_s {
 
 extern f32 lbl_804097B0;
 
-extern void fn_800A3650(void *);
+extern void InitPlayerAI(void *);
 
-extern s32 fn_801261FC(void *, s32);
+extern s32 ReleaseForce(void *, s32);
 
-extern void fn_800D4D64(void *);
+extern void ScaleGameObject(void *);
 
-extern void fn_800D5090(void *);
+extern void GetTopBot(void *);
 
-extern void fn_800D4CD0(void *);
+extern void GameObjectDimensions(void *);
 
 extern void InitPlayerShadow(void *);
 
-extern void fn_80126F7C(void *);
+extern void ResetForceLineOfSight(void *);
 
 extern f32 lbl_8019FEDC[];
 
@@ -639,11 +639,11 @@ extern s32 lbl_804091F8;
 
 s32 NuSpecialFind(s32, s32 *, s32 *, s32);
 
-s32 fn_800AC020(s32, f32);
+s32 NewBuzz(s32, f32);
 
 extern const f32 lbl_8019FEE0[];
 
-void fn_800AB8C8(void);
+void StoreProgressAICharacter(void);
 
 extern s32 lbl_803E8284[];
 
@@ -653,7 +653,7 @@ extern f32 lbl_8019FF0C[];
 
 extern s32 lbl_8040AF5C;
 
-s32 fn_800D05E0(void *);
+s32 RemoveGameObject(void *);
 
 extern f32 lbl_8019FE90[];
 
@@ -687,7 +687,7 @@ extern const f32 lbl_8019FED4[];
 
 extern const f32 lbl_8019FED8[];
 
-void fn_800D4D64(void *);
+void ScaleGameObject(void *);
 
 s32 NuCameraCalcFrustrumPlanes(void *);
 
@@ -810,15 +810,15 @@ extern struct levels_state_preset lbl_8040B048[];
 extern struct levels_state_short lbl_8040B024[];
 
 /* Forward declarations for retail .text order */
-void fn_800A20AC(void);
+void RestoreOptions(void);
 
-void fn_800A2100(void);
+void InitGameCData(void);
 
-void fn_800A2370(void);
+void CalculateInitialRootPos(void);
 
-void fn_800A2A9C(void);
+void DrawLocatorShadows(void);
 
-void fn_800A2D48(char *obj);
+void SetBOB(char *obj);
 
 void fn_800A30A8(char *obj, s32 unused);
 
@@ -826,47 +826,47 @@ void fn_800A3224(char *obj);
 
 void CurrentStart(char *obj, s32 force, s32 tilt);
 
-void fn_800A41D8(struct cr_obj_41d8_s *obj, s32 charId, s32 mode);
+void NewPlayerCharacter(struct cr_obj_41d8_s *obj, s32 charId, s32 mode);
 
-void fn_800A474C(void);
+void InitPlayerSabreLights(void);
 
-void fn_800A4C78(char *arg0);
+void InitAICreatures(char *arg0);
 
 void fn_800A5C64(char *obj);
 
-void fn_800A616C(struct NUGAMEOBJECT_s *obj);
+void KeepGunshipOnScreen(struct NUGAMEOBJECT_s *obj);
 
 s32 fn_800A8FF4(void);
 
-void fn_800AA178(char *arg0, s32 arg1);
+void DrawShield(char *arg0, s32 arg1);
 
-void fn_800AA2F4(char *arg0, s32 arg1);
+void DrawThingy(char *arg0, s32 arg1);
 
 void fn_800AA92C(void);
 
 void fn_800AAA2C(char *arg0, s32 arg1, struct CRMTX_s *arg2, struct CRMTX_s *arg3);
 
-s32 fn_800AAC04(struct nuvec_s *outPos, struct sockposition_s *outInfo);
+s32 AveragePlayerPos(struct nuvec_s *outPos, struct sockposition_s *outInfo);
 
-void *fn_800AAD10(s32 id);
+void *CollectIDUnlocked(s32 id);
 
-void fn_800AAF44(s32 arg0, s32 arg1, s32 arg4, f32 farg0, f32 farg1, f32 farg2);
+void DrawCollection(s32 arg0, s32 arg1, s32 arg4, f32 farg0, f32 farg1, f32 farg2);
 
-void fn_800AB428(s32 force, s32 a, s32 b);
+void RememberPlayerIDs(s32 force, s32 a, s32 b);
 
 void fn_800AB534(void);
 
 void GameLoadCharacterModels(s32 arg0, s32 arg1);
 
-void fn_800AB85C(void);
+void ClearAICreatures(void);
 
-void fn_800AB98C(void *arg0);
+void AICreatureResumeScript(void *arg0);
 
-void fn_800AB9F4(void);
+void MakeMapModelList(void);
 
-s32 fn_800ABA50(void *arg0);
+s32 PlayerStartPos(void *arg0);
 
-s32 fn_800ABA78(void *arg0);
+s32 ClearPlayerContext(void *arg0);
 
 void fn_800ABB94(struct levels_abb94_s *arg0);
 
@@ -874,15 +874,15 @@ void fn_800ABCAC(void *arg0, s32 arg1);
 
 void fn_800ABCC8(void);
 
-void fn_800ABD50(void *arg0);
+void PlayerRumble(void *arg0);
 
-void fn_800ABDAC(void);
+void DrawGameObjects(void);
 
-void fn_800ABF60(u8* a);
+void ResetRumble(u8* a);
 
-void fn_800ABF7C(void *arg0);
+void UpdateRumble(void *arg0);
 
-void fn_800AC058(s32 arg0, s32 arg1);
+void NewBuzzFrames(s32 arg0, s32 arg1);
 
 f32 fn_800AC178(struct nuvec_s *arg0, f32 farg0, f32 farg1, f32 farg2);
 
@@ -890,13 +890,13 @@ void LoadCharacterScene(s32 *cursor, s32 *limit, struct nuhspecial_s *handle, ch
 
 s32 fn_800AC304(s32 arg0);
 
-void fn_800AC534(s32 arg0, s32 *arg1, s32 *arg2, s32 arg3);
+void GetJediDebris(s32 arg0, s32 *arg1, s32 *arg2, s32 arg3);
 
-s32 fn_800AC658(void *arg0);
+s32 AnakinGreenSabre(void *arg0);
 
-void fn_800AC698(struct levels_ac698_s *arg0);
+void DestroyCharacterScenes(struct levels_ac698_s *arg0);
 
-void fn_800AC728(void *arg0, s32 arg1, s32 arg2, s16 arg3);
+void PortalCreature(void *arg0, s32 arg1, s32 arg2, s16 arg3);
 
 static const char creatureSourceFile[] = "ngc_obj/../creature.c";
 
@@ -906,15 +906,15 @@ static const char permanentModels[] = "PERMANENT";
 
 static const char temporaryModels[] = "TEMPORARY";
 
-void fn_800A20AC(void)
+void RestoreOptions(void)
 {
     lbl_8040AFC8 = (s32) (s8) lbl_803E0298[0xA];
     lbl_8040AFCC = (s32) (s8) lbl_803E0298[0xB];
-    fn_800B9DC8(lbl_803E0298 + 4);
-    fn_800B9D44(lbl_803E0298 + 4);
+    GameSetSoundVolume(lbl_803E0298 + 4);
+    GameSetMusicVolume(lbl_803E0298 + 4);
 }
 
-void fn_800A2100(void)
+void InitGameCData(void)
 {
     s32 i;
     s32 a;
@@ -930,10 +930,10 @@ void fn_800A2100(void)
             lbl_801D2DD0[i].unk20 = &lbl_801D2CE4;
         }
         if (lbl_801D2DD0[i].unk14 == NULL) {
-            lbl_801D2DD0[i].unk14 = fn_80103988;
+            lbl_801D2DD0[i].unk14 = Move_DEFAULT;
         }
         if (lbl_801D2DD0[i].unk18 == NULL) {
-            lbl_801D2DD0[i].unk18 = fn_801039D0;
+            lbl_801D2DD0[i].unk18 = Animate_DEFAULT;
         }
         fn_800A2100_get_saber_info(i, &a, &b);
         {
@@ -944,7 +944,7 @@ void fn_800A2100(void)
     }
 }
 
-void fn_800A2370(void)
+void CalculateInitialRootPos(void)
 {
     char mtx[0x4000];
     struct CRROOTDATA_s root;
@@ -962,7 +962,7 @@ void fn_800A2370(void)
                     root.pos[0] = zero;
                     root.pos[1] = zero;
                     root.pos[2] = zero;
-                    NuHGobjEvalAnim2Root(set->hgobj, set->anims[j], zero, 0, 0, mtx, fn_800AC7AC, &root);
+                    NuHGobjEvalAnim2Root(set->hgobj, set->anims[j], zero, 0, 0, mtx, StoreInitialOffsetRootFn, &root);
                     *(f32 *)((char *)set->mtx[j] + 0x34) = root.pos[0];
                     *(f32 *)((char *)set->mtx[j] + 0x38) = root.pos[1];
                     *(f32 *)((char *)set->mtx[j] + 0x3C) = root.pos[2];
@@ -978,7 +978,7 @@ static const u32 unk_8019FA80[8] = {
     0, 0x42C60000, 0x3FC00000, 0x49F42400, 0x3F800000, 0x40A00000, 0x3D99999A, 0x3DCCCCCD,
 };
 
-void fn_800A2A9C(void)
+void DrawLocatorShadows(void)
 {
     s32 i;
     struct NUGAMEOBJECT_s *obj = lbl_80409430;
@@ -1032,7 +1032,7 @@ static const CreatureTbl2 lbl_8019FAFC __attribute__((section(".rodata"))) = { {
 
 static const CreatureTbl2 lbl_8019FB04 __attribute__((section(".rodata"))) = { { 0x13, 0x14 } };
 
-void fn_800A2D48(char *obj)
+void SetBOB(char *obj)
 {
     CreatureTbl6 a = lbl_8019FAB8;
     CreatureTbl8 b = lbl_8019FAD0;
@@ -1040,16 +1040,16 @@ void fn_800A2D48(char *obj)
     CreatureTbl2 d = lbl_8019FAFC;
     CreatureTbl2 e = lbl_8019FB04;
 
-    ((struct CreatureF28Bits *)(obj + 0xF28))->bit18 = fn_800B9ED4() <= 0x7FFF;
-    if (fn_800B9ED4() <= 0x7FFF) {
+    ((struct CreatureF28Bits *)(obj + 0xF28))->bit18 = qrand() <= 0x7FFF;
+    if (qrand() <= 0x7FFF) {
         *(u32 *)(obj + 0x1060) |= 0x10;
     }
     *(u32 *)(obj + 0x1060) = 1;
-    *(u32 *)(obj + 0x1060) |= 1 << a.v[fn_800B9ED4() / 10923];
-    *(u32 *)(obj + 0x1060) |= 1 << b.v[fn_800B9ED4() / 8192];
-    *(u32 *)(obj + 0x1060) |= 1 << c.v[fn_800B9ED4() / 21846];
-    *(u32 *)(obj + 0x1060) |= 1 << d.v[fn_800B9ED4() / 32768];
-    *(u32 *)(obj + 0x1060) |= 1 << e.v[fn_800B9ED4() / 32768];
+    *(u32 *)(obj + 0x1060) |= 1 << a.v[qrand() / 10923];
+    *(u32 *)(obj + 0x1060) |= 1 << b.v[qrand() / 8192];
+    *(u32 *)(obj + 0x1060) |= 1 << c.v[qrand() / 21846];
+    *(u32 *)(obj + 0x1060) |= 1 << d.v[qrand() / 32768];
+    *(u32 *)(obj + 0x1060) |= 1 << e.v[qrand() / 32768];
 }
 
 void ResetPlayerContexts(void *arg) {
@@ -1074,7 +1074,7 @@ void ResetPlayerContexts(void *arg) {
     *(s32 *)(obj + 0x620) = 0;
     *(u32 *)(*(char **)(obj + 0x61C) + 0x58) &= ~0x2000;
     *(s32 *)(obj + 0x690) = 0;
-    *(s8 *)(obj + 0x7E3) = fn_800B9ED4() / 32768;
+    *(s8 *)(obj + 0x7E3) = qrand() / 32768;
     *(s16 *)(obj + 0x79A) = 0;
     *(s8 *)(obj + 0x7CB) = 0;
     *(f32 *)(obj + 0x594) = 1000.0f;
@@ -1138,7 +1138,7 @@ void fn_800A30A8(char *obj, s32 unused) {
     *(s32 *)(obj + 0x694) = 0;
     *(s32 *)(obj + 0x698) = 0;
     *(s8 *)(obj + 0x7E6) = -1;
-    fn_80103EA8(obj);
+    ResetForceGlow(obj);
     *(f32 *)(obj + 0x824) = 0.0f;
     *(u32 *)(obj + 0x7B0) &= ~0x80000000;
     *(f32 *)(obj + 0x760) = 2000000.0f;
@@ -1154,12 +1154,12 @@ void fn_800A3224(char *obj) {
     if (*(u32 *)(obj + 0x208) & 0x400) {
         *(u8 *)(*(char **)(obj + 0xEEC) + 0x7E6) = 0;
     }
-    fn_800ABEB0(obj, 2);
-    fn_80095558(obj + 8, 1);
-    fn_800955A8(*(void **)(obj + 0x60), obj + 8);
+    ResetCharacterIdle(obj, 2);
+    ResetAnimPacket(obj + 8, 1);
+    SetAnimTimeRandom(*(void **)(obj + 0x60), obj + 8);
     *(u8 *)(obj + 0x286) = 0;
     *(u8 *)(obj + 0x285) = 0;
-    fn_800ABC50(obj);
+    SetGameObjectCharacterData(obj);
     *(f32 *)(obj + 0x102C) = 0.0f;
     *(u32 *)(obj + 0xF28) &= ~0x10;
     *(f32 *)(obj + 0x1044) = 0.0f;
@@ -1211,10 +1211,10 @@ struct Fn801DCA34Ent {
 };
 
 f32 fn_8005A470(void *, s32, f32, f32);
-s32 fn_800CFD80(void *, void *, void *);
-void fn_800D2C5C(void *, s32);
-s32 fn_80103914(void *);
-s32 fn_80103944(void *);
+s32 FindAnglesZX(void *, void *, void *);
+void GetSurfaceInfo(void *, s32);
+s32 UnderWater(void *);
+s32 IntersectWater(void *);
 extern struct nuvec_s lbl_801D597C;
 extern struct Fn801DCA34Ent lbl_801DCA34[];
 extern u16 lbl_8040B05C;
@@ -1226,7 +1226,7 @@ void InitPlayerShadow(void *arg0)
     f32 y = fn_8005A470(p + 0x6C, -1, 0.0f, 5.0f);
     *(f32 *)(p + 0x220) = y;
     if (y != 2e6f) {
-        fn_800D2C5C(p, 1);
+        GetSurfaceInfo(p, 1);
         if (lbl_801DCA34[*(s8 *)(p + 0x289)].f8) {
             *(f32 *)(*(u8 **)(p + 0xEEC) + 0x70C) = 1.0f;
         } else {
@@ -1237,7 +1237,7 @@ void InitPlayerShadow(void *arg0)
         } else {
             *(f32 *)(*(u8 **)(p + 0xEEC) + 0x710) = 0.0f;
         }
-        fn_800CFD80(p + 0xF48, 0, 0);
+        FindAnglesZX(p + 0xF48, 0, 0);
         {
             u16 a = lbl_8040B05C;
             u16 b = lbl_8040B05E;
@@ -1247,15 +1247,15 @@ void InitPlayerShadow(void *arg0)
             *(u16 *)(p + 0x106C) = b;
         }
     } else {
-        fn_800D2C5C(p, 0);
+        GetSurfaceInfo(p, 0);
         *(f32 *)(*(u8 **)(p + 0xEEC) + 0x70C) = 0.0f;
         *(f32 *)(*(u8 **)(p + 0xEEC) + 0x710) = 0.0f;
         *(u8 *)(p + 0x289) = 0;
         *(u8 *)(*(u8 **)(p + 0xEEC) + 0x7E7) = 0;
         *(struct nuvec_s *)(p + 0xF48) = lbl_801D597C;
     }
-    *(s8 *)(p + 0x28A) = fn_80103914(p);
-    *(s8 *)(p + 0x28B) = fn_80103944(p);
+    *(s8 *)(p + 0x28A) = UnderWater(p);
+    *(s8 *)(p + 0x28B) = IntersectWater(p);
     *(f32 *)(p + 0x224) = 2e6f;
     *(f32 *)(p + 0x228) = 2e6f;
     *(s8 *)(p + 0x287) = -1;
@@ -1268,7 +1268,7 @@ static const u32 unk_8019FB3C[10] = {
     0x41400000, 0xBF800000, 0x3F800000, 0, 0x3DCCCCCD, 0x7F7FFFFF,
 };
 
-void fn_800A41D8(struct cr_obj_41d8_s *obj, s32 charId, s32 mode)
+void NewPlayerCharacter(struct cr_obj_41d8_s *obj, s32 charId, s32 mode)
 {
     if (charId != obj->unk1074 && (u32)charId <= 0x84U && lbl_80408DF0->unk1C[charId] != -1) {
         s8 saved1085;
@@ -1300,7 +1300,7 @@ void fn_800A41D8(struct cr_obj_41d8_s *obj, s32 charId, s32 mode)
         saved7C = obj->unk7C;
         saved1084 = obj->unk1084;
 
-        fn_800A3650(obj);
+        InitPlayerAI(obj);
 
         obj->bF28.bit5 = savedF28_5;
         obj->unkF38 = savedF38;
@@ -1314,7 +1314,7 @@ void fn_800A41D8(struct cr_obj_41d8_s *obj, s32 charId, s32 mode)
         obj->playerPacket->unk7D6 = obj->characterData->config[0xC3];
         obj->playerPacket->unk7D7 = 4;
 
-        fn_801261FC(obj, 0);
+        ReleaseForce(obj, 0);
         fn_800A3224((char *)obj);
 
         obj->unk1087 = obj->characterData->config[0xE0];
@@ -1325,11 +1325,11 @@ void fn_800A41D8(struct cr_obj_41d8_s *obj, s32 charId, s32 mode)
         obj->unk101C = obj->unk1014;
         obj->unk1020 = obj->unk1018;
 
-        fn_800D4D64(obj);
-        fn_80095558(obj->unk8, -1);
+        ScaleGameObject(obj);
+        ResetAnimPacket(obj->unk8, -1);
         ResetPlayerContexts(obj->playerPacket);
-        fn_800D5090(obj);
-        fn_800D4CD0(obj);
+        GetTopBot(obj);
+        GameObjectDimensions(obj);
 
         obj->playerPacket->unk6F8 = 2.0f;
         obj->playerPacket->unk764 = lbl_8040902C;
@@ -1358,7 +1358,7 @@ void fn_800A41D8(struct cr_obj_41d8_s *obj, s32 charId, s32 mode)
             obj->unk7C = -1.0f;
         }
 
-        fn_80126F7C(obj);
+        ResetForceLineOfSight(obj);
 
         obj->unk1085 = saved1085;
         obj->bF28.bit7 = 0;
@@ -1377,35 +1377,35 @@ void fn_800A41D8(struct cr_obj_41d8_s *obj, s32 charId, s32 mode)
             obj->playerPacket->unk6E8 = lbl_804097B0;
         }
         if (obj->unk1074 == 0x75) {
-            fn_800A2D48((char *)obj);
+            SetBOB((char *)obj);
         } else if (obj->unk1074 == 0x43) {
-            obj->bF28.bit18 = fn_800B9ED4() <= 0x7FFF;
+            obj->bF28.bit18 = qrand() <= 0x7FFF;
         }
     }
 }
 
-void fn_800A474C(void)
+void InitPlayerSabreLights(void)
 {
     s32 i;
     s32 id;
 
     for (i = 0; i < 2; i++) {
         if (gPlayer1Pointer[i] != NULL) {
-            *(s32 *)((char *)gPlayer1Pointer[i]->playerPacket + 0x820) = fn_8006F8B0();
+            *(s32 *)((char *)gPlayer1Pointer[i]->playerPacket + 0x820) = rtlDynamicAlloc();
             id = *(s32 *)((char *)gPlayer1Pointer[i]->playerPacket + 0x820);
             if (id != -1) {
                 lbl_802DA01C[0] = (u32)((u8 *)gPlayer1Pointer[i]->characterData->config)[0xC5] / 255.0f;
                 lbl_802DA01C[1] = (u32)((u8 *)gPlayer1Pointer[i]->characterData->config)[0xC6] / 255.0f;
                 lbl_802DA01C[2] = (u32)((u8 *)gPlayer1Pointer[i]->characterData->config)[0xC7] / 255.0f;
-                fn_80071A70(id, 2);
-                fn_80071C04(id, lbl_802DA01C, 0);
-                fn_80071B78(id, 0.0f, 1.25f);
+                rtlDynamicSetType(id, 2);
+                rtlDynamicSetColours(id, lbl_802DA01C, 0);
+                rtlDynamicSetRadii(id, 0.0f, 1.25f);
             }
         }
     }
 }
 
-void fn_800A4C78(char *arg0) {
+void InitAICreatures(char *arg0) {
     s32 i;
     s32 j;
     s32 r27;
@@ -1424,7 +1424,7 @@ void fn_800A4C78(char *arg0) {
             zero = lbl_8019FB9C[0];
             do {
                 if ((u32)((u64)*(u32 *)(e + 0x60) >> j) & 1) {
-                    obj = fn_800A55D4(*(u8 *)(e + 0x5D), 1);
+                    obj = AddCreature(*(u8 *)(e + 0x5D), 1);
                     if (obj != NULL) {
                         lvl = lbl_80408DF0;
                         *(u32 *)(obj + 0x20C) &= ~0x80000;
@@ -1442,11 +1442,11 @@ void fn_800A4C78(char *arg0) {
                         }
                         *(s8 *)(obj + 0x346) = i;
                         if (j == 0 && *(u8 *)(e + 0x5E) > 1 && *(f32 *)(e + 0x94) == zero) {
-                            r27 = fn_8008F180(arg0, *(u8 *)(e + 0x5F), *(f32 *)(e + 0x64), *(f32 *)(e + 0x68),
+                            r27 = CreateAIGroup(arg0, *(u8 *)(e + 0x5F), *(f32 *)(e + 0x64), *(f32 *)(e + 0x68),
                                 *(f32 *)(*(char **)(*(char **)(obj + 0x64) + 0x20) + 0x18));
                         }
                         if (r27 != 0) {
-                            fn_800868B4((void *)r27, obj);
+                            AddToAIGroup((void *)r27, obj);
                         }
                         *(s32 *)(obj + 0x398) = *(s32 *)(e + 0x80);
                         *(s32 *)(obj + 0x39C) = *(s32 *)(e + 0x84);
@@ -1460,7 +1460,7 @@ void fn_800A4C78(char *arg0) {
     }
 }
 
-/* Retail .rodata 0x8019FB94..0x8019FC20 (asm-only fn_800A489C, fn_800A4C78 extern zero, and unmatched pools). */
+/* Retail .rodata 0x8019FB94..0x8019FC20 (asm-only InitPlayers, InitAICreatures extern zero, and unmatched pools). */
 static const u32 unk_8019FB94[3] = {
     0x7F7FFFFF, 0, 0,
 };
@@ -1665,9 +1665,9 @@ void ResetAICreature(struct cr_ai_obj_s *obj, struct cr_aisys_s *aisys)
         void *portal;
         s16 room;
 
-        fn_800A3650(obj);
+        InitPlayerAI(obj);
         fn_800A3224((char *)obj);
-        ((void (*)(void *, s32))fn_801261FC)(obj, 0);
+        ((void (*)(void *, s32))ReleaseForce)(obj, 0);
         ResetPlayerContexts(obj->pkt);
 
         cd = obj->charData;
@@ -1729,8 +1729,8 @@ void ResetAICreature(struct cr_ai_obj_s *obj, struct cr_aisys_s *aisys)
         obj->f40A = 0xFF;
         obj->f340 = -1;
         AISysGetCharacterPathPos(*(void **)((u8 *)lbl_80409410 + 0x2E8), obj, obj->f2A0, 0xFF, obj->f285);
-        fn_80095558(obj->f08, 1);
-        fn_800955A8(obj->f60, obj->f08);
+        ResetAnimPacket(obj->f08, 1);
+        SetAnimTimeRandom(obj->f60, obj->f08);
 
         obj->pos320 = obj->pos;
         obj->f32C = 0.0f;
@@ -1796,7 +1796,7 @@ typedef struct {
 static inline void resetIdleHelper(char *obj, s32 mode) {
     *(s16 *)(obj + 0x50) = 1;
     *(f32 *)(obj + 0x24) = 0.0f;
-    *(f32 *)(obj + 0x28) = (f32)fn_800B9ED4() * 1.5259022e-05f * 7.0f + 8.0f;
+    *(f32 *)(obj + 0x28) = (f32)qrand() * 1.5259022e-05f * 7.0f + 8.0f;
     if (mode > 0) {
         *(f32 *)(obj + 0x20) = 0.0f;
         if (mode > 1) {
@@ -1825,7 +1825,7 @@ void fn_800A5A3C(char *obj) {
 
     retry:
         if (count > 1) {
-            i = fn_800B9ED4() / ((0xFFFF / count) + 1);
+            i = qrand() / ((0xFFFF / count) + 1);
         } else {
             i = 0;
         }
@@ -1841,7 +1841,7 @@ void fn_800A5A3C(char *obj) {
             repeats = min;
             max = entry->max;
             if (max > 0 && max > repeats) {
-                repeats += fn_800B9ED4() / ((0xFFFF / (max - repeats)) + 1);
+                repeats += qrand() / ((0xFFFF / (max - repeats)) + 1);
             }
         }
         *(s16 *)(obj + 0x52) = *(s16 *)(obj + 0x50);
@@ -1893,7 +1893,7 @@ static const u32 unk_8019FC44[4] = {
     0x546F6767, 0x6C654368, 0x61720000, 0,
 };
 
-void fn_800A616C(struct NUGAMEOBJECT_s *obj)
+void KeepGunshipOnScreen(struct NUGAMEOBJECT_s *obj)
 {
     struct creature_vec_s v0;
     struct creature_vec_s rot;
@@ -1906,22 +1906,22 @@ void fn_800A616C(struct NUGAMEOBJECT_s *obj)
     v0 = *vel;
     speed = *(f32 *)((char *)obj->characterData->config + 0x18) * 5.0f;
     count = 0.0f;
-    if (fn_800D01C4(pos, &lbl_803E8340.pos, &lbl_803E8340.dir, NULL, NULL, 0.0f)) {
+    if (OnOrInsidePlane(pos, &lbl_803E8340.pos, &lbl_803E8340.dir, NULL, NULL, 0.0f)) {
         NuVecRotateY(&rot, &lbl_803E8388, 0x6000);
         fn_800A616C_project_vel(&out, vel, &rot, speed);
         count += 1.0f;
     }
-    if (fn_800D01C4(pos, &lbl_803E8328.pos, &lbl_803E8328.dir, NULL, NULL, 0.0f)) {
+    if (OnOrInsidePlane(pos, &lbl_803E8328.pos, &lbl_803E8328.dir, NULL, NULL, 0.0f)) {
         NuVecRotateY(&rot, &lbl_803E8388, 0xA000);
         fn_800A616C_project_vel(&out, vel, &rot, speed);
         count += 1.0f;
     }
-    if (fn_800D01C4(pos, &lbl_803E8310.pos, &lbl_803E8310.dir, NULL, NULL, 0.0f)) {
+    if (OnOrInsidePlane(pos, &lbl_803E8310.pos, &lbl_803E8310.dir, NULL, NULL, 0.0f)) {
         NuVecRotateY(&rot, &lbl_803E8388, 0x2000);
         fn_800A616C_project_vel(&out, vel, &rot, speed);
         count += 1.0f;
     }
-    if (fn_800D01C4(pos, &lbl_803E8358.pos, &lbl_803E8358.dir, NULL, NULL, 0.0f)) {
+    if (OnOrInsidePlane(pos, &lbl_803E8358.pos, &lbl_803E8358.dir, NULL, NULL, 0.0f)) {
         NuVecRotateY(&rot, &lbl_803E8388, 0xE000);
         fn_800A616C_project_vel(&out, vel, &rot, speed);
         count += 1.0f;
@@ -1943,14 +1943,14 @@ void MovePlayer_ROTATIONAL(void *);
 s32 NuAngAdd(s32, s32);
 s32 NuAngSub(s32, s32);
 s32 fn_8000ABDC(f32, f32);
-void fn_80094FA0(void *);
+void APIObjectVelocities(void *);
 s32 fn_800AFF48(void);
-void fn_800D3814(void *);
-s32 fn_800E83E4(void *);
-s32 fn_800E8B1C(void *);
-s32 fn_800EAD30(void *);
-s32 fn_801031E0(void *);
-s32 fn_80141E64(void *);
+void GameObjectOrigin(void *);
+s32 MovePlayer_POD(void *);
+s32 MovePlayer_DIRECTIONAL(void *);
+s32 MovePlayer_TWIST(void *);
+s32 ShoveSystemCheckGameObject(void *);
+s32 ChrisMovePlayer_JediStarFighter_Twist(void *);
 extern s32 gDebugLiftPlayerEnabled;
 extern struct nuvec_s lbl_801B0ECC;
 extern s32 lbl_803E0278[];
@@ -2244,7 +2244,7 @@ void MovePlayer(void *arg0_v) {
                     }
                 }
                 arg0->pl->ctrl->unk54 = arg0->unk43C;
-            } else if (lbl_80408F00 > -0.1f || lbl_80409118 != 0 || (lbl_80409410->unk19C == 0x15 && lbl_803E028C[0] == 5) || ((arg0->flags20C & 0x01000000) && (lbl_8040AFA8 == 2 || fn_800B2ED4() != -1))) {
+            } else if (lbl_80408F00 > -0.1f || lbl_80409118 != 0 || (lbl_80409410->unk19C == 0x15 && lbl_803E028C[0] == 5) || ((arg0->flags20C & 0x01000000) && (lbl_8040AFA8 == 2 || GetMenuID() != -1))) {
                 sx = 0.0f;
                 sp8.z = sx;
                 sp8.x = sx;
@@ -2325,17 +2325,17 @@ void MovePlayer(void *arg0_v) {
                 ctrl->f34 = ctrl->f28;
             }
             arg0->b107E = 2;
-            fn_801031E0(arg0);
+            ShoveSystemCheckGameObject(arg0);
             if (lbl_80409410->unk198 == 0x56 && (u32)((u16)arg0->s1074 - 0x54) <= 1U) {
-                fn_80141E64(arg0);
-            } else if (fn_800EAD30(arg0) == 0) {
+                ChrisMovePlayer_JediStarFighter_Twist(arg0);
+            } else if (MovePlayer_TWIST(arg0) == 0) {
                 s8 mode = arg0->pl->b7E5;
                 if (mode == 1) {
                     if (arg0->b351 == 1) {
                         goto do_rot;
                     }
                     if (lbl_804093C8 == 3) {
-                        fn_800E83E4(arg0);
+                        MovePlayer_POD(arg0);
                     } else if (!(arg0->flags20C & 0x01000000) && arg0->s1074 == 0x36) {
 do_rot:
                         MovePlayer_ROTATIONAL(arg0);
@@ -2345,10 +2345,10 @@ do_rot:
                 } else if (mode == 2) {
                     MovePlayer_PIVOT(arg0);
                 } else if (MovePlayer_CIRCLE(arg0) == 0) {
-                    fn_800E8B1C(arg0);
+                    MovePlayer_DIRECTIONAL(arg0);
                 }
             }
-            if ((arg0->flags20C & 0x01000000) && gDebugLiftPlayerEnabled != 0 && (ctrl->btn4 & 0x10) && fn_800B2ED4() == -1) {
+            if ((arg0->flags20C & 0x01000000) && gDebugLiftPlayerEnabled != 0 && (ctrl->btn4 & 0x10) && GetMenuID() == -1) {
                 if ((s32)arg0->pl->ctrl != fn_800AFF48() && arg0->b28F == 0) {
                     if (arg0->pl->b7D5 == 0) {
                         arg0->v6C.y += lbl_80408E9C * 1.5f;
@@ -2384,8 +2384,8 @@ do_rot:
                 arg0->v84.z = arg0->v78.z;
             }
         }
-        fn_80094FA0(arg0);
-        fn_800D3814(arg0);
+        APIObjectVelocities(arg0);
+        GameObjectOrigin(arg0);
     }
 }
 
@@ -2560,7 +2560,7 @@ static const u32 unk_8019FD18[6] = {
     0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x3F800000, 0xBF800000,
 };
 
-void fn_800AA178(char *arg0, s32 arg1)
+void DrawShield(char *arg0, s32 arg1)
 {
     struct CRMTX_s mtx;
     struct CRMTX_s mtx2;
@@ -2584,18 +2584,18 @@ void fn_800AA178(char *arg0, s32 arg1)
         scale.y = scale.z = scale.x;
         fn_8000DCE0(&mtx, &scale);
         NuMtxTranslate(&mtx, &((struct CRPKT_AA178_s *)*(void **)(arg0 + 0xEEC))->mats[idx].pos);
-        fn_800BA014(*(f32 *)(*(char **)(arg0 + 0xEEC) + 0x6B0) > 0.0f ? 4 : 3, &mtx);
+        Draw3DObjectMtx(*(f32 *)(*(char **)(arg0 + 0xEEC) + 0x6B0) > 0.0f ? 4 : 3, &mtx);
         if (arg1 != 0) {
             u8 *pFlag = (u8 *)(arg0 + 0x107F);
             fn_800CF9D8(&mtx, *pFlag, &mtx2, *(f32 *)(arg0 + 0x1040));
             fn_8001AF60(0);
-            fn_800BA014(*(f32 *)(*(char **)(arg0 + 0xEEC) + 0x6B0) > 0.0f ? 0x2C : 0x2B, &mtx2);
+            Draw3DObjectMtx(*(f32 *)(*(char **)(arg0 + 0xEEC) + 0x6B0) > 0.0f ? 0x2C : 0x2B, &mtx2);
             fn_8001AF70();
         }
     }
 }
 
-void fn_800AA2F4(char *arg0, s32 arg1)
+void DrawThingy(char *arg0, s32 arg1)
 {
     struct CRMTX_s mtx0;
     struct CRMTX_s mtx;
@@ -2631,39 +2631,39 @@ void fn_800AA2F4(char *arg0, s32 arg1)
             }
         }
         if (id1 != -1) {
-            fn_800BA014(id1, &mtx);
+            Draw3DObjectMtx(id1, &mtx);
         }
         if (arg1 != 0 && id2 != -1) {
             u8 *pFlag = (u8 *)(arg0 + 0x107F);
             fn_800CF9D8(&mtx, *pFlag, &mtx2, *(f32 *)(arg0 + 0x1040));
             fn_8001AF60(0);
-            fn_800BA014(id2, &mtx2);
+            Draw3DObjectMtx(id2, &mtx2);
             fn_8001AF70();
         }
     }
 }
 
-void fn_800AA4A8(struct NUGAMEOBJECT_s *arg0)
+void DrawParaphernalia(struct NUGAMEOBJECT_s *arg0)
 {
     fn_800AAA2C(lbl_80409410, *(s16 *)((char *)arg0 + 0x1074),
         (struct CRMTX_s *)((char *)arg0 + 0xC8),
         arg0->drawMatrixEnabled ? (struct CRMTX_s *)((char *)arg0 + 0x148) : NULL);
     if (*(f32 *)((char *)arg0->playerPacket + 0x6BC) > 0.0f) {
-        fn_800A9794(arg0, arg0->drawMatrixEnabled);
+        DrawWeapons(arg0, arg0->drawMatrixEnabled);
     }
     if (*(f32 *)((char *)arg0->playerPacket + 0x6AC) > 0.0f ||
         *(f32 *)((char *)arg0->playerPacket + 0x6B0) > 0.0f) {
-        fn_800AA178((char *)arg0, arg0->drawMatrixEnabled);
+        DrawShield((char *)arg0, arg0->drawMatrixEnabled);
     }
     if (*(f32 *)((char *)arg0->playerPacket + 0x6B4) > 0.0f) {
-        fn_800AA2F4((char *)arg0, arg0->drawMatrixEnabled);
+        DrawThingy((char *)arg0, arg0->drawMatrixEnabled);
     }
     {
         char *pkt = (char *)arg0->playerPacket;
         f32 t = *(f32 *)(pkt + 0x740);
         if (t > 0.0f && *(f32 *)(pkt + 0x74C) > 0.0f &&
             ((struct CRGAME774_s *)lbl_80409410)->entries[*(s16 *)(pkt + 0x7A8)].p != NULL) {
-            fn_800F78FC(pkt + 0x604, *(s16 *)(pkt + 0x7A8), *(f32 *)(pkt + 0x74C), t / lbl_80409808);
+            DrawForceGlowSprite(pkt + 0x604, *(s16 *)(pkt + 0x7A8), *(f32 *)(pkt + 0x74C), t / lbl_80409808);
         }
     }
     if (lbl_8040AFB8 == 0 && lbl_801D59C6[0] != 0 && *(s32 *)((char *)lbl_80409410 + 0x1774) != 0) {
@@ -2682,7 +2682,7 @@ void fn_800AA4A8(struct NUGAMEOBJECT_s *arg0)
                 struct CRMTX_s mtx;
                 struct CRMTX_s *capeMtx = (struct CRMTX_s *)((char *)arg0->playerPacket + 0x150);
                 void *reflMtx;
-                if (fn_80095630(&arg0->unk0[8], 0x4F, 1, 1) == 0) {
+                if (AnimPlaying(&arg0->unk0[8], 0x4F, 1, 1) == 0) {
                     *capeMtx = *(struct CRMTX_s *)((char *)arg0 + 0xC8);
                     *(f32 *)((char *)capeMtx + 0x40) =
                         (arg0->drawMatrixEnabled != 0 && (u8)arg0->unk1064[0x1B] == 2)
@@ -2693,7 +2693,7 @@ void fn_800AA4A8(struct NUGAMEOBJECT_s *arg0)
                            fn_800CF9D8(capeMtx, 2, &mtx, *(f32 *)((char *)capeMtx + 0x40)) != 0)
                               ? &mtx
                               : NULL;
-                fn_800A8DAC(set, &arg0->unk0[8], capeMtx, NULL, reflMtx, NULL, NULL, 1U);
+                GameDrawCharacterModel(set, &arg0->unk0[8], capeMtx, NULL, reflMtx, NULL, NULL, 1U);
             }
         }
     }
@@ -2706,13 +2706,13 @@ void fn_800AA92C(void)
 
     for (; i < lbl_8040B058; i++, object++) {
         if (!(object->motionFlags & 0x800)) {
-            object->drawResult = fn_800A8DAC(object->characterModel,
+            object->drawResult = GameDrawCharacterModel(object->characterModel,
                 (char*)object + 8, (char*)object + 0xC8,
                 (object->flagsF28 & 0x200) ? (char*)object + 0x108 : NULL,
                 object->drawMatrixEnabled ? (char*)object + 0x148 : NULL,
                 (char*)object->playerPacket + 0x194, object, object->drawFlags);
             if (object->drawResult) {
-                fn_800AA4A8(object);
+                DrawParaphernalia(object);
             }
             object->drawUpdated = 1;
             if (object->drawResult) {
@@ -2751,20 +2751,20 @@ void fn_800AAA2C(char *arg0, s32 arg1, struct CRMTX_s *arg2, struct CRMTX_s *arg
         special = NULL;
         break;
     }
-    if (fn_800130F4(special) != 0) {
+    if (NuSpecialExists(special) != 0) {
         if (arg2 != NULL) {
             if ((u32)arg2 & 0xF) {
                 aligned = *arg2;
                 arg2 = &aligned;
             }
-            NuSpecialFindMultiWC(special, arg2);
+            NuSpecialDrawAt(special, arg2);
         }
         if (arg3 != NULL) {
             if ((u32)arg3 & 0xF) {
                 aligned = *arg3;
                 arg3 = &aligned;
             }
-            NuSpecialFindMultiWC(special, arg3);
+            NuSpecialDrawAt(special, arg3);
         }
     }
 }
@@ -2774,7 +2774,7 @@ static const u32 unk_8019FD44[4] = {
     0x63686172, 0x735C2573, 0x5C25732E, 0x67736300,
 };
 
-s32 fn_800AAC04(struct nuvec_s *outPos, struct sockposition_s *outInfo)
+s32 AveragePlayerPos(struct nuvec_s *outPos, struct sockposition_s *outInfo)
 {
     struct CRVEC_s sum;
     f32 count;
@@ -2792,7 +2792,7 @@ s32 fn_800AAC04(struct nuvec_s *outPos, struct sockposition_s *outInfo)
     if (count > 0.0f) {
         NuVecScale(outPos, &sum, 1.0f / count);
         if (outInfo != NULL) {
-            fn_80098190(*(void **)((char *)lbl_80409410 + 0x2DC), outPos, -1, -1, outInfo);
+            ComplexSockPosition(*(void **)((char *)lbl_80409410 + 0x2DC), outPos, -1, -1, outInfo);
         }
         return 1;
     }
@@ -2802,12 +2802,12 @@ s32 fn_800AAC04(struct nuvec_s *outPos, struct sockposition_s *outInfo)
     return 0;
 }
 
-void *fn_800AAD10(s32 id)
+void *CollectIDUnlocked(s32 id)
 {
     s32 index;
     s32 allowed;
     char *entry;
-    index = fn_800AC340(id);
+    index = CollectIndex(id);
     allowed = 0;
     if (index != -1) {
         if (!((((struct NUCHARACTERAVAILABILITY_s *)lbl_803E0298)->bits[id / 32] >> (id & 31)) & 1)) {
@@ -2824,7 +2824,7 @@ allow:
                 allowed = 1;
                 break;
             case 3:
-                if (fn_800CC764(0) && fn_800CC764(1) && fn_800CC764(2)) {
+                if (EpisodeComplete(0) && EpisodeComplete(1) && EpisodeComplete(2)) {
                     allowed = 1;
                 } else {
                     allowed = 0;
@@ -2868,7 +2868,7 @@ static const u32 unk_8019FD5C[64] = {
     0x4B463939, 0x39410000, 0x52383430, 0x4A550000, 0x55363342, 0x32410000, 0x2D2D2D2D, 0x2D2D0000,
 };
 
-void fn_800AAF44(s32 arg0, s32 arg1, s32 arg4, f32 farg0, f32 farg1, f32 farg2)
+void DrawCollection(s32 arg0, s32 arg1, s32 arg4, f32 farg0, f32 farg1, f32 farg2)
 {
     s32 sp8;
     f32 stepX = lbl_80409064 * farg1;
@@ -2909,7 +2909,7 @@ void fn_800AAF44(s32 arg0, s32 arg1, s32 arg4, f32 farg0, f32 farg1, f32 farg2)
                         if (!(farg2 <= 0.0f)) {
                             s32 icon = 0xCA;
                             f32 alpha = 1.0f;
-                            if (arg0 != 0 && fn_80095AF8(arg0, ch, &sp8) != 0) {
+                            if (arg0 != 0 && InModelList(arg0, ch, &sp8) != 0) {
                                 s32 pulse;
                                 if (arg1 != 0) {
                                     continue;
@@ -2933,7 +2933,7 @@ void fn_800AAF44(s32 arg0, s32 arg1, s32 arg4, f32 farg0, f32 farg1, f32 farg2)
                                 ch = -1;
                             }
                             alpha *= farg2;
-                            fn_800D6968(ch, x, icon, y, 1, 0.002f, size, alpha, alpha);
+                            DrawPlayerIcon(ch, x, icon, y, 1, 0.002f, size, alpha, alpha);
                         }
                     }
                 }
@@ -2942,7 +2942,7 @@ void fn_800AAF44(s32 arg0, s32 arg1, s32 arg4, f32 farg0, f32 farg1, f32 farg2)
     }
 }
 
-void fn_800AB428(s32 force, s32 a, s32 b)
+void RememberPlayerIDs(s32 force, s32 a, s32 b)
 {
     s32 pair[2];
     s32 i;
@@ -2967,28 +2967,28 @@ void fn_800AB534(void)
 {
     s32 candidates[134];
     s32 sp220[2];
-    s32 state = fn_800B2ED4();
+    s32 state = GetMenuID();
 
     if (*(s32 *)((char *)lbl_80409410 + 0x198) == 0x7B && state != 0x16 &&
         (u32)(state - 0x18) > 1U && lbl_8040907C == -1 && lbl_80409080 == -1 &&
         fn_8009D158() == 0 && (u32)(lbl_80408F80 - lbl_80408F7C) > 0xFFFFFU) {
         s32 count = 0;
         s32 i;
-        if (fn_800952D8(0x6A) == 0) {
+        if (APICharacterLoaded(0x6A) == 0) {
             candidates[count++] = 0x6A;
-        } else if (fn_800952D8(0x7F) == 0) {
+        } else if (APICharacterLoaded(0x7F) == 0) {
             candidates[count++] = 0x7F;
-        } else if (fn_800952D8(0x5E) == 0) {
+        } else if (APICharacterLoaded(0x5E) == 0) {
             candidates[count++] = 0x5E;
         } else {
             for (i = 0; i < 0x85; i++) {
-                if (creatureCharacterIndex(i) != -1 && creatureHasCharacter(i) && fn_800952D8(i) == 0) {
+                if (creatureCharacterIndex(i) != -1 && creatureHasCharacter(i) && APICharacterLoaded(i) == 0) {
                     candidates[count++] = i;
                 }
             }
         }
         if (count > 0) {
-            i = (count > 1) ? (fn_800B9ED4() / ((0xFFFF / count) + 1)) : 0;
+            i = (count > 1) ? (qrand() / ((0xFFFF / count) + 1)) : 0;
             lbl_8040907C = candidates[i];
             lbl_8040B020 = 0.0f;
             if (lbl_80408FD4 != 0 || gDebugLevelStreamingEnabled == 0) {
@@ -3007,7 +3007,7 @@ void fn_800AB534(void)
                 lbl_80409080 = lbl_8040907C;
                 lbl_8040907C = -1;
             } else {
-                fn_8009D160(fn_800AC85C, 0, 0, 0);
+                fn_8009D160(LoadSingleCharacter, 0, 0, 0);
             }
         }
     }
@@ -3019,7 +3019,7 @@ void GameLoadCharacterModels(s32 arg0, s32 arg1)
     s32 (*temp_r0)();
     const char *var_r4;
 
-    temp_r0 = fn_80009970(creatureSourceFile, 0x1A6B);
+    temp_r0 = NuDebugMsgProlog(creatureSourceFile, 0x1A6B);
     if (arg1 != 0) {
         var_r4 = permanentModels;
     } else {
@@ -3035,7 +3035,7 @@ void GameLoadCharacterModels(s32 arg0, s32 arg1)
     APILoadCharacterModels(arg0, 0, &lbl_80408F7C, &sp8, 1);
 }
 
-void fn_800AB85C(void) {
+void ClearAICreatures(void) {
     s32 var_r30;
     void *var_r31;
 
@@ -3043,12 +3043,12 @@ void fn_800AB85C(void) {
     var_r31 = lbl_80409430;
     for (; var_r30 < (s32)lbl_8040B058; var_r30 += 1, var_r31 += 0x1098) {
             if (((s32) (*(s32 *)((s8 *)(var_r31) + (0x20C))) < 0) && ((*(s32 *)((s8 *)(var_r31) + (0x208))) & 0x400)) {
-                fn_800D05E0(var_r31);
+                RemoveGameObject(var_r31);
             }
     }
 }
 
-void fn_800AB8C8(void) {
+void StoreProgressAICharacter(void) {
     struct levels_turretmask_s *m = *(struct levels_turretmask_s **)((s8 *)lbl_80409410 + 0x1B4);
     if (m != NULL) {
         s8 *p = (s8 *)lbl_80409430;
@@ -3062,7 +3062,7 @@ void fn_800AB8C8(void) {
     }
 }
 
-void fn_800AB98C(void *arg0)
+void AICreatureResumeScript(void *arg0)
 {
     void *script;
 
@@ -3074,7 +3074,7 @@ void fn_800AB98C(void *arg0)
     }
 }
 
-void fn_800AB9F4(void)
+void MakeMapModelList(void)
 {
     u8 first = (u8)lbl_80409074[0];
     u8 second = (u8)lbl_80409074[1];
@@ -3091,7 +3091,7 @@ void fn_800AB9F4(void)
     lbl_8040B024->byte2 = -1;
 }
 
-s32 fn_800ABA50(void *arg0) {
+s32 PlayerStartPos(void *arg0) {
     s32 temp_r3;
 
     temp_r3 = lbl_803E8284[(*(u8 *)((s8 *)(*(void **)((s8 *)arg0 + 0xEEC)) + 0x7B1)) & 7];
@@ -3101,8 +3101,8 @@ s32 fn_800ABA50(void *arg0) {
     return temp_r3;
 }
 
-s32 fn_800ABA78(void *arg0) {
-    return fn_801261FC(arg0, 0);
+s32 ClearPlayerContext(void *arg0) {
+    return ReleaseForce(arg0, 0);
 }
 
 s32 SetPlayerOnSurface(void *arg0, s32 arg1)
@@ -3167,7 +3167,7 @@ void fn_800ABB94(struct levels_abb94_s *arg0) {
     AISysGetCharacterPathPos(*(void **)((s8 *)lbl_80409410 + 0x2E8), arg0, arg0->path2A0, 0xFF, 1);
 }
 
-void fn_800ABC50(void *arg0) {
+void SetGameObjectCharacterData(void *arg0) {
     f32 temp_f0;
     f32 temp_f13;
     void *temp_r10;
@@ -3182,7 +3182,7 @@ void fn_800ABC50(void *arg0) {
     (*(f32 *)((s8 *)(arg0) + (0x101C))) = temp_f0;
     (*(f32 *)((s8 *)(arg0) + (0x1018))) = temp_f13;
     (*(f32 *)((s8 *)(arg0) + (0x1020))) = temp_f13;
-    fn_800D4D64(arg0);
+    ScaleGameObject(arg0);
 }
 
 void fn_800ABCAC(void *arg0, s32 arg1) {
@@ -3211,7 +3211,7 @@ void fn_800ABCC8(void) {
     lbl_80409004 = NULL;
 }
 
-void fn_800ABD50(void *arg0) {
+void PlayerRumble(void *arg0) {
     f32 zero = lbl_8019FEA8[0];
     s8 *p = (s8 *)*(s32 *)((s8 *)*(void **)((s8 *)arg0 + 0xEEC) + 0x61C) + 0x40;
     if (*(f32 *)(p + 0xC) > zero) {
@@ -3225,7 +3225,7 @@ void fn_800ABD50(void *arg0) {
     }
 }
 
-void fn_800ABDAC(void) {
+void DrawGameObjects(void) {
     f32 old = lbl_80313268[0x54 / 4];
 
     lbl_80313268[0x54 / 4] = (lbl_8040AFB8 != 0) ? lbl_80408FFC : lbl_80408FF8;
@@ -3244,13 +3244,13 @@ static const u32 unk_8019FE90[14] = {
     0x3BC49BA6, 0, 0x3E800000, 0x42480000, 0, 0,
 };
 
-void fn_800ABEB0(void *arg0, s32 arg1) {
+void ResetCharacterIdle(void *arg0, s32 arg1) {
     f32 temp_f31;
 
     temp_f31 = lbl_8019FEC0[0];
     (*(s16 *)((s8 *)(arg0) + (0x50))) = 1;
     (*(f32 *)((s8 *)(arg0) + (0x24))) = temp_f31;
-    (*(f32 *)((s8 *)(arg0) + (0x28))) = (f32) (((f32) (f64) fn_800B9ED4() * lbl_8019FED0[0] * lbl_8019FED4[0]) + lbl_8019FED8[0]);
+    (*(f32 *)((s8 *)(arg0) + (0x28))) = (f32) (((f32) (f64) qrand() * lbl_8019FED0[0] * lbl_8019FED4[0]) + lbl_8019FED8[0]);
     if (arg1 > 0) {
         (*(f32 *)((s8 *)(arg0) + (0x20))) = temp_f31;
         if (arg1 > 1) {
@@ -3259,7 +3259,7 @@ void fn_800ABEB0(void *arg0, s32 arg1) {
     }
 }
 
-void fn_800ABF60(u8* a)
+void ResetRumble(u8* a)
 {
     f32 t0 = lbl_8019FEDC[0];
     *(u8*)(a + 16) = 0;
@@ -3267,7 +3267,7 @@ void fn_800ABF60(u8* a)
     *(f32*)(a + 4) = t0;
 }
 
-void fn_800ABF7C(void *arg0) {
+void UpdateRumble(void *arg0) {
     f32 temp_f13;
     f32 temp_f13_2;
     u8 temp_r9;
@@ -3286,7 +3286,7 @@ void fn_800ABF7C(void *arg0) {
     }
 }
 
-s32 fn_800AC020(s32 arg0, f32 farg0) {
+s32 NewBuzz(s32 arg0, f32 farg0) {
     if (arg0 != 0) {
         arg0 = fn_80044F28(arg0, 0, farg0, lbl_8019FEEC[0], lbl_8019FEEC[0]);
     }
@@ -3298,7 +3298,7 @@ static const u32 unk_8019FED0[8] = {
     0x37800080, 0x40E00000, 0x41000000, 0, 0, 0x437F0000, 0, 0,
 };
 
-void fn_800AC058(s32 arg0, s32 arg1) {
+void NewBuzzFrames(s32 arg0, s32 arg1) {
     if (arg0 != 0) {
         fn_80044F28(arg0, 0, (f32) (f64) arg1 / lbl_8019FEF8[0], lbl_8019FEFC[0], lbl_8019FEFC[0]);
     }
@@ -3372,7 +3372,7 @@ done:
     return 0;
 }
 
-s32 fn_800AC340(s32 arg0) {
+s32 CollectIndex(s32 arg0) {
     s32 i;
     u8 *p;
     i = 0;
@@ -3415,7 +3415,7 @@ void PauseMenu_HandleEntry2(s32 arg0, s32 arg1)
     }
 }
 
-void fn_800AC534(s32 arg0, s32 *arg1, s32 *arg2, s32 arg3) {
+void GetJediDebris(s32 arg0, s32 *arg1, s32 *arg2, s32 arg3) {
     switch (arg0) {
     case 3:
     case 0xF:
@@ -3465,7 +3465,7 @@ void fn_800AC534(s32 arg0, s32 *arg1, s32 *arg2, s32 arg3) {
     }
 }
 
-s32 fn_800AC658(void *arg0) {
+s32 AnakinGreenSabre(void *arg0) {
     s32 temp_r0;
 
     if (((s32) lbl_804091F8 == 0) && ((s16) (*(s16 *)((s8 *)(arg0) + (0x1074))) == 0xD) && ((temp_r0 = (*(s32 *)((s8 *)(lbl_80409410) + (0x19C))), ((temp_r0 == 9) != 0)) || (temp_r0 == 0xB))) {
@@ -3474,7 +3474,7 @@ s32 fn_800AC658(void *arg0) {
     return 0;
 }
 
-void fn_800AC698(struct levels_ac698_s *arg0) {
+void DestroyCharacterScenes(struct levels_ac698_s *arg0) {
     if (arg0->p1FC != NULL) {
         fn_8002A3A8(arg0->p1FC);
     }
@@ -3497,7 +3497,7 @@ void fn_800AC698(struct levels_ac698_s *arg0) {
     arg0->p1CC = NULL;
 }
 
-void fn_800AC728(void *arg0, s32 arg1, s32 arg2, s16 arg3) {
+void PortalCreature(void *arg0, s32 arg1, s32 arg2, s16 arg3) {
     s16 r;
     AC728Flags *fl = (AC728Flags *)((s8 *)arg0 + 0xF24);
     if (arg1 != 0) {
@@ -3523,7 +3523,7 @@ static const u32 unk_8019FEF8[6] = {
     0x42700000, 0, 0x437F0000, 0, 0, 0x3F800000,
 };
 
-void fn_800AC7AC(void *arg0, struct levels_ac7ac_s *arg1, struct nuvec_s *arg2) {
+void StoreInitialOffsetRootFn(void *arg0, struct levels_ac7ac_s *arg1, struct nuvec_s *arg2) {
     arg1->x = arg2->x;
     arg1->y = 0.0f;
     arg1->z = arg2->z;
@@ -3535,7 +3535,7 @@ void fn_800AC7AC(void *arg0, struct levels_ac7ac_s *arg1, struct nuvec_s *arg2) 
     }
 }
 
-void fn_800AC85C(void) {
+void LoadSingleCharacter(void) {
     s32 sp8;
     s32 *p = &sp8;
     struct levels_ac85c_s spC;

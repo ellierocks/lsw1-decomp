@@ -12,17 +12,17 @@ struct NUCREDITENTRY_s {
     u8 type;
 };
 
-extern s32 fn_800CC764(s32);
+extern s32 EpisodeComplete(s32);
 extern char *lbl_803DF67C[], *lbl_803DF680[], *lbl_803DF684[];
 extern f32 lbl_80409920, lbl_8040A750, lbl_8040B0E4;
 extern u8 lbl_8040B060[];
 extern struct lbl_80409410_s *lbl_80409410;
-extern void CreditBufferAlloc(void **, void **);
-extern void fn_800B9B6C(void);
+extern void LoadCredits(void **, void **);
+extern void ResetStarFieldColours(void);
 extern s32 lbl_804093B4;
 extern f32 lbl_8040B0E0, lbl_8040B0E4, lbl_8040B0E8;
-extern void fn_800A1BD4(void);
-extern void fn_800B9974(f32 *);
+extern void ReadPads(void);
+extern void UpdateTimer(f32 *);
 extern f32 NuRndrHackWaterLevel[];
 extern s32 lbl_80408FE0;
 extern u8 lbl_8040B02C[];
@@ -39,8 +39,8 @@ extern s32 NuStrCpy(char *, const char *);
 extern void NuStrCat(char *, const char *);
 extern void fn_80044D20(void);
 extern void fn_80044D4C(void);
-extern void fn_800B9928(f32 *, f32);
-extern void fn_800A1C70(s32);
+extern void ResetTimer(f32 *, f32);
+extern void FinishLoop(s32);
 extern s32 fn_8004901C(s32, const char *, ...);
 struct NUMOVIEENTRY_s {
     const char *name;
@@ -95,9 +95,9 @@ struct lbl_80408DF0_s {
     u8 pad0[0x1C];
     s16 *unk1C;
 };
-extern s32 fn_800092F0(char *, VARIPTR *, VARIPTR, s32);
-extern s32 fn_80009324(s32, char *);
-extern s32 fn_80009408(s32, s32, void **, s32 *);
+extern s32 NuFilePakLoad(char *, VARIPTR *, VARIPTR, s32);
+extern s32 NuFilePakGetItem(s32, char *);
+extern s32 NuFilePakGetItemInfo(s32, s32, void **, s32 *);
 extern void fn_80114AE8(s32, char *, s32 *, s8 *, void *, s32, void *, s32);
 extern struct char_cfg_entry_s lbl_801D2DD0[];
 extern struct lbl_80408DF0_s *lbl_80408DF0;
@@ -173,7 +173,7 @@ again:
 extern s32 FindForceObject(void *, char *, s32);
 extern f32 fn_800077E8(char *);
 extern f32 fn_8000CDFC(void *, void *, s32);
-extern void (*fn_80009948(char *, s32))(char *, ...);
+extern void (*NuErrorProlog(char *, s32))(char *, ...);
 struct nuspline_s {
     s16 len;
     s16 ptSize;
@@ -312,7 +312,7 @@ struct level_before_s {
     struct level_info_sub_s *info;
 };
 extern void *memset();
-extern void fn_80013200(void *, s32);
+extern void NuSpecialSetVisibility(void *, s32);
 struct obs_sub_s {
     u8 pad0[0x1E];
     u8 count1E;
@@ -417,9 +417,9 @@ extern char lbl_801ABA24[];
 extern char lbl_801ABA38[];
 extern char lbl_801AADF8[];
 extern void NuSpecialFind(s32, void *, char *, s32);
-extern s32 fn_800130F4(void *);
+extern s32 NuSpecialExists(void *);
 extern s32 FindGameDebris(s32, char *);
-extern s32 fn_8010B6FC(s32, char *);
+extern s32 FindPartDebris(s32, char *);
 extern f32 fn_8000ED40(f32);
 struct blup_item_s {
     s32 unk0;
@@ -556,7 +556,7 @@ s32 fn_8010C920(void)
     s32 applied;
     s32 active;
 
-    fn_800A1BD4();
+    ReadPads();
     applied = 0;
     if (NuRndrHackWaterLevel[0] >= 0.2f) {
         active = 0;
@@ -575,7 +575,7 @@ s32 fn_8010C920(void)
         }
     }
     lbl_80408E9C = lbl_80408E98;
-    fn_800B9974(NuRndrHackWaterLevel);
+    UpdateTimer(NuRndrHackWaterLevel);
     return applied;
 }
 
@@ -598,10 +598,10 @@ void fn_8010CA18(s32 movie, void **buffer, void **bufferEnd)
         fn_80044D20();
         fn_80044D4C();
     }
-    fn_800B9928(NuRndrHackWaterLevel, 0.0f);
+    ResetTimer(NuRndrHackWaterLevel, 0.0f);
     if (((struct NUMOVIEENTRY_s *)(offset + (u8 *)lbl_801DEC2C))->name && buffer && bufferEnd) {
         end = *bufferEnd;
         fn_8004901C(2, lbl_803E04F0, 3, 4, 0, 7, fn_8010C920, 0xA, 0, 8, buffer, &end, 1);
     }
-    fn_800A1C70(2);
+    FinishLoop(2);
 }

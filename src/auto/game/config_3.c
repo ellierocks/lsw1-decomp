@@ -13,17 +13,17 @@ struct NUCREDITENTRY_s {
     u8 type;
 };
 
-extern s32 fn_800CC764(s32);
+extern s32 EpisodeComplete(s32);
 extern char *lbl_803DF67C[], *lbl_803DF680[], *lbl_803DF684[];
 extern f32 lbl_80409920, lbl_8040A750, lbl_8040B0E4;
 extern u8 lbl_8040B060[];
 extern struct lbl_80409410_s *lbl_80409410;
-extern void CreditBufferAlloc(void **, void **);
-extern void fn_800B9B6C(void);
+extern void LoadCredits(void **, void **);
+extern void ResetStarFieldColours(void);
 extern s32 lbl_804093B4;
 extern f32 lbl_8040B0E0, lbl_8040B0E4, lbl_8040B0E8;
-extern void fn_800A1BD4(void);
-extern void fn_800B9974(f32 *);
+extern void ReadPads(void);
+extern void UpdateTimer(f32 *);
 extern f32 NuRndrHackWaterLevel[];
 extern s32 lbl_80408FE0;
 extern u8 lbl_8040B02C[], lbl_8040B02D[];
@@ -39,8 +39,8 @@ extern s32 NuStrCpy(char *, const char *);
 extern void NuStrCat(char *, const char *);
 extern void fn_80044D20(void);
 extern void fn_80044D4C(void);
-extern void fn_800B9928(f32 *, f32);
-extern void fn_800A1C70(s32);
+extern void ResetTimer(f32 *, f32);
+extern void FinishLoop(s32);
 extern s32 fn_8004901C(s32, const char *, ...);
 struct NUMOVIEENTRY_s {
     const char *name;
@@ -94,9 +94,9 @@ struct lbl_80408DF0_s {
     u8 pad0[0x1C];
     s16 *unk1C;
 };
-extern s32 fn_800092F0(char *, VARIPTR *, VARIPTR, s32);
-extern s32 fn_80009324(s32, char *);
-extern s32 fn_80009408(s32, s32, void **, s32 *);
+extern s32 NuFilePakLoad(char *, VARIPTR *, VARIPTR, s32);
+extern s32 NuFilePakGetItem(s32, char *);
+extern s32 NuFilePakGetItemInfo(s32, s32, void **, s32 *);
 extern void fn_80114AE8(s32, char *, s32 *, s8 *, void *, s32, void *, s32);
 extern struct char_cfg_entry_s lbl_801D2DD0[];
 extern struct lbl_80408DF0_s *lbl_80408DF0;
@@ -172,7 +172,7 @@ again:
 extern s32 FindForceObject(void *, char *, s32);
 extern f32 fn_800077E8(char *);
 extern f32 fn_8000CDFC(void *, void *, s32);
-extern void (*fn_80009948(char *, s32))(char *, ...);
+extern void (*NuErrorProlog(char *, s32))(char *, ...);
 struct nuspline_s {
     s16 len;
     s16 ptSize;
@@ -311,7 +311,7 @@ struct level_before_s {
     struct level_info_sub_s *info;
 };
 extern void *memset();
-extern void fn_80013200(void *, s32);
+extern void NuSpecialSetVisibility(void *, s32);
 struct obs_sub_s {
     u8 pad0[0x1E];
     u8 count1E;
@@ -416,9 +416,9 @@ extern char lbl_801ABA24[];
 extern char lbl_801ABA38[];
 extern char lbl_801AADF8[];
 extern void NuSpecialFind(s32, void *, char *, s32);
-extern s32 fn_800130F4(void *);
+extern s32 NuSpecialExists(void *);
 extern s32 FindGameDebris(s32, char *);
-extern s32 fn_8010B6FC(s32, char *);
+extern s32 FindPartDebris(s32, char *);
 extern f32 fn_8000ED40(f32);
 struct blup_item_s {
     s32 unk0;
@@ -583,7 +583,7 @@ void ConfigureLevelBeforeLoad(struct level_before_s *arg0)
 
 
 
-void fn_8010CCA0(const u8 *text)
+void LC_other_level(const u8 *text)
 {
     char name[128];
     char *buffer;
@@ -640,7 +640,7 @@ void fn_8010CCA0(const u8 *text)
 
 
 
-void fn_80114874(char *arg0, char *arg1, u32 *arg2)
+void ConfigureModelLayers(char *arg0, char *arg1, u32 *arg2)
 {
     s32 values[16];
     char *p;
@@ -683,7 +683,7 @@ void ConfigureAllCharacters(s32 arg0)
             VARIPTR bufEnd;
             bufEnd = lbl_80408F8C;
             bufStart.intaddr = bufEnd.intaddr - 0x100000;
-            fpk = fn_800092F0(str_Path_CharsTxtFpk, &bufStart, bufEnd, 4);
+            fpk = NuFilePakLoad(str_Path_CharsTxtFpk, &bufStart, bufEnd, 4);
         }
     } else {
         fpk = 0;
@@ -698,9 +698,9 @@ void ConfigureAllCharacters(s32 arg0)
             NuStrCat(path, entry->name);
             NuStrCat(path, str_Extension_Txt);
             if (fpk != 0) {
-                s32 handle = fn_80009324(fpk, path);
+                s32 handle = NuFilePakGetItem(fpk, path);
                 if (handle != 0) {
-                    if (fn_80009408(fpk, handle, &fileData, &fileSize) != 0) {
+                    if (NuFilePakGetItemInfo(fpk, handle, &fileData, &fileSize) != 0) {
                         fn_80114AE8(i, NULL, &lbl_80408F6C, &lbl_80408F70, entry->unk10, 1, fileData, fileSize);
                     }
                 }
@@ -1179,7 +1179,7 @@ void ConfigureCutScene(s32 arg0, s32 arg1, s32 arg2, char *arg3)
 
 
 
-/* Retail .rodata 0x801ABA50..0x801ABB58 (between ConfigureCutScene and ConfigureBlupUps) */
+/* Retail .rodata 0x801ABA50..0x801ABB58 (between ConfigureCutScene and ConfigureBlowUps) */
 static const char unk_801ABA50[] = "force_name=\"";
 static const u32 unk_801ABA60[3] = { 0x2C6F6666, 0, 0x2C6F6E00 };
 static const char unk_801ABA6C[] = ",obstacle_trigger";
@@ -1196,7 +1196,7 @@ static const char unk_801ABB10[] = "explode_radius=";
 static const u32 unk_801ABB20[2] __attribute__((section(".rodata"))) = { 0x6D696E69, 0x6B697400 };
 static const char unk_801ABB28[] = "Ran out of buffer space in ConfigureBlupUps.";
 
-s32 ConfigureBlupUps(struct level_blup_s *arg0, char *arg1)
+s32 ConfigureBlowUps(struct level_blup_s *arg0, char *arg1)
 {
     char startTag[64];
     char endTag[64];
@@ -1290,7 +1290,7 @@ loop:
                                 } else {
                                     NuSpecialFind(arg0->scene, &blup->items[blup->itemCount], name, 1);
                                 }
-                                if (fn_800130F4(&blup->items[blup->itemCount]) != 0) {
+                                if (NuSpecialExists(&blup->items[blup->itemCount]) != 0) {
                                     blup->size += 0x10;
                                     blup->itemCount++;
                                 }
@@ -1321,7 +1321,7 @@ loop:
                         found = NuStrIStr(blockStart, key);
                         if (found != NULL) {
                             if (cfg_parse_ident_space(found + NuStrLen(key), name, 32) > 0) {
-                                blup->partEffect = fn_8010B6FC(arg0->partMgr, name);
+                                blup->partEffect = FindPartDebris(arg0->partMgr, name);
                             }
                         }
 
@@ -1386,7 +1386,7 @@ loop:
         arg0->blupups = NULL;
     }
     if (arg0->bufCur > arg0->bufEnd) {
-        fn_80009948(lbl_801AA72C, 0x1526)(str_Assert_ConfigureBlupUps_BufferOverflow);
+        NuErrorProlog(lbl_801AA72C, 0x1526)(str_Assert_ConfigureBlupUps_BufferOverflow);
     }
     return 1;
 }
@@ -1494,7 +1494,7 @@ loop:
                                 door->unk8 = val;
                                 for (i = door->unk8; i < door->triggerCount; i++) {
                                     for (j = 0; j < door->triggers[i]->count1E; j++) {
-                                        fn_80013200(&door->triggers[i]->items[j], 0);
+                                        NuSpecialSetVisibility(&door->triggers[i]->items[j], 0);
                                     }
                                 }
                                 door->triggerCount = door->unk8;
@@ -1520,7 +1520,7 @@ loop:
         arg0->doors = NULL;
     }
     if (arg0->bufCur > arg0->bufEnd) {
-        fn_80009948(lbl_801AA72C, 0x15C3)(str_Assert_ConfigureDoorTriggers_BufferOverflow);
+        NuErrorProlog(lbl_801AA72C, 0x15C3)(str_Assert_ConfigureDoorTriggers_BufferOverflow);
     }
     return 1;
 }
@@ -1606,7 +1606,7 @@ loop:
         arg0->zipups = NULL;
     }
     if (arg0->bufCur > arg0->bufEnd) {
-        fn_80009948(lbl_801AA72C, 0x1628)(str_Assert_ConfigureZipUps_BufferOverflow);
+        NuErrorProlog(lbl_801AA72C, 0x1628)(str_Assert_ConfigureZipUps_BufferOverflow);
     }
     return 1;
 }
@@ -1615,7 +1615,7 @@ loop:
 
 
 
-/* Retail .rodata 0x801ABB68..0x801ABD30 (between ConfigureBlupUps and ConfigureRippleEffects) */
+/* Retail .rodata 0x801ABB68..0x801ABD30 (between ConfigureBlowUps and ConfigureRippleEffects) */
 static const u32 unk_801ABB68[2] __attribute__((section(".rodata"))) = { 0x646F6F72, 0x3D220000 };
 static const char unk_801ABB70[] = "trigger=\"";
 static const char unk_801ABB7C[] = "no_finish";
@@ -1790,7 +1790,7 @@ loop:
     }
 
     if (arg0->bufCur > arg0->bufEnd) {
-        fn_80009948(lbl_801AA72C, 0x173F)(str_Assert_ConfigureRippleEffects_BufferOverflow);
+        NuErrorProlog(lbl_801AA72C, 0x173F)(str_Assert_ConfigureRippleEffects_BufferOverflow);
     }
     return 1;
 }
@@ -2044,7 +2044,7 @@ loop:
         arg0->tubes = NULL;
     }
     if (arg0->bufCur > arg0->bufEnd) {
-        fn_80009948(lbl_801AA72C, 0x1981)(str_Assert_ConfigureTubes_BufferOverflow);
+        NuErrorProlog(lbl_801AA72C, 0x1981)(str_Assert_ConfigureTubes_BufferOverflow);
     }
     return 1;
 }

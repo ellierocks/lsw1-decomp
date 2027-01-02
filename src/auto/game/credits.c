@@ -13,13 +13,13 @@ extern s32 NuStrICmp(const char*, const char*);
 s32 NuMtxTranslate(s32, s32);
 s32 fn_8000DD40(s32, u16);
 s32 fn_8000E3C0(s32, u16);
-s32 fn_800CFE08(s32, s32, s32);
+s32 FindAnglesXY(s32, s32, s32);
 extern u16 lbl_8040B05C;
 extern u16 lbl_8040B120;
 typedef struct { u8 pad[0x250]; u8 arr[1]; } D250;
 s32 NuFileExists(void *);
 s32 fn_8006A6C8(s32 *, s32, s32);
-s32 fn_800911D0(void *, void *, s32, s32, s32 *, s32);
+s32 InitGameDebris(void *, void *, s32, s32, s32 *, s32);
 int sprintf(void *, void *, ...);
 extern s32 lbl_801DE70C[];
 void fn_80007610(void *, void *);
@@ -33,29 +33,29 @@ extern s32 lbl_804098E4;
 extern s8 lbl_804098E7;
 s32 fn_8006497C(s32);
 s32 fn_8006638C(s32);
-s32 fn_8006AD0C(s8);
+s32 edppStartPage(s8);
 s32 fn_80075C78(s8);
-s32 fn_80063D9C();
+s32 DebFreeAllCreatedEffects();
 s32 fn_800663D8(s32);
-s32 fn_8006AE9C(s8);
+s32 edppStopPage(s8);
 s32 fn_80075CD8(s8);
 s32 fn_80075760(s32 *, s32, s32);
 s32 fn_80109550(void *, void *, s32, s32, s32 *, s32);
 extern s32 lbl_801DEB0C[];
 s32 NewRumble(s32, f32);
 s32 fn_8006DCD4(s32 *, void *);
-s32 fn_8009595C(s32, s32, f32, f32, f32);
-s32 fn_800AC058(s32, s32);
+s32 AddGameDebrisXYZ(s32, s32, f32, f32, f32);
+s32 NewBuzzFrames(s32, s32);
 s32 fn_800282E4(f32, f32, f32);
 s32 fn_80074D14(s32, s32, s32);
 s32 fn_80013890(s32, void *);
-s32 fn_8011FB44(s32);
-s32 fn_800BA2E8(f32 *, void *, s8, s32 *, s32, f32, f32);
+s32 ResetForceObject(s32);
+s32 AddExplosion(f32 *, void *, s8, s32 *, s32, f32, f32);
 s32 fn_800ED36C(void *, f32 *, s32);
-extern s32 fn_800B836C[];
+extern s32 UpdateExplosion_Slam[];
 s32 CloseDoorObstacle(s32, void *);
 s32 fn_80105DEC(void *, s32);
-void fn_80107BFC(u8 *, u8 *, const char *);
+void SetGadgetOn(u8 *, u8 *, const char *);
 extern s32 lbl_8040B18C;
 s32 PlayFootStepSfx();
 extern f32 lbl_801AA0E4[];
@@ -63,9 +63,9 @@ extern void *lbl_8040A738;
 extern void *lbl_8040A740;
 extern void *lbl_8040A744;
 s32 ObjHitObj(s32, void *, s32);
-s32 fn_80063A58(s32 *, f32);
-s32 fn_80064A94(void *, f32, f32);
-s32 fn_80064B40(void *, f32, f32);
+s32 DebrisPreCheckCollisions(s32 *, f32);
+s32 DebrisTorusCollisionCheckScaleY(void *, f32, f32);
+s32 DebrisCollisionCheckScaleY(void *, f32, f32);
 extern s32 gCameraState[];
 extern u8 *gPlayer1Pointer[];
 s32 NuStrCpy(void *, void *);
@@ -103,7 +103,7 @@ PoolB lbl_802E2320[128] __attribute__((section(".bss")));
 PoolA lbl_802E9720[32] __attribute__((section(".bss")));
 
 
-void fn_80108CCC(s32 arg0, s32 arg1) {
+void ObjectControllerDestroy(s32 arg0, s32 arg1) {
     if ((arg0 != 0) && (arg1 != 0)) {
         fn_80007680(arg0 + 0x10, arg1);
         memset(arg1, 0, 0x160);
@@ -111,10 +111,10 @@ void fn_80108CCC(s32 arg0, s32 arg1) {
     }
 }
 
-u8 fn_80108DA8(D250 *arg0, s32 arg1) { return arg0->arr[arg1]; }
+u8 ObstacleChainPhase(D250 *arg0, s32 arg1) { return arg0->arr[arg1]; }
 
 
-void fn_80108DB4(void *arg0, void *arg1) {
+void TriggerContactObstacles(void *arg0, void *arg1) {
     s32 var_r30;
     u8 temp_r0;
     void *var_r31;
@@ -183,7 +183,7 @@ void DebugMenu_HandleEntry3(u8 *arg0) {
                 }
             }
             if (flag != 0) {
-                fn_80107BFC(arg0, s, 0);
+                SetGadgetOn(arg0, s, 0);
             }
             s += *(u16 *)(s + 0x1C);
         }
@@ -193,7 +193,7 @@ void DebugMenu_HandleEntry3(u8 *arg0) {
     }
 }
 
-u8* fn_80109128(u8* scene, const char* name)
+u8* FindDoorTrigger(u8* scene, const char* name)
 {
     u8* entry;
     s32 i;
@@ -210,7 +210,7 @@ u8* fn_80109128(u8* scene, const char* name)
 }
 
 
-void fn_801091AC(u8 *arg0, char *arg1) {
+void ResetDoorTrigger(u8 *arg0, char *arg1) {
     s32 i;
     s32 j;
     u8 *e;
@@ -236,7 +236,7 @@ found:
 }
 
 
-u8* fn_80109294(u8* scene, const char* name)
+u8* FindTube(u8* scene, const char* name)
 {
     u8* entry;
     s32 i;
@@ -249,7 +249,7 @@ u8* fn_80109294(u8* scene, const char* name)
     return 0;
 }
 
-void fn_80109314(u8* scene)
+void UpdateTubes(u8* scene)
 {
     u8* entry;
     s32 i;
@@ -283,7 +283,7 @@ void fn_801093A4(u8 *arg0, u8 *arg1) {
                 e = *(u8 **)(arg0 + 0x58C);
                 for (j = 0; j < *(s32 *)(arg0 + 0x590); j++, e += 0xF4) {
                     if (fn_80013890((s32)(e + 4), p) != 0) {
-                        fn_8011FB44((s32)e);
+                        ResetForceObject((s32)e);
                         break;
                     }
                 }
@@ -315,7 +315,7 @@ void fn_80109458(u8 *arg0) {
                         e = *(u8 **)(arg0 + 0x58C);
                         for (j = 0; j < *(s32 *)(arg0 + 0x590); j++, e += 0xF4) {
                             if (fn_80013890((s32)(e + 4), p) != 0) {
-                                fn_8011FB44((s32)e);
+                                ResetForceObject((s32)e);
                                 break;
                             }
                         }
@@ -372,25 +372,25 @@ s32 fn_80109550(void *heap, void *end, s32 total, s32 n, s32 *names, s32 arg5) {
     return 0;
 }
 
-/* Pool of asm-only fn_80108EEC, VuMath.h header copy, and LoadParticleFile/LoadPARTFile strings (0x801A9CA8..0x801A9D0C). */
+/* Pool of asm-only SetGadgetOff, VuMath.h header copy, and LoadParticleFile/LoadPARTFile strings (0x801A9CA8..0x801A9D0C). */
 static const u32 unk_801A9CA8[2] __attribute__((section(".rodata"))) = { 0x3F800000, 0 };
 static const char unk_801A9CB0[] = "../nu2api.legogc/numath/ngc/VuMath.h";
 static const char unk_801A9CD8[] = "VuMtxInitRot NOT fully implemented!";
 static const char lbl_801A9CFC[] __attribute__((section(".rodata"))) = "%s.ptl";
 static const char lbl_801A9D04[] __attribute__((section(".rodata"))) = "%s.par";
 
-void fn_80109720(void) {
+void DebrisKillPlayers(void) {
     s32 i;
-    fn_80063A58(gCameraState, 5.0e+01f);
+    DebrisPreCheckCollisions(gCameraState, 5.0e+01f);
     for (i = 0; i < 8; i++) {
         u8 *t = gPlayer1Pointer[i];
         if (t != NULL && *(u8 *)(t + 0x28F) == 0) {
             if (*(f32 *)(t + 0x1044) <= 0.0f && !(*(f32 *)(t + 0x102C) > 0.0f) && !(*(s32 *)(t + 0xF28) & 0x10)) {
                 void *q = t + 0x90;
-                if (fn_80064B40(q, *(f32 *)(t + 0xBC), *(f32 *)(t + 0x1030)) != -1) {
+                if (DebrisCollisionCheckScaleY(q, *(f32 *)(t + 0xBC), *(f32 *)(t + 0x1030)) != -1) {
                     ObjHitObj(0, t, 1);
                 }
-                if (fn_80064A94(q, *(f32 *)(t + 0xBC), *(f32 *)(t + 0x1030)) != -1) {
+                if (DebrisTorusCollisionCheckScaleY(q, *(f32 *)(t + 0xBC), *(f32 *)(t + 0x1030)) != -1) {
                     ObjHitObj(0, t, 1);
                 }
             }
@@ -465,7 +465,7 @@ static const char unk_801AA030[] = "DOOKU_PART";
 static const u32 unk_801AA03C[2] __attribute__((section(".rodata"))) = { 0x454E475F, 0x504F5000 };
 static const char unk_801AA044[] = "TRAINING_P";
 
-void fn_8010AB90(f32 dt) {
+void UpdateStreaks(f32 dt) {
     f32 *zp;
     u8 *p;
     u8 *c;
@@ -530,7 +530,7 @@ void fn_8010AB90(f32 dt) {
 }
 
 
-/* Pool of asm-only fn_8010980C, fn_80109C50, fn_8010A0D8, fn_8010A318, fn_8010AB90, fn_8010ACC0 (retail .rodata 0x801AA050..0x801AA110). */
+/* Pool of asm-only AddSurfaceRipples, PodDust, fn_8010A0D8, AddStreakPoints, UpdateStreaks, DrawStreaks (retail .rodata 0x801AA050..0x801AA110). */
 static const char unk_801AA050[] = "SabFField";
 static const u32 unk_801AA05C[45] = { 0, 0x3F000000, 0x41A00000, 0x3F800000, 0, 0x43300000, 0x80000000, 0x37800080, 0xBF000000, 0x49F42400, 0x3DCCCCCD, 0, 0x3F800000, 0x43300000, 0x80000000, 0x37800080, 0x3F800000, 0, 0x41F00000, 0x49F42400, 0, 0x43300000, 0x80000000, 0x37800080, 0x3EAAAAAB, 0x3F000000, 0, 0x43300000, 0x80000000, 0x3F800000, 0xBF800000, 0x40400000, 0x42700000, 0x41000000, 0, 0x43300000, 0, 0, 0x437F0000, 0x3C23D70A, 0x3F7D70A4, 0x3F8147AE, 0, 0x43300000, 0x80000000 };
 
@@ -597,7 +597,7 @@ void fn_8010B140(VP *arg0, VP *arg1, s32 arg2) {
 
 static const char lbl_801AA118[] = "FS_WaterJump";
 
-void fn_8010B35C(u8 *arg0) {
+void AddFootSteps(u8 *arg0) {
     f32 a;
     f32 b;
     f32 f;
@@ -647,9 +647,9 @@ void fn_8010B35C(u8 *arg0) {
 }
 
 
-void fn_8010B5F0(void) {
+void StartDebris(void) {
     if (*(s32 *)((u8 *)lbl_80409410 + 0x5E0) != -1) {
-        fn_8006AD0C(*(s8 *)((u8 *)lbl_80409410 + 0x5E3));
+        edppStartPage(*(s8 *)((u8 *)lbl_80409410 + 0x5E3));
     }
     if (*(s32 *)((u8 *)lbl_80409410 + 0x5E4) != -1) {
         fn_80075C78(*(s8 *)((u8 *)lbl_80409410 + 0x5E7));
@@ -661,7 +661,7 @@ void fn_8010B5F0(void) {
     }
 }
 
-void fn_8010B660(void) {
+void StopDebris(void) {
     {
         s32 v = *(s32 *)((u8 *)lbl_80409410 + 0x5E8);
         if (v != -1) fn_800663D8(v);
@@ -670,14 +670,14 @@ void fn_8010B660(void) {
         fn_80075CD8(*(s8 *)((u8 *)lbl_80409410 + 0x5E7));
     }
     if (*(s32 *)((u8 *)lbl_80409410 + 0x5E0) != -1) {
-        fn_8006AE9C(*(s8 *)((u8 *)lbl_80409410 + 0x5E3));
+        edppStopPage(*(s8 *)((u8 *)lbl_80409410 + 0x5E3));
     }
-    if (lbl_804098E4 != -1) fn_8006AE9C(lbl_804098E7);
-    if (lbl_804098E0 != -1) fn_8006AE9C(lbl_804098E3);
-    fn_80063D9C();
+    if (lbl_804098E4 != -1) edppStopPage(lbl_804098E7);
+    if (lbl_804098E0 != -1) edppStopPage(lbl_804098E3);
+    DebFreeAllCreatedEffects();
 }
 
-s32 fn_8010B6FC(u8* table, const char* name)
+s32 FindPartDebris(u8* table, const char* name)
 {
     s32 i;
     if (table) {
@@ -691,7 +691,7 @@ s32 fn_8010B6FC(u8* table, const char* name)
 }
 
 
-void fn_8010B780(void *arg0, s32 arg1, s32 arg2) {
+void AddPartDebris(void *arg0, s32 arg1, s32 arg2) {
     if ((arg0 != NULL) && (arg1 >= 0) && (arg1 <= 5)) {
         arg1 = *(s32 *)((arg1 * 0x14) + (*(s32 *)((s8 *)(arg0) + (8))));
         if (arg1 != -1) {
@@ -738,12 +738,12 @@ void fn_8010B7D8(char *name, CMtl **out, VP *cur, VP *end) {
     }
 }
 
-/* Shared pool for fn_8010B464 and fn_8010B7D8. */
+/* Shared pool for BurnoutUpdate and fn_8010B7D8. */
 const f32 lbl_801AA13C __attribute__((section(".rodata"))) = 0.5f;
 const f32 lbl_801AA140 __attribute__((section(".rodata"))) = 1.0f;
 
-void fn_8010B940(s32 arg0, s32 arg1, s32 arg2) {
-    fn_800CFE08(arg1, 0, 0);
+void BuildRippleMtx(s32 arg0, s32 arg1, s32 arg2) {
+    FindAnglesXY(arg1, 0, 0);
     fn_8000DD40(arg0, lbl_8040B05C);
     fn_8000E3C0(arg0, lbl_8040B120);
     NuMtxTranslate(arg0, arg2);
@@ -751,26 +751,26 @@ void fn_8010B940(s32 arg0, s32 arg1, s32 arg2) {
 
 
 void AddWaterSplash(void *arg0, void *arg1) {
-    fn_8009595C((*(s32 *)((s8 *)(lbl_80409410) + (0x1B8))), 0xB, (*(f32 *)((s8 *)(arg1) + (0))), (*(f32 *)((s8 *)(arg0) + (0x224))), (*(f32 *)((s8 *)(arg1) + (8))));
+    AddGameDebrisXYZ((*(s32 *)((s8 *)(lbl_80409410) + (0x1B8))), 0xB, (*(f32 *)((s8 *)(arg1) + (0))), (*(f32 *)((s8 *)(arg0) + (0x224))), (*(f32 *)((s8 *)(arg1) + (8))));
     fn_8006DCD4((s32 *)lbl_801AA118, arg0 + 0x90);
     NewRumble(*(s32 *)(*(s32 **)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x61C))), 0.5f);
-    fn_800AC058(*(s32 *)(*(s32 **)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x61C))), 1);
+    NewBuzzFrames(*(s32 *)(*(s32 **)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x61C))), 1);
 }
 
 
-void fn_8010BA24(u8 *arg0) {
+void AddSlamDebris(u8 *arg0) {
     f32 sp8[3];
 
     fn_800ED36C(arg0, sp8, 0);
-    fn_800BA2E8(sp8, arg0, *(u8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7E1), fn_800B836C, 0, 0.6f, 0.4f);
+    AddExplosion(sp8, arg0, *(u8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7E1), UpdateExplosion_Slam, 0, 0.6f, 0.4f);
     if ((*(s16 *)(arg0 + 0x1074) == 0xF) && (*(u8 *)(arg0 + 0x287) == 1) && (sp8[1] < *(f32 *)(arg0 + 0x224))) {
-        fn_8009595C(*(s32 *)((u8 *)lbl_80409410 + 0x1B8), 0xB, sp8[0], *(f32 *)(arg0 + 0x224), sp8[2]);
+        AddGameDebrisXYZ(*(s32 *)((u8 *)lbl_80409410 + 0x1B8), 0xB, sp8[0], *(f32 *)(arg0 + 0x224), sp8[2]);
         fn_8006DCD4((s32 *)lbl_801AA118, arg0 + 0x90);
         NewRumble(**(s32 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C), 0.5f);
-        fn_800AC058(**(s32 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C), 1);
+        NewBuzzFrames(**(s32 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C), 1);
     }
 }
-void fn_8010BBD8(u8* a)
+void BurnoutInit(u8* a)
 {
     f32 x = *(f32*)(a + 140);
     f32 y = *(f32*)(a + 144);
@@ -785,7 +785,7 @@ void fn_8010BBD8(u8* a)
     lbl_8040B0AC = one;
 }
 
-void fn_8010BC08(u8* a)
+void BurnoutReset(u8* a)
 {
     f32 x = *(f32*)(a + 140);
     f32 y = *(f32*)(a + 144);
@@ -796,7 +796,7 @@ void fn_8010BC08(u8* a)
 }
 
 
-void fn_8010BC24(void) {
+void BurnoutApply(void) {
     if (lbl_8040B244 > 0.0f) {
         fn_800282E4(lbl_8040B240, lbl_8040B244, lbl_8040B248);
     }
@@ -811,7 +811,7 @@ void LoadParticleFile(void *arg0) {
     if (NuFileExists(sp8) != 0) {
         (*(s32 *)((s8 *)(arg0) + (0x5E0))) = fn_8006A6C8(sp8, 1, (*(s32 *)((s8 *)(arg0) + (0x1C0))));
     }
-    (*(s32 *)((s8 *)(arg0) + (0x1B8))) = fn_800911D0(arg0 + 0x184, arg0 + 0x188, 0x100, 0x42, lbl_801DE70C, (*(s32 *)((s8 *)(arg0) + (0x5E0))));
+    (*(s32 *)((s8 *)(arg0) + (0x1B8))) = InitGameDebris(arg0 + 0x184, arg0 + 0x188, 0x100, 0x42, lbl_801DE70C, (*(s32 *)((s8 *)(arg0) + (0x5E0))));
 }
 
 
@@ -828,7 +828,7 @@ void LoadPARTFile(void *arg0) {
     }
 }
 
-void fn_8010BD90(void)
+void PodKeyReset(void)
 {
     s32 v = -1;
     lbl_801DEC0C[1] = v;
@@ -846,7 +846,7 @@ static const u32 unk_801AA158[4] = { 0xBF800000, 0x3F800000, 0x40400000, 0 };
 static const char unk_801AA168[] = "../nu2api.legogc/numath/ngc/VuMath.h";
 static const char unk_801AA190[] = "VuMtxInitRot NOT fully implemented!";
 
-/* Pool of asm-only CreditBufferAlloc (retail .rodata 0x801AA1B4..0x801AA2E0). */
+/* Pool of asm-only LoadCredits (retail .rodata 0x801AA1B4..0x801AA2E0). */
 static const char unk_801AA1B4[] = "ngc_obj/../credits.c";
 static const char unk_801AA1CC[] = "CreditBufferAlloc: Buffer not big enough!!!!!!!!!!!!";
 static const char unk_801AA204[] = "CreditBufferAlloc: No buffer!!!!!";

@@ -99,7 +99,7 @@ extern f32 lbl_80408A84;
 extern char *lbl_80408AB0;
 extern char *lbl_80408B18;
 extern u8 lbl_80408A57;
-void fn_800769B4(void *, char *, u32);
+void DrawMenuEntryEx(void *, char *, u32);
 
 extern char *lbl_80408B44;
 extern char *lbl_80408B30;
@@ -204,9 +204,9 @@ typedef struct Part {
     u8 unk1E8[0x1F4 - 0x1E8];
 } Part;
 
-s32 fn_8005EB80(s32 *);
-void fn_800718FC(s32);
-void fn_80063E14(s32 *, s32, struct nuvec_s *, s32);
+s32 DebFreeInstantly(s32 *);
+void rtlDynamicFree(s32);
+void AddFiniteShotDebrisEffect(s32 *, s32, struct nuvec_s *, s32);
 
 u32 NuRandInt(void);
 f32 fn_8000C038(void);
@@ -257,7 +257,7 @@ extern s32 lbl_80408BE0;
 extern f32 lbl_80408BE4;
 extern f32 lbl_80408BE8;
 
-extern void (*fn_80009970(char *, int))(char *, ...);
+extern void (*NuDebugMsgProlog(char *, int))(char *, ...);
 extern s32 gRegisteredMenuDefinitionCount;
 extern s32 lbl_80408A28;
 extern s32 lbl_80408A58;
@@ -286,7 +286,7 @@ extern Entry6C *lbl_804088C0;
 extern PartType *lbl_804088C4;
 extern s32 lbl_8040AF0C;
 
-s32 NuSpecialFindMultiWC(void *, struct numtx_s *);
+s32 NuSpecialDrawAt(void *, struct numtx_s *);
 void fn_8002D9E8(void *, void *, void *, void *, void *, void *);
 void fn_8002DAD0(void *);
 
@@ -307,13 +307,13 @@ typedef struct {
     PartSceneTable *table;
 } PartScene;
 
-void fn_8006F7E8(char *buf, s32 len);
-s32 fn_8006F71C(void);
-f32 fn_8006F28C(void);
-s32 fn_8006F55C(void);
-s32 fn_8006F46C(void);
-s32 fn_80064A28(void *arg0);
-s32 fn_8006DDC4(char *name, s32 len);
+void EdFileRead(char *buf, s32 len);
+s32 EdFileReadChar(void);
+f32 EdFileReadFloat(void);
+s32 EdFileReadShort(void);
+s32 EdFileReadUnsignedInt(void);
+s32 LookupDebrisEffect(void *arg0);
+s32 GetSfxIdN(char *name, s32 len);
 extern PartScene *lbl_8040848C;
 extern char lbl_801BB51C[];
 
@@ -342,7 +342,7 @@ static inline s32 Part_FindSceneEffect(char *name, PartScene *scene) {
     else if ((k) == 1) { (dst) = Part_FindSceneEffect(n, lbl_8040848C); } \
     else { (dst) = -1; }
 
-void fn_80074880(Part *part, s32 reason);
+void KillPart(Part *part, s32 reason);
 /* The compiler pads the cast constant by four bytes. Use the retail label
  * for the final float so the following function starts at its retail offset. */
 extern const f32 lbl_8019B7E8[];
@@ -616,13 +616,13 @@ void fn_80074F48(PartType *t, s32 ver, PartScene *scene) {
     char name[16];
     s32 i;
 
-    fn_8006F7E8(t->name, 0x10);
+    EdFileRead(t->name, 0x10);
     if (ver > 5) {
         for (i = 0; i < 8; i++) {
-            t->kinds[i] = fn_8006F71C();
+            t->kinds[i] = EdFileReadChar();
         }
     } else if (ver > 1) {
-        t->kinds[0] = fn_8006F71C();
+        t->kinds[0] = EdFileReadChar();
         for (i = 1; i < 8; i++) {
             t->kinds[i] = -1;
         }
@@ -634,11 +634,11 @@ void fn_80074F48(PartType *t, s32 ver, PartScene *scene) {
     }
     if (ver > 5) {
         for (i = 0; i < 8; i++) {
-            fn_8006F7E8(name, 0x10);
+            EdFileRead(name, 0x10);
             PART_LOOKUP(t->effectIds[i], name, t->kinds[i], scene);
         }
     } else {
-        fn_8006F7E8(name, 0x10);
+        EdFileRead(name, 0x10);
         PART_LOOKUP(t->effectIds[0], name, t->kinds[0], scene);
     }
     t->numEffects = 0;
@@ -648,67 +648,67 @@ void fn_80074F48(PartType *t, s32 ver, PartScene *scene) {
         }
     }
     if (ver > 5) {
-        t->unk29 = fn_8006F71C();
+        t->unk29 = EdFileReadChar();
     } else {
         t->unk29 = 0;
     }
-    t->unk2C = fn_8006F28C();
-    t->unk30 = fn_8006F28C();
-    t->unk34 = fn_8006F28C();
-    t->emissionRate = fn_8006F28C();
+    t->unk2C = EdFileReadFloat();
+    t->unk30 = EdFileReadFloat();
+    t->unk34 = EdFileReadFloat();
+    t->emissionRate = EdFileReadFloat();
     if (ver > 7) {
-        t->unk3C = fn_8006F28C();
+        t->unk3C = EdFileReadFloat();
     } else {
         t->unk3C = 0.75f;
     }
-    t->unk40 = fn_8006F28C();
-    t->unk44 = fn_8006F28C();
-    t->unk48 = fn_8006F28C();
-    t->unk4C = fn_8006F28C();
-    t->unk50 = fn_8006F28C();
-    t->unk54 = fn_8006F28C();
-    t->emissionPeriod = fn_8006F28C();
-    t->emissionPeriodRandom = fn_8006F28C();
-    t->emissionPause = fn_8006F28C();
-    t->emissionPauseRandom = fn_8006F28C();
-    t->unk68[0] = fn_8006F55C();
-    t->unk68[1] = fn_8006F55C();
-    t->unk68[2] = fn_8006F55C();
-    t->unk68[3] = fn_8006F55C();
-    t->unk68[4] = fn_8006F55C();
-    t->unk68[5] = fn_8006F55C();
-    t->flags = fn_8006F46C();
+    t->unk40 = EdFileReadFloat();
+    t->unk44 = EdFileReadFloat();
+    t->unk48 = EdFileReadFloat();
+    t->unk4C = EdFileReadFloat();
+    t->unk50 = EdFileReadFloat();
+    t->unk54 = EdFileReadFloat();
+    t->emissionPeriod = EdFileReadFloat();
+    t->emissionPeriodRandom = EdFileReadFloat();
+    t->emissionPause = EdFileReadFloat();
+    t->emissionPauseRandom = EdFileReadFloat();
+    t->unk68[0] = EdFileReadShort();
+    t->unk68[1] = EdFileReadShort();
+    t->unk68[2] = EdFileReadShort();
+    t->unk68[3] = EdFileReadShort();
+    t->unk68[4] = EdFileReadShort();
+    t->unk68[5] = EdFileReadShort();
+    t->flags = EdFileReadUnsignedInt();
     if (t->effectIds[0] == 9999) {
         t->flags |= 0x10;
     }
     if (ver > 8) {
-        fn_8006F7E8(name, 0x10);
-        t->unk78 = fn_80064A28(name);
-        fn_8006F7E8(name, 0x10);
-        t->unk7C = fn_80064A28(name);
-        fn_8006F7E8(name, 0x10);
-        t->unk88 = fn_80064A28(name);
-        t->unk80 = fn_8006F28C();
-        t->unk84 = fn_8006F28C();
+        EdFileRead(name, 0x10);
+        t->unk78 = LookupDebrisEffect(name);
+        EdFileRead(name, 0x10);
+        t->unk7C = LookupDebrisEffect(name);
+        EdFileRead(name, 0x10);
+        t->unk88 = LookupDebrisEffect(name);
+        t->unk80 = EdFileReadFloat();
+        t->unk84 = EdFileReadFloat();
     } else if (ver > 4) {
-        fn_8006F7E8(name, 0x10);
-        t->unk78 = fn_80064A28(name);
+        EdFileRead(name, 0x10);
+        t->unk78 = LookupDebrisEffect(name);
         t->unk7C = -1;
-        fn_8006F7E8(name, 0x10);
-        t->unk88 = fn_80064A28(name);
-        t->unk80 = fn_8006F28C();
+        EdFileRead(name, 0x10);
+        t->unk88 = LookupDebrisEffect(name);
+        t->unk80 = EdFileReadFloat();
         t->unk84 = 60.0f;
     } else if (ver > 2) {
         s32 k;
         t->unk88 = t->unk7C = t->unk78 = -1;
-        k = fn_8006F71C();
-        fn_8006F7E8(name, 0x10);
+        k = EdFileReadChar();
+        EdFileRead(name, 0x10);
         if (k == 0) {
-            t->unk78 = fn_80064A28(name);
+            t->unk78 = LookupDebrisEffect(name);
         } else if (k == 1) {
-            t->unk88 = fn_80064A28(name);
+            t->unk88 = LookupDebrisEffect(name);
         }
-        t->unk80 = fn_8006F28C();
+        t->unk80 = EdFileReadFloat();
         t->unk84 = 60.0f;
     } else {
         f32 z = 60.0f;
@@ -719,27 +719,27 @@ void fn_80074F48(PartType *t, s32 ver, PartScene *scene) {
         t->unk84 = z;
     }
     if (ver > 3) {
-        fn_8006F7E8(name, 0x10);
-        t->unk94 = fn_80064A28(name);
-        fn_8006F7E8(name, 0x10);
-        t->unk8C = fn_80064A28(name);
+        EdFileRead(name, 0x10);
+        t->unk94 = LookupDebrisEffect(name);
+        EdFileRead(name, 0x10);
+        t->unk8C = LookupDebrisEffect(name);
     } else {
         t->unk8C = -1;
         t->unk94 = -1;
     }
     if (ver > 11) {
-        fn_8006F7E8(name, 0x10);
+        EdFileRead(name, 0x10);
         t->unk90 = PARTLookupType(name);
     } else {
         t->unk90 = -1;
     }
     if (ver > 6) {
         for (i = 0; i < 4; i++) {
-            fn_8006F7E8(name, 0x10);
-            t->unk98[i] = fn_8006DDC4(name, 0x10);
+            EdFileRead(name, 0x10);
+            t->unk98[i] = GetSfxIdN(name, 0x10);
         }
         for (i = 0; i < 4; i++) {
-            t->unkA8[i] = fn_8006F71C();
+            t->unkA8[i] = EdFileReadChar();
         }
     } else {
         for (i = 0; i < 4; i++) {
@@ -748,7 +748,7 @@ void fn_80074F48(PartType *t, s32 ver, PartScene *scene) {
         }
     }
     if (ver > 9) {
-        t->unkAC = fn_8006F28C();
+        t->unkAC = EdFileReadFloat();
     } else {
         t->unkAC = 25.0f;
     }

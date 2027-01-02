@@ -9,7 +9,7 @@ extern f32 lbl_80408E9C;
 struct PickupFadeView { char unk0[0x144]; f32 fade144; };
 struct PickupFadeOwner { char unk0[0xeec]; struct PickupFadeView* view; };
 extern s32 lbl_80409488;
-void *fn_800D5680(char* fmt, s32 value, s32 a, s32 r, s32 g, s32 b, s32 alpha, f32 x, f32 y, f32 z);
+void *AddGameMessage(char* fmt, s32 value, s32 a, s32 r, s32 g, s32 b, s32 alpha, f32 x, f32 y, f32 z);
 struct PickupMtx { f32 m[16]; };
 struct PickupVec { f32 x, y, z; };
 struct PickupGlobalView { char unk0[0x19C]; s32 mode19C; };
@@ -34,7 +34,7 @@ extern struct PickupHeight lbl_801E15FC[];
 extern void NuVecSub(void *, void *, void *);
 extern f32 fn_8000ED40(f32);
 extern f32 fn_8005A470(void *, s32, f32, f32);
-extern s32 fn_800CFD80(s32 *, s32, s32);
+extern s32 FindAnglesZX(s32 *, s32, s32);
 struct PickupMaskBits { char unk0[0x50]; u64 bits[4]; u16 mask70; };
 struct PickupMaskPool {
     char unk0[0x1b4];
@@ -52,7 +52,7 @@ extern s32 fn_8013D550(struct NUPICKUPPOOL_s *);
 extern void NuVecAdd(struct PickupVec *, struct PickupVec *, void *);
 extern void NuVecScale(struct PickupVec *, struct PickupVec *, f32);
 extern void fn_8006DCD4(char *, struct PickupVec *);
-extern void fn_800958F8(void *, s32, void *);
+extern void AddGameDebris(void *, s32, void *);
 static inline void pickup_expand(struct PickupVec *out, struct PickupVec *in, f32 r)
 {
     out->x = in->x + r;
@@ -74,14 +74,14 @@ struct PickupFindActor {
     char unk1A0[0x50];
     f32 value1F0;
 };
-extern s32 fn_800CFEE8(void *, f32, f32, f32, f32, void *);
+extern s32 SphereSphereOverlapScaleY(void *, f32, f32, f32, f32, void *);
 extern u8 lbl_803EAF84[];
 struct PickupCollectOwner { char unk0[0x61c]; s32 *handle; };
 struct PickupCollectActor { char unk0[0xeec]; struct PickupCollectOwner *owner; };
 extern void fn_8013DF98(struct NUPICKUP_s *, void *, s32);
 extern void PickupHitPoint(void *, struct NUPICKUP_s *);
-extern void fn_8014165C(struct NUPICKUP_s *);
-extern void fn_800AC020(s32, f32);
+extern void PickupMiniPiece(struct NUPICKUP_s *);
+extern void NewBuzz(s32, f32);
 extern f32 lbl_801AED54[];
 static inline s32 pickup_collect(struct NUPICKUP_s *p, struct PickupFindActor *actor)
 {
@@ -94,8 +94,8 @@ static inline s32 pickup_collect(struct NUPICKUP_s *p, struct PickupFindActor *a
         PickupHitPoint(actor, p);
         break;
     case 5:
-        fn_8014165C(p);
-        fn_800AC020(*((struct PickupCollectActor *)actor)->owner->handle, lbl_801AED54[0]);
+        PickupMiniPiece(p);
+        NewBuzz(*((struct PickupCollectActor *)actor)->owner->handle, lbl_801AED54[0]);
         break;
     }
     return collected;
@@ -139,12 +139,12 @@ extern f32 NuFmod(f32, f32);
 extern f32 NuSinApprox(s32);
 extern f32 fn_8000CD08(void *, s32 *, s32);
 extern s32 fn_80063E40(s32, void *, s32, s32, s32);
-extern s32 fn_800957E0(f32, f32);
-extern void fn_80095A44(void *, s32, struct NUPICKUP_s *, s32, struct PickupVec *);
+extern s32 ParticlesPerSecond(f32, f32);
+extern void AddGameDebrisMom(void *, s32, struct NUPICKUP_s *, s32, struct PickupVec *);
 extern f32 NuVecDot(struct PickupVec *, struct PickupVec *);
 extern void NuVecRotateX(struct PickupVec *, struct PickupVec *, u16);
 extern void NuVecRotateY(struct PickupVec *, struct PickupVec *, u16);
-extern void fn_80095A44(void *, s32, struct NUPICKUP_s *, s32,
+extern void AddGameDebrisMom(void *, s32, struct NUPICKUP_s *, s32,
                         struct PickupVec *);
 extern struct PickupVec lbl_801D5970[];
 extern s32 lbl_8040AFB8;
@@ -178,7 +178,7 @@ extern s32 lbl_8040948C, lbl_80409490, lbl_80409494;
 extern f32 lbl_804094AC, lbl_804094B0, lbl_804094B8, lbl_804094D0, lbl_80409504;
 extern f32 lbl_80409518[], lbl_80409A0C, lbl_8040B0D0, lbl_8040B1C4;
 static inline void pickup_coin_sound(s32 *handle, f32 value) {
-    fn_800AC020(*handle, value);
+    NewBuzz(*handle, value);
 }
 struct PickupLoadRecord {
     struct PickupVec pos, oldPos;
@@ -201,12 +201,12 @@ struct PickupLoadPool {
     s32 count;
 };
 extern void NuStrCat(char *, char *);
-extern s32 fn_8006F0BC(char *, s32);
-extern void fn_8006F1D8(void);
-extern f32 fn_8006F28C(void);
-extern s32 fn_8006F37C(void);
-extern s16 fn_8006F55C(void);
-extern s8 fn_8006F71C(void);
+extern s32 EdFileOpen(char *, s32);
+extern void EdFileClose(void);
+extern f32 EdFileReadFloat(void);
+extern s32 EdFileReadInt(void);
+extern s16 EdFileReadShort(void);
+extern s8 EdFileReadChar(void);
 extern void fn_8006F7E0(s32);
 extern void fn_8006F8A8();
 extern s32 lbl_80408FE0;
@@ -230,7 +230,7 @@ extern u8 gDifficulty[];
 extern s32 lbl_80408888;
 extern struct PickupForceView *lbl_8040AEFC;
 extern s32 lbl_8040AFB8;
-extern s32 fn_800B9ED4(void);
+extern s32 qrand(void);
 struct PickupDrawDef { char unk0[0x22]; u8 flags; char unk23; void *special; char unk28[0xc]; };
 struct PickupDrawCtx { f32 m[12]; };
 struct PickupDrawSub { char unk0[0x42]; u8 alpha; };
@@ -239,12 +239,12 @@ extern f32 MenuHeader[];
 extern s32 lbl_80408EA8;
 extern u8 *lbl_80408F94;
 extern f32 lbl_8040904C;
-extern s32 fn_800130F4(void *);
+extern s32 NuSpecialExists(void *);
 extern void fn_8000DDD0(void *, s32);
 extern void fn_8000DD40(void *, s32);
 extern void fn_8000E3C0(void *, s32);
 extern void NuMtxTranslate(void *, void *);
-extern s8 NuSpecialFindMultiWC(void *, void *);
+extern s8 NuSpecialDrawAt(void *, void *);
 extern void fn_80027C58(struct PickupVec *, s32, s32, s32, s32, f32);
 struct PickupFlagPlayer { char unk0[0x20C]; s32 flags20C; };
 struct PickupDropActor { char unk0[0x30]; f32 pos[3]; char unk3C[0xE6]; s16 kind122; char unk124[4]; s32 flags128; };
@@ -283,9 +283,9 @@ struct PickupCoin {
 struct PickupStopActor { char unk0[0x30]; struct PickupVec3 pos; char unk3C[0xE6]; s16 kind122; char unk124[4]; u32 flags128; };
 #define COIN_POOL ((struct NUPICKUPPOOL_s *)lbl_80409410)
 #define COIN_PORTAL (*(void **)((u8 *)lbl_80409410 + 0x1C0))
-void fn_8013F050(s32 value);
+void MiniKitDetector(s32 value);
 
-void fn_8013C620(struct NUPICKUPPOOL_s* pool)
+void InitPickups(struct NUPICKUPPOOL_s* pool)
 {
     s32 i = 0, j;
     if (pool->state710 == 0) {
@@ -329,7 +329,7 @@ s32 fn_8013C6EC(struct NUPICKUPVISUAL_s* visual)
 #define fn_8000CB50 ((f32 (*)(s32))fn_8000CB50)
 #define fn_8006DD1C ((s32 (*)(s32 *, void *))fn_8006DD1C)
 
-/* fn_8013F24C's pickup name: retail emits it ahead of every other string. */
+/* PartImpact_Brick's pickup name: retail emits it ahead of every other string. */
 static const char pickup_lego_single[] = "LegoSingle";
 
 void PartImpact_Coin(void *arg0) {
@@ -357,7 +357,7 @@ void PartImpact_Coin(void *arg0) {
 
 
 
-void fn_8013C8E8(struct PickupDropActor *actor)
+void PartStolen_Coin(struct PickupDropActor *actor)
 {
     if (actor->flags128 & 0x400000) {
         struct PickupFlagPlayer *target;
@@ -365,7 +365,7 @@ void fn_8013C8E8(struct PickupDropActor *actor)
         s32 b = pickup_player_ready((struct PickupFlagPlayer *)gPlayerPointers[0]);
         if (a && b) {
             struct PickupFlagPlayer **arr = gFlagPlayers;
-            s32 r = fn_800B9ED4();
+            s32 r = qrand();
             if (r < 0)
                 r += 0x7FFF;
             target = arr[r >> 15];
@@ -444,7 +444,7 @@ struct NUPICKUP_s *fn_8013E190(struct PickupFindActor *actor, s32 entries, s32 n
         struct NUPICKUP_s *p = (void *)cursor;
         struct PickupVec *pos = (void *)p;
         if (p->active39 && p->enabled3C && (!rooms || p->kind36 == -1 || lbl_803EAF84[p->kind36])) {
-            if (pos->x < max.x && pos->x > min.x && pos->z < max.z && pos->z > min.z && pos->y < max.y && pos->y > min.y && fn_800CFEE8(p, radius, radius, actor->valueBC, actor->value1F0, actor->collision)) {
+            if (pos->x < max.x && pos->x > min.x && pos->z < max.z && pos->z > min.z && pos->y < max.y && pos->y > min.y && SphereSphereOverlapScaleY(p, radius, radius, actor->valueBC, actor->value1F0, actor->collision)) {
                 *(struct PickupVec *)((char *)p + 0xc) = *pos;
                 if (p->link1C)
                     ((struct NUPICKUP_s *)p->link1C)->link18 = p->link18;
@@ -457,7 +457,7 @@ struct NUPICKUP_s *fn_8013E190(struct PickupFindActor *actor, s32 entries, s32 n
     return 0;
 }
 
-void fn_8013D2F4(struct NUPICKUP_s *base, s32 count, s32 offsets)
+void SetupPickupList(struct NUPICKUP_s *base, s32 count, s32 offsets)
 {
     s32 i = 0;
     if (!offsets) {
@@ -495,7 +495,7 @@ void fn_8013D2F4(struct NUPICKUP_s *base, s32 count, s32 offsets)
 
 extern void* memset();
 
-void fn_8013D438(struct NUPICKUPPOOL_s* pool)
+void SetupTypePointers(struct NUPICKUPPOOL_s* pool)
 {
     s32 i = 0;
     s32 j;
@@ -551,8 +551,8 @@ s32 fn_8013D550(struct NUPICKUPPOOL_s *arg0) {
     NuStrCat(filename, ".cns");
     fn_8006F8A8(1);
     fn_8006F7E0(1);
-    if (fn_8006F0BC(filename, 0)) {
-        version = fn_8006F37C();
+    if (EdFileOpen(filename, 0)) {
+        version = EdFileReadInt();
         if (version > 8) {
             if (version < minimumVersion)
                 goto invalid;
@@ -560,51 +560,51 @@ s32 fn_8013D550(struct NUPICKUPPOOL_s *arg0) {
                 goto read_records;
         invalid:
             {
-                fn_8006F1D8();
+                EdFileClose();
                 fn_8006F8A8(0);
                 return -1;
             }
         read_records:
-            pool->count = fn_8006F37C();
+            pool->count = EdFileReadInt();
             if (pool->count > 0x100)
                 pool->count = maximum;
             maximum = 0;
             if (maximum < pool->count) {
                 offset = 0;
                 do {
-                    PICKUP_LOAD_RECORD->active = fn_8006F71C();
-                    PICKUP_LOAD_RECORD->kind = fn_8006F71C();
-                    PICKUP_LOAD_RECORD->value3a = fn_8006F71C();
-                    PICKUP_LOAD_RECORD->pos.x = fn_8006F28C();
-                    PICKUP_LOAD_RECORD->pos.y = fn_8006F28C();
-                    PICKUP_LOAD_RECORD->pos.z = fn_8006F28C();
-                    PICKUP_LOAD_RECORD->baseY = fn_8006F28C();
-                    PICKUP_LOAD_RECORD->room32 = fn_8006F55C();
-                    PICKUP_LOAD_RECORD->room34 = fn_8006F55C();
-                    PICKUP_LOAD_RECORD->link18 = fn_8006F37C();
-                    PICKUP_LOAD_RECORD->link1C = fn_8006F37C();
-                    PICKUP_LOAD_RECORD->room36 = fn_8006F55C();
-                    PICKUP_LOAD_RECORD->flags = fn_8006F71C();
+                    PICKUP_LOAD_RECORD->active = EdFileReadChar();
+                    PICKUP_LOAD_RECORD->kind = EdFileReadChar();
+                    PICKUP_LOAD_RECORD->value3a = EdFileReadChar();
+                    PICKUP_LOAD_RECORD->pos.x = EdFileReadFloat();
+                    PICKUP_LOAD_RECORD->pos.y = EdFileReadFloat();
+                    PICKUP_LOAD_RECORD->pos.z = EdFileReadFloat();
+                    PICKUP_LOAD_RECORD->baseY = EdFileReadFloat();
+                    PICKUP_LOAD_RECORD->room32 = EdFileReadShort();
+                    PICKUP_LOAD_RECORD->room34 = EdFileReadShort();
+                    PICKUP_LOAD_RECORD->link18 = EdFileReadInt();
+                    PICKUP_LOAD_RECORD->link1C = EdFileReadInt();
+                    PICKUP_LOAD_RECORD->room36 = EdFileReadShort();
+                    PICKUP_LOAD_RECORD->flags = EdFileReadChar();
                     maximum++;
                     offset += 0x40;
                 } while (maximum < pool->count);
             }
-            fn_8013D438((void *)pool);
+            SetupTypePointers((void *)pool);
         }
-        fn_8006F1D8();
+        EdFileClose();
     }
     offset = 0x10;
-    fn_8013D2F4(pool->groups[0], pool->counts[0], 0);
+    SetupPickupList(pool->groups[0], pool->counts[0], 0);
     i = 2;
-    fn_8013D2F4(pool->groups[1], pool->counts[1], 0);
-    fn_8013D2F4(pool->groups[2], pool->counts[2], 0);
+    SetupPickupList(pool->groups[1], pool->counts[1], 0);
+    SetupPickupList(pool->groups[2], pool->counts[2], 0);
     {
         struct NUPICKUP_s **groups = pool->groups;
         s32 *counts = pool->counts;
         s32 offsets = version <= 7;
 
         do {
-            fn_8013D2F4(*(struct NUPICKUP_s **)(offset + (s32)groups),
+            SetupPickupList(*(struct NUPICKUP_s **)(offset + (s32)groups),
                         *(s32 *)(offset + (s32)counts), offsets);
             offset += 4;
         } while (--i);
@@ -615,7 +615,7 @@ s32 fn_8013D550(struct NUPICKUPPOOL_s *arg0) {
 
 #undef PICKUP_LOAD_RECORD
 
-/* fn_8013D7E0 reads its constants through these labels; the definitions give
+/* ResetPickupShadows reads its constants through these labels; the definitions give
  * them their retail bytes and position (retail .rodata 0x801AECD4..0x801AECE4). */
 extern f32 lbl_801AECD4[];
 extern f32 lbl_801AECD8[];
@@ -626,7 +626,7 @@ static const f32 pickup_default_y[1] __asm__("lbl_801AECD8") __attribute__((sect
 static const f32 pickup_probe_y[1] __asm__("lbl_801AECDC") __attribute__((section(".rodata"))) = { 5.0f };
 static const f32 pickup_no_ground[1] __asm__("lbl_801AECE0") __attribute__((section(".rodata"))) = { 2.0e+06f };
 
-void fn_8013D7E0(struct NUPICKUP_s *base, s32 count)
+void ResetPickupShadows(struct NUPICKUP_s *base, s32 count)
 {
     struct PickupVec d;
     s32 below = -1;
@@ -695,20 +695,20 @@ void fn_8013D7E0(struct NUPICKUP_s *base, s32 count)
             if (q->baseY == lbl_801AECE0[0])
                 q->baseY = dflt;
             i++;
-            fn_800CFD80(lbl_80348074, 0, 0);
+            FindAnglesZX(lbl_80348074, 0, 0);
             q->word32 = lbl_8040B05C;
             q->word34 = lbl_8040B05E;
         } while (i < count);
     }
 }
-void fn_8013D9FC(struct NUPICKUPPOOL_s *pool, s32 update)
+void ResetAllPickupShadows(struct NUPICKUPPOOL_s *pool, s32 update)
 {
     s32 i = 0;
     s32 j;
     if (pool->state710 == 0) {
         for (; i < 6; i++) {
             if (update)
-                fn_8013D7E0(pool->groups[i], pool->counts[i]);
+                ResetPickupShadows(pool->groups[i], pool->counts[i]);
             for (j = 0; j < pool->counts[i]; j++) {
                 struct NUPICKUP_s *p = (struct NUPICKUP_s *)(j * sizeof(struct NUPICKUP_s) + (s32)pool->groups[i]);
                 if (!(p->flags38 & 1)) {
@@ -722,14 +722,14 @@ void fn_8013D9FC(struct NUPICKUPPOOL_s *pool, s32 update)
     }
 }
 
-/* Pool of asm-only fn_8013DB18 (retail .rodata 0x801AECE4..0x801AECF0). */
+/* Pool of asm-only ResetCoins (retail .rodata 0x801AECE4..0x801AECF0). */
 static const u32 unk_801AECE4[3] = { 0, 0x3F000000, 0x3F800000 };
 
 /* fn_8013EF38's assert strings; retail emits them ahead of later pools. */
 static const char pickup_file[] = "ngc_obj/../pickups.c";
 static const char pickup_overflow_msg[] = "Buffer overflow - please save at least %i bytes.";
 
-void fn_8013DE58(struct PickupMaskPool *pool)
+void StoreProgressCoins(struct PickupMaskPool *pool)
 {
     s32 i;
     if (pool->state710 == 0) {
@@ -791,7 +791,7 @@ void fn_8013DF98(struct NUPICKUP_s *p, void *arg1, s32 award) {
         lbl_8040948C = effect;
         lbl_80409490 = actor->player;
         lbl_80409494 = award;
-        result = fn_800D5680(0, (s32)p, (s32)&position, 0, 0, 0, 0x12d,
+        result = AddGameMessage(0, (s32)p, (s32)&position, 0, 0, 0, 0x12d,
                              position.z, value, lbl_80409A0C);
         if (result && lbl_80409410->mode19C == 21)
             result->mode = 5;
@@ -866,7 +866,7 @@ void fn_8013E4DC(struct PickupLoopPool *pool, struct NUPICKUP_s *first, s32 coun
                         v.x = ((struct PickupVec *)p)->x;
                         v.y = p->y + 0.2f;
                         v.z = ((struct PickupVec *)p)->z;
-                        fn_8013F050((s32)&v);
+                        MiniKitDetector((s32)&v);
                     }
                     if (!(lbl_801E15E8[p->kind3E].flags & 1) || p->kind36 == -1 || lbl_803EAF84[p->kind36] != 0) {
                         kind = p->kind3E;
@@ -900,9 +900,9 @@ void fn_8013E4DC(struct PickupLoopPool *pool, struct NUPICKUP_s *first, s32 coun
                             if (p->flags38 & 8)
                                 p->angle30 = (s32)((f32)(s32)p->angle30 + lbl_80408E9C * 16384.0f);
                             if ((lbl_801E15E8[p->kind3E].flags & 0x20) && (p->flags38 & 1))
-                                fn_80095A44(pool->effect1B8, 0x10, p, fn_800957E0(25.0f, lbl_80408E9C), 0);
+                                AddGameDebrisMom(pool->effect1B8, 0x10, p, ParticlesPerSecond(25.0f, lbl_80408E9C), 0);
                             if (sound != -1) {
-                                s32 n = fn_800957E0(vol, lbl_80408E9C);
+                                s32 n = ParticlesPerSecond(vol, lbl_80408E9C);
                                 if (n > 0)
                                     fn_80063E40(sound, p, n, 0, 0);
                             }
@@ -954,22 +954,22 @@ void PickupHitPoint(void *arg0, struct NUPICKUP_s *p) {
                 NuVecRotateY(&velocity, &projected, actor->rotY);
             }
         }
-        fn_80095A44(((struct NUPICKUPPOOL_s *)lbl_80409410)->effect1B8, 14, p,
+        AddGameDebrisMom(((struct NUPICKUPPOOL_s *)lbl_80409410)->effect1B8, 14, p,
                     15, &velocity);
     } else
-        fn_800958F8(((struct NUPICKUPPOOL_s *)lbl_80409410)->effect1B8, 13, p);
+        AddGameDebris(((struct NUPICKUPPOOL_s *)lbl_80409410)->effect1B8, 13, p);
     fn_8006DCD4("PickupHeart", (struct PickupVec *)p);
-    fn_800AC020(*actor->owner->handle, 0.1f);
+    NewBuzz(*actor->owner->handle, 0.1f);
 }
 #undef NuCosApprox
 #undef fn_8000CB50
 #undef fn_8006DD1C
 
 
-/* fn_8013F050's format string; retail emits it after PickupHitPoint's pool. */
+/* MiniKitDetector's format string; retail emits it after PickupHitPoint's pool. */
 static const char pickup_hash[] __attribute__((section(".rodata"))) = "#";
 
-void fn_8013EA90(struct NUPICKUPPOOL_s *pool, struct NUPICKUP_s *first, s32 count)
+void DrawPickups(struct NUPICKUPPOOL_s *pool, struct NUPICKUP_s *first, s32 count)
 {
     struct NUPICKUP_s *p;
     struct PickupDrawCtx *mp;
@@ -1001,7 +1001,7 @@ void fn_8013EA90(struct NUPICKUPPOOL_s *pool, struct NUPICKUP_s *first, s32 coun
             if ((((struct PickupDrawDef *)lbl_801E15E8)[(s8)kind].flags & 1) && p->kind36 != -1
                 && lbl_803EAF84[p->kind36] == 0)
                 continue;
-            if (fn_800130F4(*(void **)((u8 *)lbl_801E15E8 + 0x24 + (s8)kind * 0x34)) == 0)
+            if (NuSpecialExists(*(void **)((u8 *)lbl_801E15E8 + 0x24 + (s8)kind * 0x34)) == 0)
                 return;
         }
         dz = MenuHeader[0xe4 / 4] - ((struct PickupVec *)p)->z;
@@ -1021,7 +1021,7 @@ void fn_8013EA90(struct NUPICKUPPOOL_s *pool, struct NUPICKUP_s *first, s32 coun
             NuMtxTranslate(mp, p);
         }
         d = lbl_801E15E8;
-        p->enabled3C = NuSpecialFindMultiWC(*(void **)((u8 *)lbl_801E15E8 + 0x24 + p->kind3E * 0x34), mp);
+        p->enabled3C = NuSpecialDrawAt(*(void **)((u8 *)lbl_801E15E8 + 0x24 + p->kind3E * 0x34), mp);
         if (p->link18 == 0 && dist < 25.0f) {
             f32 s = 1.0f - dist / 25.0f;
             v = *(struct PickupVec *)p;
@@ -1037,7 +1037,7 @@ void fn_8013EA90(struct NUPICKUPPOOL_s *pool, struct NUPICKUP_s *first, s32 coun
     }
 }
 
-s32 fn_8013EDCC(void)
+s32 ReleaseHearts(void)
 {
     struct PickupPlayerView **pp = gPlayer1Pointer;
     s32 a = 0, b = 0;
@@ -1077,7 +1077,7 @@ s32 fn_8013EDCC(void)
     else if (lbl_80409410->mode19C == 10)
         a *= 3;
     if (b != 0) {
-        s32 r = fn_800B9ED4();
+        s32 r = qrand();
         if (lbl_8040AFB8 != 0 ? r < (a << 14) / b : r < (a << 16) / b)
             return 1;
     }
@@ -1099,16 +1099,16 @@ void fn_8013EF38(struct NUPICKUPPOOL_s *pool)
         pool->buffers[1] = next;
         pool->buffers[0] = base;
         if (overflow > 0)
-            fn_80009948(pickup_file, 0x7cd)(pickup_overflow_msg, overflow);
+            NuErrorProlog(pickup_file, 0x7cd)(pickup_overflow_msg, overflow);
         fn_8013D550(pool);
     }
 }
 
 
-/* fn_8013F0AC's sound name; retail emits it before fn_8013EFD8's pool. */
+/* NewPickupDebris's sound name; retail emits it before UpdateCoinPanel's pool. */
 static const char pickup_mk_appear[] = "MK-Appear";
 
-void fn_8013EFD8(struct PickupFadeOwner* owner)
+void UpdateCoinPanel(struct PickupFadeOwner* owner)
 {
     struct PickupFadeView* view = owner->view;
     f32 target = 1.0f;
@@ -1125,13 +1125,13 @@ void fn_8013EFD8(struct PickupFadeOwner* owner)
 }
 
 
-void fn_8013F050(s32 value)
+void MiniKitDetector(s32 value)
 {
     lbl_80409488 = 4;
-    fn_800D5680(pickup_hash, value, 0, 0xff, 0xff, 0xff, 0x83, 0.4f, 0.0f, 0.0f);
+    AddGameMessage(pickup_hash, value, 0, 0xff, 0xff, 0xff, 0x83, 0.4f, 0.0f, 0.0f);
 }
 
-void fn_8013F0AC(s32 id)
+void NewPickupDebris(s32 id)
 {
     struct PickupVec sum;
     f32 count;
@@ -1152,7 +1152,7 @@ void fn_8013F0AC(s32 id)
         do {
             if (p->active39 && p->kind36 == id) {
                 count += unit;
-                fn_800958F8(pool->effect1B8, 0x12, p);
+                AddGameDebris(pool->effect1B8, 0x12, p);
                 NuVecAdd(&sum, &sum, p);
             }
             pool = (void *)lbl_80409410;
@@ -1190,7 +1190,7 @@ s32 fn_8013F1DC(struct NUPICKUPVISUAL_s* visual)
 }
 
 
-void fn_8013F24C(struct NUPICKUPVISUAL_s* visual)
+void PartImpact_Brick(struct NUPICKUPVISUAL_s* visual)
 {
     f32 minDist;
     f32 dist;

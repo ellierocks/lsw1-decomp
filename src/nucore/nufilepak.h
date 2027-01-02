@@ -37,11 +37,11 @@ static inline struct nupakitem_s* GetItems(struct nupakhdr_s* hdr)
     }
 }
 
-struct nupakhdr_s* fn_80008E78(char* name, char** buffer, char** end, s32 alignment, u8* key, s32 keySize);
-struct nupakhdr_s* fn_800092F0(char* name, char** buffer, char** end, s32 alignment);
-s32 fn_80009324(struct nupakhdr_s* hdr, char* name);
+struct nupakhdr_s* NuFilePakLoadKey(char* name, char** buffer, char** end, s32 alignment, u8* key, s32 keySize);
+struct nupakhdr_s* NuFilePakLoad(char* name, char** buffer, char** end, s32 alignment);
+s32 NuFilePakGetItem(struct nupakhdr_s* hdr, char* name);
 s32 NuLightStoreCurrentLights(struct nupakhdr_s* hdr);
-s32 fn_80009408(struct nupakhdr_s* hdr, s32 handle, void** addr, s32* size);
+s32 NuFilePakGetItemInfo(struct nupakhdr_s* hdr, s32 handle, void** addr, s32* size);
 s32 fn_800094C4(struct nupakhdr_s* hdr, s32 handle, s32 required);
 
 struct nufreeblock_s {

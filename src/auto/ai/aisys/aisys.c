@@ -32,9 +32,9 @@ extern void fn_8008F3D4(void*, char*);
 
 extern f32 fn_8000CD08(void*, void*, void*);
 extern f32 NuFsqrt(f32);
-extern u8* fn_8008A6D4(void*, void*, char*, char*, s32*);
+extern u8* AIPAthFindPathCnx(void*, void*, char*, char*, s32*);
 
-void fn_8008F968(void *);
+void ResetAIMessageSys(void *);
 
 struct aimovevec_s { f32 x, y, z; };
 extern void AIMoveInstruction(void*,void*,f32,void*,s32,f32);
@@ -138,10 +138,10 @@ struct aiprocessowner_s {
 
 extern void AIPathNodeUpdatePos(void *, struct aiprocesspath_s *, struct aiprocessnode_s *);
 extern void AISysGetCharacterPathPos(void *, void *, void *, s32, s32);
-void fn_800838EC(u8 *process, u8 *script);
-extern s32 fn_8007EBD0(void *, void *);
+void AIScriptSetState(u8 *process, u8 *script);
+extern s32 AIScriptSetStateByName(void *, void *);
 extern void AIScriptProcess(void *, void *, void *, void *, f32);
-extern void fn_8008EAC4(void *, void *, void *, s32);
+extern void AISysCharacterMovement(void *, void *, void *, s32);
 extern f32 NuVecDot(void *, void *);
 extern f32 NuFdiv(f32, f32);
 extern void NuVecSub(void *, void *, void *);
@@ -412,9 +412,9 @@ struct aiupdpath_s {
 struct aiupdvec_s { f32 x, y, z; };
 struct aiupdanim_s { u8 pad0[0x40]; f32 speed; u8 pad44[0xc]; s32 flags; };
 
-extern s32 fn_800131B8(void *);
-extern void *fn_800133FC(void *);
-extern struct aiupdanim_s *fn_8001384C(void *);
+extern s32 NuSpecialGetVisibility(void *);
+extern void *NuSpecialGetDrawMtx(void *);
+extern struct aiupdanim_s *NuSpecialGetInstAnim(void *);
 extern void NuVecMtxTransform(void *, void *, void *);
 extern f32 NuAtan2(f32, f32);
 
@@ -453,8 +453,8 @@ struct aiinspacket_s {
     union { u32 flags; struct aiinsflags_s bits; } m;
 };
 
-extern s32 fn_8008ACD8(void *, f32 *, struct aiinspath_s *, struct aiinscnx_s *, s32, struct aiinscnx_s *, u8, u8, void *, f32, void *);
-extern u32 fn_8008BA28(struct aiinsobject_s *, struct aiinscnx_s *, struct aiinscnx_s *, s32, s32, struct aiinsnode_s *, struct aiinsnode_s *, struct aiinsnode_s *, void *);
+extern s32 WithinConnection(void *, f32 *, struct aiinspath_s *, struct aiinscnx_s *, s32, struct aiinscnx_s *, u8, u8, void *, f32, void *);
+extern u32 CalculateRightIntersection(struct aiinsobject_s *, struct aiinscnx_s *, struct aiinscnx_s *, s32, s32, struct aiinsnode_s *, struct aiinsnode_s *, struct aiinsnode_s *, void *);
 
 struct aiinsvec_s { f32 x, y, z; };
 struct aiinsobjrad_s { u8 pad0[0xbc]; f32 radius; };
@@ -535,7 +535,7 @@ extern s32 (*lbl_80408DA0)(void *, struct aimvpacket_s *, struct aimvobject_s *)
 extern s32 lbl_80408D68;
 extern void fn_8008CF0C(void *, struct aimvpacket_s *, struct aimvobject_s *, s32);
 extern void fn_8008DCE0(void *, struct aimvpacket_s *, struct aimvobject_s *, s32);
-extern void fn_8008E650(void *, struct aimvpacket_s *, struct aimvobject_s *, s32);
+extern void AIWander(void *, struct aimvpacket_s *, struct aimvobject_s *, s32);
 
 static inline void aiMoveAvoidingCamera(void *system, struct aimvpacket_s *packet, struct aimvobject_s *object, s32 checks)
 {
@@ -720,7 +720,7 @@ struct airtobject_s {
     u8 padc0[0x1d1];
     u8 field291;
 };
-extern f32 fn_8008A370(struct airtpath_s *, s32, s32, s32, s32);
+extern f32 AIPathNodeDistanceToPathNode(struct airtpath_s *, s32, s32, s32, s32);
 
 struct aidncnx_s {
     u8 nodes[2];
@@ -756,7 +756,7 @@ struct aidnpath_s {
     struct aidnroute_s *routes;
 };
 
-extern void (*fn_8000995C(char *file, s32 line))(char *fmt, ...);
+extern void (*NuWarningProlog(char *file, s32 line))(char *fmt, ...);
 
 struct airow_s {
     struct aiwdpath_s *path;
@@ -897,7 +897,7 @@ extern s32 (*lbl_80408D9C)(struct aimvpacket_s *, struct aimvobject_s *, s32);
 
 void AISysCharacterSetPathCnx(struct aiscxpacket_s *packet, f32 *position, struct aiscxcnx_s *cnx, s32 direction);
 
-void fn_800868B4(void *arg0, void *arg1)
+void AddToAIGroup(void *arg0, void *arg1)
 {
     f32 temp_f0;
     f32 temp_f7;
@@ -944,16 +944,16 @@ void fn_800868B4(void *arg0, void *arg1)
 extern char *strcpy(char *, const char *);
 extern void AIScriptLoadScriptTxt(char *, u32 *, u32 *, void *);
 extern s32 NuSpecialFind(void *, void *, char *, s32);
-extern s32 fn_8006F0BC(char *, s32);
-extern s32 fn_8006F1D8(void);
-extern f32 fn_8006F28C(void);
-extern s32 fn_8006F37C(void);
-extern s16 fn_8006F55C(void);
-extern s8 fn_8006F71C(void);
+extern s32 EdFileOpen(char *, s32);
+extern s32 EdFileClose(void);
+extern f32 EdFileReadFloat(void);
+extern s32 EdFileReadInt(void);
+extern s16 EdFileReadShort(void);
+extern s8 EdFileReadChar(void);
 extern void fn_8006F7E0(s32);
-extern void fn_8006F7E8(void *, s32);
+extern void EdFileRead(void *, s32);
 extern void fn_8006F8A8();
-extern void *fn_80085A50(s32, void *, u32 *, u32 *);
+extern void *AIPathSysLoad(s32, void *, u32 *, u32 *);
 extern int sprintf(char *, const char *, ...);
 extern u32 strlen(const char *);
 
@@ -1082,10 +1082,10 @@ static inline void *AISysAlloc(u32 *current, u32 *end, u32 size)
             result = (*current + 15) & ~15;
             *current = result + size;
         } else {
-            fn_80009948((char *)str_SourceFile_AISysC, 0x3BD)((char *)str_AISysBufferAlloc_LevelBufferTooSmall);
+            NuErrorProlog((char *)str_SourceFile_AISysC, 0x3BD)((char *)str_AISysBufferAlloc_LevelBufferTooSmall);
         }
     } else {
-        fn_80009948((char *)str_SourceFile_AISysC, 0x3C1)((char *)str_AISysBufferAlloc_NoBuffer);
+        NuErrorProlog((char *)str_SourceFile_AISysC, 0x3C1)((char *)str_AISysBufferAlloc_NoBuffer);
     }
     return (void *)result;
 }
@@ -1114,98 +1114,98 @@ void *fn_80086A04(u32 *arg0, u32 *arg1, s32 arg2, void *arg3, char *arg4, char *
         ((void *(*)(void *, s32, u32))memset)(sys->buf, 0, arg2);
         cur = (u32)sys->buf;
         fn_8006F7E0(1);
-        if (fn_8006F0BC(fname, 0) != 0) {
-            s32 ver = fn_8006F37C();
+        if (EdFileOpen(fname, 0) != 0) {
+            s32 ver = EdFileReadInt();
             sys->scene = arg3;
-            sys->net = (struct ai_net_s *)fn_80085A50(ver, arg3, &cur, &sys->bufEnd);
+            sys->net = (struct ai_net_s *)AIPathSysLoad(ver, arg3, &cur, &sys->bufEnd);
             if (ver > 3) {
-                sys->locCount = fn_8006F37C();
+                sys->locCount = EdFileReadInt();
                 if (sys->locCount != 0) {
                     sys->locs = (struct ai_loc_s *)AISysAlloc(&cur, &sys->bufEnd, sys->locCount * sizeof(struct ai_loc_s));
                     for (i = 0; i < sys->locCount; i++) {
                         loc = &sys->locs[i];
-                        fn_8006F7E8(loc->name, 0x10);
-                        loc->pos[0] = fn_8006F28C();
-                        loc->pos[1] = fn_8006F28C();
-                        loc->pos[2] = fn_8006F28C();
-                        loc->size[0] = fn_8006F28C();
-                        loc->size[1] = fn_8006F28C();
-                        loc->size[2] = fn_8006F28C();
-                        loc->rot = fn_8006F55C();
-                        fn_8006F71C();
-                        fn_8006F71C();
+                        EdFileRead(loc->name, 0x10);
+                        loc->pos[0] = EdFileReadFloat();
+                        loc->pos[1] = EdFileReadFloat();
+                        loc->pos[2] = EdFileReadFloat();
+                        loc->size[0] = EdFileReadFloat();
+                        loc->size[1] = EdFileReadFloat();
+                        loc->size[2] = EdFileReadFloat();
+                        loc->rot = EdFileReadShort();
+                        EdFileReadChar();
+                        EdFileReadChar();
                     }
                 }
             }
             if (sys->net != NULL) {
                 if (ver > 5) {
-                    sys->gizmoCount = fn_8006F37C();
+                    sys->gizmoCount = EdFileReadInt();
                     if (sys->gizmoCount != 0) {
                             sys->gizmos = (struct ai_gizmo_s *)AISysAlloc(&cur, &sys->bufEnd, sys->gizmoCount * sizeof(struct ai_gizmo_s));
                         for (i = 0; i < sys->gizmoCount; i++) {
                             struct ai_gizmo_s *g = &sys->gizmos[i];
                             u8 meshIdx;
-                            fn_8006F7E8(g->name, 0x10);
-                            g->pos[0] = fn_8006F28C();
-                            g->pos[1] = fn_8006F28C();
-                            g->pos[2] = fn_8006F28C();
-                            g->rot = fn_8006F55C();
-                            meshIdx = fn_8006F71C();
+                            EdFileRead(g->name, 0x10);
+                            g->pos[0] = EdFileReadFloat();
+                            g->pos[1] = EdFileReadFloat();
+                            g->pos[2] = EdFileReadFloat();
+                            g->rot = EdFileReadShort();
+                            meshIdx = EdFileReadChar();
                             g->mesh = sys->net->meshes[meshIdx];
-                            g->dir = fn_8006F71C();
-                            cnxIdx = fn_8006F55C();
+                            g->dir = EdFileReadChar();
+                            cnxIdx = EdFileReadShort();
                             g->cnx = &g->mesh->cnx[cnxIdx];
-                            g->f30 = fn_8006F28C();
-                            g->f34 = fn_8006F28C();
+                            g->f30 = EdFileReadFloat();
+                            g->f34 = EdFileReadFloat();
                             if (ver > 0xE) {
-                                g->f38 = fn_8006F37C();
+                                g->f38 = EdFileReadInt();
                             }
                         }
                     }
                 }
-                sys->charCount = fn_8006F37C();
+                sys->charCount = EdFileReadInt();
                 if (sys->charCount != 0) {
                     sys->chars = (struct ai_char_s *)AISysAlloc(&cur, &sys->bufEnd, sys->charCount * sizeof(struct ai_char_s));
                     for (i = 0; i < sys->charCount; i++) {
                         struct ai_char_s *ch = &sys->chars[i];
                         u8 meshIdx;
-                        fn_8006F7E8(ch->name, 0x10);
-                        fn_8006F7E8(ch->script, 0x10);
+                        EdFileRead(ch->name, 0x10);
+                        EdFileRead(ch->script, 0x10);
                         if (strlen(ch->script) == 0) {
                             strcpy(ch->script, "default");
                         }
                         if (ver > 0xD) {
-                            fn_8006F7E8(typeName, 0x20);
+                            EdFileRead(typeName, 0x20);
                         } else {
-                            fn_8006F7E8(typeName, 0x10);
+                            EdFileRead(typeName, 0x10);
                         }
                         if ((u8 (*)(char *))lbl_80408D14 != NULL) {
                             ch->typeId = ((u8 (*)(char *))lbl_80408D14)(typeName);
                         }
-                        ch->pos[0] = fn_8006F28C();
-                        ch->pos[1] = fn_8006F28C();
-                        ch->pos[2] = fn_8006F28C();
-                        ch->rot = fn_8006F55C();
-                        ch->f5E = fn_8006F71C();
-                        ch->f5F = fn_8006F71C();
-                        ch->f60 = fn_8006F37C();
-                        ch->f64 = fn_8006F28C();
-                        ch->f68 = fn_8006F28C();
-                        ch->f58 = fn_8006F37C();
-                        meshIdx = fn_8006F71C();
+                        ch->pos[0] = EdFileReadFloat();
+                        ch->pos[1] = EdFileReadFloat();
+                        ch->pos[2] = EdFileReadFloat();
+                        ch->rot = EdFileReadShort();
+                        ch->f5E = EdFileReadChar();
+                        ch->f5F = EdFileReadChar();
+                        ch->f60 = EdFileReadInt();
+                        ch->f64 = EdFileReadFloat();
+                        ch->f68 = EdFileReadFloat();
+                        ch->f58 = EdFileReadInt();
+                        meshIdx = EdFileReadChar();
                         ch->mesh = sys->net->meshes[meshIdx];
-                        ch->dir = fn_8006F71C();
-                        cnxIdx = fn_8006F55C();
+                        ch->dir = EdFileReadChar();
+                        cnxIdx = EdFileReadShort();
                         ch->cnx = &ch->mesh->cnx[cnxIdx];
                         if (ver > 2) {
-                            ch->f6C = fn_8006F28C();
-                            ch->f70 = fn_8006F28C();
-                            ch->f74 = fn_8006F28C();
-                            ch->f78 = fn_8006F28C();
+                            ch->f6C = EdFileReadFloat();
+                            ch->f70 = EdFileReadFloat();
+                            ch->f74 = EdFileReadFloat();
+                            ch->f78 = EdFileReadFloat();
                         }
-                        if (ver > 3 && fn_8006F37C() != 0) {
+                        if (ver > 3 && EdFileReadInt() != 0) {
                             s32 j;
-                            fn_8006F7E8(refName, 0x10);
+                            EdFileRead(refName, 0x10);
                             for (j = 0; j < sys->locCount; j++) {
                                 loc = &sys->locs[j];
                                 if (NuStrICmp(refName, loc->name) == 0) {
@@ -1214,9 +1214,9 @@ void *fn_80086A04(u32 *arg0, u32 *arg1, s32 arg2, void *arg3, char *arg4, char *
                                 }
                             }
                         }
-                        if (ver > 5 && fn_8006F37C() != 0) {
+                        if (ver > 5 && EdFileReadInt() != 0) {
                             s32 j;
-                            fn_8006F7E8(refName, 0x10);
+                            EdFileRead(refName, 0x10);
                             for (j = 0; j < sys->gizmoCount; j++) {
                                 struct ai_gizmo_s *g = &sys->gizmos[j];
                                 if (NuStrICmp(refName, g->name) == 0) {
@@ -1226,12 +1226,12 @@ void *fn_80086A04(u32 *arg0, u32 *arg1, s32 arg2, void *arg3, char *arg4, char *
                             }
                         }
                         if (ver > 7) {
-                            ch->f88 = fn_8006F71C();
-                            ch->f89 = fn_8006F71C();
-                            ch->f8A = fn_8006F71C();
-                            ch->f8B = fn_8006F71C();
-                            ch->f8C = fn_8006F28C();
-                            ch->f90 = fn_8006F28C();
+                            ch->f88 = EdFileReadChar();
+                            ch->f89 = EdFileReadChar();
+                            ch->f8A = EdFileReadChar();
+                            ch->f8B = EdFileReadChar();
+                            ch->f8C = EdFileReadFloat();
+                            ch->f90 = EdFileReadFloat();
                         } else {
                             ch->f88 = lbl_80408CE0;
                             ch->f89 = lbl_80408CE1;
@@ -1240,13 +1240,13 @@ void *fn_80086A04(u32 *arg0, u32 *arg1, s32 arg2, void *arg3, char *arg4, char *
                             ch->f90 = lbl_80408CE8;
                         }
                         if (ver > 9) {
-                            ch->f94 = fn_8006F28C();
+                            ch->f94 = EdFileReadFloat();
                         } else {
                             ch->f94 = lbl_80408CF8;
                         }
                         if (ch->f8B == 1) {
                             s32 j;
-                            fn_8006F7E8(refName, 0x10);
+                            EdFileRead(refName, 0x10);
                             for (j = 0; j < sys->locCount; j++) {
                                 loc = &sys->locs[j];
                                 if (NuStrICmp(refName, loc->name) == 0) {
@@ -1256,11 +1256,11 @@ void *fn_80086A04(u32 *arg0, u32 *arg1, s32 arg2, void *arg3, char *arg4, char *
                             }
                         }
                         if (ver > 0xA) {
-                            ch->f98 = fn_8006F28C();
-                            ch->f9C = fn_8006F28C();
-                            ch->fA0 = fn_8006F28C();
-                            ch->fA4 = fn_8006F28C();
-                            fn_8006F37C();
+                            ch->f98 = EdFileReadFloat();
+                            ch->f9C = EdFileReadFloat();
+                            ch->fA0 = EdFileReadFloat();
+                            ch->fA4 = EdFileReadFloat();
+                            EdFileReadInt();
                         } else {
                             if ((f32 (*)(u8))lbl_80408D3C != NULL) {
                                 ch->f98 = ((f32 (*)(u8))lbl_80408D3C)(ch->typeId);
@@ -1286,47 +1286,47 @@ void *fn_80086A04(u32 *arg0, u32 *arg1, s32 arg2, void *arg3, char *arg4, char *
                     }
                 }
                 if (ver > 0xC) {
-                    sys->obsCount = fn_8006F37C();
+                    sys->obsCount = EdFileReadInt();
                     if (sys->obsCount != 0) {
                             sys->obs = (struct ai_obs_s *)AISysAlloc(&cur, &sys->bufEnd, sys->obsCount * sizeof(struct ai_obs_s));
                         for (i = 0; i < sys->obsCount; i++) {
                             struct ai_obs_s *o = &sys->obs[i];
                             s8 slen;
                             o->f48 = 1;
-                            o->pos[0] = fn_8006F28C();
-                            o->pos[1] = fn_8006F28C();
-                            o->pos[2] = fn_8006F28C();
-                            o->r0 = fn_8006F28C(); o->f40 = o->r0; o->f44 = o->r0;
-                            o->y0 = fn_8006F28C();
-                            o->y1 = fn_8006F28C();
+                            o->pos[0] = EdFileReadFloat();
+                            o->pos[1] = EdFileReadFloat();
+                            o->pos[2] = EdFileReadFloat();
+                            o->r0 = EdFileReadFloat(); o->f40 = o->r0; o->f44 = o->r0;
+                            o->y0 = EdFileReadFloat();
+                            o->y1 = EdFileReadFloat();
                             o->dy1 = o->y1 - o->pos[1];
                             o->dy0 = o->y0 - o->pos[1];
                             if (ver > 0xE) {
-                                o->f38 = fn_8006F37C();
-                                o->f40 = fn_8006F28C();
-                                o->f44 = fn_8006F28C();
-                                o->f4A = fn_8006F71C();
-                                fn_8006F71C();
-                                fn_8006F71C();
+                                o->f38 = EdFileReadInt();
+                                o->f40 = EdFileReadFloat();
+                                o->f44 = EdFileReadFloat();
+                                o->f4A = EdFileReadChar();
+                                EdFileReadChar();
+                                EdFileReadChar();
                             } else {
-                                fn_8006F71C();
-                                fn_8006F71C();
-                                fn_8006F71C();
+                                EdFileReadChar();
+                                EdFileReadChar();
+                                EdFileReadChar();
                             }
-                            o->f49 = fn_8006F71C();
-                            slen = fn_8006F71C();
+                            o->f49 = EdFileReadChar();
+                            slen = EdFileReadChar();
                             if (slen != 0) {
-                                fn_8006F7E8(sname, slen);
+                                EdFileRead(sname, slen);
                                 if (NuSpecialFind(arg3, o->special, sname, 1) != 0) {
                                     o->f4B = 1;
                                 } else {
                                     o->f4B = 0;
                                 }
-                                o->off[0] = fn_8006F28C();
-                                o->off[1] = fn_8006F28C();
-                                o->off[2] = fn_8006F28C();
+                                o->off[0] = EdFileReadFloat();
+                                o->off[1] = EdFileReadFloat();
+                                o->off[2] = EdFileReadFloat();
                                 if (ver > 0xE) {
-                                    o->f3C = fn_8006F37C();
+                                    o->f3C = EdFileReadInt();
                                 }
                             }
                         }
@@ -1336,7 +1336,7 @@ void *fn_80086A04(u32 *arg0, u32 *arg1, s32 arg2, void *arg3, char *arg4, char *
                     lbl_80408D34(sys, ver, arg3, arg0, arg1);
                 }
             }
-            fn_8006F1D8();
+            EdFileClose();
         }
         sprintf(dir, "levels\\%s\\%s", arg4, arg6);
         AIScriptLoadScriptTxt(dir, arg0, arg1, sys);
@@ -1406,9 +1406,9 @@ void AISysProcessCharacter(void *system, struct aiprocessowner_s *object,
     packet->flags = flags;
     if (!packet->bits.initialized) {
         void *saved = packet->state;
-        if (fn_8007EBD0(packet, (u8 *)str_AISysInitialise)) {
+        if (AIScriptSetStateByName(packet, (u8 *)str_AISysInitialise)) {
             AIScriptProcess(system, object, packet, packet, 0.0f);
-            fn_800838EC((u8 *)packet, (u8 *)saved);
+            AIScriptSetState((u8 *)packet, (u8 *)saved);
         }
         packet->flags |= 0x4000;
     }
@@ -1442,7 +1442,7 @@ void AISysProcessCharacter(void *system, struct aiprocessowner_s *object,
             default: packet->flags &= ~4; break;
             }
         }
-        fn_8008EAC4(system, packet, object, checks);
+        AISysCharacterMovement(system, packet, object, checks);
         if (((packet->flags >> 3) & 3) && !packet->field138 && packet->radius > 0.0f &&
             (object->flags208 & 0x400)) {
             struct aimovevec_s *source = 0;
@@ -1958,7 +1958,7 @@ void AISysGetCharacterPathPos(void *systemArg, void *objectArg, void *packetArg,
 static const char str_AIPathNodeDistanceToPathNode_SpecialRouteProblem[] =
     "AIPathNodeDistanceToPathNode: Problem with special route <%s>. Check nodes %d and %d";
 
-f32 fn_8008A370(struct airtpath_s *pathArg, s32 start, s32 dest, s32 routeIndex, s32 mask)
+f32 AIPathNodeDistanceToPathNode(struct airtpath_s *pathArg, s32 start, s32 dest, s32 routeIndex, s32 mask)
 {
     struct aidnpath_s *path = (struct aidnpath_s *)pathArg;
     struct aidnnode_s *startnode;
@@ -2020,7 +2020,7 @@ f32 fn_8008A370(struct airtpath_s *pathArg, s32 start, s32 dest, s32 routeIndex,
                 if (from < route->routecount && (to = route->noderoutes[dest]) < route->routecount) {
                     ci = route->routenodes[from][to];
                 } else {
-                    fn_8000995C((char *)str_SourceFile_AISysC, 0xebb)((char *)str_AIPathNodeDistanceToPathNode_SpecialRouteProblem, route->name, index, dest);
+                    NuWarningProlog((char *)str_SourceFile_AISysC, 0xebb)((char *)str_AIPathNodeDistanceToPathNode_SpecialRouteProblem, route->name, index, dest);
                     ci = 0xff;
                 }
             } else {
@@ -2029,12 +2029,12 @@ f32 fn_8008A370(struct airtpath_s *pathArg, s32 start, s32 dest, s32 routeIndex,
                     if (route->exitnodes[i] == start) {
                         first = 0.0f;
                     } else {
-                        first = fn_8008A370(pathArg, start, route->exitnodes[i], routeIndex, 0);
+                        first = AIPathNodeDistanceToPathNode(pathArg, start, route->exitnodes[i], routeIndex, 0);
                     }
                     if (route->exitnodes[i] == dest) {
                         second = 0.0f;
                     } else {
-                        second = fn_8008A370(pathArg, route->exitnodes[i], dest, 0xff, (u32)((u64)1 << routeIndex));
+                        second = AIPathNodeDistanceToPathNode(pathArg, route->exitnodes[i], dest, 0xff, (u32)((u64)1 << routeIndex));
                     }
                     candidate = first + second;
                     if (candidate < nearest) {
@@ -2087,7 +2087,7 @@ f32 fn_8008A370(struct airtpath_s *pathArg, s32 start, s32 dest, s32 routeIndex,
     return distance;
 }
 
-u8 *fn_8008A6D4(void *sysArg, void *pathArg, char *fromName, char *toName, s32 *direction)
+u8 *AIPAthFindPathCnx(void *sysArg, void *pathArg, char *fromName, char *toName, s32 *direction)
 {
     struct aisysroot_s *sys = sysArg;
     struct aipath_s *path = pathArg;
@@ -2134,7 +2134,7 @@ void AIPathNodeUpdatePos(void *system, struct aiprocesspath_s *pathArg, struct a
         if (!((path->updated[index / 8] >> (index % 8)) & 1)) {
             path->updated[index / 8] |= 1 << (index % 8);
             if (node->flags & 4) {
-                if (!fn_800131B8(node->handle)) {
+                if (!NuSpecialGetVisibility(node->handle)) {
                     return;
                 }
                 node->flags &= ~4;
@@ -2150,7 +2150,7 @@ void AIPathNodeUpdatePos(void *system, struct aiprocesspath_s *pathArg, struct a
                         cnx->flags[1] &= ~0x10000000;
                     }
                 }
-            } else if (!fn_800131B8(node->handle)) {
+            } else if (!NuSpecialGetVisibility(node->handle)) {
                 if ((!lbl_80408D4C) || (!((s32 (*)(void *, void *))lbl_80408D4C)(system, node->handle))) {
                     node->flags |= 4;
                     for (i = 0; i < node->count; i++) {
@@ -2163,7 +2163,7 @@ void AIPathNodeUpdatePos(void *system, struct aiprocesspath_s *pathArg, struct a
                 }
             }
             prev = *((struct aiupdvec_s *)node->pos);
-            mtx = fn_800133FC(node->handle);
+            mtx = NuSpecialGetDrawMtx(node->handle);
             NuVecMtxTransform(node->pos, node->spos, mtx);
             node->minh = node->pos[1] + node->minoff;
             node->maxh = node->pos[1] + node->maxoff;
@@ -2191,7 +2191,7 @@ void AIPathNodeUpdatePos(void *system, struct aiprocesspath_s *pathArg, struct a
 
             if (((node->pos[0] != prev.x) || (node->pos[1] != prev.y)) || (node->pos[2] != prev.z)) {
                 node->flags |= 2;
-            } else if (((anim = fn_8001384C(node->handle)) && (anim->flags < 0)) && (anim->speed != 0.0f)) {
+            } else if (((anim = NuSpecialGetInstAnim(node->handle)) && (anim->flags < 0)) && (anim->speed != 0.0f)) {
                 node->flags |= 2;
             } else {
                 node->flags &= ~2;
@@ -2244,7 +2244,7 @@ void AISysCharacterSetPathCnx(struct aiscxpacket_s *packet, f32 *position, struc
 /* Retail pool retained from unreconstructed or stripped definitions. */
 static const u32 unk_8019C8BC[2] __attribute__((section(".rodata"))) = { 0, 0x3F800000 };
 
-void fn_8008B4D8(struct aigpsys_s *system, f32 *pos, struct aigpinfo_s *info, struct aigppath_s *path, s32 checks)
+void AISysGetPathPos(struct aigpsys_s *system, f32 *pos, struct aigpinfo_s *info, struct aigppath_s *path, s32 checks)
 {
     u8 checked[0x1fe0];
     struct aigpcnx_s *current;
@@ -2267,18 +2267,18 @@ void fn_8008B4D8(struct aigpsys_s *system, f32 *pos, struct aigpinfo_s *info, st
         }
         current = info->cnx;
         if (current) {
-            if (fn_8008ACD8(system, pos, (struct aiinspath_s *)path, (struct aiinscnx_s *)current, 1, 0, 0xff, 0xff, info, 0.0f, checked)) {
+            if (WithinConnection(system, pos, (struct aiinspath_s *)path, (struct aiinscnx_s *)current, 1, 0, 0xff, 0xff, info, 0.0f, checked)) {
                 return;
             }
             node = &info->path->nodes[current->nodes[info->direction]];
             for (i = 0; i < node->count; i++) {
-                if (node->connections[i] != current && fn_8008ACD8(system, pos, (struct aiinspath_s *)path, (struct aiinscnx_s *)node->connections[i], 1, 0, 0xff, 0xff, info, 0.0f, checked)) {
+                if (node->connections[i] != current && WithinConnection(system, pos, (struct aiinspath_s *)path, (struct aiinscnx_s *)node->connections[i], 1, 0, 0xff, 0xff, info, 0.0f, checked)) {
                     return;
                 }
             }
             node = &info->path->nodes[current->nodes[info->direction == 0]];
             for (i = 0; i < node->count; i++) {
-                if (node->connections[i] != current && fn_8008ACD8(system, pos, (struct aiinspath_s *)path, (struct aiinscnx_s *)node->connections[i], 1, 0, 0xff, 0xff, info, 0.0f, checked)) {
+                if (node->connections[i] != current && WithinConnection(system, pos, (struct aiinspath_s *)path, (struct aiinscnx_s *)node->connections[i], 1, 0, 0xff, 0xff, info, 0.0f, checked)) {
                     return;
                 }
             }
@@ -2290,7 +2290,7 @@ void fn_8008B4D8(struct aigpsys_s *system, f32 *pos, struct aigpinfo_s *info, st
         while (remaining) {
             node = &info->path->nodes[info->next];
             for (i = 0; i < node->count; i++) {
-                if (fn_8008ACD8(system, pos, (struct aiinspath_s *)path, (struct aiinscnx_s *)node->connections[i], 1, 0, 0xff, 0xff, info, 0.0f, checked)) {
+                if (WithinConnection(system, pos, (struct aiinspath_s *)path, (struct aiinscnx_s *)node->connections[i], 1, 0, 0xff, 0xff, info, 0.0f, checked)) {
                     return;
                 }
             }
@@ -2300,7 +2300,7 @@ void fn_8008B4D8(struct aigpsys_s *system, f32 *pos, struct aigpinfo_s *info, st
     }
 }
 
-struct airtcnx_s *fn_8008B79C(struct airtpacket_s *packet, s32 *direction)
+struct airtcnx_s *GetNextConnection(struct airtpacket_s *packet, s32 *direction)
 {
     struct airtcnx_s *cnx = 0;
     s32 exitNode = 0;
@@ -2348,8 +2348,8 @@ struct airtcnx_s *fn_8008B79C(struct airtpacket_s *packet, s32 *direction)
                 s32 i;
 
                 for (i = 0; i < route->exitcount; i++) {
-                    f32 first = fn_8008A370(packet->path, start, route->exitnodes[i], packet->route, 0);
-                    f32 distance = first + fn_8008A370(packet->path, route->exitnodes[i], dest, 0xff,
+                    f32 first = AIPathNodeDistanceToPathNode(packet->path, start, route->exitnodes[i], packet->route, 0);
+                    f32 distance = first + AIPathNodeDistanceToPathNode(packet->path, route->exitnodes[i], dest, 0xff,
                                                     (u32)((u64)1 << packet->route));
 
                     if (distance < nearest) {
@@ -2381,7 +2381,7 @@ done:
     goto no_connection;
 }
 
-u32 fn_8008BA28(struct aiinsobject_s *objectArg, struct aiinscnx_s *cnxArg, struct aiinscnx_s *targetArg, s32 first, s32 second, struct aiinsnode_s *beforeArg, struct aiinsnode_s *sharedArg, struct aiinsnode_s *afterArg, void *result)
+u32 CalculateRightIntersection(struct aiinsobject_s *objectArg, struct aiinscnx_s *cnxArg, struct aiinscnx_s *targetArg, s32 first, s32 second, struct aiinsnode_s *beforeArg, struct aiinsnode_s *sharedArg, struct aiinsnode_s *afterArg, void *result)
 {
     struct aiinsobjrad_s *object = (struct aiinsobjrad_s *)objectArg;
     struct aiinscnxd_s *cnx = (struct aiinscnxd_s *)cnxArg;
@@ -2452,7 +2452,7 @@ u32 fn_8008BA28(struct aiinsobject_s *objectArg, struct aiinscnx_s *cnxArg, stru
     return 0;
 }
 
-u32 fn_8008BCC0(void *system, struct aiinspacket_s *packet, struct aiinsobject_s *object, struct aiinscnx_s *cnx, struct aiinscnx_s *target)
+u32 CalculateIntersection(void *system, struct aiinspacket_s *packet, struct aiinsobject_s *object, struct aiinscnx_s *cnx, struct aiinscnx_s *target)
 {
     struct aiinspath_s *path;
     struct aiinsnode_s *before;
@@ -2496,11 +2496,11 @@ u32 fn_8008BCC0(void *system, struct aiinspacket_s *packet, struct aiinsobject_s
         } else {
             return 0;
         }
-        if (fn_8008ACD8(system, after->pos, path, cnx, 1, cnx, packet->route, object->field291, 0, 0.0f, 0)) {
+        if (WithinConnection(system, after->pos, path, cnx, 1, cnx, packet->route, object->field291, 0, 0.0f, 0)) {
             return 0;
         }
-        packet->m.bits.right = fn_8008BA28(object, cnx, target, first, second, before, shared, after, packet->right);
-        packet->m.bits.left = fn_8008BA28(object, target, cnx, second, first, after, shared, before, packet->left);
+        packet->m.bits.right = CalculateRightIntersection(object, cnx, target, first, second, before, shared, after, packet->right);
+        packet->m.bits.left = CalculateRightIntersection(object, target, cnx, second, first, after, shared, before, packet->left);
     }
     return packet->m.bits.right | packet->m.bits.left;
 }
@@ -2542,7 +2542,7 @@ void AIFormationFollow(struct aiffpacket_s *packet)
     }
 }
 
-s32 fn_8008C13C(struct airowgroup_s *group, struct airow_s *row,
+s32 RowMoveWander(struct airowgroup_s *group, struct airow_s *row,
                 struct airow_s *previous, struct airowobject_s *leader)
 {
     struct aiffvec_s rotated;
@@ -2764,7 +2764,7 @@ s32 fn_8008C13C(struct airowgroup_s *group, struct airow_s *row,
     return 0;
 }
 
-s32 fn_8008C768(struct airowgroup_s *group, struct airow_s *row,
+s32 RowMoveTowards(struct airowgroup_s *group, struct airow_s *row,
                 struct airow_s *previous, struct airowobject_s *leader)
 {
     struct aiffvec_s rotated;
@@ -3013,7 +3013,7 @@ s32 fn_8008C768(struct airowgroup_s *group, struct airow_s *row,
     return 0;
 }
 
-void fn_8008CDE8(struct aiwalklist_s *list, aiwalkfn_t fn)
+void FormationMove(struct aiwalklist_s *list, aiwalkfn_t fn)
 {
     struct aiwalkitem_s *prev = 0;
     s32 marked = 0;
@@ -3088,7 +3088,7 @@ void fn_8008CF0C(void *system, struct aimvpacket_s *packetArg, struct aimvobject
     }
 
     if (packet->cnx != packet->fcnx) {
-        if (fn_8008ACD8(system, (f32 *)&packet->terrain, (struct aiinspath_s *)packet->path,
+        if (WithinConnection(system, (f32 *)&packet->terrain, (struct aiinspath_s *)packet->path,
                         (struct aiinscnx_s *)packet->fcnx, checks, (struct aiinscnx_s *)packet->cnx,
                         packet->route, object->field291, 0, object->radius, 0) != 0) {
             if (packet->fcnx->nodes[0] == packet->cnx->nodes[0] ||
@@ -3130,7 +3130,7 @@ void fn_8008CF0C(void *system, struct aimvpacket_s *packetArg, struct aimvobject
                     }
                 }
                 if (!(cnx->blocked[packet->direction] & 0x40000000)) {
-                    param = fn_8008A370((struct airtpath_s *)packet->path, cnx->nodes[packet->direction == 0],
+                    param = AIPathNodeDistanceToPathNode((struct airtpath_s *)packet->path, cnx->nodes[packet->direction == 0],
                                         dcnx->nodes[0], packet->route, 0) +
                             endDist[packet->direction == 0] + destA;
                     if (param < best) {
@@ -3139,7 +3139,7 @@ void fn_8008CF0C(void *system, struct aimvpacket_s *packetArg, struct aimvobject
                         direction = packet->direction;
                         packet->flags &= ~0x400;
                     }
-                    param = fn_8008A370((struct airtpath_s *)packet->path, cnx->nodes[packet->direction == 0],
+                    param = AIPathNodeDistanceToPathNode((struct airtpath_s *)packet->path, cnx->nodes[packet->direction == 0],
                                         dcnx->nodes[1], packet->route, 0) +
                             endDist[packet->direction == 0] + destB;
                     if (param < best) {
@@ -3150,7 +3150,7 @@ void fn_8008CF0C(void *system, struct aimvpacket_s *packetArg, struct aimvobject
                     }
                 }
                 if (!(cnx->blocked[packet->direction == 0] & 0x40000000)) {
-                    param = fn_8008A370((struct airtpath_s *)packet->path, cnx->nodes[packet->direction],
+                    param = AIPathNodeDistanceToPathNode((struct airtpath_s *)packet->path, cnx->nodes[packet->direction],
                                         dcnx->nodes[0], packet->route, 0) +
                             endDist[packet->direction] + destA;
                     if (param < best) {
@@ -3159,7 +3159,7 @@ void fn_8008CF0C(void *system, struct aimvpacket_s *packetArg, struct aimvobject
                         direction = packet->direction == 0;
                         packet->flags &= ~0x400;
                     }
-                    param = fn_8008A370((struct airtpath_s *)packet->path, cnx->nodes[packet->direction],
+                    param = AIPathNodeDistanceToPathNode((struct airtpath_s *)packet->path, cnx->nodes[packet->direction],
                                         dcnx->nodes[1], packet->route, 0) +
                             endDist[packet->direction] + destB;
                     if (param < best) {
@@ -3187,10 +3187,10 @@ void fn_8008CF0C(void *system, struct aimvpacket_s *packetArg, struct aimvobject
             prevNext = 0;
             AISysCharacterSetPathCnx((struct aiscxpacket_s *)packet, (f32 *)&object->position,
                                      (struct aiscxcnx_s *)cnx, direction);
-            next = (struct aimtdcnx_s *)fn_8008B79C((struct airtpacket_s *)packet, &direction);
+            next = (struct aimtdcnx_s *)GetNextConnection((struct airtpacket_s *)packet, &direction);
             if (next != 0) {
                 while (next != 0 && next != prevNext &&
-                       fn_8008ACD8(system, (f32 *)&packet->terrain, (struct aiinspath_s *)packet->path,
+                       WithinConnection(system, (f32 *)&packet->terrain, (struct aiinspath_s *)packet->path,
                                    (struct aiinscnx_s *)next, checks, (struct aiinscnx_s *)packet->cnx,
                                    packet->route, object->field291, 0, object->radius, 0) != 0 &&
                        cnx != dcnx) {
@@ -3199,7 +3199,7 @@ void fn_8008CF0C(void *system, struct aimvpacket_s *packetArg, struct aimvobject
                     AISysCharacterSetPathCnx((struct aiscxpacket_s *)packet, (f32 *)&object->position,
                                              (struct aiscxcnx_s *)cnx, direction);
                     if (packet->cnx == cnx && packet->direction == direction) {
-                        next = (struct aimtdcnx_s *)fn_8008B79C((struct airtpacket_s *)packet, &direction);
+                        next = (struct aimtdcnx_s *)GetNextConnection((struct airtpacket_s *)packet, &direction);
                     } else {
                         next = 0;
                     }
@@ -3211,7 +3211,7 @@ void fn_8008CF0C(void *system, struct aimvpacket_s *packetArg, struct aimvobject
                 bf = (next->blocked[0] | next->blocked[1]) & 0xdfffffff;
                 bf64 = bf;
                 if ((bf64 & 0xd8000000) == 0 && (bf == 0 || (bf & packet->capabilities))) {
-                    if (fn_8008ACD8(system, (f32 *)&packet->terrain, (struct aiinspath_s *)packet->path,
+                    if (WithinConnection(system, (f32 *)&packet->terrain, (struct aiinspath_s *)packet->path,
                                     (struct aiinscnx_s *)next, checks, (struct aiinscnx_s *)packet->cnx,
                                     packet->route, object->field291, 0, object->radius, 0) != 0) {
                         AISysCharacterSetPathCnx((struct aiscxpacket_s *)packet, (f32 *)&object->position,
@@ -3291,7 +3291,7 @@ void fn_8008CF0C(void *system, struct aimvpacket_s *packetArg, struct aimvobject
     if (shared != 0) {
         next = dcnx;
     } else {
-        next = (struct aimtdcnx_s *)fn_8008B79C((struct airtpacket_s *)packet, &direction);
+        next = (struct aimtdcnx_s *)GetNextConnection((struct airtpacket_s *)packet, &direction);
     }
 
     if (next != 0) {
@@ -3321,10 +3321,10 @@ void fn_8008CF0C(void *system, struct aimvpacket_s *packetArg, struct aimvobject
                 target = path->nodes[next->nodes[direction]].position;
                 packet->flags |= 0x800;
             }
-            if (fn_8008ACD8(system, (f32 *)&target, (struct aiinspath_s *)packet->path,
+            if (WithinConnection(system, (f32 *)&target, (struct aiinspath_s *)packet->path,
                             (struct aiinscnx_s *)cnx, checks, (struct aiinscnx_s *)packet->cnx,
                             packet->route, object->field291, 0, object->radius, 0) == 0) {
-                if (fn_8008BCC0(system, (struct aiinspacket_s *)packet, (struct aiinsobject_s *)object,
+                if (CalculateIntersection(system, (struct aiinspacket_s *)packet, (struct aiinsobject_s *)object,
                                 (struct aiinscnx_s *)cnx, (struct aiinscnx_s *)next) != 0) {
                     useLeft = 0;
                     if (packet->flags & 0x02000000) {
@@ -3426,24 +3426,24 @@ void fn_8008DCE0(void *system, struct aimvpacket_s *packetArg, struct aimvobject
             }
         }
         if (!(packet->cnx->blocked[1] & 0x40000000)) {
-            param = fn_8008A370(packet->path, packet->cnx->nodes[0], packet->fcnx->nodes[0], packet->route, 0) + partA + destA;
+            param = AIPathNodeDistanceToPathNode(packet->path, packet->cnx->nodes[0], packet->fcnx->nodes[0], packet->route, 0) + partA + destA;
             if (param > best) {
                 best = param;
                 direction = 1;
             }
-            param = fn_8008A370(packet->path, packet->cnx->nodes[0], packet->fcnx->nodes[1], packet->route, 0) + partA + destB;
+            param = AIPathNodeDistanceToPathNode(packet->path, packet->cnx->nodes[0], packet->fcnx->nodes[1], packet->route, 0) + partA + destB;
             if (param > best) {
                 best = param;
                 direction = 1;
             }
         }
         if (!(packet->cnx->blocked[0] & 0x40000000)) {
-            param = fn_8008A370(packet->path, packet->cnx->nodes[1], packet->fcnx->nodes[0], packet->route, 0) + partB + destA;
+            param = AIPathNodeDistanceToPathNode(packet->path, packet->cnx->nodes[1], packet->fcnx->nodes[0], packet->route, 0) + partB + destA;
             if (param > best) {
                 best = param;
                 direction = 0;
             }
-            param = fn_8008A370(packet->path, packet->cnx->nodes[1], packet->fcnx->nodes[1], packet->route, 0) + partB + destB;
+            param = AIPathNodeDistanceToPathNode(packet->path, packet->cnx->nodes[1], packet->fcnx->nodes[1], packet->route, 0) + partB + destB;
             if (param > best) {
                 direction = 0;
             }
@@ -3503,7 +3503,7 @@ void fn_8008DCE0(void *system, struct aimvpacket_s *packetArg, struct aimvobject
         }
     }
     if (packet->target) {
-        if (fn_8008ACD8(system, (f32 *)&packet->terrain, (struct aiinspath_s *)packet->path, (struct aiinscnx_s *)packet->target, checks,
+        if (WithinConnection(system, (f32 *)&packet->terrain, (struct aiinspath_s *)packet->path, (struct aiinscnx_s *)packet->target, checks,
                         (struct aiinscnx_s *)packet->cnx, packet->route, object->field291, 0, object->radius, 0)) {
             if (packet->target->nodes[0] == endnode) {
                 AISysCharacterSetPathCnx((struct aiscxpacket_s *)packet, (f32 *)pos, (struct aiscxcnx_s *)packet->target, 0);
@@ -3520,7 +3520,7 @@ void fn_8008DCE0(void *system, struct aimvpacket_s *packetArg, struct aimvobject
             node = &packet->path->nodes[index];
             packet->dest = node->position;
             packet->stopping = 0.0f;
-            if (fn_8008BCC0(system, (struct aiinspacket_s *)packet, (struct aiinsobject_s *)object, (struct aiinscnx_s *)packet->cnx, (struct aiinscnx_s *)packet->target)) {
+            if (CalculateIntersection(system, (struct aiinspacket_s *)packet, (struct aiinsobject_s *)object, (struct aiinscnx_s *)packet->cnx, (struct aiinscnx_s *)packet->target)) {
                 done = 0;
                 if (packet->flags & 0x02000000) {
                     NuVecSub(&diff, &packet->left, pos);
@@ -3576,7 +3576,7 @@ void fn_8008E494(void *system, struct aire2packet_s *packet, struct aire2object_
     packet->pathpos = pathpos;
 }
 
-void fn_8008E650(void *system, struct aimvpacket_s *packetArg, struct aimvobject_s *objectArg, s32 checks)
+void AIWander(void *system, struct aimvpacket_s *packetArg, struct aimvobject_s *objectArg, s32 checks)
 {
     struct aiwdpacket_s *packet = (struct aiwdpacket_s *)packetArg;
     struct aiwdobject_s *object = (struct aiwdobject_s *)objectArg;
@@ -3619,7 +3619,7 @@ void fn_8008E650(void *system, struct aimvpacket_s *packetArg, struct aimvobject
     }
     if (packet->target) {
         packet->flags |= 0x800;
-        if (fn_8008ACD8(system, (f32 *)&packet->terrain, (struct aiinspath_s *)packet->path, (struct aiinscnx_s *)packet->target, checks,
+        if (WithinConnection(system, (f32 *)&packet->terrain, (struct aiinspath_s *)packet->path, (struct aiinscnx_s *)packet->target, checks,
                         (struct aiinscnx_s *)packet->cnx, packet->route, object->field291, 0, object->radius, 0)) {
             AISysCharacterSetPathCnx((struct aiscxpacket_s *)packet, (f32 *)&object->position, (struct aiscxcnx_s *)packet->target, packet->targetdir);
             index = packet->cnx->nodes[packet->direction == 0];
@@ -3632,7 +3632,7 @@ void fn_8008E650(void *system, struct aimvpacket_s *packetArg, struct aimvobject
             node = &packet->path->nodes[index];
             packet->dest = node->position;
             packet->stopping = 0.0f;
-            if (fn_8008BCC0(system, (struct aiinspacket_s *)packet, (struct aiinsobject_s *)object, (struct aiinscnx_s *)packet->cnx, (struct aiinscnx_s *)packet->target)) {
+            if (CalculateIntersection(system, (struct aiinspacket_s *)packet, (struct aiinsobject_s *)object, (struct aiinscnx_s *)packet->cnx, (struct aiinscnx_s *)packet->target)) {
                 done = 0;
                 if (packet->flags & 0x02000000) {
                     NuVecSub(&diff, &packet->left, &object->position);
@@ -3667,7 +3667,7 @@ void fn_8008E650(void *system, struct aimvpacket_s *packetArg, struct aimvobject
     }
 }
 
-void fn_8008EAC4(void *system, void *packetArg, void *objectArg, s32 checks)
+void AISysCharacterMovement(void *system, void *packetArg, void *objectArg, s32 checks)
 {
     struct aimvpacket_s *packet = packetArg;
     struct aimvobject_s *object = objectArg;
@@ -3705,13 +3705,13 @@ void fn_8008EAC4(void *system, void *packetArg, void *objectArg, s32 checks)
         aiCircle(system, packet, object, checks);
         break;
     case 4:
-        fn_8008E650(system, packet, object, checks);
+        AIWander(system, packet, object, checks);
         break;
     }
     packet->flags &= 0x1fffffff;
 }
 
-void *fn_8008EE48(s32 *arg0, u32 *arg1, s32 arg2) {
+void *CreateAIMessageSys(s32 *arg0, u32 *arg1, s32 arg2) {
     s32 temp_r10;
     s32 temp_r11;
     s32 temp_r11_2;
@@ -3725,10 +3725,10 @@ void *fn_8008EE48(s32 *arg0, u32 *arg1, s32 arg2) {
             var_r29 = (temp_r11 + 0xF) & 0xFFFFFFF0;
             *arg0 = var_r29 + 0x18;
         } else {
-            fn_80009948((char *)str_SourceFile_AISysC, 0x3BD)((char *)str_AISysBufferAlloc_LevelBufferTooSmall);
+            NuErrorProlog((char *)str_SourceFile_AISysC, 0x3BD)((char *)str_AISysBufferAlloc_LevelBufferTooSmall);
         }
     } else {
-        fn_80009948((char *)str_SourceFile_AISysC, 0x3C1)((char *)str_AISysBufferAlloc_NoBuffer);
+        NuErrorProlog((char *)str_SourceFile_AISysC, 0x3C1)((char *)str_AISysBufferAlloc_NoBuffer);
     }
     if (var_r29 != 0) {
         var_r28 = 0;
@@ -3740,21 +3740,21 @@ void *fn_8008EE48(s32 *arg0, u32 *arg1, s32 arg2) {
                 var_r28 = (temp_r11_2 + 0xF) & 0xFFFFFFF0;
                 *arg0 = var_r28 + temp_r10;
             } else {
-                fn_80009948((char *)str_SourceFile_AISysC, 0x3BD)((char *)str_AISysBufferAlloc_LevelBufferTooSmall);
+                NuErrorProlog((char *)str_SourceFile_AISysC, 0x3BD)((char *)str_AISysBufferAlloc_LevelBufferTooSmall);
             }
         } else {
-            fn_80009948((char *)str_SourceFile_AISysC, 0x3C1)((char *)str_AISysBufferAlloc_NoBuffer);
+            NuErrorProlog((char *)str_SourceFile_AISysC, 0x3C1)((char *)str_AISysBufferAlloc_NoBuffer);
         }
         (*(s32 *)((s8 *)(var_r29) + (4))) = var_r28;
         if (var_r28 != 0) {
             (*(s32 *)((s8 *)(var_r29) + (0))) = arg2;
-            fn_8008F968((void *) var_r29);
+            ResetAIMessageSys((void *) var_r29);
         }
     }
     return (void *) var_r29;
 }
 
-struct aiantinode_s *fn_8008EFD0(struct aivec3_s *pos, f32 radius)
+struct aiantinode_s *AIAntindodeCreate(struct aivec3_s *pos, f32 radius)
 {
     s32 i;
     for (i = 0; i < 16; i++) {
@@ -3773,25 +3773,25 @@ struct aiantinode_s *fn_8008EFD0(struct aivec3_s *pos, f32 radius)
     return 0;
 }
 
-void fn_8008F090(u8* p)
+void AIAntindodeDestroy(u8* p)
 {
     if (p[0x49] & 1)
         memset(p, 0, 0x4c);
 }
 
-void* fn_8008F0C8(u32* current, u32* end, u32 size)
+void* AISysBufferAlloc(u32* current, u32* end, u32 size)
 {
     u32 result = 0;
     if (current && end) {
         if (*current + size < *end) {
             result = (*current + 15) & ~15;
             *current = result + size;
-        } else fn_80009948((char *)str_SourceFile_AISysC, 0x3bd)((char *)str_AISysBufferAlloc_LevelBufferTooSmall);
-    } else fn_80009948((char *)str_SourceFile_AISysC, 0x3c1)((char *)str_AISysBufferAlloc_NoBuffer);
+        } else NuErrorProlog((char *)str_SourceFile_AISysC, 0x3bd)((char *)str_AISysBufferAlloc_LevelBufferTooSmall);
+    } else NuErrorProlog((char *)str_SourceFile_AISysC, 0x3c1)((char *)str_AISysBufferAlloc_NoBuffer);
     return (void*)result;
 }
 
-struct aiwslot_s *fn_8008F180(struct aiwentry_s *sys, s32 id, f32 x, f32 y, f32 z)
+struct aiwslot_s *CreateAIGroup(struct aiwentry_s *sys, s32 id, f32 x, f32 y, f32 z)
 {
     s32 i;
     struct aiwslot_s *slot;
@@ -3812,7 +3812,7 @@ struct aiwslot_s *fn_8008F180(struct aiwentry_s *sys, s32 id, f32 x, f32 y, f32 
     return 0;
 }
 
-void fn_8008F1F0(void* packet)
+void DestroyAIGroup(void* packet)
 {
     if (packet)
         memset(packet, 0, 0x134);

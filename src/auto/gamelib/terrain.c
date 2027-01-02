@@ -373,8 +373,8 @@ u8 lbl_802B1504[0x64] __attribute__((section(".bss")));
 u8 lbl_802B1568[0xC] __attribute__((section(".bss")));
 u8 lbl_802B1574[0x64] __attribute__((section(".bss")));
 
-s32 fn_80052590(terrainpoly_s *, f32, f32, f32, f32);
-void fn_80052CAC(void);
+s32 HitPoly(terrainpoly_s *, f32, f32, f32, f32);
+void HitWallSpline(void);
 
 s32 fn_8000AE18(f32, f32);
 
@@ -418,10 +418,10 @@ extern u8 lbl_801BAE20[];
 
 
 
-void fn_8005592C(void);
+void TerrainMoveImpactData(void);
 
 
-extern void (*fn_80009948(char *file, s32 line))(char *, ...);
+extern void (*NuErrorProlog(char *file, s32 line))(char *, ...);
 extern u8 *lbl_804083A4;
 extern u8 *lbl_8040A5F0;
 
@@ -481,7 +481,7 @@ typedef struct TerrSet {
     u16 file_version;
 } TerrSet;
 
-extern void (*fn_80009970(char *file, s32 line))(char *, ...);
+extern void (*NuDebugMsgProlog(char *file, s32 line))(char *, ...);
 extern s32 NuFileLoadBuffer(char *path, void *buf, s32 max_size);
 extern char *strcpy(char *dst, const char *src);
 extern char *strcat(char *dst, const char *src);
@@ -551,10 +551,10 @@ typedef struct HVQM4RecHeader {
 extern void VIWaitForRetrace(void);
 extern s32 fn_80049DC0(HVQM4PlayerState* player, u32 format, void* data);
 extern s32 HVQM4DecSoundDecode(void* sound, HVQM4RecHeader* rec, u32 samples, const u8* src, s32 track, void* dst);
-extern void fn_8004F164(void);
-extern void fn_800533F8(void);
-extern void fn_800559FC(void);
-extern void fn_80055C64(void *, void *, void *);
+extern void DerotateMovementVector(void);
+extern void HitTerrain(void);
+extern void TerrainImpactNorm(void);
+extern void TerrainImpact(void *, void *, void *);
 extern s32 lbl_8040A5C4;
 /* Prototypes: definitions follow in retail .text order. */
 void HVQM4PlayerExBufvSetBusyFlag(u8* a, s32 b);
@@ -581,8 +581,8 @@ s32 fn_8004B3EC(HVQM4VideoQueue* queue);
 s32 fn_8004BCB8(HVQM4DvdStream* stream);
 s32 fn_8004BCD8(void *arg0);
 void fn_8004BDD0(void *arg0);
-void fn_8004F164(void);
-void fn_8004F590(void *arg0);
+void DerotateMovementVector(void);
+void DeRotatePoint(void *arg0);
 s32 HVQM4PlayerExControlCheckNormal(void *arg0);
 void HVQM4BufaSetSend(void *arg0, void *arg1);
 void HVQM4BufvSetDisp(void *arg0, void *arg1);
@@ -600,22 +600,22 @@ HVQM4VideoNode* HVQM4BufvGetFree(HVQM4VideoQueue* queue);
 s32 fn_8004BC1C(HVQM4DvdStream* stream);
 HVQM4DvdStream* fn_8004B79C(const char* path, void (*onStatusChange)(s32, s32, s32), s32 callbackArg0, s32 callbackArg1);
 void fn_8004BE2C(u8* src, u32* dst, u32 width, u32 height);
-s32 fn_8005241C(terrainvec_s *p, f32 r);
-s32 fn_80052224(s32 idx);
-s32 fn_80056A38(u8 *flags);
+s32 CheckSphereTer(terrainvec_s *p, f32 r);
+s32 CheckSphere(s32 idx);
+s32 TerrainImpactPlatform(u8 *flags);
 void fn_8005A338(u8 **cursor, u8 **limit);
-void fn_8005592C(void);
-void fn_800559FC(void);
-void fn_80058F04(const struct nuvec_s *axis, struct nuvec_s *offset);
+void TerrainMoveImpactData(void);
+void TerrainImpactNorm(void);
+void TerrainSideClamp(const struct nuvec_s *axis, struct nuvec_s *offset);
 s32 fn_8005A160(s32 index);
 s32 ReadTerrain(char *base_path, s32 first_group, s16 **buffer, TerrSet *terrain);
-void fn_8004F240(terrainpoly_s *poly);
+void DeRotateTerrain(terrainpoly_s *poly);
 void fn_8004DB9C(terrainpoly_s *poly, s32 nodeIdx);
 void fn_8004DE90(terrainpoly_s *poly, s32 nodeIdx);
 void SkinPlatform(TerrainSkinGroup *group, u8 *buffer, TerrainSkin *info);
 s32 fn_80049F24(HVQM4PlayerState* player, HVQM4GopHeader* gop);
 s32 fn_8004A2AC(HVQM4PlayerState* player);
-s32 fn_80058FD8(void);
+s32 TerrShapeSideStep(void);
 
 /* Retail .rodata before ReadTerrain's pool: the VuMath.h header copy that opens this TU (rodata_layout.py placeholders). */
 static const char unk_80194C48[] = "../nu2api.legogc/numath/ngc/VuMath.h";
@@ -639,17 +639,17 @@ s32 ReadTerrain(char *base_path, s32 first_group, s16 **buffer, TerrSet *terrain
 
     loaded = 0;
     lbl_8040A5EC = (void *)loaded;
-    fn_80009970(lbl_80194C94, 0x5D1)(lbl_80194CC4, buffer);
+    NuDebugMsgProlog(lbl_80194C94, 0x5D1)(lbl_80194CC4, buffer);
 
     strcpy(path, base_path);
     strcat(path, lbl_80194CD4);
     loaded = NuFileLoadBuffer(path, *buffer, 0x7FFFFFFF);
-    fn_80009970(lbl_80194C94, 0x5D9)(lbl_80194CDC, path, loaded);
+    NuDebugMsgProlog(lbl_80194C94, 0x5D9)(lbl_80194CDC, path, loaded);
     if (loaded == 0) {
         strcpy(path, base_path);
         strcat(path, lbl_80194CF0);
         loaded = NuFileLoadBuffer(path, *buffer, 0x7FFFFFFF);
-        fn_80009970(lbl_80194C94, 0x5F6)(lbl_80194CDC, path, loaded);
+        NuDebugMsgProlog(lbl_80194C94, 0x5F6)(lbl_80194CDC, path, loaded);
         if (loaded == 0) {
             return -1;
         }
@@ -662,7 +662,7 @@ s32 ReadTerrain(char *base_path, s32 first_group, s16 **buffer, TerrSet *terrain
 
     for (i = 0; i < chunks[0].chunk_count; i++) {
         if (chunks[i].field_0x16 == 0x1CA) {
-            fn_80009970(lbl_80194C94, 0x606)(lbl_80194CF8, path);
+            NuDebugMsgProlog(lbl_80194C94, 0x606)(lbl_80194CF8, path);
         }
     }
 
@@ -1159,16 +1159,16 @@ void SkinPlatform(TerrainSkinGroup *group, u8 *buffer, TerrainSkin *info)
     out->shape_count = out->marker = -1;
     group->data = buffer;
 }
-void fn_8004F164(void)
+void DerotateMovementVector(void)
 {
   lbl_8040AE5C->rotationY = (f32)fn_8000AE18(lbl_8040AE5C->delta.x, lbl_8040AE5C->delta.z);
   lbl_8040AE5C->rotationX = (f32)fn_8000AE18(-lbl_8040AE5C->delta.y, NuFsqrt(lbl_8040AE5C->delta.x * lbl_8040AE5C->delta.x + lbl_8040AE5C->delta.z * lbl_8040AE5C->delta.z));
   lbl_8040AE5C->len = NuFsqrt(lbl_8040AE5C->delta.z * lbl_8040AE5C->delta.z + (lbl_8040AE5C->delta.x * lbl_8040AE5C->delta.x + lbl_8040AE5C->delta.y * lbl_8040AE5C->delta.y));
 }
-/* Retail .rodata before fn_8004F240's pool: stripped data (rodata_layout.py placeholders). */
+/* Retail .rodata before DeRotateTerrain's pool: stripped data (rodata_layout.py placeholders). */
 static const u32 unk_80194FD8[1] __attribute__((section(".rodata"))) = { 0x47800000 };
 
-void fn_8004F240(terrainpoly_s *poly)
+void DeRotateTerrain(terrainpoly_s *poly)
 {
     volatile f32 distBefore[4];
     volatile f32 distAfter[4];
@@ -1253,7 +1253,7 @@ void fn_8004F240(terrainpoly_s *poly)
                    lbl_8040AE5C->local_verts[3].y * lbl_8040AE5C->local_verts[3].y +
                    lbl_8040AE5C->local_verts[3].z * lbl_8040AE5C->local_verts[3].z;
 }
-void fn_8004F590(void *arg0)
+void DeRotatePoint(void *arg0)
 {
   f32 temp_f11;
   f32 *new_var3;
@@ -1284,10 +1284,10 @@ void fn_8004F590(void *arg0)
   *((f32 *) (((s8 *) arg0) + 8)) = (f32) ((((temp_f12 + (*new_var)) - (*new_var3)) * temp_f29) + (temp_f13_2 * temp_f30));
   *((f32 *) (((s8 *) arg0) + 4)) = (f32) ((((temp_f12 + (*new_var)) - (*new_var3)) * temp_f30) - (temp_f13_2 * temp_f29));
 }
-/* Retail .rodata before fn_80052224's pool: stripped data (rodata_layout.py placeholders). */
+/* Retail .rodata before CheckSphere's pool: stripped data (rodata_layout.py placeholders). */
 static const u32 unk_80194FE0[25] = { 0, 0x3F800000, 0x40000000, 0, 0x3DCCCCCD, 0x3D4CCCCD, 0x3FC00000, 0x3F800000, 0x40000000, 0, 0x3DCCCCCD, 0x3D4CCCCD, 0x3FC00000, 0x3F000000, 0x3727C5AC, 0x477FFF00, 0x47800000, 0xC9F42400, 0x49F42400, 0, 0x477FFF00, 0x3F800000, 0x2B8CBCCC, 0, 0x3F800000 };
 
-s32 fn_80052224(s32 idx) {
+s32 CheckSphere(s32 idx) {
     f32 d_sq;
     f32 dz;
     f32 t;
@@ -1340,7 +1340,7 @@ s32 fn_80052224(s32 idx) {
     }
     return 0;
 }
-s32 fn_8005241C(terrainvec_s *p, f32 r) {
+s32 CheckSphereTer(terrainvec_s *p, f32 r) {
     f32 sum_r;
     f32 r_sq;
     f32 d_sq;
@@ -1385,12 +1385,12 @@ s32 fn_8005241C(terrainvec_s *p, f32 r) {
     }
     return 0;
 }
-s32 fn_8004F6B8(terrainvec_s *, f32, f32, f32, f32, f32, f32, f32, f32, f32);
-s32 fn_80051908(s32, s32, s32 *, s32);
+s32 InsidePolLines(terrainvec_s *, f32, f32, f32, f32, f32, f32, f32, f32, f32);
+s32 CheckCylinder(s32, s32, s32 *, s32);
 extern const f32 lbl_80195054[];
 extern const f32 lbl_80195058[];
 
-s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2) {
+s32 HitPoly(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2) {
     terrainvec_s candidate;
     f32 lastZ;
     s32 edgeMask;
@@ -1455,7 +1455,7 @@ s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2)
         originX1 = poly->verts[0].x;
         originY1 = poly->verts[0].y;
         lastZ = poly->verts[2].z - originZ1;
-        if (fn_8004F6B8(&poly->normal, candidate.x, candidate.y, candidate.z,
+        if (InsidePolLines(&poly->normal, candidate.x, candidate.y, candidate.z,
                 poly->verts[1].x - originX1, poly->verts[1].y - originY1, poly->verts[1].z - originZ1,
                 poly->verts[2].x - originX1, poly->verts[2].y - originY1, lastZ) != 0) {
             best = lbl_8040AE5C->best_t;
@@ -1501,7 +1501,7 @@ s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2)
             originX2 = poly->verts[3].x;
             originY2 = poly->verts[3].y;
             lastZ = poly->verts[1].z - originZ2;
-            if ((fn_8004F6B8(&poly->normal2, candidate.x, candidate.y, candidate.z,
+            if ((InsidePolLines(&poly->normal2, candidate.x, candidate.y, candidate.z,
                 poly->verts[2].x - originX2, poly->verts[2].y - originY2, poly->verts[2].z - originZ2,
                 poly->verts[1].x - originX2, poly->verts[1].y - originY2, lastZ) != 0) && (t < lbl_8040AE5C->best_t)) {
                 lbl_8040AE5C->type = start2 > lbl_80195054[0] ? 1 : 0x11;
@@ -1520,21 +1520,21 @@ s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2)
     if (lbl_8040AE5C->rad != lbl_80195054[0]) {
         lbl_8040AE5C->poly = poly;
         edgeMask = 0xF;
-        fn_8004F240(poly);
+        DeRotateTerrain(poly);
         minEdge1 = -lbl_8040AE5C->rad;
         if (start1 >= minEdge1) {
-            if (fn_80051908(0, 1, &edgeMask, 0xC) != 0) {
+            if (CheckCylinder(0, 1, &edgeMask, 0xC) != 0) {
                 hit |= 1;
                 lbl_8040AE5C->pad89 = 1;
                 lbl_8040AE5C->unk35 = poly->unk63 & 1;
             }
-            if (fn_80051908(2, 0, &edgeMask, 0xA) != 0) {
+            if (CheckCylinder(2, 0, &edgeMask, 0xA) != 0) {
                 hit |= 1;
                 lbl_8040AE5C->pad89 = 3;
                 lbl_8040AE5C->unk35 = poly->unk63 & 1;
             }
         }
-        if (fn_80051908(1, 2, &edgeMask, 9) != 0) {
+        if (CheckCylinder(1, 2, &edgeMask, 9) != 0) {
             hit |= 1;
             lbl_8040AE5C->pad89 = 2;
             edgeFlags = poly->unk63;
@@ -1543,17 +1543,17 @@ s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2)
         if (poly->normal2.y < lbl_80195058[0]) {
             minEdge2 = -lbl_8040AE5C->rad;
             if (start2 >= minEdge2) {
-                if (fn_80051908(1, 3, &edgeMask, 5) != 0) {
+                if (CheckCylinder(1, 3, &edgeMask, 5) != 0) {
                     hit |= 1;
                     lbl_8040AE5C->pad89 = 4;
                     lbl_8040AE5C->unk35 = ((u8) poly->unk63 >> 1U) & 1;
                 }
-                if (fn_80051908(3, 2, &edgeMask, 3) != 0) {
+                if (CheckCylinder(3, 2, &edgeMask, 3) != 0) {
                     hit |= 1;
                     lbl_8040AE5C->pad89 = 5;
                     lbl_8040AE5C->unk35 = ((u8) poly->unk63 >> 1U) & 1;
                 }
-                if ((edgeMask & 8) && (fn_80052224(3) != 0)) {
+                if ((edgeMask & 8) && (CheckSphere(3) != 0)) {
                     hit = 1;
                     lbl_8040AE5C->unk35 = ((u8) poly->unk63 >> 1U) & 1;
                 }
@@ -1561,17 +1561,17 @@ s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2)
         }
         minVertex = -lbl_8040AE5C->rad;
         if (start1 >= minVertex) {
-            if ((edgeMask & 1) && (fn_80052224(0) != 0)) {
+            if ((edgeMask & 1) && (CheckSphere(0) != 0)) {
                 hit = 1;
                 lbl_8040AE5C->unk35 = poly->unk63 & 1;
             }
-            if ((edgeMask & 2) && (fn_80052224(1) != 0)) {
+            if ((edgeMask & 2) && (CheckSphere(1) != 0)) {
                 vertexFlags1 = poly->unk63;
                 hit = 1;
                 lbl_8040AE5C->unk35 = (vertexFlags1 & 1) | ((vertexFlags1 & 2) >> 1);
             }
         }
-        if ((edgeMask & 4) && (fn_80052224(2) != 0)) {
+        if ((edgeMask & 4) && (CheckSphere(2) != 0)) {
             vertexFlags2 = poly->unk63;
             hit = 1;
             lbl_8040AE5C->unk35 = (vertexFlags2 & 1) | ((vertexFlags2 & 2) >> 1);
@@ -1588,7 +1588,7 @@ s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2)
     return hit;
 }
 
-void fn_8005592C(void)
+void TerrainMoveImpactData(void)
 {
     s32 mode = lbl_8040AE5C->type;
     terrainpoly_s *source;
@@ -1641,10 +1641,10 @@ void fn_8005592C(void)
     lbl_8040A594 = lbl_802B1504;
     lbl_8040A5A0 = index;
 }
-/* Retail .rodata before fn_800559FC's pool: stripped data (rodata_layout.py placeholders). */
+/* Retail .rodata before TerrainImpactNorm's pool: stripped data (rodata_layout.py placeholders). */
 static const u32 unk_80195058[29] = { 0x47800000, 0, 0x42800000, 0xB851B717, 0x3F800000, 0x3BA3D70A, 0x3A03126F, 0xBA03126F, 0, 0x4479F99A, 0x47800000, 0, 0x4479F99A, 0x47800000, 0x3DCCCCCD, 0x3D4CCCCD, 0, 0x3CA3D70A, 0x4F000000, 0x3DCCCCCD, 0x3D4CCCCD, 0, 0x3CA3D70A, 0x3F800000, 0x477FFF00, 0x47800000, 0x3F000000, 0x4F000000, 0x4F000000 };
 
-void fn_800559FC(void)
+void TerrainImpactNorm(void)
 {
     terrainscan_s *motion;
     terrainvec_s *direction;
@@ -1659,7 +1659,7 @@ void fn_800559FC(void)
     f32 z;
     f32 unit;
 
-    fn_8005592C();
+    TerrainMoveImpactData();
     switch ((s32)lbl_8040AE5C->type) {
         case 4:
         case 20:
@@ -1712,17 +1712,17 @@ void fn_800559FC(void)
             return;
     }
 }
-/* Retail .rodata before fn_80056A38's pool: stripped data (rodata_layout.py placeholders). */
+/* Retail .rodata before TerrainImpactPlatform's pool: stripped data (rodata_layout.py placeholders). */
 static const u32 unk_801950D0[15] = { 0, 0x3F34FDF4, 0x3F733333, 0x3F7AE148, 0x3F8CCCCD, 0xBF8CCCCD, 0x3AC49BA6, 0x3A1D4952, 0x3A6BEDFA, 0x399D4952, 0x3E800000, 0x3F866666, 0x3B656042, 0x3EB33333, 0x3C23D70A };
 
-s32 fn_80056A38(u8 *flags)
+s32 TerrainImpactPlatform(u8 *flags)
 {
     terrainscan_s *motion;
     f32 scale;
     f32 threshold;
     s32 mode;
 
-    fn_8005592C();
+    TerrainMoveImpactData();
     motion = lbl_8040AE5C;
     mode = motion->type;
     switch (mode) {
@@ -1764,10 +1764,10 @@ s32 fn_80056A38(u8 *flags)
     }
     return 1;
 }
-/* Retail .rodata before fn_80058F04's pool: stripped data (rodata_layout.py placeholders). */
+/* Retail .rodata before TerrainSideClamp's pool: stripped data (rodata_layout.py placeholders). */
 static const u32 unk_80195118[29] = { 0x3C23D70A, 0x3FDD70A4, 0x3F800000, 0x3FA66666, 0x3C23D70A, 0x3F68F5C3, 0, 0x477FFF00, 0x47800000, 0x3CCCCCCD, 0xBD4CCCCD, 0x3A83126F, 0x49F42400, 0xBC03126F, 0x3B23D70A, 0, 0x3F800000, 0xC0000000, 0x3F000000, 0x3F34FDF4, 0x3B23D70A, 0xBF333333, 0x399D4952, 0x3F4CCCCD, 0x3F400000, 0x3F800000, 0, 0, 0x3F800000 };
 
-void fn_80058F04(const struct nuvec_s *axis, struct nuvec_s *offset)
+void TerrainSideClamp(const struct nuvec_s *axis, struct nuvec_s *offset)
 {
     TerrainPlanarAdjustment *adjustment = lbl_8040A5C0;
     f32 vectorZ = adjustment->vector.z;
@@ -1803,7 +1803,7 @@ void fn_80058F04(const struct nuvec_s *axis, struct nuvec_s *offset)
     adjustment->vector.x = along * axis->x + across * axis->z;
     adjustment->vector.z = along * axis->z - across * axis->x;
 }
-s32 fn_80058FD8(void)
+s32 TerrShapeSideStep(void)
 {
     terrainvec_s dir;
     s32 sp18[4];
@@ -1864,10 +1864,10 @@ s32 fn_80058FD8(void)
     }
 
     do {
-        fn_8004F164();
-        fn_800533F8();
-        fn_800559FC();
-        fn_80055C64(sp18, sp18, &sp28);
+        DerotateMovementVector();
+        HitTerrain();
+        TerrainImpactNorm();
+        TerrainImpact(sp18, sp18, &sp28);
         lbl_8040A5C4--;
     } while (lbl_8040A5C4 > 0 && lbl_8040AE5C->type != 0);
 
@@ -1882,7 +1882,7 @@ s32 fn_80058FD8(void)
     lbl_8040AE5C->delta.x = lbl_8040AE5C->saved_delta.x;
     lbl_8040AE5C->delta.y = lbl_8040AE5C->saved_delta.y;
     lbl_8040AE5C->delta.z = lbl_8040AE5C->saved_delta.z;
-    fn_80058F04(&dir, &lbl_8040AE5C->start);
+    TerrainSideClamp(&dir, &lbl_8040AE5C->start);
     return 0;
 }
 s32 fn_8005A160(s32 index)
@@ -1962,12 +1962,12 @@ void fn_8005A338(u8 **cursor, u8 **limit)
     regionEnd = fourthStart + 0x600;
     *cursor = regionEnd;
     if (regionEnd > end) {
-        fn_80009948(lbl_80194C94, 0x665)(lbl_80194D84);
+        NuErrorProlog(lbl_80194C94, 0x665)(lbl_80194D84);
     }
 }
 
 /* Retail .rodata 0x801951A8..0x80195408. The 0x1C bytes before this are
- * fn_80058F04 / fn_80058FD8 pools; nothing in the built TU emitted the rest
+ * TerrainSideClamp / TerrShapeSideStep pools; nothing in the built TU emitted the rest
  * (rodata_layout.py placeholders). */
 static const u32 unk_801951A8[128] = { 0xBF800000, 0xBF800000, 0xBF800000, 0x3F800000, 0xBF800000, 0xBF800000, 0x3F800000, 0x3F800000, 0xBF800000, 0xBF800000, 0x3F800000, 0xBF800000, 0xBF800000, 0xBF800000, 0x3F800000, 0x3F800000, 0xBF800000, 0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000, 0xBF800000, 0x3F800000, 0x3F800000, 0x461C4000, 0, 0, 0x399D4952, 0x3ECCCCCD, 0, 0x3F800000, 0x3BA3D70A, 0x36A7C5AC, 0x3F34FDF4, 0x3F733333, 0x3F7AE148, 0x3F8CCCCD, 0xBF8CCCCD, 0x3A83126F, 0, 0x43300000, 0, 0x3FC00000, 0x3B449BA6, 0xBBE56042, 0x3F800000, 0, 0x3C23D70A, 0x3727C5AC, 0x3F800000, 0, 0x3C23D70A, 0x3727C5AC, 0x3F800000, 0, 0x3C23D70A, 0x3727C5AC, 0x3F800000, 0, 0x3F800000, 0, 0, 0, 0, 0, 0x3CA3D70A, 0x3D4CCCCD, 0x3FC00000, 0x3F000000, 0x477FFF00, 0x3F800000, 0x47800000, 0x4F000000, 0, 0x3CA3D70A, 0x3D4CCCCD, 0x3FC00000, 0x3F000000, 0x3F800000, 0x3CA3D70A, 0x3F800000, 0, 0x3F828F5C, 0x3FC00000, 0x3F000000, 0x3F800000, 0, 0x49F42400, 0, 0x3F800000, 0x3DCCCCCD, 0x41A00000, 0x42200000, 0x3F800000, 0x3F000000, 0x3F4CCCCD, 0, 0x3CA3D70A, 0x3F800000, 0, 0x3F828F5C, 0x3D4CCCCD, 0x3FC00000, 0x3F000000, 0x477FFF00, 0x47800000, 0x3F800000, 0, 0x3F800000, 0x3DCCCCCD, 0x40000000, 0x40800000, 0, 0x3C23D70A, 0x3727C5AC, 0x4CEB79A3, 0xCCEB79A3, 0, 0x477FFF00, 0xBF800000, 0x3F800000, 0x3DCCCCCD, 0, 0x4D3EBC20, 0xCD3EBC20, 0x3F000000, 0x43300000, 0x80000000 };
 static const char unk_801953A8[] = "ERR_NOINSTANCE";

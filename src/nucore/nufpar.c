@@ -19,8 +19,8 @@ const char lbl_8018D360[] = "Too many File Parsers open at once - maximum = %d";
 
 /* Retail clears CR1 before memset calls, requiring the unprototyped declaration. */
 void* memset();
-void (*fn_80009948(char* file, s32 line))();
-void fn_80005764(s32 handle);
+void (*NuErrorProlog(char* file, s32 line))();
+void NuFileClose(s32 handle);
 void NuFileSeek(s32 handle, s32 offset, s32 origin);
 s32 NuStrCpy(char* dest, char* source);
 void NuUnicodeToAscii(char* dest, u16* source);
@@ -37,11 +37,11 @@ struct nufpar_s* NuAllocFPar(void)
         lbl_80407A88 = lbl_802015C8;
         memset(lbl_80407A88, 0, 0xFE4);
         if (lbl_80407A88 == 0) {
-            (*fn_80009948(lbl_8018D224, 923))(lbl_8018D320);
+            (*NuErrorProlog(lbl_8018D224, 923))(lbl_8018D320);
         }
         lbl_80407A8C = lbl_802025AC;
         if (lbl_80407A8C == 0) {
-            (*fn_80009948(lbl_8018D224, 928))(lbl_8018D340);
+            (*NuErrorProlog(lbl_8018D224, 928))(lbl_8018D340);
         }
     }
     for (i = 0; i < NUFPAR_COUNT; i++) {
@@ -52,7 +52,7 @@ struct nufpar_s* NuAllocFPar(void)
             return &lbl_80407A88[i];
         }
     }
-    (*fn_80009948(lbl_8018D224, 951))(lbl_8018D360, NUFPAR_COUNT);
+    (*NuErrorProlog(lbl_8018D224, 951))(lbl_8018D360, NUFPAR_COUNT);
     return 0;
 }
 
@@ -100,7 +100,7 @@ struct nufpar_s* NuFParCreate(char* filename)
             return parser;
         }
     }
-    fn_80005764(file);
+    NuFileClose(file);
 fail:
     return 0;
 }

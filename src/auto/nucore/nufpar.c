@@ -3,11 +3,11 @@
 #include "nucore/nufile.h"
 
 extern s32 lbl_8040A2C4;
-s32 fn_80006830(struct nufpar_s* p);
+s32 NuFParGetWordW(struct nufpar_s* p);
 
-void fn_80006010(s32 id);
+void NuDatFileClose(s32 id);
 s32 NuFileSeek(s32 handle, s32 pos, s32 whence);
-s32 NuDatFileFindTree(s32 id, s32 off, s32 whence);
+s32 NuDatFileSeek(s32 id, s32 off, s32 whence);
 
 struct nudathdr_s* fn_8000605C(struct nudathdr_s* v)
 {
@@ -16,7 +16,7 @@ struct nudathdr_s* fn_8000605C(struct nudathdr_s* v)
     return old;
 }
 
-s32 fn_80005D7C(s32 id)
+s32 NuMemFileAddr(s32 id)
 {
     return (s32)lbl_803120C0[id - 0x400].curr;
 }
@@ -28,14 +28,14 @@ s32 fn_80005FF4(s32 id)
     return p->len;
 }
 
-s32 fn_80005E5C(s32 id)
+s32 NuDatFilePos(s32 id)
 {
     s32 i = id - 0x800;
     struct nudatfile_s* p = &lbl_80312250[i];
     return p->start - p->position;
 }
 
-void fn_80006010(s32 id)
+void NuDatFileClose(s32 id)
 {
     s32 i = id - 0x800;
     s32 z = 0;
@@ -48,10 +48,10 @@ struct nudathdr_s* fn_80006038(char* a, void** b, s32* c)
     return NuDatOpenEx(a, b, c, 0);
 }
 
-void fn_80005D34(s32 id)
+void NuMemFileClose(s32 id)
 {
     if (id > 0x7ff) {
-        fn_80006010(id);
+        NuDatFileClose(id);
     } else {
         id -= 0x400;
         lbl_803120C0[id].active = 0;
@@ -76,7 +76,7 @@ s32 fn_80005CC4(char* a, s32 b, u32 c)
     return 0;
 }
 
-s32 fn_80006830(struct nufpar_s* p)
+s32 NuFParGetWordW(struct nufpar_s* p)
 {
     u16* line = p->line.w;
     u16* word = p->word.w;
@@ -111,7 +111,7 @@ s32 fn_80006830(struct nufpar_s* p)
     return len;
 }
 
-s32 NuDatFileFindTree(s32 id, s32 off, s32 whence)
+s32 NuDatFileSeek(s32 id, s32 off, s32 whence)
 {
     s32 i = id - 0x800;
     struct nudatfile_s* p = &lbl_80312250[i];
@@ -133,10 +133,10 @@ s32 NuDatFileFindTree(s32 id, s32 off, s32 whence)
     return p->start;
 }
 
-s32 fn_80005D98(s32 id, s32 off, s32 whence)
+s32 NuMemFileSeek(s32 id, s32 off, s32 whence)
 {
     if (id > 0x7ff) {
-        return NuDatFileFindTree(id, off, whence);
+        return NuDatFileSeek(id, off, whence);
     }
     id -= 0x400;
     switch (whence) {
@@ -160,7 +160,7 @@ s32 NuFParGetWord(struct nufpar_s* p)
     s32 quoted;
     s32 found = 0;
     if (p->isUtf16) {
-        len = fn_80006830(p);
+        len = NuFParGetWordW(p);
     } else {
         len = 0;
         quoted = 0;
@@ -201,7 +201,7 @@ extern s32 lbl_8040A2C0;
 s32 fn_8000A834(s32 mutex);
 s32 fn_8000A86C(s32 mutex);
 /* Historical symbol: this body reads an open archive entry. */
-s32 NuQuatToMtx(s32 id, void* data, s32 size)
+s32 NuDatFileRead(s32 id, void* data, s32 size)
 {
     s32 result;
     struct nudatfile_s* slot;

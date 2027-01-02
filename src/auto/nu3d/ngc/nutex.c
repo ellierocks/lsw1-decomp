@@ -15,12 +15,12 @@ s32 fn_80024DC0(void)
 }
 
 extern void NuStrCatW(char *dst, char *name, char *fmt, s32 max);
-extern s32 NuFileClose(char *name);
+extern s32 NuFileSize(char *name);
 extern s32 NuFileOpen(char *path, s32 mode);
 extern s32 NuFileRead(s32 handle, void *data, s32 size);
-extern void fn_80005764(s32 handle);
+extern void NuFileClose(s32 handle);
 extern s32 fn_80033F30(void *data);
-extern void (*fn_8000995C(char *file, s32 line))(char *fmt, ...);
+extern void (*NuWarningProlog(char *file, s32 line))(char *fmt, ...);
 
 struct texhdr_s {
     u8 pad0[0xA];
@@ -41,14 +41,14 @@ s32 fn_80024DC8(char *name, u8 **buf)
     struct texhdr_s *h;
 
     NuStrCatW(path, name, "ctx", 0x400);
-    size = NuFileClose(path);
+    size = NuFileSize(path);
     if (size <= 0) {
-        fn_8000995C("../nu2api.legogc/nu3d/ngc/ngc_obj/../nutex.c", 0x33)("NuTexRead cant find file %s.", path);
+        NuWarningProlog("../nu2api.legogc/nu3d/ngc/ngc_obj/../nutex.c", 0x33)("NuTexRead cant find file %s.", path);
         return 0;
     }
     fh = NuFileOpen(path, 0);
     if (fh == 0) {
-        fn_8000995C("../nu2api.legogc/nu3d/ngc/ngc_obj/../nutex.c", 0x3D)("NuTexRead cant find file %s.", path);
+        NuWarningProlog("../nu2api.legogc/nu3d/ngc/ngc_obj/../nutex.c", 0x3D)("NuTexRead cant find file %s.", path);
         return 0;
     }
     p = (u8 *)(((u32)*buf + 0x1F) & ~0x1F);
@@ -59,7 +59,7 @@ s32 fn_80024DC8(char *name, u8 **buf)
         h->ptrs[i] = (h->ptrs[i] != NULL) ? (void *)((s32)h->ptrs[i] + (s32)&h->ptrs[i]) : NULL;
     }
     h->extra = (h->extra != NULL) ? (void *)((s32)h->extra + (s32)&h->extra) : NULL;
-    fn_80005764(fh);
+    NuFileClose(fh);
     return fn_80033F30(p) + 1;
 }
 

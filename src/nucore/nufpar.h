@@ -18,7 +18,7 @@ struct nufpar_s {
     char* fileBuffer;
     fileHandle file;
     u8 unknown008[0x100];
-    /* fn_800061D8/fn_80006398 line writers and fn_80006830 word reader. */
+    /* fn_800061D8/fn_80006398 line writers and NuFParGetWordW word reader. */
     union {
         u16 w[0x101];
         u8 b[0x202];

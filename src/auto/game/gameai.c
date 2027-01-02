@@ -31,24 +31,24 @@ s32 fn_8008F43C(s32 *);
 s32 fn_8008F444(s32 *);
 s32 fn_8008F44C(s32 *);
 s32 fn_8008F454(s32 *);
-extern s32 fn_800AB85C[];
-void fn_8012A138(u8 *w, s32 mode);
+extern s32 ClearAICreatures[];
+void GameAILoad(u8 *w, s32 mode);
 s32 fn_8012A2EC(u8 *c);
 s32 fn_8012A3F4();
-extern s32 fn_8012A8C8[];
-extern s32 fn_8012AD98[];
-u8 fn_8012CD50(char *name);
-s32 fn_8012CE08(s32 arg0);
-u8 fn_8012CE4C(s32 arg0);
-u8 fn_8012CE74(char *name);
-void fn_8012CF28(const struct gaiv3 *, s32, s32, s32);
-s32 fn_8012D068(s32 arg0);
+extern s32 MidSpecialMove[];
+extern s32 PreparingForSpecialMove[];
+u8 LevelCharacterTypeID(char *name);
+s32 GlobalCharacterName(s32 arg0);
+u8 LevelCharacterGlobalID(s32 arg0);
+u8 GlobalCharacterTypeID(char *name);
+void GlobalCharacterRender(const struct gaiv3 *, s32, s32, s32);
+s32 GlobalCharacterHGobj(s32 arg0);
 s32 GameAIActionParseSpeed(char *name, u8 *out);
-extern s32 fn_8012D13C[];
-extern s32 fn_8012D1CC[];
-extern s32 fn_8012D1E8[];
-extern s32 fn_8012D204[];
-extern s32 fn_8012D220[];
+extern s32 GetCharacterGoalSpeed[];
+extern s32 GetViewRange[];
+extern s32 GetHearDistance[];
+extern s32 GetMaxViewHeight[];
+extern s32 GetMinViewHeight[];
 extern s32 lbl_801E0D08[];
 extern s32 lbl_801E1158[];
 extern f32 lbl_80408CDC;
@@ -58,7 +58,7 @@ extern s8 lbl_80408CE2;
 extern f32 lbl_80408CE4;
 extern f32 lbl_80408CE8;
 extern s32 lbl_804093EC;
-void *fn_8008F0C8(void *, void *, u32);
+void *AISysBufferAlloc(void *, void *, u32);
 void fn_8012CB04(void *);
 s32 memset();
 f32 fn_8000CD08(void *, void *, s32 *);
@@ -93,15 +93,15 @@ struct aipath_s {
     u8 a[8];
     u8 b[0xA8];
 };
-s32 fn_800CC284(void *, s32);
+s32 IsCatagory(void *, s32);
 struct gai7fbc_s { s32 a; s32 b; u8 pad[0x48]; };
 struct gai_rec { s32 id; s32 _4; u16 size; u8 _a; u8 flags; };
-s32 fn_800130F4(void *);
-void fn_80013200(void *, s32);
+s32 NuSpecialExists(void *);
+void NuSpecialSetVisibility(void *, s32);
 struct g7518_ent { u8 a[0xC]; u8 flags; u8 _d[3]; };
 struct g7518_owner { u8 _0[0x20]; u16 flags; };
 struct g7518 { struct g7518_owner *owner; u8 _4[6]; u8 count; u8 _b[0x19]; struct g7518_ent ents[1]; };
-void *fn_8001384C(void *);
+void *NuSpecialGetInstAnim(void *);
 struct cba8_s {
     u8 _0[0xC];
     u8 *xC;
@@ -111,7 +111,7 @@ struct cba8_s {
     u32 bits[32];
 };
 f32 NuFmod(f32, f32);
-void fn_8013F050(f32 *);
+void MiniKitDetector(f32 *);
 extern u8 lbl_801D59D6[];
 extern f32 lbl_803E04B0[];
 extern f32 lbl_80408F00;
@@ -130,26 +130,26 @@ struct gaibox_s {
     u8 unk2B[5];
     u64 objectMask;
 };
-void NuMtxToQuat(void *, void *, s32, f32);
+void StartBigJump(void *, void *, s32, f32);
 s32 fn_800A3224(void *);
 struct gaiv3 { f32 x, y, z; };
 extern struct gaiv3 lbl_801D5964;
 void AIScriptProcessorInit(void *, void *, void *, s32, char *, s32, s32, void *, void *);
 s32 AISysSetLevelPath(void *, char *);
 void ResetAICreatures(void *);
-void fn_800A4C78(void *);
+void InitAICreatures(void *);
 int sprintf(char *, const char *, ...);
 struct gaiproc_s { u8 _0[0x50]; };
 struct gaisys_s { u8 _0[0x2EC]; s32 nprocs; struct gaiproc_s procs[8]; };
-s32 fn_8006F37C(void);
-s32 fn_8006F71C(void);
-void fn_8006F7E8(char *, s32);
+s32 EdFileReadInt(void);
+s32 EdFileReadChar(void);
+void EdFileRead(char *, s32);
 struct a138_e { s32 _0; s32 a[2]; s32 b[2]; u8 _14[0x14]; };
 struct a138_i { u8 _0[0x12]; u16 n; u8 _14[0x68]; struct a138_e *e; };
 struct a138_l { u8 count; u8 _1[3]; struct a138_i **items; };
 f32 fn_8000ED40(f32);
-s32 fn_800130F4(void *);
-s32 fn_800131B8(void *);
+s32 NuSpecialExists(void *);
+s32 NuSpecialGetVisibility(void *);
 extern f32 lbl_804099C4;
 struct gaihandle { s32 a; s32 b; u8 *obj; };
 struct gaigroup { s16 n; s16 size; struct gaihandle h[1]; };
@@ -182,9 +182,9 @@ s32 FindCutScene(char *);
 s32 NuSpecialFind(void *, struct gameai_special_s *, char *, s32);
 void fn_80007680(void *, void *);
 void *fn_800076C4(void *);
-void (*fn_80009948(const char *, s32))(const char *, ...);
-u8 *fn_8008A6D4(void *, void *, char *, char *, s32 *);
-s32 fn_8011EBF4(void *, s32);
+void (*NuErrorProlog(const char *, s32))(const char *, ...);
+u8 *AIPAthFindPathCnx(void *, void *, char *, char *, s32 *);
+s32 FindCutSceneInst(void *, s32);
 struct gameai_path_bits_s {
     u32 words[8];
 };
@@ -255,7 +255,7 @@ s32 NuAngAdd(s32, s32);
 void fn_8000DC80(void *, const struct gaiv3 *);
 void fn_8000E498(void *, s32);
 void fn_80027404(struct gameai_joint_object_s *, void *, s32, s16 *);
-s32 fn_8009536C(struct gameai_joint_entry_s *, s16 *, u32);
+s32 MakeLayerList(struct gameai_joint_entry_s *, s16 *, u32);
 extern s32 lbl_804093AC;
 struct gameai_position_state_s {
     u8 unk0[0x6C];
@@ -293,14 +293,14 @@ struct numtx_s;
 s32 NuCameraClipTestBoundingSphere(struct gaiv3 *, struct numtx_s *, f32);
 void InitPlayerShadow(void *);
 s32 SetPlayerOnSurface(void *, s32);
-s32 fn_800ABA78(void *);
+s32 ClearPlayerContext(void *);
 void ResetPlayerContexts(void *);
 extern struct gaiv3 lbl_803E04C4;
 extern struct numtx_s lbl_801B0F08;
 extern f32 lbl_804099AC;
 extern f32 lbl_804099B0;
-void fn_80129F6C(struct gaibox_s *box);
-s32 fn_8012CEF4(s32 arg0);
+void CheckAIArea(struct gaibox_s *box);
+s32 LevelCharacterName(s32 arg0);
 
 
 
@@ -391,9 +391,9 @@ void fn_80127518(struct g7518 *p) {
     u16 v;
     if (p != NULL) {
         for (i = 0; i < p->count; i++) {
-            if ((*((u8 *)p + i * 16 + 0x30) & 0xC) == 0 && (*((u8 *)p + i * 16 + 0x30) & 3) && fn_800130F4(&p->ents[i]) != 0) {
+            if ((*((u8 *)p + i * 16 + 0x30) & 0xC) == 0 && (*((u8 *)p + i * 16 + 0x30) & 3) && NuSpecialExists(&p->ents[i]) != 0) {
                 if (*((u8 *)p + i * 16 + 0x30) & 1) v = p->owner->flags ^ 0x100; else v = p->owner->flags;
-                fn_80013200(&p->ents[i], (v >> 8) & 1);
+                NuSpecialSetVisibility(&p->ents[i], (v >> 8) & 1);
             }
         }
     }
@@ -419,7 +419,7 @@ void fn_801275D4(void *arg0) {
                             v[0] = *(f32 *)(*(u8 **)r + 0x78);
                             v[1] = *(f32 *)(*(u8 **)r + 0x7C) + dy;
                             v[2] = *(f32 *)(*(u8 **)r + 0x80);
-                            fn_8013F050(v);
+                            MiniKitDetector(v);
                         }
                     }
                     r = (struct gai_rec *)((u8 *)r + r->size);
@@ -466,7 +466,7 @@ void fn_80127FBC(void *arg0) {
 
 
 
-void fn_80129CCC(struct gameai_update_system_s *system)
+void GameAISysStartFrame(struct gameai_update_system_s *system)
 {
     if (system != NULL) {
         s32 i;
@@ -485,12 +485,12 @@ void fn_80129CCC(struct gameai_update_system_s *system)
                     struct gameai_update_path_s *path = system->pathSystem->paths[i];
                     struct gameai_update_connection_s *connection = &path->connections[j];
                     struct gameai_update_node_s *node = &path->nodes[connection->first];
-                    if (fn_800130F4(&node->special)) {
+                    if (NuSpecialExists(&node->special)) {
                         AIPathNodeUpdatePos(system, system->pathSystem->paths[i], node);
                     }
 
                     node = &system->pathSystem->paths[i]->nodes[connection->second];
-                    if (fn_800130F4(&node->special)) {
+                    if (NuSpecialExists(&node->special)) {
                         AIPathNodeUpdatePos(system, system->pathSystem->paths[i], node);
                     }
                 }
@@ -498,7 +498,7 @@ void fn_80129CCC(struct gameai_update_system_s *system)
         }
 
         if (system->nextBox < system->boxCount) {
-            fn_80129F6C(&system->boxes[system->nextBox]);
+            CheckAIArea(&system->boxes[system->nextBox]);
             if (++system->nextBox >= system->boxCount) {
                 system->nextBox = 0;
             }
@@ -512,7 +512,7 @@ void fn_80129CCC(struct gameai_update_system_s *system)
 }
 
 
-/* Stripped words, VuMath.h header copies, and asm-only edforLoadPage/fn_80127FF8/fn_80128D58 pools (0x801ACDC4..0x801ACEB8). */
+/* Stripped words, VuMath.h header copies, and asm-only edforLoadPage/GameCreatureOpponentSelection/fn_80128D58 pools (0x801ACDC4..0x801ACEB8). */
 static const u32 unk_801ACDC4[3] = { 0, 0x3F800000, 0x3DCCCCCD };
 static const char unk_801ACDD0[] = "../nu2api.legogc/numath/ngc/VuMath.h";
 static const char unk_801ACDF8[] = "VuMtxInitRot NOT fully implemented!";
@@ -523,7 +523,7 @@ static const u32 unk_801ACE84[13] = { 0, 0x40A00000, 0x7F7FFFFF, 0, 0xBF59999A, 
 static const char str_Format_LevelNum[] __attribute__((section(".rodata"))) = "Level%d";
 static const char str_GameVar_Level[] __attribute__((section(".rodata"))) = "Level";
 
-void fn_80129F6C(struct gaibox_s *box)
+void CheckAIArea(struct gaibox_s *box)
 {
     struct NUGAMEOBJECT_s *object;
     s32 i;
@@ -571,7 +571,7 @@ static const char str_MoveMode_RUN[] __attribute__((section(".rodata"))) = "RUN"
 static const char str_MoveMode_WALK[] __attribute__((section(".rodata"))) = "WALK";
 static const char str_MoveMode_TIPTOE[] __attribute__((section(".rodata"))) = "TIPTOE";
 
-void fn_8012A138(u8 *w, s32 mode) {
+void GameAILoad(u8 *w, s32 mode) {
     char name[8];
     u8 tmp[8];
     s32 i, j, k;
@@ -601,12 +601,12 @@ void fn_8012A138(u8 *w, s32 mode) {
             }
         }
     }
-    n = fn_8006F71C();
+    n = EdFileReadChar();
     if (n != 0 && n <= 8) {
-        fn_8006F7E8(name, n);
+        EdFileRead(name, n);
         if (NuStrICmp(name, "LEGO") == 0) {
-            fn_8006F37C();
-            *(void **)(w + 0x137C) = fn_8008F0C8(tmp, w + 4, 4);
+            EdFileReadInt();
+            *(void **)(w + 0x137C) = AISysBufferAlloc(tmp, w + 4, 4);
         }
     }
 }
@@ -618,7 +618,7 @@ s32 fn_8012A2EC(u8 *c) {
         s32 f = *(s32 *)(*(u8 **)(c + 0x64) + 4);
         if (!(f & 0x08000000) && *(f32 *)(c + 0x1E8) > thr) {
             if (!(f & 0x04000000)) {
-                NuMtxToQuat(*(void **)c, c + 0x1DC, 0, 0.5f);
+                StartBigJump(*(void **)c, c + 0x1DC, 0, 0.5f);
             } else {
                 *(struct gaiv3 *)(c + 0x9C) = *(struct gaiv3 *)(c + 0x1DC);
                 *(struct gaiv3 *)(c + 0x6C) = *(struct gaiv3 *)(c + 0x9C);
@@ -638,14 +638,14 @@ s32 fn_8012A3F4(u8 *w, struct gaihandle *h) {
     s32 i, j, k;
     u8 *o;
 
-    if (h != NULL && fn_800130F4(h) != 0) {
+    if (h != NULL && NuSpecialExists(h) != 0) {
         g = *(struct gaigroup **)((u8 *)lbl_80409410 + 0x2D0);
         if (g != NULL) {
             for (i = 0; i < *(s32 *)((u8 *)lbl_80409410 + 0x2D4); i++) {
                 for (j = 0; j < g->n; j++) {
                     if (fn_80013890(h, &g->h[j]) != 0) {
                         for (k = 0; k < g->n; k++) {
-                            if (fn_800131B8(&g->h[k]) != 0) {
+                            if (NuSpecialGetVisibility(&g->h[k]) != 0) {
                                 *h = g->h[k];
                                 return 1;
                             }
@@ -672,26 +672,26 @@ s32 fn_8012A3F4(u8 *w, struct gaihandle *h) {
 
 void fn_8008F24C(void (*)(const struct gaiv3 *, s32, s32, s32));
 
-void fn_8012A5D0(void)
+void GameAISysInit(void)
 {
   fn_80083A3C(lbl_801E1158);
   fn_80083A44(lbl_801E0D08);
-  fn_8008F224(fn_8012CD50);
-  fn_8008F22C(fn_8012CE08);
-  fn_8008F234(fn_8012CE4C);
-  fn_8008F23C(fn_8012CE74);
-  fn_8008F244(fn_8012CEF4);
-  fn_8008F24C(fn_8012CF28);
-  fn_8008F254(fn_8012D068);
-  fn_8008F25C(fn_800AB85C);
-  fn_8008F264(fn_8012D13C);
-  fn_8008F26C(fn_8012D1CC);
-  fn_8008F274(fn_8012D1E8);
-  fn_8008F27C(fn_8012D204);
-  fn_8008F284(fn_8012D220);
-  fn_8008F454(fn_8012A138);
-  fn_8008F434(fn_8012AD98);
-  fn_8008F43C(fn_8012A8C8);
+  fn_8008F224(LevelCharacterTypeID);
+  fn_8008F22C(GlobalCharacterName);
+  fn_8008F234(LevelCharacterGlobalID);
+  fn_8008F23C(GlobalCharacterTypeID);
+  fn_8008F244(LevelCharacterName);
+  fn_8008F24C(GlobalCharacterRender);
+  fn_8008F254(GlobalCharacterHGobj);
+  fn_8008F25C(ClearAICreatures);
+  fn_8008F264(GetCharacterGoalSpeed);
+  fn_8008F26C(GetViewRange);
+  fn_8008F274(GetHearDistance);
+  fn_8008F27C(GetMaxViewHeight);
+  fn_8008F284(GetMinViewHeight);
+  fn_8008F454(GameAILoad);
+  fn_8008F434(PreparingForSpecialMove);
+  fn_8008F43C(MidSpecialMove);
   fn_8008F444(GameAIActionParseSpeed);
   fn_8008F44C(fn_8012A2EC);
   fn_8008F28C(fn_8012A3F4);
@@ -726,7 +726,7 @@ s32 fn_8012A718(struct gameai_position_object_s *object, struct gameai_update_no
                 object->unk347 = blocked;
                 object->unk108C = value;
             }
-            fn_800ABA78(object);
+            ClearPlayerContext(object);
             ResetPlayerContexts(object->playerPacket);
             return 1;
         }
@@ -739,7 +739,7 @@ s32 fn_8012A718(struct gameai_position_object_s *object, struct gameai_update_no
 
 
 
-/* Pool of asm-only fn_8012A8C8, fn_8012AD98 (retail .rodata 0x801ACF10..0x801ACF28). */
+/* Pool of asm-only MidSpecialMove, PreparingForSpecialMove (retail .rodata 0x801ACF10..0x801ACF28). */
 static const u32 unk_801ACF10[6] = { 0, 0x3F800000, 0x40000000, 0, 0x3F000000, 0x3F800000 };
 
 struct gameai_controller_s *AIPathCnxControllerCreate(
@@ -755,10 +755,10 @@ struct gameai_controller_s *AIPathCnxControllerCreate(
     if (system != NULL && from != NULL && to != NULL && (object != NULL || cutscene != NULL)) {
         if (cutscene != NULL) {
             s32 index;
-            connection = fn_8008A6D4(ai, path, from, to, &direction);
+            connection = AIPAthFindPathCnx(ai, path, from, to, &direction);
             index = FindCutScene(cutscene);
             if (index != -1) {
-                cutsceneInstance = fn_8011EBF4(lbl_80409410, index);
+                cutsceneInstance = FindCutSceneInst(lbl_80409410, index);
             }
             if (connection != NULL && cutsceneInstance != 0) {
                 u8 *available = system->available;
@@ -770,13 +770,13 @@ struct gameai_controller_s *AIPathCnxControllerCreate(
                     controller->flags.reverse = direction;
                     controller->cutscene = cutsceneInstance;
                 } else {
-                    fn_80009948("ngc_obj/../gameai.c", 0xF6F)("AIPathCnxControllerCreate: Increase number of controllers from %d", system->capacity);
+                    NuErrorProlog("ngc_obj/../gameai.c", 0xF6F)("AIPathCnxControllerCreate: Increase number of controllers from %d", system->capacity);
                 }
             }
         } else {
             NuSpecialFind(*(void **)((u8 *)ai + 0x1388), &special, object, 1);
-            connection = fn_8008A6D4(ai, path, from, to, &direction);
-            if (connection != NULL && fn_800130F4(&special) != 0) {
+            connection = AIPAthFindPathCnx(ai, path, from, to, &direction);
+            if (connection != NULL && NuSpecialExists(&special) != 0) {
                 u8 *available = system->available;
                 controller = fn_800076C4(available);
                 if (controller != NULL) {
@@ -786,7 +786,7 @@ struct gameai_controller_s *AIPathCnxControllerCreate(
                     controller->flags.reverse = direction;
                     controller->special = special;
                 } else {
-                    fn_80009948("ngc_obj/../gameai.c", 0xF83)("AIPathCnxControllerCreate: Increase number of controllers from %d", system->capacity);
+                    NuErrorProlog("ngc_obj/../gameai.c", 0xF83)("AIPathCnxControllerCreate: Increase number of controllers from %d", system->capacity);
                 }
             }
         }
@@ -810,13 +810,13 @@ void GameAISysReset(void *world) {
             } else {
                 sprintf(buf, str_GameVar_Level);
             }
-            if (fn_80083754(*(void **)((u8 *)lbl_80409410 + 0x2E8), buf, 0, 1, 0) != 0) {
+            if (AIScriptFind(*(void **)((u8 *)lbl_80409410 + 0x2E8), buf, 0, 1, 0) != 0) {
                 sys = (struct gaisys_s *)lbl_80409410;
                 AIScriptProcessorInit(world, NULL, &sys->procs[sys->nprocs++], 0, buf, 0, 0, NULL, NULL);
             }
         }
         fn_8012CB04(*(void **)((u8 *)lbl_80409410 + 0x570));
-        fn_800A4C78(world);
+        InitAICreatures(world);
         ResetAICreatures(world);
     }
 }
@@ -826,7 +826,7 @@ void GameAISysReset(void *world) {
 /* Pool of asm-only AddDynamicCreature (retail .rodata 0x801ACF80..0x801ACFA0). */
 static const u32 unk_801ACF80[8] = { 0, 0x7F7FFFFF, 0x43300000, 0x80000000, 0x43300000, 0, 0x3F800000, 0x49F42400 };
 
-s32 fn_8012C994(struct gaibox_s *box, f32 *pos, f32 r) {
+s32 CheckPosAIArea(struct gaibox_s *box, f32 *pos, f32 r) {
     f32 v[3];
     if (box != NULL && pos != NULL) {
         NuVecSub(v, pos, box->pos);
@@ -840,14 +840,14 @@ s32 fn_8012C994(struct gaibox_s *box, f32 *pos, f32 r) {
 }
 
 
-void *fn_8012CA84(s32 arg0, s32 arg1, s32 arg2) {
+void *AIPathCnxControlSysCreate(s32 arg0, s32 arg1, s32 arg2) {
     void *temp_r3;
     void *temp_r3_2;
 
-    temp_r3 = fn_8008F0C8(arg0, arg1, 0x18);
+    temp_r3 = AISysBufferAlloc(arg0, arg1, 0x18);
     if (temp_r3 != NULL) {
         memset(temp_r3, 0, 0x18);
-        temp_r3_2 = fn_8008F0C8(arg0, arg1, arg2 * 0xA8);
+        temp_r3_2 = AISysBufferAlloc(arg0, arg1, arg2 * 0xA8);
         (*(void **)((s8 *)(temp_r3) + (4))) = temp_r3_2;
         if (temp_r3_2 != NULL) {
             (*(s32 *)((s8 *)(temp_r3) + (0))) = arg2;
@@ -883,7 +883,7 @@ void fn_8012CBA8(struct cba8_s *p, s32 first, s32 last) {
         if (p->x18 != NULL) {
             max = *(f32 *)(*(u8 **)(p->x18 + 0x58) + 8);
         } else {
-            t = fn_8001384C(&p->xC);
+            t = NuSpecialGetInstAnim(&p->xC);
             if (t != NULL) {
                 max = **(f32 **)(*(u8 **)(p->xC + 0x50) + t[0x5C] * 4);
             }
@@ -901,9 +901,9 @@ void fn_8012CBA8(struct cba8_s *p, s32 first, s32 last) {
 }
 
 
-s32 fn_8012CCCC(void *arg0) {
+s32 CanFightLikeAJedi(void *arg0) {
     s16 t;
-    if (fn_800CC284(arg0, 0) != 0) {
+    if (IsCatagory(arg0, 0) != 0) {
         return 1;
     }
     t = *(s16 *)((u8 *)arg0 + 0x1074);
@@ -912,14 +912,14 @@ s32 fn_8012CCCC(void *arg0) {
     }
     return t == 0x71;
 }
-void fn_8012CD28(s32 a, struct fn_8012CD28_s* b)
+void AlertSurroundingCreatures(s32 a, struct fn_8012CD28_s* b)
 {
     lbl_8040B010 = a;
     lbl_804017EC[0] = *b;
 }
 
 
-u8 fn_8012CD50(char *name) {
+u8 LevelCharacterTypeID(char *name) {
     s32 i;
     if (NuStrICmp(name, str_GameVar_Everyone) == 0) {
         return 0x40;
@@ -935,7 +935,7 @@ u8 fn_8012CD50(char *name) {
 }
 
 
-s32 fn_8012CE08(s32 arg0) {
+s32 GlobalCharacterName(s32 arg0) {
     u8 temp_r3;
 
     if ((arg0 != 0xFF) && ((s32) lbl_804093EC != 0)) {
@@ -947,14 +947,14 @@ s32 fn_8012CE08(s32 arg0) {
     return 0;
 }
 
-u8 fn_8012CE4C(s32 arg0) {
+u8 LevelCharacterGlobalID(s32 arg0) {
     if ((arg0 != 0xFF) && ((s32) lbl_804093EC != 0)) {
         return *(u8 *)(((arg0 * 2) + lbl_804093EC));
     }
     return 0xFFU;
 }
 
-u8 fn_8012CE74(char *name) {
+u8 GlobalCharacterTypeID(char *name) {
     u8 i;
     for (i = 0; i < *(s32 *)lbl_80408DF0; i++) {
         if (NuStrICmp(name, *(char **)(i * 0x48 + *(s32 *)((u8 *)lbl_80408DF0 + 0x20) + 0xC)) == 0) {
@@ -965,7 +965,7 @@ u8 fn_8012CE74(char *name) {
 }
 
 
-s32 fn_8012CEF4(s32 arg0) {
+s32 LevelCharacterName(s32 arg0) {
     if ((arg0 != 0xFF) && (arg0 < (s32) (*(s32 *)((s8 *)(lbl_80408DF0) + (0))))) {
         return (*(s32 *)((s8 *)(((arg0 * 0x48) + (*(s32 *)((s8 *)(lbl_80408DF0) + (0x20))))) + (0xC)));
     }
@@ -978,7 +978,7 @@ s32 fn_8012CEF4(s32 arg0) {
 
 
 
-void fn_8012CF28(const struct gaiv3 *position, s32 angle, s32 model, s32 adjust)
+void GlobalCharacterRender(const struct gaiv3 *position, s32 angle, s32 model, s32 adjust)
 {
     f32 matrix[16];
     s16 joints[32];
@@ -987,7 +987,7 @@ void fn_8012CF28(const struct gaiv3 *position, s32 angle, s32 model, s32 adjust)
     s16 index = table->jointIndices[model];
     if (index != -1) {
         struct gameai_joint_entry_s *entry = &table->joints[index];
-        s32 count = fn_8009536C(entry, joints, table->models[model].model->jointMask);
+        s32 count = MakeLayerList(entry, joints, table->models[model].model->jointMask);
         if (count > 0) {
             s16 adjustedAngle = NuAngAdd(angle, 0x8000);
             fn_8000DC80(matrix, position);
@@ -1008,7 +1008,7 @@ void fn_8012CF28(const struct gaiv3 *position, s32 angle, s32 model, s32 adjust)
     }
 }
 
-s32 fn_8012D068(s32 arg0) {
+s32 GlobalCharacterHGobj(s32 arg0) {
     s16 temp_r3;
 
     if (arg0 != 0xFF) {

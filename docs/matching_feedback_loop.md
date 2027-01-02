@@ -114,18 +114,18 @@ Hashes are the first 16 hex digits of SHA-256.
 |---|---|---|---|---:|
 | dev | fn_8000606C | nucore/nufpar | eeea8ba2ba49911f | 89/91 |
 | dev | fn_80006398 | nucore/nufpar | e6125e5a02ee4ddd | 291/294 |
-| dev | fn_80052590 | gamelib/terrain | 04463c23fe0dc80b | 454/455 |
-| dev | fn_800CB8F0 | game/levels_3 | 17146ff7d1cb91ec | 284/287 |
+| dev | HitPoly | gamelib/terrain | 04463c23fe0dc80b | 454/455 |
+| dev | InitWorldInfo | game/levels_3 | 17146ff7d1cb91ec | 284/287 |
 | held-out | NuGCutSceneSysPostBackgroundLoad | gamelib/gcutscn | 2389da904552a25a | 18/19 |
 | held-out | fn_8003A878 | gamelib/gcutscn | 2af2b106b8c9e3e3 | 133/135 |
 | held-out | NuSpecialFind | nu3d/nuspecial | 2dbe93fdd859faf2 | 100/101 |
 | held-out | fn_80012C44 | nu3d/nuspecial | 2dbe93fdd859faf2 | 45/47 |
 | held-out | fn_800456D8 | nusound3/ngc/NGCSound | 8d02361795802b15 | 62/63 |
-| held-out | fn_800902C0 | characters/apiobject | 98532c792080caa4 | 350/351 |
+| held-out | APIObjectCollision | characters/apiobject | 98532c792080caa4 | 350/351 |
 | held-out | fn_8010859C | game/obstacle | 5f65b8435fc6899f | 87/89 |
 
-The held-out units share no unit or family with the dev set. fn_800B3980 was dropped
-because `game/levels` is the dev unit's family. fn_80012C44, fn_800902C0 and fn_8010859C
+The held-out units share no unit or family with the dev set. GameTiming was dropped
+because `game/levels` is the dev unit's family. fn_80012C44, APIObjectCollision and fn_8010859C
 have since matched in `src/`. Their seeds predate those solutions, and the rules read only
 the seed, so these three measure conversion against a known answer.
 
@@ -143,7 +143,7 @@ Diagnosis cache cleared before each set.
 
 The baseline variants generate nothing for any of these 11 seeds; each run scores only the
 seed. The class beam runs 1 to 64 rewrites per seed, with no compile errors. Two of its
-rewrites reduce a score without raising an exact count, both on fn_800CB8F0: `move statement 10134 by +2` fixes the first of its two windows
+rewrites reduce a score without raising an exact count, both on InitWorldInfo: `move statement 10134 by +2` fixes the first of its two windows
 (score `[1, 6, 0, -284, 0]` to `[1, 5, 0, -284, 0]`).
 
 | Rule | Attempts | Improvements | Seconds |
@@ -161,17 +161,17 @@ rewrites reduce a score without raising an exact count, both on fn_800CB8F0: `mo
   (`cmpwi r3, 0`) before the two buffer stores. The ledger helper delays it. The older
   spliced helper puts it early only because the sum reuses r3. Rewriting the block, the
   test's position, a flag, a comma expression or an unsigned `read` gave no gain.
-- **fn_80052590**: `li r29, 1` is hoisted eight places. A helper returning 1, `|=`, and
+- **HitPoly**: `li r29, 1` is hoisted eight places. A helper returning 1, `|=`, and
   an assignment inside the `unk35` store each place it as early or earlier (453/455 at
   best by hand). The target places it after the volatile `norm.z` store.
-- **fn_800CB8F0**: after the rule fix, the remaining window orders `mr r3, r31` before the
+- **InitWorldInfo**: after the rule fix, the remaining window orders `mr r3, r31` before the
   `lbl_80409080` store. A 180 s permuter burst on the rule's best candidate scored 240
   against the base's 420 by removing the `var_r29 = 0` default on one path. That changes
   behaviour, so it was rejected. Next hypothesis: the case `0x7C` default-store placement.
 - **Solved held-out seeds**: the known answers are semantic or structural.
   - fn_80012C44 needs 3 missing constant arguments to an inlined call; the classifier
     abstains on its window.
-  - fn_800902C0 needs a dot-product restructure.
+  - APIObjectCollision needs a dot-product restructure.
   - fn_8010859C needs `register asm("r3")` and an `asm` barrier.
 
   No bounded local rewrite reaches any of them.

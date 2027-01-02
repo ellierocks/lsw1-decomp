@@ -30,7 +30,7 @@ void OSWaitSemaphore(void* sem);
 void OSSignalSemaphore(void* sem);
 void OSSuspendThread(void* thread);
 s32 DVDClose(s32 file);
-void* fn_80009948(char* file, s32 line);
+void* NuErrorProlog(char* file, s32 line);
 
 s32 fn_8000A64C(s32 idx, s32 val, s32 mode)
 {
@@ -113,6 +113,6 @@ s32 fn_8000A788(void)
             return i;
         }
     }
-    ((void (*)(char*, ...))fn_80009948(lbl_8018E518, 0x39))(lbl_8018E54C);
+    ((void (*)(char*, ...))NuErrorProlog(lbl_8018E518, 0x39))(lbl_8018E54C);
     return -1;
 }

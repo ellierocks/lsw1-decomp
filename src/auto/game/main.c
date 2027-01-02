@@ -12,7 +12,7 @@ extern f32 lbl_80408F04;
 extern s32 lbl_80408F08;
 extern s32 lbl_80408F14;
 
-s32 fn_8009ED84(s32);
+s32 ReadPad(s32);
 extern s32 lbl_80408FA0;
 
 void *fn_80024C18(s32);
@@ -29,11 +29,11 @@ extern void *lbl_8040AF68;
 extern void *lbl_8040AF6C;
 extern void *lbl_8040AF70;
 
-s32 fn_800092F0(void *, void *, void *, s32);
+s32 NuFilePakLoad(void *, void *, void *, s32);
 
-s32 fn_8009EC80(s32);
-s32 fn_800B2ED4(void);
-s32 fn_8011EAA8(s32);
+s32 PauseGame(s32);
+s32 GetMenuID(void);
+s32 CutSkippable(s32);
 extern f32 lbl_8019EAEC[];
 extern s32 lbl_803D9A58[];
 extern u8 lbl_803E028C[];
@@ -50,11 +50,11 @@ extern s32 lbl_8040AFAC;
 extern s32 lbl_8040AFB0;
 extern s32 lbl_8040AFB4;
 
-void Menu_ResetStack(void);
+void MenuReset(void);
 s32 fn_8006DCD4(void *, void *);
 void fn_8006DF18(void);
-void fn_8006E184(void);
-void fn_80078E90(void *);
+void RestoreGameCut(void);
+void MenuRememberCursor(void *);
 extern s32 gMenuDepth;
 extern s32 gMenuStack[];
 extern s32 lbl_8019EACC[];
@@ -64,7 +64,7 @@ void AXFXSetHooks(s32, s32, f32);
 void NuRndrFootPrints(s32);
 s32 fn_800274BC(s32);
 void fn_80027564(void);
-void fn_8009E6FC(void);
+void DrawPauseScreen(void);
 extern f32 lbl_8019EB90[];
 extern s32 lbl_80408ED0;
 
@@ -75,7 +75,7 @@ extern s32 lbl_80408E88;
 extern s32 lbl_80408F8C;
 
 s32 TerrainInitEx(s32, void *, s32, s32, void *, s32, s32, s32, s32, s32);
-s32 fn_8005A3F8(s32, void *, s32, s32, void *, s32, s32);
+s32 terraininit(s32, void *, s32, s32, void *, s32, s32);
 
 void fn_8002823C(s32, s32, s32, f32, f32);
 extern f32 lbl_8019EB28[];
@@ -86,7 +86,7 @@ void NuPortalVisibility(void *);
 void fn_8002933C(void *);
 void fn_80043328();
 void fn_80043D8C();
-void fn_80067114(void *);
+void edobjRenderObjects(void *);
 void *memset();
 /* .bss: retail range, address order (tools/bss_promote.py) */
 /* Thread stacks (0x10000, 0x800) passed by top byte (&stack[size - 1]) to OSCreateThread. */
@@ -141,7 +141,7 @@ extern s32 lbl_8040AFCC;
 extern s32 lbl_8040AFD0;
 extern s32 lbl_8040AFD4;
 
-s32 (*fn_80009970(s32 *, s32))();
+s32 (*NuDebugMsgProlog(s32 *, s32))();
 s32 fn_80014EC0(s32, s32 *, s32 *, s32);
 extern s32 lbl_8019E9B8[];
 extern s32 lbl_801BC904[];
@@ -193,7 +193,7 @@ static inline void *PostMsg(void *a, void *b, void *src, s32 len) {
 }
 
 void LoadWorldInfo(void *);
-s32 NuHGobjEvalAnim(void *, s32);
+s32 ResetWorldInfo(void *, s32);
 typedef struct LevData { u8 pad[0x32]; u32 hi : 4; u32 flag : 1; u32 lo : 3; u8 pad2[0x35]; } __attribute__((packed)) LevData;
 extern LevData lbl_801DC074[];
 extern u8 lbl_803DB158[];
@@ -206,7 +206,7 @@ extern s32 lbl_8040AF64;
 #define AXFXSetHooks4 ((void (*)(s32, s32, s32, f32))AXFXSetHooks)
 void NuCameraCalcFrustrumPlanes(void *);
 void fn_80027668(s32, s32, s32, f32);
-void fn_800B4A88(f32);
+void DrawStarField(f32);
 typedef struct Mtx44Blk { s32 m[16]; } Mtx44Blk;
 extern f32 lbl_8019EB24[];
 extern Mtx44Blk lbl_801B0F08;
@@ -225,40 +225,40 @@ void fn_80027830();
 void fn_80027C00(s32, s32 *);
 void fn_80027C54(s32, s32 *, s32 *);
 void fn_800282E0();
-void fn_8005D6E4();
-void fn_8005D8BC();
-void fn_80060F58(s32, s32);
-void fn_80064984();
+void SortDebrisRenderStack();
+void UpdateDebrisRenderStackPriority();
+void DebrisDraw(s32, s32);
+void DebrisDrawGlass();
 void fn_8006EB40();
-void fn_80074374(s32);
-void fn_8009EB80();
-void fn_800A039C();
-void fn_800A2498();
-void fn_800A2A9C();
+void DrawParts(s32);
+void DrawWorldScenes();
+void ApplyFog();
+void UpdateLocatorShadows();
+void DrawLocatorShadows();
 void fn_800A8FF4();
-void fn_800ABDAC();
+void DrawGameObjects();
 void fn_800AFF54();
-void fn_800B4974();
-void fn_800B4A88(f32);
+void DrawParallax();
+void DrawStarField(f32);
 void fn_800B7F70();
-void fn_800B9BB8();
-void fn_800BA434();
-void fn_800CBD6C();
-void fn_800CC9CC();
-void fn_800EBD40();
-void fn_800EBF2C(void *);
+void SetSpotLightMode();
+void DrawExplosions();
+void DrawLevFadeHSpecials();
+void DrawLevel();
+void DrawZipUpLines();
+void DrawZipUps(void *);
 void fn_800F9374();
-void fn_8010ACC0();
-void fn_8010BC24(s32);
-void fn_8011E1EC();
-void fn_80121724(void *);
+void DrawStreaks();
+void BurnoutApply(s32);
+void DrawCutScenes();
+void DrawBlowUpMiniKits(void *);
 void fn_801258B4();
 void fn_801259EC(void *);
 void fn_80126C6C();
-void fn_8013EA90(void *, s32, s32);
-void fn_8013FA74();
-void fn_8013FB08();
-void fn_801410F4(s32);
+void DrawPickups(void *, s32, s32);
+void SetLevelLights();
+void SetPanelLights();
+void DrawRippleSet(s32);
 extern s32 MenuHeader[];
 extern f32 lbl_8019EB2C[];
 extern f32 lbl_8019EB30[];
@@ -329,7 +329,7 @@ typedef struct NetJob {
     u8 data[0x408];
 } NetJob;
 
-s32 fn_800B9ED4();
+s32 qrand();
 extern f32 lbl_8019E9F8[];
 extern f32 lbl_8019E9FC[];
 extern s32 lbl_80408F0C;
@@ -390,9 +390,9 @@ struct main_player_s {
 s32 Menu_Open(s32, s32, s32);
 s32 fn_80044FD4(void);
 s32 fn_8006DEE4(s32);
-s32 fn_8006E11C(void);
-s32 fn_800B9928(s32 *, f32);
-s32 fn_800CC6C4(void);
+s32 PauseGameCut(void);
+s32 ResetTimer(s32 *, f32);
+s32 MapResetPanel(void);
 
 extern struct main_player_s *gPlayer1Pointer[];
 extern struct main_player_s *gPlayerPointers[]; /* gPlayer1Pointer + 4 */
@@ -546,10 +546,10 @@ struct main_world_upd_s {
     s32 f760;
 };
 
-void Menu_ResetAndReturn(void);
+void DoInput(void);
 void NuTexAnimSetSignals(s32);
 void UpdateBolts(void);
-void __fini_cpp_exceptions(void);
+void NextCutScene(void);
 void fn_80015EFC(void);
 void fn_80024BB8(f32, s32);
 void fn_80027BF8(s32);
@@ -557,7 +557,7 @@ void fn_80027D2C(s32);
 void fn_80029050(s32, f32);
 void fn_80030A0C(f32);
 void fn_80030A20(void);
-void fn_80043128(void **);
+void NuFadeObjUpdateArray(void **);
 void fn_800434C8(void **);
 void fn_80044D4C(void);
 void fn_80044F6C(s32, s32);
@@ -565,54 +565,54 @@ void fn_80045000(f32);
 void fn_8004504C(u8, s32);
 void fn_800451B4(s32);
 void fn_8004D4D0(void);
-void fn_8004D600(void);
-void fn_80062FF8(s32);
+void TerrainPlatformNewUpdate(void);
+void Debris(s32);
 void fn_80064E6C(f32);
 void fn_80066524(f32);
 void fn_8006D69C(f32);
 void fn_80071848(s32, f32);
 void fn_8007373C(f32);
-void fn_800ABD50(struct main_player_s *);
+void PlayerRumble(struct main_player_s *);
 void fn_800AD4C4(void *, struct main_player_s *);
-void fn_800AFDC0(void);
+void SetCameraMatrices(void);
 void fn_800B203C(void *);
-void fn_800B3980(void);
-void fn_800B594C(s32 *);
-void fn_800BA1AC(f32);
-void fn_800BA390(void);
+void GameTiming(void);
+void GameDisplaySettings(s32 *);
+void UpdateStarField(f32);
+void UpdateExplosions(void);
 void fn_800CC0F8(void);
-void fn_800CC994(void);
+void UpdateLevel(void);
 void fn_800D0964(void);
-void fn_800D197C(void);
-void fn_800D5264(void);
-void fn_800D88B8(void);
-void fn_800E346C(void);
-void fn_800E5714(void);
+void UpdateGameObjects(void);
+void GameObjectToCameraDistances(void);
+void UpdateHints(void);
+void UpdateRepeatSfx(void);
+void ProcessMusicChanges(void);
 void fn_800E631C(void);
 void fn_800E6504(void);
-void fn_800EC2F4(void);
-void fn_8010438C(void);
-void fn_8010443C(struct main_world_upd_s *);
-void fn_801052F0(struct main_world_upd_s *);
-void fn_8010682C(struct main_world_upd_s *);
+void UpdateTransfers(void);
+void ShoveObjectSysReset(void);
+void UpdateZipUps(struct main_world_upd_s *);
+void UpdateObstacleChains(struct main_world_upd_s *);
+void UpdateObstacles(struct main_world_upd_s *);
 void fn_801070BC();
-void fn_80107828(struct main_world_upd_s *);
-void fn_80107DA4(struct main_world_upd_s *);
+void CheckDoorTriggers(struct main_world_upd_s *);
+void UpdateGadgets(struct main_world_upd_s *);
 void fn_8010859C(s32);
-void fn_80109314(struct main_world_upd_s *);
-void fn_80109720(void);
-void fn_8010AB90(f32);
-void fn_8010B464(struct main_area_upd_s *, s32);
-void fn_8011D78C();
-void fn_8011E134(void);
+void UpdateTubes(struct main_world_upd_s *);
+void DebrisKillPlayers(void);
+void UpdateStreaks(f32);
+void BurnoutUpdate(struct main_area_upd_s *, s32);
+void UpdateCutScenes();
+void UpdateCutBorders(void);
 void fn_8012228C(struct main_world_upd_s *);
 void fn_801275D4(struct main_world_upd_s *);
-void fn_80129CCC(s32);
-void fn_8012BF24(s32);
+void GameAISysStartFrame(s32);
+void AIPathCnxControlSysUpdate(s32);
 void fn_8013E4DC(struct main_world_upd_s *, s32, s32);
-void fn_8013EFD8(struct main_player_s *);
-void fn_8013FCA0(s32, f32);
-void fn_80140ACC(s32);
+void UpdateCoinPanel(struct main_player_s *);
+void UpdateTurretSys(s32, f32);
+void UpdateRippleSet(s32);
 
 extern u8 lbl_803E029C[];
 extern u8 lbl_803E029D[];
@@ -630,10 +630,10 @@ extern f32 lbl_8040AFD8[];
 void NuCameraGet(void *);
 f32 NuSinApprox(s32);
 f32 fn_8000ED40(f32);
-void fn_8007B298(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, f32, s32, void *, s32, s32);
-void fn_8007BE20(void *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8);
-void fn_8007BF24(void);
-void fn_800D6968(s32, f32, f32, f32, s32, f32, f32, f32, s32);
+void SmartTextEx(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, f32, s32, void *, s32, s32);
+void Text3D(void *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8);
+void SetQFont2D(void);
+void DrawPlayerIcon(s32, f32, f32, f32, s32, f32, f32, f32, s32);
 void fn_800E2BA4(s32, s32 *, char **, s32 *, s32 *);
 void fn_8014BEB0(s32);
 
@@ -698,7 +698,7 @@ void fn_8009CF30(void) {
             lbl_80409414 = w;
         }
     }
-    if (NuHGobjEvalAnim(lbl_80409414, lbl_8040AF60) != 0) {
+    if (ResetWorldInfo(lbl_80409414, lbl_8040AF60) != 0) {
         lbl_8040AF64 = lbl_8040AF60;
         LoadWorldInfo(lbl_80409414);
     }
@@ -849,7 +849,7 @@ void fn_8009D504(void *arg0) {
     s32 sp8;
 
     sp8 = (*(s32 *)((s8 *)(arg0) + (0x14)));
-    fn_800092F0((s8 *)arg0 + 0x18, *(void **)((s8 *)arg0 + 0x10), &sp8, 0);
+    NuFilePakLoad((s8 *)arg0 + 0x18, *(void **)((s8 *)arg0 + 0x10), &sp8, 0);
 }
 
 
@@ -877,7 +877,7 @@ void fn_8009D57C(void) {
     lbl_80408E84++;
     spC = lbl_80408F8C - 0x100000;
     sp8 = lbl_80408F8C;
-    lbl_80408E88 = fn_800092F0(lbl_8019E714, &spC, (s32 *)&sp8, 4);
+    lbl_80408E88 = NuFilePakLoad(lbl_8019E714, &spC, (s32 *)&sp8, 4);
 }
 
 
@@ -941,7 +941,7 @@ void fn_8009D5D0(char *arg0, s32 arg1, f32 farg0)
             AXFXSetHooks(0xB00, 0, 1.0f);
             NuCameraGet(cam);
             NuCameraCalcFrustrumPlanes((Mtx44Blk *)cam);
-            fn_8007BF24();
+            SetQFont2D();
             if (arg0 != NULL) {
                 if (NuStrICmp(arg0, "icons") == 0) {
                     f32 x;
@@ -952,21 +952,21 @@ void fn_8009D5D0(char *arg0, s32 arg1, f32 farg0)
                         x = lbl_80408EDC;
                     }
                     lbl_804094EC = 1;
-                    fn_800D6968(lbl_80409074[0], -x, lbl_80408EE0, 0.0f, 0xC9, lbl_80408EE4, cur, cur, 1);
+                    DrawPlayerIcon(lbl_80409074[0], -x, lbl_80408EE0, 0.0f, 0xC9, lbl_80408EE4, cur, cur, 1);
                     lbl_804094EC = 1;
-                    fn_800D6968(lbl_80409074[1], x, -lbl_80408EE0, 0.0f, 0xC8, lbl_80408EE4, cur, cur, 1);
+                    DrawPlayerIcon(lbl_80409074[1], x, -lbl_80408EE0, 0.0f, 0xC8, lbl_80408EE4, cur, cur, 1);
                 } else if (NuStrICmp(arg0, "crawl") == 0 && lbl_804093C8 != -1) {
                     f32 y = 0.75f;
                     fn_800E2BA4(lbl_804093C8, &idx, lines, a, b);
                     for (i = 0; i < 4; i++) {
                         if (lines[i] != NULL) {
-                            fn_8007BE20(lines[i], 0.0f, y, 1.0f, 0.5f, 0.5f, 0.5f, 0, 0, 0xBF, 0xFF);
+                            Text3D(lines[i], 0.0f, y, 1.0f, 0.5f, 0.5f, 0.5f, 0, 0, 0xBF, 0xFF);
                             y -= 0.15f;
                         }
                     }
                     for (i = 0; i < 5; i++) {
                         if (lbl_803DED88[idx] != NULL) {
-                            fn_8007B298(lbl_803DED88[idx], -0.85f, y, 1.0f, 0.5f, 0.5f, 0.5f, 3, 0, 0xBF, 0xFF, 1.7f, 3, NULL, 0, 0x80);
+                            SmartTextEx(lbl_803DED88[idx], -0.85f, y, 1.0f, 0.5f, 0.5f, 0.5f, 3, 0, 0xBF, 0xFF, 1.7f, 3, NULL, 0, 0x80);
                             y -= 0.4f;
                         }
                         idx++;
@@ -974,7 +974,7 @@ void fn_8009D5D0(char *arg0, s32 arg1, f32 farg0)
                 } else if (arg0 == lbl_803DED88[0xD0 / 4]) {
                     fn_8014BEB0((s32)(cur * 128.0f));
                 } else {
-                    fn_8007BE20(arg0, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0, (u8)(s32)(cur * 0.0f), (u8)(s32)(cur * 191.0f), (u8)(s32)(cur * 255.0f));
+                    Text3D(arg0, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0, (u8)(s32)(cur * 0.0f), (u8)(s32)(cur * 191.0f), (u8)(s32)(cur * 255.0f));
                 }
             }
             fn_80027564();
@@ -984,7 +984,7 @@ void fn_8009D5D0(char *arg0, s32 arg1, f32 farg0)
 }
 
 
-void fn_8009D9D8(void)
+void CreateFadeMtl(void)
 {
   void *temp_r3;
   void *temp_r3_2;
@@ -1024,11 +1024,11 @@ void fn_8009D9D8(void)
 }
 
 
-void fn_8009DAE8(void) {
+void FadeOut(void) {
     s32 r;
 
     do {
-        r = 1 << (fn_800B9ED4() / 0x4000);
+        r = 1 << (qrand() / 0x4000);
         lbl_80408F0C = r;
     } while (r == lbl_80408F10);
     lbl_80408F10 = r;
@@ -1056,7 +1056,7 @@ void fn_8009DAE8(void) {
 }
 
 
-void fn_8009DC18(void) {
+void UpdateFade(void) {
     f32 temp_f0;
     f32 temp_f11;
     s32 var_r0;
@@ -1107,7 +1107,7 @@ static const u32 unk_8019E820[128] = {
     0x3F800000, 0xBDCCCCCD, 0, 0, 0x43300000, 0x80000000, 0x3DCCCCCD, 0x3F800000,
 };
 
-void fn_8009E174(void)
+void InitPauseRender(void)
 {
     struct main_tex_s tex;
 
@@ -1212,7 +1212,7 @@ void fn_8009E310(void) {
     }
 }
 
-void fn_8009E620(void) {
+void WipeToNewLevel(void) {
     s32 lev;
     LevData *p;
 
@@ -1236,7 +1236,7 @@ void fn_8009E620(void) {
 }
 
 
-void fn_8009E6FC(void) {
+void DrawPauseScreen(void) {
     u32 col[4];
 
     if (fn_800274BC(-1) != 0) {
@@ -1260,7 +1260,7 @@ static const u32 unk_8019EA7C[7] = {
     0x04020503, 0x00060107, 0x05030402, 0x01070006, 0x3F800000, 0x43000000, 0,
 };
 
-void fn_8009E7DC(void)
+void DrawPauseFade(void)
 {
     s32 alpha;
     u32 fade_dir;
@@ -1280,7 +1280,7 @@ void fn_8009E7DC(void)
 }
 
 
-void fn_8009EB80(void) {
+void DrawWorldScenes(void) {
     s32 i;
     s32 n;
     void *temp_r31;
@@ -1314,7 +1314,7 @@ void fn_8009EB80(void) {
         fn_8002933C(*(void **)((s8 *)lbl_80409410 + 0x1C0));
         fn_80043D8C(*(void **)((s8 *)lbl_80409410 + 0x1C0));
         fn_80043328(*(void **)((s8 *)lbl_80409410 + 0x1C0));
-        fn_80067114(*(void **)((s8 *)lbl_80409410 + 0x1C0));
+        edobjRenderObjects(*(void **)((s8 *)lbl_80409410 + 0x1C0));
     }
 }
 
@@ -1325,7 +1325,7 @@ static const u32 unk_8019EAA0[10] = {
     0x53656C65, 0x63740000,
 };
 
-s32 fn_8009EC80(s32 arg0)
+s32 PauseGame(s32 arg0)
 {
     s32 i;
     s32 temp_r3;
@@ -1336,9 +1336,9 @@ s32 fn_8009EC80(s32 arg0)
     } else {
         Menu_Open(2, 0, -1);
     }
-    fn_800B9928(lbl_803E0108, 0.0f);
+    ResetTimer(lbl_803E0108, 0.0f);
     fn_8006DEE4(0);
-    fn_8006E11C();
+    PauseGameCut();
     fn_8006DCD4(lbl_8019EABC, NULL);
     fn_80044FD4();
     lbl_80408F98 = arg0;
@@ -1350,7 +1350,7 @@ s32 fn_8009EC80(s32 arg0)
             gPlayer1Pointer[i]->sub->f764 = lbl_8040902C;
         }
     }
-    temp_r3 = fn_800CC6C4();
+    temp_r3 = MapResetPanel();
     lbl_8040AFA4 = 0.0f;
     return temp_r3;
 }
@@ -1361,7 +1361,7 @@ static const u32 unk_8019EACC[3] = {
     0x4D656E75, 0x4261636B, 0,
 };
 
-s32 fn_8009ED84(s32 arg0)
+s32 ReadPad(s32 arg0)
 {
     struct main_input_slot_s *slot;
     struct main_pad_s *pad;
@@ -1450,7 +1450,7 @@ s32 fn_8009ED84(s32 arg0)
 }
 
 
-void fn_8009F0B8(s32 arg0)
+void PadOutPause(s32 arg0)
 {
   s32 temp_r3;
   s32 temp_r9;
@@ -1462,20 +1462,20 @@ void fn_8009F0B8(s32 arg0)
   {
     temp_r9 = arg0 * 0x5C;
     new_var = (s8 *) lbl_803D9A58;
-    if (((((((s32) (*((u8 *) (((s8 *) (temp_r9 + new_var)) + 0x24)))) == 0) || ((temp_r9 = (*((s32 *) (((s8 *) (*((s32 *) (new_var + temp_r9)))) + 0x6C))) & 0x20000000, (temp_r9 == 0) == 0))) || (((s32) lbl_80408FE0) != 0)) || ((temp_r3 = fn_800B2ED4(), (temp_r3 == 1) != 0))) || ((var_r0 = 1, (temp_r3 == 0x1A) != 0)))
+    if (((((((s32) (*((u8 *) (((s8 *) (temp_r9 + new_var)) + 0x24)))) == 0) || ((temp_r9 = (*((s32 *) (((s8 *) (*((s32 *) (new_var + temp_r9)))) + 0x6C))) & 0x20000000, (temp_r9 == 0) == 0))) || (((s32) lbl_80408FE0) != 0)) || ((temp_r3 = GetMenuID(), (temp_r3 == 1) != 0))) || ((var_r0 = 1, (temp_r3 == 0x1A) != 0)))
     {
       var_r0 = 0;
     }
     new_var = (void *) 0;
-    if (((((((((((((var_r0 != 0) && (((s32) lbl_8040913C) == (-1))) && (((s32) lbl_804093B0) == (-1))) && (lbl_80408F00 == lbl_8019EAEC[0])) && (((s32) lbl_80408EA8) == 0)) && (((s32) lbl_80409118) == 0)) && (((s32) lbl_8040AFA8) == 0)) && ((((s32) (*((s32 *) (((s8 *) lbl_80409410) + 0x19C)))) != 0x15) || (((s32) lbl_803E028C[0]) != 5))) && (((temp_r9_2 = *((void **) (((s8 *) lbl_80409410) + 0x1AC)), (temp_r9_2 == new_var) != 0)) || (!((*((u8 *) (((s8 *) temp_r9_2) + 0x32))) & 4)))) && (((temp_r9_3 = *((void **) (((s8 *) lbl_80409410) + 0x1A8)), (temp_r9_3 == new_var) != 0)) || (!((*((s32 *) (((s8 *) (*((void **) (((s8 *) lbl_80409410) + 0x1A8)))) + 4))) & 0x1000)))) && (fn_800B2ED4() == (-1))) && ((((s32) lbl_8040AFAC) == 0) || (fn_8011EAA8(lbl_8040AFB0) != 0))) && (((s32) lbl_8040AFB4) == 0))
+    if (((((((((((((var_r0 != 0) && (((s32) lbl_8040913C) == (-1))) && (((s32) lbl_804093B0) == (-1))) && (lbl_80408F00 == lbl_8019EAEC[0])) && (((s32) lbl_80408EA8) == 0)) && (((s32) lbl_80409118) == 0)) && (((s32) lbl_8040AFA8) == 0)) && ((((s32) (*((s32 *) (((s8 *) lbl_80409410) + 0x19C)))) != 0x15) || (((s32) lbl_803E028C[0]) != 5))) && (((temp_r9_2 = *((void **) (((s8 *) lbl_80409410) + 0x1AC)), (temp_r9_2 == new_var) != 0)) || (!((*((u8 *) (((s8 *) temp_r9_2) + 0x32))) & 4)))) && (((temp_r9_3 = *((void **) (((s8 *) lbl_80409410) + 0x1A8)), (temp_r9_3 == new_var) != 0)) || (!((*((s32 *) (((s8 *) (*((void **) (((s8 *) lbl_80409410) + 0x1A8)))) + 4))) & 0x1000)))) && (GetMenuID() == (-1))) && ((((s32) lbl_8040AFAC) == 0) || (CutSkippable(lbl_8040AFB0) != 0))) && (((s32) lbl_8040AFB4) == 0))
     {
-      fn_8009EC80(arg0);
+      PauseGame(arg0);
     }
   }
 }
 
 
-s32 fn_8009FAD8(void) {
+s32 MoveScreen(void) {
     s32 moved;
 
     moved = 0;
@@ -1517,7 +1517,7 @@ static const u32 unk_8019EAEC[9] = {
     0x3F800000,
 };
 
-void fn_8009FB78(s32 *arg0)
+void MainProcess(s32 *arg0)
 {
     void *pos[8];
     s32 i;
@@ -1525,11 +1525,11 @@ void fn_8009FB78(s32 *arg0)
     fn_80027BF8(lbl_80408FC4);
     fn_800E631C();
     if (lbl_8040912C == 0) {
-        fn_80129CCC(((struct main_world_upd_s *)lbl_80409410)->f2e8);
+        GameAISysStartFrame(((struct main_world_upd_s *)lbl_80409410)->f2e8);
     }
     lbl_8040AFD8[1] = 0.0f;
     lbl_8040AFD8[0] = 0.0f;
-    Menu_ResetAndReturn();
+    DoInput();
     if (lbl_804086E8 == 0) {
         if (lbl_8040912C != 0 && ((struct main_menu_entry_s *)gMenuStack)[gMenuDepth].f14 == 4) {
             fn_8004504C(lbl_803E04B9[0], 0);
@@ -1549,7 +1549,7 @@ void fn_8009FB78(s32 *arg0)
         }
         fn_80045000(lbl_80408E9C);
         fn_8006D69C(lbl_80408E9C);
-        fn_800E5714();
+        ProcessMusicChanges();
     }
     for (i = 0; i < 8; i++) {
         if (gPlayer1Pointer[i] != NULL) {
@@ -1565,16 +1565,16 @@ void fn_8009FB78(s32 *arg0)
         fn_800B203C(lbl_803D9A58);
         for (i = 0; i < 8; i++) {
             if (gPlayer1Pointer[i] != NULL && (gPlayer1Pointer[i]->f20c & 0x01000000)) {
-                fn_8013EFD8(gPlayer1Pointer[i]);
+                UpdateCoinPanel(gPlayer1Pointer[i]);
             }
         }
-        fn_80062FF8(1);
+        Debris(1);
     } else {
         fn_80027D2C(0);
         NuTexAnimSetSignals(lbl_80408EFC);
         fn_80015EFC();
-        __fini_cpp_exceptions();
-        fn_8011D78C(lbl_8040912C);
+        NextCutScene();
+        UpdateCutScenes(lbl_8040912C);
         if (((struct main_world_upd_s *)lbl_80409410)->f1a8->flags & 8) {
             fn_8004D4D0();
         }
@@ -1582,10 +1582,10 @@ void fn_8009FB78(s32 *arg0)
             fn_8012228C((struct main_world_upd_s *)lbl_80409410);
         }
         if (((struct main_world_upd_s *)lbl_80409410)->f578 != 0) {
-            fn_8013FCA0(((struct main_world_upd_s *)lbl_80409410)->f578, lbl_80408E9C);
+            UpdateTurretSys(((struct main_world_upd_s *)lbl_80409410)->f578, lbl_80408E9C);
         }
         if (((struct main_world_upd_s *)lbl_80409410)->f570 != 0) {
-            fn_8012BF24(((struct main_world_upd_s *)lbl_80409410)->f570);
+            AIPathCnxControlSysUpdate(((struct main_world_upd_s *)lbl_80409410)->f570);
         }
         if (((struct main_world_upd_s *)lbl_80409410)->f574 != 0) {
             fn_8010859C(((struct main_world_upd_s *)lbl_80409410)->f574);
@@ -1596,31 +1596,31 @@ void fn_8009FB78(s32 *arg0)
         fn_80066524(1.0f);
         fn_80064E6C(1.0f);
         fn_800434C8(pos);
-        fn_80043128(pos);
+        NuFadeObjUpdateArray(pos);
         fn_80071848(((struct main_world_upd_s *)lbl_80409410)->f760, lbl_80408E9C);
         if (((struct main_world_upd_s *)lbl_80409410)->f1a8->flags & 8) {
-            fn_8004D600();
+            TerrainPlatformNewUpdate();
         }
         if (lbl_8040AFAC == 0) {
             fn_800D0964();
-            fn_800D197C();
+            UpdateGameObjects();
         } else {
             for (i = 0; i < 8; i++) {
                 if (gPlayer1Pointer[i] != NULL && (gPlayer1Pointer[i]->f20c & 0x01000000) && *gPlayer1Pointer[i]->sub->f61c != 0) {
-                    fn_800ABD50(gPlayer1Pointer[i]);
+                    PlayerRumble(gPlayer1Pointer[i]);
                 }
             }
         }
-        fn_8010438C();
+        ShoveObjectSysReset();
         if (lbl_8040AFAC == 0) {
             fn_801070BC((struct main_world_upd_s *)lbl_80409410);
-            fn_80107828((struct main_world_upd_s *)lbl_80409410);
-            fn_8010682C((struct main_world_upd_s *)lbl_80409410);
-            fn_80109314((struct main_world_upd_s *)lbl_80409410);
-            fn_8010443C((struct main_world_upd_s *)lbl_80409410);
-            fn_800CC994();
-            fn_80107DA4((struct main_world_upd_s *)lbl_80409410);
-            fn_801052F0((struct main_world_upd_s *)lbl_80409410);
+            CheckDoorTriggers((struct main_world_upd_s *)lbl_80409410);
+            UpdateObstacles((struct main_world_upd_s *)lbl_80409410);
+            UpdateTubes((struct main_world_upd_s *)lbl_80409410);
+            UpdateZipUps((struct main_world_upd_s *)lbl_80409410);
+            UpdateLevel();
+            UpdateGadgets((struct main_world_upd_s *)lbl_80409410);
+            UpdateObstacleChains((struct main_world_upd_s *)lbl_80409410);
             UpdateBolts();
             fn_8007373C(lbl_80408E9C);
             if (lbl_80409A28 > 0.0f) {
@@ -1632,20 +1632,20 @@ void fn_8009FB78(s32 *arg0)
             if (lbl_80409734 > 0.0f) {
                 lbl_80409734 -= lbl_80408E9C;
             }
-            fn_800BA390();
-            fn_800EC2F4();
-            fn_800D88B8();
-            fn_800E346C();
+            UpdateExplosions();
+            UpdateTransfers();
+            UpdateHints();
+            UpdateRepeatSfx();
         }
         if (((struct main_world_upd_s *)lbl_80409410)->f1a8->update != NULL) {
             ((struct main_world_upd_s *)lbl_80409410)->f1a8->update();
         }
         fn_800B203C(lbl_803D9A58);
-        fn_80062FF8(0);
+        Debris(0);
         if (lbl_8040AFAC == 0) {
-            fn_80109720();
+            DebrisKillPlayers();
         }
-        fn_80140ACC(lbl_804098D8);
+        UpdateRippleSet(lbl_804098D8);
         fn_80024BB8(lbl_80408E9C, 0xFFFF);
         if (gPlayer1Pointer[1] != NULL && (gPlayer1Pointer[1]->f20c & 0x01000000)
             && (gPlayer1Pointer[0] == NULL || !(gPlayer1Pointer[0]->f20c & 0x01000000))) {
@@ -1653,10 +1653,10 @@ void fn_8009FB78(s32 *arg0)
         } else {
             fn_800AD4C4(MenuHeader, gPlayer1Pointer[0]);
         }
-        fn_800D5264();
-        fn_800AFDC0();
+        GameObjectToCameraDistances();
+        SetCameraMatrices();
         if (lbl_8040AFAC == 0) {
-            fn_8010AB90(lbl_80408E9C);
+            UpdateStreaks(lbl_80408E9C);
             fn_8013E4DC((struct main_world_upd_s *)lbl_80409410, ((struct main_world_upd_s *)lbl_80409410)->f71c, ((struct main_world_upd_s *)lbl_80409410)->f734);
             fn_8013E4DC((struct main_world_upd_s *)lbl_80409410, ((struct main_world_upd_s *)lbl_80409410)->f720, ((struct main_world_upd_s *)lbl_80409410)->f738);
             fn_8013E4DC((struct main_world_upd_s *)lbl_80409410, ((struct main_world_upd_s *)lbl_80409410)->f724, ((struct main_world_upd_s *)lbl_80409410)->f73c);
@@ -1668,13 +1668,13 @@ void fn_8009FB78(s32 *arg0)
         {
             s32 area = ((struct main_world_upd_s *)lbl_80409410)->f198;
             if ((u32)(area - 0x7B) <= 1U || (((struct main_world_upd_s *)lbl_80409410)->f1a8->flags & 0x4000) || area == 0x7D) {
-                fn_800BA1AC(lbl_80408E9C);
+                UpdateStarField(lbl_80408E9C);
             }
         }
     }
     fn_800CC0F8();
-    fn_8010B464(((struct main_world_upd_s *)lbl_80409410)->f1a8, lbl_8040912C);
-    fn_8011E134();
+    BurnoutUpdate(((struct main_world_upd_s *)lbl_80409410)->f1a8, lbl_8040912C);
+    UpdateCutBorders();
     if (lbl_8040912C != 0) {
         if (lbl_80408F9C < 1.0f) {
             lbl_80408F9C += 2.0f * lbl_80408E9C;
@@ -1696,12 +1696,12 @@ void fn_8009FB78(s32 *arg0)
         fn_80030A0C(lbl_80408E9C / (1.0f / 60.0f));
     }
     fn_80030A20();
-    fn_800B3980();
-    *arg0 = fn_8009FAD8();
-    fn_8009DC18();
-    fn_800B594C(&lbl_8040A628);
+    GameTiming();
+    *arg0 = MoveScreen();
+    UpdateFade();
+    GameDisplaySettings(&lbl_8040A628);
     if ((lbl_8040913C != -1 || lbl_804093B0 != -1) && lbl_80408F00 == -0.1f) {
-        fn_8009DAE8();
+        FadeOut();
     }
 }
 
@@ -1716,14 +1716,14 @@ void fn_800A02A0(void) {
             fn_80027668(0xF00, lbl_8040A628, lbl_8040A62C, lbl_8019EB24[0]);
         }
         if (lbl_8040AF74 != lbl_8019EB24[0]) {
-            fn_800B4A88(lbl_8019EB24[0] - lbl_8040AF74);
+            DrawStarField(lbl_8019EB24[0] - lbl_8040AF74);
         }
         fn_80027564();
     }
 }
 
 
-void fn_800A039C(void) {
+void ApplyFog(void) {
     s32 temp_r11;
     s32 temp_r9;
     void *temp_r10;
@@ -1741,7 +1741,7 @@ void fn_800A039C(void) {
 }
 
 
-void fn_800A0474(void) {
+void MainRender(void) {
     f32 temp_f0;
     f32 temp_f0_2;
     f32 temp_f13;
@@ -1749,9 +1749,9 @@ void fn_800A0474(void) {
     s32 temp_r3;
     s32 var_r31;
 
-    fn_800A039C();
-    fn_8013FA74();
-    fn_800B9BB8();
+    ApplyFog();
+    SetLevelLights();
+    SetSpotLightMode();
     lbl_8040AFE4 = MenuHeader;
     if ((s32) lbl_8040AFE0 == 0) {
         fn_800A8FF4(1);
@@ -1766,22 +1766,22 @@ void fn_800A0474(void) {
         fn_801259EC(lbl_80409410);
     }
     if ((s32) lbl_8040AFE0 == 0) {
-        fn_80074374(lbl_8040912C);
+        DrawParts(lbl_8040912C);
         if ((s32) lbl_8040AFE0 == 0) {
-            fn_800ABDAC();
+            DrawGameObjects();
         }
     }
-    fn_8013FA74();
+    SetLevelLights();
     if (((s32) lbl_80408EA8 == 0) && ((s32) lbl_8040912C == 0) && ((s32) lbl_8040AFAC == 0)) {
         if ((s32) lbl_8040AFE0 == 0) {
-            fn_800A2498();
+            UpdateLocatorShadows();
             fn_800F9374();
             goto block_15;
         }
     } else {
 block_15:
         if ((s32) lbl_8040AFE0 == 0) {
-            fn_800A2A9C();
+            DrawLocatorShadows();
         }
     }
     if (((s32) (*(s32 *)((s8 *)(lbl_80409410) + (0x19C))) == 3) && ((s32) lbl_8040AFE0 == 0)) {
@@ -1808,40 +1808,40 @@ block_15:
         var_r31 = lbl_8040912C;
     }
     if (((s32) (*(s32 *)((s8 *)(lbl_80409410) + (0x774))) != 0) && (((s32) lbl_8040AFE0 == 0) || ((s32) lbl_8040AFEC != 0))) {
-        fn_800B4974();
+        DrawParallax();
     }
     if (temp_r3 != 0) {
         if ((s32) lbl_8040AFE0 == 0) {
-            fn_8009EB80();
+            DrawWorldScenes();
             fn_801258B4();
-            fn_800CC9CC();
-            fn_800CBD6C();
+            DrawLevel();
+            DrawLevFadeHSpecials();
             fn_80126C6C();
-            fn_8010ACC0();
+            DrawStreaks();
             fn_800B7F70();
-            fn_800BA434();
-            fn_800EBF2C(lbl_80409410);
-            fn_800EBD40();
-            fn_8013EA90(lbl_80409410, (*(s32 *)((s8 *)(lbl_80409410) + (0x71C))), (*(s32 *)((s8 *)(lbl_80409410) + (0x734))));
-            fn_8013EA90(lbl_80409410, (*(s32 *)((s8 *)(lbl_80409410) + (0x720))), (*(s32 *)((s8 *)(lbl_80409410) + (0x738))));
-            fn_8013EA90(lbl_80409410, (*(s32 *)((s8 *)(lbl_80409410) + (0x724))), (*(s32 *)((s8 *)(lbl_80409410) + (0x73C))));
-            fn_8013EA90(lbl_80409410, (*(s32 *)((s8 *)(lbl_80409410) + (0x72C))), (*(s32 *)((s8 *)(lbl_80409410) + (0x744))));
-            fn_8013FB08();
-            fn_8013EA90(lbl_80409410, (*(s32 *)((s8 *)(lbl_80409410) + (0x730))), (*(s32 *)((s8 *)(lbl_80409410) + (0x748))));
-            fn_8013FA74();
-            fn_8013EA90(lbl_80409410, (*(s32 *)((s8 *)(lbl_80409410) + (0x718))), 0x40);
-            fn_80121724(lbl_80409410);
+            DrawExplosions();
+            DrawZipUps(lbl_80409410);
+            DrawZipUpLines();
+            DrawPickups(lbl_80409410, (*(s32 *)((s8 *)(lbl_80409410) + (0x71C))), (*(s32 *)((s8 *)(lbl_80409410) + (0x734))));
+            DrawPickups(lbl_80409410, (*(s32 *)((s8 *)(lbl_80409410) + (0x720))), (*(s32 *)((s8 *)(lbl_80409410) + (0x738))));
+            DrawPickups(lbl_80409410, (*(s32 *)((s8 *)(lbl_80409410) + (0x724))), (*(s32 *)((s8 *)(lbl_80409410) + (0x73C))));
+            DrawPickups(lbl_80409410, (*(s32 *)((s8 *)(lbl_80409410) + (0x72C))), (*(s32 *)((s8 *)(lbl_80409410) + (0x744))));
+            SetPanelLights();
+            DrawPickups(lbl_80409410, (*(s32 *)((s8 *)(lbl_80409410) + (0x730))), (*(s32 *)((s8 *)(lbl_80409410) + (0x748))));
+            SetLevelLights();
+            DrawPickups(lbl_80409410, (*(s32 *)((s8 *)(lbl_80409410) + (0x718))), 0x40);
+            DrawBlowUpMiniKits(lbl_80409410);
             fn_80027C54(lbl_8038E6FC[0], lbl_801BC964, lbl_801BC9E4);
         }
-        fn_8011E1EC();
+        DrawCutScenes();
         NuTexReadBitmapMMEx(lbl_8040AF7C);
         fn_800282E0(var_r31);
         temp_r11 = (*(s32 *)((s8 *)(lbl_80409410) + (0x198)));
         if ((temp_r11 == 0x7C) || ((*(s32 *)((s8 *)((*(void **)((s8 *)(lbl_80409410) + (0x1A8)))) + (4))) & 0x4000) || (temp_r11 == 0x7D)) {
-            fn_800B4A88(lbl_8019EB2C[0]);
+            DrawStarField(lbl_8019EB2C[0]);
         }
         if (lbl_8040AF74 != lbl_8019EB2C[0]) {
-            fn_800B4A88(lbl_8019EB2C[0] - lbl_8040AF74);
+            DrawStarField(lbl_8019EB2C[0] - lbl_8040AF74);
         }
         if ((s32) lbl_80408EA8 != 0) {
             fn_800140EC(lbl_80409698);
@@ -1849,17 +1849,17 @@ block_15:
             fn_8006EB40();
         }
         fn_80027830();
-        fn_80060F58(var_r31 ^ lbl_80408EA8, 1);
-        fn_801410F4(lbl_804098D8);
-        fn_8010BC24(var_r31);
+        DebrisDraw(var_r31 ^ lbl_80408EA8, 1);
+        DrawRippleSet(lbl_804098D8);
+        BurnoutApply(var_r31);
         fn_80027564();
         fn_80027C00(var_r31, lbl_803E04C4);
         fn_800274BC(-1);
-        fn_8005D8BC();
-        fn_8005D6E4();
-        fn_80060F58(var_r31 ^ lbl_80408EA8, 0);
+        UpdateDebrisRenderStackPriority();
+        SortDebrisRenderStack();
+        DebrisDraw(var_r31 ^ lbl_80408EA8, 0);
         fn_800275E0(0);
-        fn_80064984();
+        DebrisDrawGlass();
         if ((s32) lbl_80408EB4 == 0) {
             fn_800AFF54();
         }
@@ -1867,14 +1867,14 @@ block_15:
 }
 
 
-s32 fn_800A1B50(s32 index, s32 checkState)
+s32 NoPad(s32 index, s32 checkState)
 {
     s32 mode, result;
 
     if ((checkState && !((struct main_object_slot_s *)((u8 *)lbl_803D9A58 + index * sizeof(struct main_object_slot_s)))->state)
         || (((struct main_object_context_s *)lbl_803D9A58[index * (sizeof(struct main_object_slot_s) / sizeof(s32))])->flags & 0x20000000)
         || lbl_80408FE0 != 0
-        || (mode = fn_800B2ED4(), mode == 1)
+        || (mode = GetMenuID(), mode == 1)
         || (result = 1, mode == 0x1a)) {
         result = 0;
     }
@@ -1882,35 +1882,35 @@ s32 fn_800A1B50(s32 index, s32 checkState)
 }
 
 
-void fn_800A1BD4(void) {
+void ReadPads(void) {
     s32 var_r31;
 
     var_r31 = 0;
     do {
-        fn_8009ED84(var_r31);
+        ReadPad(var_r31);
         var_r31 += 1;
     } while (var_r31 <= 1);
     lbl_80408FA0 = 0;
 }
 
 
-void Menu_CleanupAndReset(void) {
+void ResumeGame(void) {
     lbl_8040912C = 0;
-    fn_80078E90((gMenuDepth * 0xE0) + ((s8 *)gMenuStack));
-    Menu_ResetStack();
+    MenuRememberCursor((gMenuDepth * 0xE0) + ((s8 *)gMenuStack));
+    MenuReset();
     fn_8006DF18();
-    fn_8006E184();
+    RestoreGameCut();
     fn_8006DCD4(lbl_8019EACC, 0);
 }
 
 
-void fn_800A1C70(s32 arg0) {
+void FinishLoop(s32 arg0) {
     s32 var_r31;
 
     var_r31 = arg0;
     do {
         if ((s32) lbl_80408ED0 != 0) {
-            fn_8009E6FC();
+            DrawPauseScreen();
         } else if (fn_800274BC(-1) != 0) {
             AXFXSetHooks(0xB00, 0, lbl_8019EB90[0]);
             fn_80027564();
@@ -1922,7 +1922,7 @@ void fn_800A1C70(s32 arg0) {
 }
 
 
-/* retail keeps one copy of this table, lbl_8019EA7C, in fn_8009E8B4's pool */
+/* retail keeps one copy of this table, lbl_8019EA7C, in HandlePauseRender's pool */
 struct MainOrder16 {
     u8 b[16];
 };
@@ -1936,7 +1936,7 @@ void fn_800A1CEC(void) {
 }
 
 
-void fn_800A1D44(void *arg0) {
+void LoadTerrainFile(void *arg0) {
     s32 type;
     s32 var_r3;
 
@@ -1947,7 +1947,7 @@ void fn_800A1D44(void *arg0) {
         if (type == 0x21) {
             var_r3 = TerrainInitEx(type, (s8 *)arg0 + 0x184, *(s32 *)((s8 *)arg0 + 0x188), 0, (s8 *)arg0 + 0x80, *(s32 *)((s8 *)arg0 + 0x1C0), 0, 0x100, 0x100, 0);
         } else {
-            var_r3 = fn_8005A3F8(type, (s8 *)arg0 + 0x184, *(s32 *)((s8 *)arg0 + 0x188), 0, (s8 *)arg0 + 0x80, *(s32 *)((s8 *)arg0 + 0x1C0), 0);
+            var_r3 = terraininit(type, (s8 *)arg0 + 0x184, *(s32 *)((s8 *)arg0 + 0x188), 0, (s8 *)arg0 + 0x80, *(s32 *)((s8 *)arg0 + 0x1C0), 0);
         }
         *(s32 *)((s8 *)arg0 + 0x1C4) = var_r3;
     }
@@ -2004,7 +2004,7 @@ void fn_800A1EE8(s32 force)
 }
 
 
-void fn_800A1F54(void *arg0) {
+void DestroyWorldScenes(void *arg0) {
     if (*(s32 *)((s8 *)arg0 + 0x1C0) != 0) {
         fn_8002A3A8(*(s32 *)((s8 *)arg0 + 0x1C0));
     }
@@ -2018,7 +2018,7 @@ s32 fn_800A1F94(void)
 }
 
 
-void fn_800A1F9C(void) {
+void CreateSolidMtl(void) {
     void *temp_r3;
 
     temp_r3 = fn_80024C18(1);
@@ -2032,7 +2032,7 @@ void fn_800A1F9C(void) {
 }
 
 
-void fn_800A1FF0(void) {
+void InitTexAnimScripts(void) {
     s32 sp8;
     s32 *p;
 
@@ -2044,7 +2044,7 @@ void fn_800A1FF0(void) {
             *a = (*a + 0x3F) & ~0x3F;
         }
         if (fn_80014EC0(*p, &lbl_80408F6C, &sp8, 0x3C) == 0) {
-            fn_80009970(lbl_8019E9B8, 0xC0F)(str_AnimatedTextureScript_LoadFailed, *p);
+            NuDebugMsgProlog(lbl_8019E9B8, 0xC0F)(str_AnimatedTextureScript_LoadFailed, *p);
         }
         p++;
     }
@@ -2054,8 +2054,8 @@ void fn_800A1FF0(void) {
     }
 }
 
-void fn_8006E00C(void);
-void fn_8006E094(void);
+void PauseGameMusic(void);
+void RestoreGameMusic(void);
 void fn_8009E310(void);
 extern f32 lbl_8019EAA0[];
 extern f32 lbl_8019EAA4[];
@@ -2078,9 +2078,9 @@ static inline f32 main_reset_transition(void)
     return lbl_8040A63C = lbl_8019EAA8[0];
 }
 
-void fn_8009E8B4(void)
+void HandlePauseRender(void)
 {
-    s32 state = fn_800B2ED4();
+    s32 state = GetMenuID();
     s32 initialLevel;
     register s32 level asm("r9");
     s32 index;
@@ -2097,7 +2097,7 @@ void fn_8009E8B4(void)
                 fn_80027668(0xF00, lbl_8040A628, lbl_8040A62C, lbl_8019EAA0[0]);
             }
             if (lbl_80408F50 == 0) {
-                fn_800B4A88(lbl_8019EAA0[0] - lbl_8040AF74);
+                DrawStarField(lbl_8019EAA0[0] - lbl_8040AF74);
             }
         } else {
             AXFXSetHooks(0x300, 0, lbl_8019EAA0[0]);
@@ -2108,13 +2108,13 @@ void fn_8009E8B4(void)
             lbl_80408F04 < lbl_8019EAA8[0] && lbl_80408F28 != 0) {
             fn_8009E310();
         } else if (lbl_80408F20 != 0 && lbl_80408F28 != 0 && lbl_80408F54 == 0) {
-            fn_8009E6FC();
+            DrawPauseScreen();
         }
     }
     if ((lbl_8040912C != 0 && lbl_80408F24 == 0) || lbl_80408F2C != 0) {
         resetBlend = main_reset_transition();
         if (lbl_8040912C != 0) {
-            fn_8006E00C();
+            PauseGameMusic();
         }
         if (lbl_80408F2C != 1) {
             lbl_80408F20 = 1;
@@ -2126,7 +2126,7 @@ void fn_8009E8B4(void)
     inLevel = lbl_8040912C;
     if (inLevel == 0 && lbl_80408F24 != 0) {
         lbl_80408F20 = inLevel;
-        fn_8006E094();
+        RestoreGameMusic();
     }
     lbl_80408F24 = lbl_8040912C;
     if (lbl_8040AF64 != -1 && (lbl_8040AF90 != 0 || lbl_80409944 != 0 || lbl_8040AF94 != 0)) {

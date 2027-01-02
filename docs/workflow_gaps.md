@@ -164,7 +164,7 @@ file, and a taken slot or name fails at import ([how to add one](sprint_workflow
 in the PR, but its "Automatic progress" paragraph is a 50-line history of sweep figures
 dated 2026-11-08. The first next lead of the 2026-11-08 handoff, rerunning the full sweep
 above 0x100 with all merged repairs, had not been run two days and seven PRs later; the
-credits sprint stopped on a rate limit with `fn_8010BA24` at 52/57.
+credits sprint stopped on a rate limit with `AddSlamDebris` at 52/57.
 
 Fixed: #113 reran the full sweep on fresh packs. #116 moved the dated figures to the
 [sweep history](phase3_batches.md#sweep-history), left strategy with the method, and added
@@ -199,7 +199,7 @@ commits touching its inputs since it ran.
 - The git guard blocks commits whose command runs in the main checkout. Use
   `git -C <worktree>`.
 - `score_fn.py` adds every function it scores to the sprint queue, so rechecking a function
-  main already matched (AIMoveInstruction, SetAIMessage and `fn_8008F968` in the apiobject
+  main already matched (AIMoveInstruction, SetAIMessage and `ResetAIMessageSys` in the apiobject
   benchmark) failed `sprint_finish.py --matched-from-diff` queue accounting. The workaround,
   naming them, listed 11 matches where 8 were new. Finish now leaves functions the unit
   already defined at the merge base out of accounting with a note (3 unresolved → 0;
@@ -240,7 +240,7 @@ the whole-unit key.
 Measured 2026-11-30 in this worktree, private `LSW1_SWEEP_CACHE` under `work/`, the
 preserved cold sweep of `auto/game/levels` left untouched (`work/sweep/results.json`,
 106 functions, 1,738 s, whole-unit key). The check after that was five functions
-(`NewRumble`, `fn_800CC284`, `fn_800AFF58`, `fn_800ABE30`, and `fn_800C61DC`, which
+(`NewRumble`, `IsCatagory`, `ResetGameCamera`, `ConfigureComplexShadow`, and `TempleCAlwaysUpdate`, which
 calls `exit_by_spline`). Cache-only wall time, hits, and the strict score:
 
 | Case | Whole-unit key | `--narrow-cache` |
@@ -250,7 +250,7 @@ calls `exit_by_spline`). Cache-only wall time, hits, and the strict score:
 | After one unrelated body edit | 6.25 s, 0/5 hit | 0.28 s, 5/5 hit |
 
 On that edit, on a visible `extern` retargeted from `s32` to `f32`, on
-`exit_by_spline`'s body (`fn_800C61DC` 49/49 MATCH → 48/49), and on a string and
+`exit_by_spline`'s body (`TempleCAlwaysUpdate` 49/49 MATCH → 48/49), and on a string and
 four floats planted in another function, `--narrow-cache` matched `score_fn.py`
 with the cache bypassed. It does not match when a neighbour body fails to compile:
 `NewRumble` stayed a cached MISMATCH 13/21 while the direct score was COMPILE-ERROR,
@@ -302,7 +302,7 @@ as the stack-struct measurement above.
 
 The six strict matches were not applied: `verify_fn.py --build --strict-symbols` already
 passes on the current source for `fn_8010C920` (248 B), `LoadLevelConfigFile` (144 B),
-`LoadForceFile` (168 B), `fn_80126F7C` (96 B), `fn_80126E74` (84 B) and `fn_80126A54`
+`LoadForceFile` (168 B), `ResetForceLineOfSight` (96 B), `fn_80126E74` (84 B) and `ResetForceStack`
 (48 B). New strict matches: **0**.
 
 Of the 492 mismatch drafts in the 2026-11-10 `draft:sp-local` class, 246 now have C
@@ -397,9 +397,9 @@ DOL stays byte-identical. Moving a boundary without such evidence stays forbidde
 | #340 | `creature` to `0x800AC8C8`, new `gamecamera.c` to `0x800B02F0`, `.rodata` ranges for all three | +1,268 | |
 | after (`f7b298b`) | | 709,456 B | 294 / 157,912 B |
 | #349 | `sn_vfprintf` `.rodata` `0x801B01F0..0x801B032C`; per-instantiation string copies | +10,040 | 303 / 174,196 B → 301 / 164,156 B |
-| #351 | `config`: `fn_8010C570` first (retail `.text` order), placeholders for the next TU's `VuMath.h` copy and demo movie names | +1,192 | 301 / 164,156 B → 298 / 162,964 B |
-| #352 | `audio`: `.rodata` starts at its `VuMath.h` copy (`0x801969F8`, was 4 mod 8), `fn_80066524`/`fn_80067114`/`fn_80067294` first (retail `.text` order), interior `.bss` labels merged into `lbl_80399DAC[64]` and `lbl_8039B1AC[64]` | +3,716 | 298 / 162,964 B → 295 / 159,248 B |
-| #354 | `audio`: every source definition in retail `.text` order; placeholders for the pools of asm-only `fnAudioSample`/`fn_8006A6C8` and stripped strings; `fn_8006DDC4`'s `__FILE__` and message, and `fnAudioSample`'s shared `".wav"`, as named file-scope strings; literals instead of extern pool labels; `0.5f`/`15.0f` first-use order in `fn_8006B328`; retail's own `lbl_801BB464` label in `fn_8006D1BC` | +11,980 | 304 / 164,276 B → 290 / 152,296 B (main after #344) |
+| #351 | `config`: `DrawCredits` first (retail `.text` order), placeholders for the next TU's `VuMath.h` copy and demo movie names | +1,192 | 301 / 164,156 B → 298 / 162,964 B |
+| #352 | `audio`: `.rodata` starts at its `VuMath.h` copy (`0x801969F8`, was 4 mod 8), `fn_80066524`/`edobjRenderObjects`/`fn_80067294` first (retail `.text` order), interior `.bss` labels merged into `lbl_80399DAC[64]` and `lbl_8039B1AC[64]` | +3,716 | 298 / 162,964 B → 295 / 159,248 B |
+| #354 | `audio`: every source definition in retail `.text` order; placeholders for the pools of asm-only `fnAudioSample`/`fn_8006A6C8` and stripped strings; `GetSfxIdN`'s `__FILE__` and message, and `fnAudioSample`'s shared `".wav"`, as named file-scope strings; literals instead of extern pool labels; `0.5f`/`15.0f` first-use order in `fn_8006B328`; retail's own `lbl_801BB464` label in `fn_8006D1BC` | +11,980 | 304 / 164,276 B → 290 / 152,296 B (main after #344) |
 | #355 | `terrain`: new unit `auto/nufmv/ngc/HVQM4PlayerEx_2.c` takes `.text` `0x80049DC0..0x8004C118` and `.rodata` `0x80194C0C..0x80194C48` (terrain now starts at `ReadTerrain` and its `VuMath.h` copy, which makes every retail double 8-aligned in the object); terrain definitions in retail `.text` order; `ReadTerrain`'s strings and `__FILE__` as named file-scope strings; placeholders for asm-only and stripped pools; literals instead of extern pool labels | +9,164 | 168 / 92,268 B → 157 / 83,104 B (main after #354) |
 | #356 | `apimenu`: 19 functions counted via retail `.rodata` order | +6,896 | |
 | #358 | `gcutscn`: `ps2dma`/`gcutscn` `.rodata` boundary at the `VuMath.h` copy `0x80193040` (was `0x8019308C`, 4 mod 8, exactly one 0x4C copy late); definitions in retail `.text` order, with the 48 functions retail emits after `fn_8003EF38` marked `inline` so GCC defers them ([deferred inline functions](build_config.md#deferred-inline-functions)); placeholders for asm-only and stripped pools; over-sized string symbols split | +9,244 | 138 / 76,208 B → 123 / 66,964 B (main after #356) |
@@ -407,23 +407,23 @@ DOL stays byte-identical. Moving a boundary without such evidence stays forbidde
 | #368 | `nurndr`: `.rodata` starts at its `VuMath.h` copy `0x80191410` (was `0x8019145C`, 4 mod 8, one copy late; `nutex` no longer carries the copy); definitions in retail `.text` order; the file's strings as named file-scope arrays ahead of the first body, the blend-shape message before `NuTexReadBitmapMMEx`; placeholders for stripped pools and asm-only `fn_80026710`; `lbl_801914A0` split into its three strings. New `rodata_promote.py literals` (25 labels here); `order` now hoists shared declarations | +4,176 | 834,172 → 838,348 B matched code |
 | #370 | `ngc_video`: `rodata_promote.py split` cut the unit at its `VuMath.h` copies into `ngc_video_2` (`.text` `0x80033FA8..0x800350B8`, `.rodata` `0x801923E0..0x801924F0`; `ngc_mtl` no longer carries the copy), `ngc_video` (`0x800350B8..0x800376AC`), `ngc_video_3` (`0x800376AC..0x80037A4C`) and `ngc_video_4` (`0x80037A4C..0x80037C1C`, with the folded `ngc_err` strings); the `fn_80037B74` cast macro removed; `VuMath.h` included; literals instead of extern pool labels; placeholders for the pools of asm-only `fn_800340E0`/`fn_80035C10`; `"GP"`, `ngc_video_cpu`/`ngc_video_fixup` kept in `.rodata` with a section attribute (8 bytes or less goes to `.sdata2`); `fn_800365E8`'s conversions after its `0.0f` stores. `fn_80037364` and `fn_800374C8` have no `.rodata` or data evidence, so they stay with the earlier piece. `fn_800350B8` stays at 99.98%: retail loads `lbl_80407F8E` directly after a 4-byte store to `lbl_80407F8C`; the source reads it through `&lbl_80407F8C + 2`, and a direct or volatile access reschedules the block | +3,708 | 838,348 → 842,056 B matched code |
 | #371 | `NGCSound`, `NGCStreaming`, `NGCStreaming2`: each `.rodata` starts at its `VuMath.h` copy (`0x80194120`, `0x80194370`, `0x80194498`; each was 4 mod 8, one copy late), so the three shared boundaries move together; `lbl_80194118`, `lbl_80194330` and `lbl_80194490` shrink to their own data. `__FILE__` and `fn_8004730C`'s `"VOICE0 DROPPED\n"` are named file-scope strings ahead of the first body that uses them, because retail emits that string before `fn_80046500`'s although `fn_8004730C` is last in `.text`; placeholders for the pools of asm-only `fn_80046264`, `fn_800457D4`, `fn_80045E40`, `fn_800466E4`, `fn_800476DC` and `fn_80047978` | +1,200 | 842,056 → 843,256 B matched code |
-| #372 | `apiobject`: `.rodata` starts at its `VuMath.h` copy `0x8019DDD8` (was `0x8019DE24`, 4 mod 8, one copy late; the copy sat in the unassigned gap after `aisys`); `VuMath.h` included and the local `fn_80009948` prototype removed; literals instead of extern pool labels, with `"\\"` written by hand (`literals` skips the backslash string `lbl_8019DF04`); a placeholder for the pool of asm-only `fn_800913BC` | +2,976 | 842,056 → 845,032 B matched code |
-| #373 | `force`: `.rodata` starts at its `VuMath.h` copy `0x801ACB18` (was 4 mod 8, one copy late; `cut`'s trailing `lbl_801ACB10` shrinks to 8 bytes); `VuMath.h` included; literals instead of extern pool labels; deferred inline `LoadForceFile`/`fn_801271A0` defined first; placeholders for the pools of asm-only `SetupForceGlobalArray`, `fn_8012184C`, `fn_8012228C`, `fn_80123E98`..`ProcessForceObject` from the new `rodata_promote.py asm-pools`; `RattleForce`'s `"LegShakeL"` as a named file-scope string; a dead `0.0f` initializer in `fn_801220A8` for retail pool order. `fn_80123B34` (90%) keeps its own pool order: its `step` variable decides the code and puts `5.0f` first | +888 | 846,232 → 847,120 B matched code |
-| #374 | `pickups`: `gameaiscript`/`pickups` boundary at the `VuMath.h` copy `0x801AEC10` (`.text` `0x8013C620`; `Action_FollowPlayer_Level` moves to the end of `gameaiscript.c` and `lbl_801AEC08` shrinks to 8 bytes); `VuMath.h` included; literals; placeholders for asm-only `fn_8013CBAC` and `fn_8013DB18` pools; `"LegoSingle"`, `fn_8013EF38`'s `__FILE__` and message, `fn_8013F050`'s `"#"` and `fn_8013F0AC`'s `"MK-Appear"` as named file-scope strings; `fn_8013E4DC`'s conversion double ahead of `16384.0f`; `fn_8013E34C` and `fn_8013D7E0` keep their extern labels (the address is hoisted out of the loop) and get the bytes from `__asm__`-labelled statics. `rodata_promote.py literals` now rewrites named and comma-listed externs; `asm-pools` never splits a continued `#define`; `verify_fn.py` verifies an address-taken unnamed 4- or 8-byte pool constant against retail | +1,872 | 847,120 → 848,992 B matched code |
-| #375 | `levels`: `rodata_promote.py split` cut the unit at its six `VuMath.h` copies into `levels` … `levels_7` (one `.text`/`.rodata` range each, from retail header copies); `levels` … `levels_5` now build byte-identical `.rodata`. Fixes: `"title"`, `"handle_lod4"` and three filler stubs replaced by retail words; placeholders trimmed where `fn_800BB7CC`, `fn_800C3A24` and `fn_800D50B8` pools sit, `KaminoEReset` and `Menu_Unknown16_HandleSelection` back on literals, `NuHazeInit` on its extern. `split_chunks` keeps continued `#define`s and block comments whole; `cut_placeholders` cuts placeholders at piece boundaries (dropping the header copy); placeholders and filler stubs go to the piece holding their address, and `reorder` no longer hoists filler stubs (14 → 0 functions fell after the split) | +2,120 | 848,992 → 851,112 B matched code |
-| #376 | `levels_6`: a side-by-side retail/built word listing with each word's referencing function showed five placeholders off by the words their neighbouring C pools supply. Trimmed the duplicated pool heads (`fn_800D59F0`, `NuRndrGrassGobj`, `fn_800D8038`), prepended the missing extern-function words (`fn_800D6028`, `fn_800D756C`, `fn_800D7ED8`), and added the 8-byte `fn_800D8664`/`fn_800D875C` pair and the 26-word tail; `.rodata` is now byte-identical | +6,936 | 851,112 → 858,048 B matched code |
-| #377 | `obstacle`: `rodata_promote.py split` cut the unit at its `VuMath.h` copies into `obstacle` … `obstacle_5`. Fixes: `_chunk_kind` keeps a prototype returning a function pointer (`fn_80009948`) shared instead of moving it as data (obstacle_6 failed to compile); `split --join N` keeps piece N in piece N-1 for a cut the code cannot take yet, because ProDG carries loop-optimizer state between functions (`fn_80105194` fell 348 B → 0 fell). Alias relocations fixed by naming the retail symbol while keeping the code: `fn_800DF1AC` addresses its struct through `(u8 *)lbl_801DCFC8 - 0x6C`, `fn_800DF2D4` reads `gSuperkitTotal[0]`, `fn_800E283C` stores `lbl_8040A704[0]`; `fn_800E25A0`'s pool placeholder moved to `0x801A59EC` | +868 | 858,048 → 858,916 B matched code |
-| #406 | `socksys`: `rodata_promote.py split --promote` cut the unit at its `VuMath.h` copies into `socksys_2` (`.text` `0x80092E18..0x80095BA0`), `socksys` (`0x80095BA0..0x8009CC00`) and `socksys_3` (`0x8009CC00..0x8009CD4C`) and placed each piece's literals with no hand edits; every piece gates exit 0 with the DOL unchanged. `fn_80098190` stays below 100% (known) | +556 | 886,592 → 887,148 B matched code |
-| #407 | `nufmvmtl`: `rodata_promote.py split --promote` cut the unit at its `VuMath.h` copy into `nufmvmtl_2` (`.text` `0x80048348..0x80048528`, `.rodata` `0x80194570..0x801945D8`) and `nufmvmtl` (`0x80048528..0x80049AFC`); `place` added the `VuMath.h` include (dropping the local `fn_80009948` prototype) and placeholders for the stripped words; no hand edits, both pieces gate exit 0 with the DOL unchanged | +384 | 886,592 → 886,976 B matched code |
+| #372 | `apiobject`: `.rodata` starts at its `VuMath.h` copy `0x8019DDD8` (was `0x8019DE24`, 4 mod 8, one copy late; the copy sat in the unassigned gap after `aisys`); `VuMath.h` included and the local `NuErrorProlog` prototype removed; literals instead of extern pool labels, with `"\\"` written by hand (`literals` skips the backslash string `lbl_8019DF04`); a placeholder for the pool of asm-only `fn_800913BC` | +2,976 | 842,056 → 845,032 B matched code |
+| #373 | `force`: `.rodata` starts at its `VuMath.h` copy `0x801ACB18` (was 4 mod 8, one copy late; `cut`'s trailing `lbl_801ACB10` shrinks to 8 bytes); `VuMath.h` included; literals instead of extern pool labels; deferred inline `LoadForceFile`/`fn_801271A0` defined first; placeholders for the pools of asm-only `SetupForceGlobalArray`, `fn_8012184C`, `fn_8012228C`, `fn_80123E98`..`ProcessForceObject` from the new `rodata_promote.py asm-pools`; `RattleForce`'s `"LegShakeL"` as a named file-scope string; a dead `0.0f` initializer in `UpdateProximityObject` for retail pool order. `fn_80123B34` (90%) keeps its own pool order: its `step` variable decides the code and puts `5.0f` first | +888 | 846,232 → 847,120 B matched code |
+| #374 | `pickups`: `gameaiscript`/`pickups` boundary at the `VuMath.h` copy `0x801AEC10` (`.text` `0x8013C620`; `Action_FollowPlayer_Level` moves to the end of `gameaiscript.c` and `lbl_801AEC08` shrinks to 8 bytes); `VuMath.h` included; literals; placeholders for asm-only `fn_8013CBAC` and `ResetCoins` pools; `"LegoSingle"`, `fn_8013EF38`'s `__FILE__` and message, `MiniKitDetector`'s `"#"` and `NewPickupDebris`'s `"MK-Appear"` as named file-scope strings; `fn_8013E4DC`'s conversion double ahead of `16384.0f`; `fn_8013E34C` and `ResetPickupShadows` keep their extern labels (the address is hoisted out of the loop) and get the bytes from `__asm__`-labelled statics. `rodata_promote.py literals` now rewrites named and comma-listed externs; `asm-pools` never splits a continued `#define`; `verify_fn.py` verifies an address-taken unnamed 4- or 8-byte pool constant against retail | +1,872 | 847,120 → 848,992 B matched code |
+| #375 | `levels`: `rodata_promote.py split` cut the unit at its six `VuMath.h` copies into `levels` … `levels_7` (one `.text`/`.rodata` range each, from retail header copies); `levels` … `levels_5` now build byte-identical `.rodata`. Fixes: `"title"`, `"handle_lod4"` and three filler stubs replaced by retail words; placeholders trimmed where `TitlesDraw`, `fn_800C3A24` and `FindPlayerAndSetWeapon` pools sit, `KaminoEReset` and `Menu_Unknown16_HandleSelection` back on literals, `NuHazeInit` on its extern. `split_chunks` keeps continued `#define`s and block comments whole; `cut_placeholders` cuts placeholders at piece boundaries (dropping the header copy); placeholders and filler stubs go to the piece holding their address, and `reorder` no longer hoists filler stubs (14 → 0 functions fell after the split) | +2,120 | 848,992 → 851,112 B matched code |
+| #376 | `levels_6`: a side-by-side retail/built word listing with each word's referencing function showed five placeholders off by the words their neighbouring C pools supply. Trimmed the duplicated pool heads (`UpdateGameMessages`, `NuRndrGrassGobj`, `DrawPanel`), prepended the missing extern-function words (`DrawGameMessages`, `DrawStats`, `DrawTimer`), and added the 8-byte `HintAvailable`/`SetHint` pair and the 26-word tail; `.rodata` is now byte-identical | +6,936 | 851,112 → 858,048 B matched code |
+| #377 | `obstacle`: `rodata_promote.py split` cut the unit at its `VuMath.h` copies into `obstacle` … `obstacle_5`. Fixes: `_chunk_kind` keeps a prototype returning a function pointer (`NuErrorProlog`) shared instead of moving it as data (obstacle_6 failed to compile); `split --join N` keeps piece N in piece N-1 for a cut the code cannot take yet, because ProDG carries loop-optimizer state between functions (`fn_80105194` fell 348 B → 0 fell). Alias relocations fixed by naming the retail symbol while keeping the code: `NewStatusRumbleBuzz` addresses its struct through `(u8 *)lbl_801DCFC8 - 0x6C`, `fn_800DF2D4` reads `gSuperkitTotal[0]`, `fn_800E283C` stores `lbl_8040A704[0]`; `Map_DrawMiniKitPanel`'s pool placeholder moved to `0x801A59EC` | +868 | 858,048 → 858,916 B matched code |
+| #406 | `socksys`: `rodata_promote.py split --promote` cut the unit at its `VuMath.h` copies into `socksys_2` (`.text` `0x80092E18..0x80095BA0`), `socksys` (`0x80095BA0..0x8009CC00`) and `socksys_3` (`0x8009CC00..0x8009CD4C`) and placed each piece's literals with no hand edits; every piece gates exit 0 with the DOL unchanged. `ComplexSockPosition` stays below 100% (known) | +556 | 886,592 → 887,148 B matched code |
+| #407 | `nufmvmtl`: `rodata_promote.py split --promote` cut the unit at its `VuMath.h` copy into `nufmvmtl_2` (`.text` `0x80048348..0x80048528`, `.rodata` `0x80194570..0x801945D8`) and `nufmvmtl` (`0x80048528..0x80049AFC`); `place` added the `VuMath.h` include (dropping the local `NuErrorProlog` prototype) and placeholders for the stripped words; no hand edits, both pieces gate exit 0 with the DOL unchanged | +384 | 886,592 → 886,976 B matched code |
 | #409 | `creature`: the automatic alias repair (`rodata_promote.py place`, #408) spelled `fn_800AB534`'s low-byte read of `lbl_8040907C` as a base offset from `lbl_8040907F`, the label retail names, and added a placeholder for the stripped run `0x8019FF18..0x8019FF20`; 57/57 strict, DOL unchanged | +620 | 887,148 → 887,768 B matched code |
 | #410 | `nucamera`: the automatic alias repair (`rodata_promote.py place`, #408) spelled `fn_80023628`'s `lbl_80313268.farclip` read as a base offset from `lbl_803132B4`, the label retail names; 31/31 strict, DOL unchanged | +956 | 887,148 → 888,104 B matched code |
-| this PR | `obstacle_5`: the side-by-side word listing again located every placeholder off by a neighbouring pool. Placeholders retargeted to retail ranges (`ApplyGravity` +1 word, `fn_800EC2F4`, `FindLock`, `fn_800FC4F4`, `fn_800FE2A0`…`Move_ASTROMECH`, `fn_801013FC`…`fn_801018F4`, the `fn_800FE878` word and a 4-byte tail); `"~p00015"`/`"~p00016"`/`"00X"`/`"00Y"` filler stubs replaced by retail words; `fn_800FA720`, `fn_800FC39C`, `Move_GEONOSIAN` back on string literals and `fn_800FDDF4` on the earlier pool's named strings. Motion wrappers (`fn_800FC72C`, `fn_80100218`) keep the timer-0x19 compare on the extern and load one `zero` for the 0x26 block (literal there hoists the load; extern everywhere reloads it); `fn_800FC72C` stays at the file end, where it compiles as retail. `.rodata` is byte-identical | +7,904 | 858,916 → 866,820 B matched code |
-| hc-20261202 | `debris`: `fn_8005B0BC` computes `rot_y`/`rot_z` before its `0.0f` stores, so its conversion double precedes `0.0f` as in retail (same code; the `"001"` filler stub at `0x801954D0` goes); `fn_8005E2EC` moves from the end of the file to its retail `.text` slot after `unk_801955E4`, trimmed to `0x801955E4..0x80195600`. `fn_8005CB34` still misses one `.sdata` relocation (`lbl_8040AE80`). Parked `levels` and `obstacle`: each `.rodata` range holds six or seven retail TUs | +2,512 | 127 / 824,256 B baseline → 125 strict-only |
+| this PR | `obstacle_5`: the side-by-side word listing again located every placeholder off by a neighbouring pool. Placeholders retargeted to retail ranges (`ApplyGravity` +1 word, `UpdateTransfers`, `FindLock`, `fn_800FC4F4`, `fn_800FE2A0`…`Move_ASTROMECH`, `fn_801013FC`…`Animate_SUPERBATTLEDROID`, the `Animate_ASTROMECH` word and a 4-byte tail); `"~p00015"`/`"~p00016"`/`"00X"`/`"00Y"` filler stubs replaced by retail words; `RocketCode`, `PodBoostCode`, `Move_GEONOSIAN` back on string literals and `Animate_YODA` on the earlier pool's named strings. Motion wrappers (`fn_800FC72C`, `Move_STAP`) keep the timer-0x19 compare on the extern and load one `zero` for the 0x26 block (literal there hoists the load; extern everywhere reloads it); `fn_800FC72C` stays at the file end, where it compiles as retail. `.rodata` is byte-identical | +7,904 | 858,916 → 866,820 B matched code |
+| hc-20261202 | `debris`: `fn_8005B0BC` computes `rot_y`/`rot_z` before its `0.0f` stores, so its conversion double precedes `0.0f` as in retail (same code; the `"001"` filler stub at `0x801954D0` goes); `DebFree` moves from the end of the file to its retail `.text` slot after `unk_801955E4`, trimmed to `0x801955E4..0x80195600`. `DebrisTrashableSetup` still misses one `.sdata` relocation (`lbl_8040AE80`). Parked `levels` and `obstacle`: each `.rodata` range holds six or seven retail TUs | +2,512 | 127 / 824,256 B baseline → 125 strict-only |
 | this PR | `config`: `rodata_promote.py split` cut the unit at its two `VuMath.h` copies (`0x801AA320`, `0x801AA3C4`; neither `config_2` nor `config_3` holds doubles) into `config` (`.text` `0x8010C570..0x8010C920`, `.rodata` `0x801AA2E0..0x801AA320`), `config_2` (`0x8010C920..0x8010CB48`, `0x801AA320..0x801AA3C4`) and `config_3` (`0x8010CB48..0x8011A9FC`, `0x801AA3C4..0x801ABE28`); `lbl_801AA318` shrank to 8 B and `lbl_801AA3C0` to 4 B. `config_2` switched `fn_8010CA18` to literals; `config_3` reordered to retail `.text`, included `VuMath.h`, and placed retail `.rodata` placeholders around the four float-emitting functions (`ConfigureCutScene`, `ConfigureBlupUps`, `ConfigureRippleEffects`, `ConfigureTubes`), with `unk_801AA71C[4]` as a `const char *const` pointer table to `unk_801AA6CC..unk_801AA708`. All three gates exit 0 with DOL unchanged; also counts +6,820 B `.rodata` (`config` 64 B + `config_3` 6,756 B) | +9,456 | 904,648 → 914,104 B matched code |
 
 Matched data 144,490 → 148,182 B. Every relink was byte-identical, and no function's
 objdiff score fell. What remains in `creature`/`levels` waits on the literal pools of
-unmatched `fn_800A2498`, `fn_800AC8C8` and `NuHGobjRndrMtxDwa`. `sn_vfprintf`
+unmatched `UpdateLocatorShadows`, `UpdateGameCameraShake` and `NuHGobjRndrMtxDwa`. `sn_vfprintf`
 (10,040 B) now has its range (evidence in [SN runtime](build_config.md#sn-runtime));
 the strict-only baseline at `997f500` was 303 / 174,196 B. Next step: the
 same `VuMath.h`/`__FILE__` evidence pass over the remaining range-less units.
@@ -490,7 +490,7 @@ baseline matches (2,136 bytes) while adding zero matched report bytes. Kickoff
 nevertheless displayed about 11,400 verified bytes per active hour as yield.
 `sprint_finish.py` counted every successful final verification, and kickoff and
 plan used that total to rank progress. The same issue credited PR #159's
-pre-existing `fn_80015C88` match as a new result.
+pre-existing `NuTexAnimEnvCreate` match as a new result.
 
 Kickoff now records strict results for the starting queue. Finish retains total
 verification counts as validation evidence and separately records new strict
@@ -561,7 +561,7 @@ dropped, and any other burst is cut at its 64th consecutive ERROR.
 
 Most of the saving is two searches: `NuCameraCreate` (26,913 of 28,925 attempts ERROR)
 and `IpicPlaneDec` (19,896 of 19,899). No logged match is lost. One stopped search,
-`fn_80015BD0`, would have lost an exact-count improvement from 19 to 25, without a match.
+`NuTexAnimProgSysInit`, would have lost an exact-count improvement from 19 to 25, without a match.
 The replay cannot model the pruning, and logs written under `-j` are in completion
 order, so it approximates the seed.
 
@@ -631,9 +631,9 @@ unfinished function:
 
 | Function | Best | Distinct candidates | Park |
 |---|---|---:|---|
-| `fn_800902C0` | 350/351 | 125 | parked |
-| `fn_80090FB0` | 103/136 | 48 | parked |
-| `fn_8008FCD0` | 370/380 | 25 | parked; refused at 23, two more candidates, no gain |
+| `APIObjectCollision` | 350/351 | 125 | parked |
+| `APIObjectCollisions` | 103/136 | 48 | parked |
+| `APIObjectLOSChecks` | 370/380 | 25 | parked; refused at 23, two more candidates, no gain |
 | `fn_800913BC` | not attempted | none | `--short-park`: 0xC04 bytes, a long donor hand climb outside the pass |
 
 The median is 48 (Sol short passes: 2, proxy). All three parks reached the floor, and
@@ -680,18 +680,18 @@ and raw reports stay local.
 
 ```sh
 python3 tools/variant_search.py fn_8011A83C work/replay/near.c --limit 8 -j 2 -o work/replay/out.c
-python3 tools/variant_search.py fn_8013C620 work/replay/plateau.c --limit 8 -j 2 -o work/replay/out.c
-python3 tools/variant_search.py fn_800D963C work/replay/search.c --limit 32 -j 2 -o work/replay/out.c
+python3 tools/variant_search.py InitPickups work/replay/plateau.c --limit 8 -j 2 -o work/replay/out.c
+python3 tools/variant_search.py DrawMeleeTargets work/replay/search.c --limit 32 -j 2 -o work/replay/out.c
 ```
 
 - `near.c` is the `a738c9e017a164c2` sprint's `work/hc-gamevar-clean.c`,
   prefixed with `typedef int s32;`, `extern s32 lbl_804086E8;`,
   `extern s32 NuStrICmp(char *, char *);` and `extern void NuStrCpy(char *, char *);`,
   each on its own line. SHA-256 starts with `316e89cf4132`. Seed 75/76.
-- `plateau.c` is `work/fn_8013C620/attempts/extern-const-array.c` from sprint
+- `plateau.c` is `work/InitPickups/attempts/extern-const-array.c` from sprint
   `2e0edc7a2df8bb74`, SHA-256 `03367dde010b…`. The farm stalled this target after
   1,201 seconds on Nov 29. Replay seed 42/51.
-- `search.c` is `work/variant_search/fn_800D963C/best.c` from sprint
+- `search.c` is `work/variant_search/DrawMeleeTargets/best.c` from sprint
   `d491e013964442ae`, SHA-256 `cceb6f3b1b11…`. Seed 79/82, 5,781 possible variants.
 
 | Case | Attempts / distinct codegen hashes / compile errors per run | Median search wall, fresh → pooled | Candidate median / p95, fresh → pooled |
@@ -728,7 +728,7 @@ screening errors, and up to four finalists with distinct provisional reports go 
 full-unit strict scoring. Only a full-unit report can determine the saved draft or
 return a match. Promotion still requires the regular build and strict verifier.
 
-Replay the prior `fn_800D963C` levels snapshot as `work/replay/levels.c`. The second
+Replay the prior `DrawMeleeTargets` levels snapshot as `work/replay/levels.c`. The second
 snapshot, `cutscene-alt.c` in the commands below, is
 `work/variant_search/fn_8003A878/best.c` from sprint `21bd695f84ea4f2f`.
 The inputs have these SHA-256 hashes:
@@ -739,7 +739,7 @@ bfc96a051678d742163c75f361422cf27822c06a975663e0788c3758d3725272  cutscene-alt.c
 ```
 
 ```sh
-python3 tools/variant_search.py fn_800D963C work/replay/levels.c --limit 32 -j 2 -o work/replay/out.c
+python3 tools/variant_search.py DrawMeleeTargets work/replay/levels.c --limit 32 -j 2 -o work/replay/out.c
 python3 tools/variant_search.py fn_8003A878 work/replay/cutscene-alt.c --limit 32 -j 2 -o work/replay/out.c
 ```
 
@@ -801,7 +801,7 @@ longer has to be inferred from scores alone.
 
 ## 15. Strict-only functions were counted as plan work
 
-The apiobject pass of 2026-11-13 (`opus-gapfix-2026-11-13`) left `fn_8009098C` as the
+The apiobject pass of 2026-11-13 (`opus-gapfix-2026-11-13`) left `APIObjectCollision2D` as the
 item's only function. objdiff scored it 99.6%, but it already passed the strict verifier:
 it waits on `.rodata` layout ([gap 9](#9-strict-only-functions-wait-on-rodata-layout)), not
 on matching. Across the plan, 159 of the 162 open functions at 90% or more were strict-only.
@@ -833,11 +833,11 @@ child in the next cohort.
 
 ## 17. Plateaued functions kept being scored
 
-`fn_80090FB0` cost the parent 9.3 minutes after its best score stopped rising. Over that
+`APIObjectCollisions` cost the parent 9.3 minutes after its best score stopped rising. Over that
 cohort's logs, `sprint_metrics.plateau()` (25 distinct compiled candidates, the last 10
 without a better exact count) fires on four functions. On three it fired before
-2.2–11.4 minutes of further work with no gain: `fn_80090FB0`, `fn_800902C0` and
-`fn_8008FCD0`. `APILoadCharacterModels` fired at 758/762 and still matched 4.6 minutes
+2.2–11.4 minutes of further work with no gain: `APIObjectCollisions`, `APIObjectCollision` and
+`APIObjectLOSChecks`. `APILoadCharacterModels` fired at 758/762 and still matched 4.6 minutes
 later. The notice is therefore advice, not a stop.
 
 `score_fn.py` prints `PLATEAU: ...` on hand-run scores once the rule holds. Search tools
@@ -901,7 +901,7 @@ expressions". `sweep.py` already gave m2c the unit source, preprocessed, as `--c
 `draft_fn.py`, the tool children use by hand, ran m2c with no context. Every float return
 and parameter came back as `void *` and struct fields as raw offsets.
 `NuAnimCurve2CalcVal` drafted as `void *NuAnimCurve2CalcVal(void **, void *, s32)` with an
-unparseable `fn_80009948` declaration. With the unit as context it drafts as
+unparseable `NuErrorProlog` declaration. With the unit as context it drafts as
 `f32 NuAnimCurve2CalcVal(struct nuanimcurve2_s *, struct nuanimtime_s *, s32)` with named
 fields.
 
@@ -989,7 +989,7 @@ Before → after: unexplained skips 3 paths → 0; `--json` MATCH applied 0 → 
 ## 25. Handoffs skipped the hypothesis floor
 
 The Sol cohort of 2026-11-13 (`sol-batch-2026-11-13`) handed off the aisys-1 item early:
-`AIScriptResolveReferences` 3, `fn_8007E97C` 3, `fn_8007EBD0` 5, `AIScriptProcessorInit` 2,
+`AIScriptResolveReferences` 3, `AIScriptInitConditions` 3, `AIScriptSetStateByName` 5, `AIScriptProcessorInit` 2,
 `fn_8007EFA0` 4, `fn_8007F130` 8 and `AIScriptProcess` 3 distinct compiled candidates, all
 under the 25 floor (PR 169). `sprint_finish.py` refused short parks ([gap 12](#12-functions-are-parked-before-25-distinct-hypotheses)),
 but `--deferred` had no floor, and the park refusal itself suggested deferring as the way
@@ -1061,7 +1061,7 @@ attributed to this tool fix. The cohorts and comparison live in
 
 ## 28. Pointer-array cursors retained byte displacements
 
-The raw `fn_80088CD8` and `fn_8008911C` drafts inferred `void **` cursors but
+The raw `LEGO_AISysCreatureInteraction2D` and `AISysCreatureInteraction3D` drafts inferred `void **` cursors but
 retained PPC byte steps (`+= 4`) and byte offsets inside explicit word accesses.
 C then scaled those displacements by another four. Ordinary pointer indexing
 was already correct.
@@ -1072,7 +1072,7 @@ word accesses. Other step sizes and ordinary indexing stay intact. The existing
 strict scorer decides whether to retain the alternative; verification is unchanged.
 
 Before → after, replaying two captured drafts against the same source/compiler:
-`fn_8008911C` 97 → 104/201 exact instructions; `fn_80088CD8` 143 → 144/273.
+`AISysCreatureInteraction3D` 97 → 104/201 exact instructions; `LEGO_AISysCreatureInteraction2D` 143 → 144/273.
 Combined: 240 → 248 exact, compile errors 0 → 0, strict matches 0 → 0.
 The affected sweep was rerun with `--apply`: no strict matches were available.
 This is draft improvement, not eight matched instructions or a throughput claim.
@@ -1220,8 +1220,8 @@ The change is off-plan tooling to make retries cheaper across units.
 | Archive event suffix and target | T3 request to run start | Launch to kickoff | Kickoff to first target score | Matching / finish | Target score events / codegen hashes / errors |
 |---|---:|---:|---:|---:|---:|
 | `a738c9e017a164c2`, `fn_8011A83C` | 2.1 s | 146.0 s | 11.9 s | 28.1 / 37.7 s | 3 / 2 / 0 |
-| `2e0edc7a2df8bb74`, `fn_8013C620` | 1.7 s | 90.1 s | 13.2 s | 299.6 / 40.6 s | 3 / 2 / 0 |
-| `d491e013964442ae`, `fn_800D963C` | 1.6 s | 80.9 s from T3 and bench timestamps | 703.8 s | 3627.6 / 22.1 s, entire unit | 2023 / 16 / 6 |
+| `2e0edc7a2df8bb74`, `InitPickups` | 1.7 s | 90.1 s | 13.2 s | 299.6 / 40.6 s | 3 / 2 / 0 |
+| `d491e013964442ae`, `DrawMeleeTargets` | 1.6 s | 80.9 s from T3 and bench timestamps | 703.8 s | 3627.6 / 22.1 s, entire unit | 2023 / 16 / 6 |
 
 The first two runs spent 2.2 and 1.8 s creating their worktrees. The remainder
 before kickoff includes agent setup and tool calls. The near-match checked
@@ -1235,7 +1235,7 @@ that did not reach the bench log are outside the score-event totals.
 
 The levels run built once in 8.9 s and reran kickoff to resolve scope after
 finding an open PR on the recommended item. It delegated other unit functions.
-Its `fn_800D963C` scorer times sum to 1,559 s of work, which can overlap,
+Its `DrawMeleeTargets` scorer times sum to 1,559 s of work, which can overlap,
 across 2,000 variant and 23 manual score events. The function parked at 79/82.
 The unit logged 8,832 verified bytes; its new-verified attribution is unknown.
 The ledger's launch-to-finish usage snapshots moved by +5 and +11 percentage
@@ -1328,17 +1328,17 @@ the seed, retains the probe source and strict report, and does not apply changes
 `drawViewFrustrum` (`daa11b5`), replaced three equivalent extern loads with
 literals, exposing the register and load order seen in the retail assembly.
 `NuAnimCurveEval` (`1d3f879`) also removed temporaries and moved literals to
-their consuming stores. `fn_80064670` (#297) needed aggregate-copy layout and
+their consuming stores. `DebrisPosOrientationMtx` (#297) needed aggregate-copy layout and
 an inline helper; the target uses an address/stride pattern that a float
 rewrite cannot explain. `fn_8006DA58` (#302) needed indexed halfword operand
 order and a load before mask materialization, visible in the `lhzx`/mask
-sequence. The case-boundary mismatch in `fn_80063F80` was independently
+sequence. The case-boundary mismatch in `AddVariableShotDebrisEffectMtx3` was independently
 resolved below by the existing explicit-default variant.
 
-**Why parked candidates repeated.** `fn_8013C620` reached 51/51 with an
+**Why parked candidates repeated.** `InitPickups` reached 51/51 with an
 unverified reference; array variants changed address materialization and
 register allocation, and a scalar literal cannot preserve the address-taking
-semantics. `fn_800D963C` parked at 79/82 after 2,023 scorer calls for 16
+semantics. `DrawMeleeTargets` parked at 79/82 after 2,023 scorer calls for 16
 recorded function-byte hashes. Its remaining differences were load and
 argument scheduling. The archived 75/76 `fn_8011A83C` snapshot is a non-float
 near-match control. Neither latter seed has a confirmed scalar pool edit.
@@ -1379,14 +1379,14 @@ the replay inputs.
 | NuAnimCurveEval | portal-late | 3 / 2 → 2 / 2 | 0.49 → 0.78 | Probe regresses 41/43 → 40/43, seed retained |
 | drawSquare | portal-late | 1 / 1 → 1 / 1 | 0.35 → 0.25 | Seed matches on both paths |
 | fn_8001D0D8 | portal-earlier | 0 / 0 → 1 / 1 | 0.12 → 0.29 | Search has no variants, seed 58/97, probe abstains |
-| fn_800A1C70 | e65357a^ game/main / 02c829d69fdb | 3 / 2 → 2 / 1 | 0.39 → 0.75 | Both 30/31 |
+| FinishLoop | e65357a^ game/main / 02c829d69fdb | 3 / 2 → 2 / 1 | 0.39 → 0.75 | Both 30/31 |
 | fn_8006DD1C | 72350d4^ gamelib/audio / b63bf139c2db | 1 / 0 → 1 / 0 | 0.27 → 0.19 | Seed compile error on both paths |
-| fn_80063F80 | 3c25452^ gamelib/debris / 73235e7f78ad | 3 / 2 → 1 / 1 | 0.42 → 0.24 | Search matches on compile 2, 264 B, probe abstains |
-| fn_800C525C | 6e9c753^ game/levels / 7e25722928b7 | 3 / 2 → 1 / 1 | 1.85 → 0.68 | 59/64, probe abstains |
+| AddVariableShotDebrisEffectMtx3 | 3c25452^ gamelib/debris / 73235e7f78ad | 3 / 2 → 1 / 1 | 0.42 → 0.24 | Search matches on compile 2, 264 B, probe abstains |
+| KashyyykBUpdate | 6e9c753^ game/levels / 7e25722928b7 | 3 / 2 → 1 / 1 | 1.85 → 0.68 | 59/64, probe abstains |
 | Action_FollowPath | c39e0e7^ ai/aisys/aisys / 40a618310322 | 1 / 0 → 1 / 0 | 0.43 → 0.43 | Seed compile error on both paths |
 | fn_8007452C | 598fb85^ gui/gamemenu/apimenu / a33c747ca29d | 3 / 2 → 1 / 1 | 0.51 → 0.31 | 108/115, probe abstains |
-| fn_8013C620 | plateau | 3 / 3 → 1 / 1 | 0.58 → 0.28 | 42/51, probe abstains |
-| fn_800D963C | search | 3 / 3 → 1 / 1 | 2.37 → 1.18 | 79/82, probe abstains |
+| InitPickups | plateau | 3 / 3 → 1 / 1 | 0.58 → 0.28 | 42/51, probe abstains |
+| DrawMeleeTargets | search | 3 / 3 → 1 / 1 | 2.37 → 1.18 | 79/82, probe abstains |
 | fn_8011A83C | near | 3 / 3 → 1 / 1 | 0.32 → 0.60 | 75/76, probe abstains |
 
 Outside development, first-compile matches were 1/12 on either path.
@@ -1402,7 +1402,7 @@ relocations, not separate proof of strict verification.
 pool, so the narrow probe excluded it. An offline test substituted both
 constants, inlined the single-use projection load, and tried both edits
 together. None matched (40/43, 41/43, and 40/43). The branch-structure
-alternative was stronger: retail `fn_80063F80` branches on zero and adding
+alternative was stronger: retail `AddVariableShotDebrisEffectMtx3` branches on zero and adding
 `case 0:` beside the existing default gave 66/66 from 60/66. Variant search
 already generates that edit, so it needs no duplicate implementation.
 
@@ -1430,10 +1430,10 @@ The 78 remaining `symbol+offset` functions fold an offset into about 60 differen
 symbols. The largest group is `lbl_803E0298` with 9 users, then `lbl_801DC074` with 6
 and `lbl_801D68E0` with 5. Most symbols have a single user.
 
-The best candidate, `fn_800C169C` (398/451 exact), has one `[reloc]` row
+The best candidate, `FactoryDUpdate` (398/451 exact), has one `[reloc]` row
 (`lbl_802DA750+0x18`). Its other mismatches are a reused address register that retail
 rematerialises at each call (`addi r3, r31, lbl@l` each time) and a store/compare
-chain order. In `levels`, `fn_800CC8BC` already has its row and entry types and stays
+chain order. In `levels`, `UpdateGameComplete` already has its row and entry types and stays
 parked on loop and register shape. Typing a table fixes one or two instructions per
 function, and none of these functions is within two instructions of a match. So
 `tools/infer_table_types.py` was not built. Ten strict matches cannot come from this

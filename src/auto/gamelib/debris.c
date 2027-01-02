@@ -64,7 +64,7 @@ s32 fn_800275E0(s32);
 
 s32 fn_80043F9C(s32);
 
-s32 fn_80060F58(s32, s32);
+s32 DebrisDraw(s32, s32);
 
 extern s32 lbl_80408428;
 
@@ -74,11 +74,11 @@ extern s16 lbl_8040A5D4;
 
 void fn_8005FF74(s32, void *, s32, s16, s16, void *);
 
-s32 fn_800631DC(char *, s8, s32);
+s32 LookupDebrisEffectPageIgnore(char *, s8, s32);
 
-s32 fn_800631DC(char *, s8, s32);
+s32 LookupDebrisEffectPageIgnore(char *, s8, s32);
 
-s32 fn_8005F114(void *, s32, void *, void *, void *, s32);
+s32 AddFiniteShotDebrisEffect2(void *, s32, void *, void *, void *, s32);
 
 s32 TerrainInitEx(s32, void *, void *, s32, void *, void *, s32, s32, s32, s32);
 
@@ -86,17 +86,17 @@ struct DebBits_8005A6F4 { u32 flag : 1; u32 rest : 31; };
 
 extern s32 lbl_804083F0;
 
-s32 fn_8005EB80(s32 *);
+s32 DebFreeInstantly(s32 *);
 
 extern const f32 lbl_80195420[];
 
-s32 NuAnimCurveSetApplyToJointBasic(s32, s32, f32, f32, s32);
+s32 DebrisSingleTorusCollisionCheckScaleYFlag(s32, s32, f32, f32, s32);
 
 extern s32 lbl_8040AEA0;
 
 extern s32 lbl_8040AEA4;
 
-s32 fn_80063834(s32, void *, f32, f32, u8);
+s32 DebrisSingleCollisionCheckScaleYFlag(s32, void *, f32, f32, u8);
 
 extern s32 lbl_8040AE9C;
 
@@ -104,7 +104,7 @@ extern s32 lbl_8040AEA8;
 
 s32 fn_80027348();
 
-s32 fn_8005F254(s32, s32, s32, s32, s32, s32, s32, s32, f32);
+s32 AddVariableShotDebrisEffectTimed4(s32, s32, s32, s32, s32, s32, s32, s32, f32);
 
 extern f32 lbl_8019570C[];
 
@@ -155,7 +155,7 @@ struct deb_effect_kind {
     s8 kind;
 };
 
-s32 fn_8005DA6C(void *);
+s32 DebReAlloc2(void *);
 
 extern s32 lbl_8038E714[];
 
@@ -284,7 +284,7 @@ extern s32 lbl_80408414;
 
 extern s32 lbl_80408418;
 
-void fn_8005E80C(s32 *);
+void DebFreeChunksInstantly(s32 *);
 
 extern s16 *lbl_804083E0;
 
@@ -301,7 +301,7 @@ typedef struct debrisinfo_s {
     s16 unk3c8[8];
 } debrisinfo_s;
 
-s32 fn_80060120(void *, s32, f32, f32, f32);
+s32 AddDebrisEffect(void *, s32, f32, f32, f32);
 
 extern f32 lbl_804083BC;
 
@@ -782,7 +782,7 @@ static inline void DebTrailSetCount(s8 *arg0, s32 arg1) {
     if (*(s16 *)(arg0 + 0x10C) == *(s16 *)(arg0 + 0x100)) {
         *(u16 *)(arg0 + 0x106) = *(u16 *)(arg0 + 0x10E);
     } else {
-        fn_8005DA6C(arg0);
+        DebReAlloc2(arg0);
     }
 }
 
@@ -886,7 +886,7 @@ typedef union {
     u32 intaddr;
 } deb_variptr_u;
 
-extern void (*fn_80009948(const char *, s32))(const char *, ...);
+extern void (*NuErrorProlog(const char *, s32))(const char *, ...);
 
 extern void *fn_80039E78(void *, s32 *);
 
@@ -913,13 +913,13 @@ extern void **lbl_8040AE8C;
 extern s32 lbl_8040AE98;
 
 /* Forward declarations for retail .text order */
-void fn_8005A3F8(s32 arg0, void *arg1, void *arg2, s32 arg3, void *arg4, void *arg5, s32 arg6);
+void terraininit(s32 arg0, void *arg1, void *arg2, s32 arg3, void *arg4, void *arg5, s32 arg6);
 
 void fn_8005A42C(s32 a);
 
 s32 fn_8005A434(void);
 
-s16 fn_8005A43C(void);
+s16 NewShadowOnPlatform(void);
 
 void fn_8005A560(void);
 
@@ -931,21 +931,21 @@ s32 fn_8005A5E0(void);
 
 s32 fn_8005A5F8(s32 arg0);
 
-void fn_8005A65C(s32 arg0, s32 arg1);
+void PlatOnOff(s32 arg0, s32 arg1);
 
-void fn_8005A6C4(s32 arg0, s32 arg1);
+void UpdatePlatinst(s32 arg0, s32 arg1);
 
-void fn_8005A6F4(s32 arg0, s32 arg1);
+void PlatInstRotate(s32 arg0, s32 arg1);
 
-void fn_8005A72C(s32 arg0, f32 farg0, f32 farg1, f32 farg2);
+void PlatInstBounce(s32 arg0, f32 farg0, f32 farg1, f32 farg2);
 
-s32 fn_8005A7A4(struct V3_8005A7A4 *arg0, s32 *arg1, s32 *arg2);
+s32 PlatImpactInfo(struct V3_8005A7A4 *arg0, s32 *arg1, s32 *arg2);
 
-void fn_8005A7F8(s32 arg0, s32 *arg1, s32 *arg2);
+void TerrainPlatGetMtx(s32 arg0, s32 *arg1, s32 *arg2);
 
 s32 fn_8005A82C(void);
 
-void fn_8005A834(u8* a);
+void NewTerrHitInfo(u8* a);
 
 void FullReflect(void *arg0, void *arg1, void *arg2);
 
@@ -965,89 +965,89 @@ debparticle_s *fn_8005C29C(debinst_s *inst, debdef_s *def, f32 time);
 
 debparticle_s *fn_8005C6C8(debinst_s *inst, debdef_s *def, f32 time);
 
-void fn_8005CB34(deb_variptr_u *arg0, deb_variptr_u *arg1, s32 arg2);
+void DebrisTrashableSetup(deb_variptr_u *arg0, deb_variptr_u *arg1, s32 arg2);
 
-void fn_8005D8BC(void);
+void UpdateDebrisRenderStackPriority(void);
 
-s16 fn_8005D9C0(void);
+s16 DebAlloc(void);
 
-void fn_8005ECC8(void *arg0);
+void DebFreeOrphansInstantly(void *arg0);
 
-void fn_800608E0(s32 arg0, f32 farg0);
+void DebrisPopulateInstance(s32 arg0, f32 farg0);
 
-void fn_80060BF8(struct deb_bounds_def *def, struct deb_transform_slot *slot);
+void DebrisDrawCalculateClipBoxes(struct deb_bounds_def *def, struct deb_transform_slot *slot);
 
-void fn_80062B38(void);
+void DebrisProcessStackUpdate(void);
 
-s32 fn_800633A4(char *name, s8 group);
+s32 LookupDebrisEffectPageOnly(char *name, s8 group);
 
-s32 fn_80063A58(void *query, f32 value);
+s32 DebrisPreCheckCollisions(void *query, f32 value);
 
 void fn_80063BCC(void);
 
-void fn_80063D78(s32 *arg0);
+void DebrisStatusAlwaysOff(s32 *arg0);
 
-void fn_80063D9C(void);
+void DebFreeAllCreatedEffects(void);
 
-void fn_80063E14(void *arg0, s32 arg1, void *arg2, s32 arg3);
+void AddFiniteShotDebrisEffect(void *arg0, s32 arg1, void *arg2, s32 arg3);
 
 void fn_80063E40(s32 arg0, void *arg1, s32 arg2, s16 arg3, s16 arg4);
 
-void fn_80063E64(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+void AddVariableShotDebrisEffectMtx2(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 
-void fn_80063F80(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
+void AddVariableShotDebrisEffectMtx3(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
 
-void fn_80064088(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY);
+void AddVariableShotDebrisEffectTimed(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY);
 
-void fn_800641F8(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY, s32 arg5);
+void AddVariableShotDebrisEffectTimed1(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY, s32 arg5);
 
-void fn_8006436C(s32 effect, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 value);
+void AddVariableShotDebrisEffectTimed2(s32 effect, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 value);
 
-void fn_80064424(s8 *arg0, s32 arg1);
+void DebReAlloc(s8 *arg0, s32 arg1);
 
-void fn_800644E4(s32 slot, s16 angleZ, s16 angleY);
+void DebrisOrientation(s32 slot, s16 angleZ, s16 angleY);
 
-void fn_800645CC(s32 slot, struct numtx_s *source);
+void DebrisOrientationMtx(s32 slot, struct numtx_s *source);
 
-void fn_80064670(s32 slot, struct numtx_s *source);
+void DebrisPosOrientationMtx(s32 slot, struct numtx_s *source);
 
-void fn_80064730(s32 slot, s16 angleZ, s16 angleY, s16 angleX);
+void DebrisEmitterOrientation(s32 slot, s16 angleZ, s16 angleY, s16 angleX);
 
-void fn_80064830(s32 arg0, f32 farg0, f32 farg1, f32 farg2);
+void DebrisEmitterPos(s32 arg0, f32 farg0, f32 farg1, f32 farg2);
 
-void fn_80064860(s32 arg0, s16 arg1, s16 arg2, f32 farg0, f32 farg1);
+void DebrisReflectionOrientation(s32 arg0, s16 arg1, s16 arg2, f32 farg0, f32 farg1);
 
-void fn_80064888(s32 arg0, f32 farg0);
+void DebrisStartOffset(s32 arg0, f32 farg0);
 
-void fn_800648B4(s32 arg0, s32 arg1, s32 arg2, f32 farg0);
+void DebrisSetTrigger(s32 arg0, s32 arg1, s32 arg2, f32 farg0);
 
-void fn_800648D8(s32 arg0, s16 arg1);
+void DebrisSetGroupID(s32 arg0, s16 arg1);
 
-void fn_800648F4(s32 arg0, s32 arg1);
+void DebrisSetRoomID(s32 arg0, s32 arg1);
 
 void fn_8006497C(s32 a);
 
-void fn_80064984(void);
+void DebrisDrawGlass(void);
 
 void fn_800649FC(f32 x);
 
 void fn_80064A04(char *arg0, s8 arg1);
 
-s32 fn_80064A28(char *arg0);
+s32 LookupDebrisEffect(char *arg0);
 
 void fn_80064A50(s32 a);
 
-f32 fn_80064A58(struct nuvec_s *arg0);
+f32 CameraEmitterDistance(struct nuvec_s *arg0);
 
-s32 fn_80064A94(s32 arg0, f32 farg0, f32 farg1);
+s32 DebrisTorusCollisionCheckScaleY(s32 arg0, f32 farg0, f32 farg1);
 
-s32 fn_80064B40(s32 arg0, f32 farg0, f32 farg1);
+s32 DebrisCollisionCheckScaleY(s32 arg0, f32 farg0, f32 farg1);
 
 void fn_80064BEC(s32 a);
 
-void **fn_80064BF4(s32 arg0);
+void **FindDebrisEffectStack(s32 arg0);
 
-void fn_80064C54(void *arg0, void **arg1);
+void RemoveDebrisEffectFromStack(void *arg0, void **arg1);
 
 void AddChunkControlToStack(void *arg0, void **arg1);
 
@@ -1071,7 +1071,7 @@ void fn_800659B8(s32 set, s32 index);
 
 void fn_80065AE0(s32 set, s32 index);
 
-void fn_8005A3F8(s32 arg0, void *arg1, void *arg2, s32 arg3, void *arg4, void *arg5, s32 arg6) {
+void terraininit(s32 arg0, void *arg1, void *arg2, s32 arg3, void *arg4, void *arg5, s32 arg6) {
     s32 sp8;
     s32 spC;
 
@@ -1088,7 +1088,7 @@ s32 fn_8005A434(void)
     return lbl_8040AE4C;
 }
 
-s16 fn_8005A43C(void) {
+s16 NewShadowOnPlatform(void) {
     void *temp_r11;
 
     if ((s16) lbl_8040A5D4 != -1) {
@@ -1155,7 +1155,7 @@ check:
     return r;
 }
 
-void fn_8005A65C(s32 arg0, s32 arg1) {
+void PlatOnOff(s32 arg0, s32 arg1) {
     s8 *g;
 
     g = (s8 *)lbl_8040AE4C;
@@ -1168,19 +1168,19 @@ void fn_8005A65C(s32 arg0, s32 arg1) {
     }
 }
 
-void fn_8005A6C4(s32 arg0, s32 arg1) {
+void UpdatePlatinst(s32 arg0, s32 arg1) {
     if ((arg0 >= 0) && (arg0 < (s32) (*(s32 *)((s8 *)(lbl_8040AE4C) + (0xA59C))))) {
         (*(s32 *)((s8 *)(((arg0 * 0x6C) + (*(s32 *)((s8 *)(lbl_8040AE4C) + (0x68))))) + (0x40))) = arg1;
     }
 }
 
-void fn_8005A6F4(s32 arg0, s32 arg1) {
+void PlatInstRotate(s32 arg0, s32 arg1) {
     if ((arg0 >= 0) && (arg0 < (*(s32 *)((s8 *)(lbl_8040AE4C) + (0xA59C))))) {
         ((struct DebBits_8005A6F4 *)((s8 *)((arg0 * 0x6C) + (*(s32 *)((s8 *)(lbl_8040AE4C) + (0x68)))) + 0x4C))->flag = arg1;
     }
 }
 
-void fn_8005A72C(s32 arg0, f32 farg0, f32 farg1, f32 farg2) {
+void PlatInstBounce(s32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     if (arg0 >= 0 && arg0 < *(s32 *)((s8 *)lbl_8040AE4C + 0xA59C)) {
         s8 *g = (s8 *)lbl_8040AE4C;
         if (*(f32 *)(arg0 * 0x6C + *(s8 **)(g + 0x68) + 0x54) == lbl_80195420[0]) {
@@ -1194,7 +1194,7 @@ void fn_8005A72C(s32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     }
 }
 
-s32 fn_8005A7A4(struct V3_8005A7A4 *arg0, s32 *arg1, s32 *arg2) {
+s32 PlatImpactInfo(struct V3_8005A7A4 *arg0, s32 *arg1, s32 *arg2) {
     s32 r;
 
     if (lbl_8040A5C8 != -1) {
@@ -1207,7 +1207,7 @@ s32 fn_8005A7A4(struct V3_8005A7A4 *arg0, s32 *arg1, s32 *arg2) {
     return r;
 }
 
-void fn_8005A7F8(s32 arg0, s32 *arg1, s32 *arg2) {
+void TerrainPlatGetMtx(s32 arg0, s32 *arg1, s32 *arg2) {
     s32 temp_r11;
 
     if (arg0 >= 0) {
@@ -1222,7 +1222,7 @@ s32 fn_8005A82C(void)
     return lbl_8040A5D0;
 }
 
-void fn_8005A834(u8* a)
+void NewTerrHitInfo(u8* a)
 {
     a[0] = lbl_802B1504[96];
     a[1] = lbl_802B1504[97];
@@ -1851,7 +1851,7 @@ debparticle_s *fn_8005C6C8(debinst_s *inst, debdef_s *def, f32 time) {
     return p;
 }
 
-void fn_8005CB34(deb_variptr_u *arg0, deb_variptr_u *arg1, s32 arg2) {
+void DebrisTrashableSetup(deb_variptr_u *arg0, deb_variptr_u *arg1, s32 arg2) {
     s32 size;
     s32 i;
     s32 rem;
@@ -1892,7 +1892,7 @@ void fn_8005CB34(deb_variptr_u *arg0, deb_variptr_u *arg1, s32 arg2) {
 
     arg0->intaddr = cur;
     if (cur > end) {
-        fn_80009948(lbl_80195548, 0x9D0)(lbl_80195578, arg0->intaddr - end);
+        NuErrorProlog(lbl_80195548, 0x9D0)(lbl_80195578, arg0->intaddr - end);
     }
 
     for (i = 0; i < 32; i++) {
@@ -1929,7 +1929,7 @@ static const u32 unk_80195548[35] = {
     0x43300000, 0x80000000, 0x49000000,
 };
 
-void fn_8005D6E4(void) {
+void SortDebrisRenderStack(void) {
     debrisnode_s *null_next;
     debrisnode_s *found = NULL;
     s32 start = lbl_80408414;
@@ -2007,7 +2007,7 @@ void fn_8005D6E4(void) {
     }
 }
 
-void fn_8005D8BC(void) {
+void UpdateDebrisRenderStackPriority(void) {
     s32 start = lbl_80408418;
     debrisnode_s *node;
     while (lbl_8038E6D8[lbl_80408418] == NULL) {
@@ -2035,7 +2035,7 @@ void fn_8005D8BC(void) {
     }
 }
 
-s16 fn_8005D9C0(void) {
+s16 DebAlloc(void) {
     s16 slot;
     s32 i;
     struct deb_slot_d9c0 *p;
@@ -2063,7 +2063,7 @@ s16 fn_8005D9C0(void) {
     return slot;
 }
 
-void fn_8005E80C(s32 *arg0) {
+void DebFreeChunksInstantly(s32 *arg0) {
     debris_e80c_s *d = (debris_e80c_s *)((*arg0) * 0x2ec + lbl_80408404);
     s16 type = d->type;
     if (type != 0) {
@@ -2149,7 +2149,7 @@ void fn_8005E80C(s32 *arg0) {
     }
 }
 
-s32 fn_8005EB80(s32 *arg0) {
+s32 DebFreeInstantly(s32 *arg0) {
     s32 i;
     s16 type;
     if (*arg0 != -1) {
@@ -2163,10 +2163,10 @@ s32 fn_8005EB80(s32 *arg0) {
         if (type != 0) {
             debrisinfo_s *info = ((debrisinfo_s **)lbl_804083FC)[type];
             void **p;
-            fn_8005E80C(arg0);
-            p = fn_80064BF4(lbl_80408404 + (*arg0) * 0x2ec);
+            DebFreeChunksInstantly(arg0);
+            p = FindDebrisEffectStack(lbl_80408404 + (*arg0) * 0x2ec);
             if (p != NULL) {
-                fn_80064C54((void *)(lbl_80408404 + (*arg0) * 0x2ec), p);
+                RemoveDebrisEffectFromStack((void *)(lbl_80408404 + (*arg0) * 0x2ec), p);
             }
             for (i = 0; i < 8; i++) {
                 if (info->unk3c8[i] == *arg0) {
@@ -2181,7 +2181,7 @@ s32 fn_8005EB80(s32 *arg0) {
     }
 }
 
-void fn_8005ECC8(void *arg0) {
+void DebFreeOrphansInstantly(void *arg0) {
     s32 i;
     for (i = 0; i < lbl_804083CC + lbl_804083D0; i++) {
         if (lbl_8040AE90[i].state == 0 && lbl_8040AE90[i].owner == arg0) {
@@ -2286,7 +2286,7 @@ typedef struct debristrash_e2ec_s {
     u8 pad60[4];
 } debristrash_e2ec_s;
 
-void fn_8005E2EC(s32 *arg0) {
+void DebFree(s32 *arg0) {
     s32 i;
     s16 type;
     if (*arg0 != -1) {
@@ -2348,9 +2348,9 @@ void fn_8005E2EC(s32 *arg0) {
                     }
                 }
             }
-            p = fn_80064BF4(lbl_80408404 + (*arg0) * 0x2ec);
+            p = FindDebrisEffectStack(lbl_80408404 + (*arg0) * 0x2ec);
             if (p != NULL) {
-                fn_80064C54((void *)(lbl_80408404 + (*arg0) * 0x2ec), p);
+                RemoveDebrisEffectFromStack((void *)(lbl_80408404 + (*arg0) * 0x2ec), p);
             }
             for (i = 0; i < 8; i++) {
                 if (info->unk3c8[i] == *arg0) {
@@ -2401,12 +2401,12 @@ void fn_8005EF6C(s32 arg0, f32 farg0) {
     }
 }
 
-s32 fn_8005F114(void *arg0, s32 arg1, void *arg2, void *arg3, void *arg4, s32 arg5) {
+s32 AddFiniteShotDebrisEffect2(void *arg0, s32 arg1, void *arg2, void *arg3, void *arg4, s32 arg5) {
     s32 *handle = (s32 *)arg0;
     f32 *pos = (f32 *)arg2;
     f32 *v3 = (f32 *)arg3;
     f32 *v4 = (f32 *)arg4;
-    fn_80060120(handle, arg1, pos[0], pos[1], pos[2]);
+    AddDebrisEffect(handle, arg1, pos[0], pos[1], pos[2]);
     if (*handle != -1) {
         f32 diff;
         ((debris_f114_s *)lbl_80408404)[*handle].unk154 = arg5;
@@ -2476,10 +2476,10 @@ void fn_8005FF74(s32 effect, void *arg1, s32 arg2, s16 angleZ, s16 angleY, void 
             break;
         }
         if (fn_80027348() == 0) {
-            fn_8005F254(effect, (s32)arg1, (s32)offset, arg2 * 50, (s32)transform, (s32)arg5,
+            AddVariableShotDebrisEffectTimed4(effect, (s32)arg1, (s32)offset, arg2 * 50, (s32)transform, (s32)arg5,
                         duration, 0, lbl_80195644[0]);
         } else {
-            fn_8005F254(effect, (s32)arg1, (s32)offset, arg2 * 60, (s32)transform, (s32)arg5,
+            AddVariableShotDebrisEffectTimed4(effect, (s32)arg1, (s32)offset, arg2 * 60, (s32)transform, (s32)arg5,
                         duration, 0, lbl_80195648[0]);
         }
     }
@@ -2491,7 +2491,7 @@ static const u32 unk_80195624[14] = {
     0x3CA3D70A, 0x3C888889, 0, 0xBF800000, 0x497423F0, 0x3F666666,
 };
 
-void fn_800608E0(s32 arg0, f32 farg0) {
+void DebrisPopulateInstance(s32 arg0, f32 farg0) {
     deb_trail_s *deb;
     deb_trail_def_s *def;
     f32 start;
@@ -2559,7 +2559,7 @@ void fn_800608E0(s32 arg0, f32 farg0) {
     }
 }
 
-void fn_80060BF8(struct deb_bounds_def *def, struct deb_transform_slot *slot) {
+void DebrisDrawCalculateClipBoxes(struct deb_bounds_def *def, struct deb_transform_slot *slot) {
     struct numtx_s mtx;
     struct nuvec_s min;
     struct nuvec_s max;
@@ -2602,7 +2602,7 @@ void fn_80060BF8(struct deb_bounds_def *def, struct deb_transform_slot *slot) {
     slot->boundsMtx = mtx;
 }
 
-s32 fn_80060F58(s32 arg0, s32 list) {
+s32 DebrisDraw(s32 arg0, s32 list) {
     struct numtx_s mtx;
     struct nuvec_s pos;
     struct nuvec_s min;
@@ -2646,7 +2646,7 @@ s32 fn_80060F58(s32 arg0, s32 list) {
                     }
                     if (draw && obj->unk2C == 0 && obj->unk2EF == 0 && !found) {
                         if (slot->unk280 == lbl_80195680[0] || lbl_804084A4 != 0) {
-                            fn_80060BF8(obj, slot);
+                            DebrisDrawCalculateClipBoxes(obj, slot);
                         }
                         radius = slot->unk280;
                         min = slot->boundsMin;
@@ -2667,7 +2667,7 @@ s32 fn_80060F58(s32 arg0, s32 list) {
                         pos.z = ((struct deb_transform_slot *)node->deb)->pos.z;
                     }
                 } else {
-                    if (obj->unk3C > lbl_80195680[0] && obj->unk2EF == 0 && fn_80064A58(&node->pos) > obj->unk3C) {
+                    if (obj->unk3C > lbl_80195680[0] && obj->unk2EF == 0 && CameraEmitterDistance(&node->pos) > obj->unk3C) {
                         draw = 0;
                     }
                     if (draw) {
@@ -2708,7 +2708,7 @@ next:
     return fn_800166C4(0, 0xC);
 }
 
-void fn_80062B38(void) {
+void DebrisProcessStackUpdate(void) {
 
 
     deb_ring_s *node = ((deb_ring_s **)lbl_8038E714)[lbl_8040AEB0];
@@ -2756,7 +2756,7 @@ void fn_80062B38(void) {
     lbl_8040AEB0 = (lbl_8040AEB0 + 1) & 0x1F;
 }
 
-s32 fn_800631DC(char *name, s8 group, s32 skip) {
+s32 LookupDebrisEffectPageIgnore(char *name, s8 group, s32 skip) {
     s32 i;
     struct deb_named_def *def;
 
@@ -2789,7 +2789,7 @@ s32 fn_800631DC(char *name, s8 group, s32 skip) {
     return -1;
 }
 
-s32 fn_800633A4(char *name, s8 group) {
+s32 LookupDebrisEffectPageOnly(char *name, s8 group) {
     s32 i;
     struct deb_named_def *def;
 
@@ -2812,7 +2812,7 @@ s32 fn_800633A4(char *name, s8 group) {
     return -1;
 }
 
-s32 fn_80063834(s32 slot, void *arg1, f32 radius, f32 yscale, u8 mask)
+s32 DebrisSingleCollisionCheckScaleYFlag(s32 slot, void *arg1, f32 radius, f32 yscale, u8 mask)
 {
     struct nuvec_s *target = arg1;
     struct deb_emitter_slot *s;
@@ -2872,7 +2872,7 @@ s32 fn_80063834(s32 slot, void *arg1, f32 radius, f32 yscale, u8 mask)
     return 0;
 }
 
-s32 fn_80063A58(void *query, f32 value)
+s32 DebrisPreCheckCollisions(void *query, f32 value)
 {
     s32 i;
     s32 slot;
@@ -2887,12 +2887,12 @@ s32 fn_80063A58(void *query, f32 value)
         if ((u16)(id + 1) > 1U) {
             if (DebSlotIsMissing((s16)id)) {
                 slot = i;
-                fn_8005EB80(&slot);
+                DebFreeInstantly(&slot);
             } else {
-                if (fn_80063834(i, query, value, lbl_801956E8[0], 3) != 0) {
+                if (DebrisSingleCollisionCheckScaleYFlag(i, query, value, lbl_801956E8[0], 3) != 0) {
                     DebAppendScan(lbl_8040AE9C, &lbl_8040AEA8, i);
                 }
-                if (NuAnimCurveSetApplyToJointBasic(i, (s32)query, value, lbl_801956E8[0], 3) != 0) {
+                if (DebrisSingleTorusCollisionCheckScaleYFlag(i, (s32)query, value, lbl_801956E8[0], 3) != 0) {
                     DebAppendScan(lbl_8040AEA0, &lbl_8040AEA4, i);
                 }
             }
@@ -2949,7 +2949,7 @@ void fn_80063BCC(void)
     lbl_80408428 = 1;
 }
 
-void fn_80063D78(s32 *arg0) {
+void DebrisStatusAlwaysOff(s32 *arg0) {
     s32 temp_r3;
 
     temp_r3 = *arg0;
@@ -2958,7 +2958,7 @@ void fn_80063D78(s32 *arg0) {
     }
 }
 
-void fn_80063D9C(void) {
+void DebFreeAllCreatedEffects(void) {
     s32 sp8;
     s32 i;
 
@@ -2966,20 +2966,20 @@ void fn_80063D9C(void) {
         s8 *p = (s8 *)(i * 0x2EC + lbl_80408404);
         if (*(s16 *)(p + 0x102) != 0 && *(u8 *)(p + 0x279) != 0) {
             sp8 = i;
-            fn_8005EB80(&sp8);
+            DebFreeInstantly(&sp8);
         }
     }
 }
 
-void fn_80063E14(void *arg0, s32 arg1, void *arg2, s32 arg3) {
-    fn_8005F114(arg0, arg1, arg2, 0, 0, arg3);
+void AddFiniteShotDebrisEffect(void *arg0, s32 arg1, void *arg2, s32 arg3) {
+    AddFiniteShotDebrisEffect2(arg0, arg1, arg2, 0, 0, arg3);
 }
 
 void fn_80063E40(s32 arg0, void *arg1, s32 arg2, s16 arg3, s16 arg4) {
     fn_8005FF74(arg0, arg1, arg2, arg3, arg4, 0);
 }
 
-void fn_80063E64(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
+void AddVariableShotDebrisEffectMtx2(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     f32 v[3];
     f32 *pv;
     s32 var_r31;
@@ -3008,14 +3008,14 @@ void fn_80063E64(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
             break;
         }
         if (fn_80027348() == 0) {
-            fn_8005F254(arg0, arg1, (s32)pv, arg2 * 0x32, arg3, arg4, var_r31, 0, lbl_80195704[0]);
+            AddVariableShotDebrisEffectTimed4(arg0, arg1, (s32)pv, arg2 * 0x32, arg3, arg4, var_r31, 0, lbl_80195704[0]);
             return;
         }
-        fn_8005F254(arg0, arg1, (s32)pv, arg2 * 0x3C, arg3, arg4, var_r31, 0, lbl_80195708[0]);
+        AddVariableShotDebrisEffectTimed4(arg0, arg1, (s32)pv, arg2 * 0x3C, arg3, arg4, var_r31, 0, lbl_80195708[0]);
     }
 }
 
-void fn_80063F80(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
+void AddVariableShotDebrisEffectMtx3(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
     s32 var_r31;
     u8 temp_r0;
     void *temp_r9;
@@ -3038,14 +3038,14 @@ void fn_80063F80(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
             break;
         }
         if (fn_80027348() == 0) {
-            fn_8005F254(arg0, arg1, arg2, arg3 * 0x32, arg4, arg5, var_r31, 0, lbl_8019570C[0]);
+            AddVariableShotDebrisEffectTimed4(arg0, arg1, arg2, arg3 * 0x32, arg4, arg5, var_r31, 0, lbl_8019570C[0]);
             return;
         }
-        fn_8005F254(arg0, arg1, arg2, arg3 * 0x3C, arg4, arg5, var_r31, 0, lbl_80195710[0]);
+        AddVariableShotDebrisEffectTimed4(arg0, arg1, arg2, arg3 * 0x3C, arg4, arg5, var_r31, 0, lbl_80195710[0]);
     }
 }
 
-void fn_80064088(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY)
+void AddVariableShotDebrisEffectTimed(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY)
 {
     typedef s32 (*DebDispatch)(s32, s32, s32, s32, f32, s32, s32, s32, s32);
     struct numtx_s transform;
@@ -3079,12 +3079,12 @@ void fn_80064088(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angl
             amount = 30000;
             break;
         }
-        ((DebDispatch)fn_8005F254)(effect, arg1, (s32)offsetPtr, arg2, value,
+        ((DebDispatch)AddVariableShotDebrisEffectTimed4)(effect, arg1, (s32)offsetPtr, arg2, value,
                                   (s32)transformPtr, 0, amount, 0);
     }
 }
 
-void fn_800641F8(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY, s32 arg5)
+void AddVariableShotDebrisEffectTimed1(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angleY, s32 arg5)
 {
     typedef s32 (*DebDispatch)(s32, s32, s32, s32, f32, s32, s32, s32, s32);
     struct numtx_s transform;
@@ -3119,12 +3119,12 @@ void fn_800641F8(s32 effect, s32 arg1, s32 arg2, f32 value, s32 angleZ, s32 angl
             break;
         }
         /* The float occupies f1 independently of the integer arguments. */
-        ((DebDispatch)fn_8005F254)(effect, arg1, (s32)offsetPtr, arg2, value,
+        ((DebDispatch)AddVariableShotDebrisEffectTimed4)(effect, arg1, (s32)offsetPtr, arg2, value,
                                   (s32)transformPtr, arg5, amount, 0);
     }
 }
 
-void fn_8006436C(s32 effect, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 value)
+void AddVariableShotDebrisEffectTimed2(s32 effect, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 value)
 {
     struct nuvec_s offset;
     struct nuvec_s *offsetPtr = &offset;
@@ -3150,11 +3150,11 @@ void fn_8006436C(s32 effect, s32 arg1, s32 arg2, s32 arg3, s32 arg4, f32 value)
             amount = 30000;
             break;
         }
-        fn_8005F254(effect, arg1, (s32)offsetPtr, arg2, arg3, arg4, amount, 0, value);
+        AddVariableShotDebrisEffectTimed4(effect, arg1, (s32)offsetPtr, arg2, arg3, arg4, amount, 0, value);
     }
 }
 
-void fn_80064424(s8 *arg0, s32 arg1) {
+void DebReAlloc(s8 *arg0, s32 arg1) {
     s8 *t;
 
     t = *(s8 **)(*(s16 *)(arg0 + 0x102) * 4 + lbl_804083FC);
@@ -3175,11 +3175,11 @@ void fn_80064424(s8 *arg0, s32 arg1) {
     if (*(s16 *)(arg0 + 0x10C) == *(s16 *)(arg0 + 0x100)) {
         *(u16 *)(arg0 + 0x106) = *(u16 *)(arg0 + 0x10E);
     } else {
-        fn_8005DA6C(arg0);
+        DebReAlloc2(arg0);
     }
 }
 
-void fn_800644E4(s32 slot, s16 angleZ, s16 angleY)
+void DebrisOrientation(s32 slot, s16 angleZ, s16 angleY)
 {
     struct deb_transform_slot *effects;
     struct deb_transform_slot *effect;
@@ -3200,7 +3200,7 @@ void fn_800644E4(s32 slot, s16 angleZ, s16 angleY)
     }
 }
 
-void fn_800645CC(s32 slot, struct numtx_s *source)
+void DebrisOrientationMtx(s32 slot, struct numtx_s *source)
 {
     if (slot != -1) {
         struct deb_transform_slot *effect;
@@ -3216,7 +3216,7 @@ void fn_800645CC(s32 slot, struct numtx_s *source)
     }
 }
 
-void fn_80064670(s32 slot, struct numtx_s *source)
+void DebrisPosOrientationMtx(s32 slot, struct numtx_s *source)
 {
     if (slot != -1) {
         struct deb_transform_slot *effect;
@@ -3235,7 +3235,7 @@ void fn_80064670(s32 slot, struct numtx_s *source)
     }
 }
 
-void fn_80064730(s32 slot, s16 angleZ, s16 angleY, s16 angleX)
+void DebrisEmitterOrientation(s32 slot, s16 angleZ, s16 angleY, s16 angleX)
 {
     struct deb_transform_slot *effects;
     struct deb_transform_slot *effect;
@@ -3260,7 +3260,7 @@ void fn_80064730(s32 slot, s16 angleZ, s16 angleY, s16 angleX)
     }
 }
 
-void fn_80064830(s32 arg0, f32 farg0, f32 farg1, f32 farg2)
+void DebrisEmitterPos(s32 arg0, f32 farg0, f32 farg1, f32 farg2)
 {
   void *temp_r11;
   if (arg0 != (-1))
@@ -3271,7 +3271,7 @@ void fn_80064830(s32 arg0, f32 farg0, f32 farg1, f32 farg2)
   }
 }
 
-void fn_80064860(s32 arg0, s16 arg1, s16 arg2, f32 farg0, f32 farg1) {
+void DebrisReflectionOrientation(s32 arg0, s16 arg1, s16 arg2, f32 farg0, f32 farg1) {
     void *temp_r9;
 
     if (arg0 != -1) {
@@ -3283,11 +3283,11 @@ void fn_80064860(s32 arg0, s16 arg1, s16 arg2, f32 farg0, f32 farg1) {
     }
 }
 
-void fn_80064888(s32 arg0, f32 farg0) {
+void DebrisStartOffset(s32 arg0, f32 farg0) {
     fn_8005EF6C(lbl_80408404 + (arg0 * 0x2EC), farg0);
 }
 
-void fn_800648B4(s32 arg0, s32 arg1, s32 arg2, f32 farg0) {
+void DebrisSetTrigger(s32 arg0, s32 arg1, s32 arg2, f32 farg0) {
     void *temp_r9;
 
     if (arg0 != -1) {
@@ -3298,13 +3298,13 @@ void fn_800648B4(s32 arg0, s32 arg1, s32 arg2, f32 farg0) {
     }
 }
 
-void fn_800648D8(s32 arg0, s16 arg1) {
+void DebrisSetGroupID(s32 arg0, s16 arg1) {
     if (arg0 != -1) {
         (*(s16 *)((s8 *)(((arg0 * 0x2EC) + lbl_80408404)) + (0x270))) = arg1;
     }
 }
 
-void fn_800648F4(s32 arg0, s32 arg1) {
+void DebrisSetRoomID(s32 arg0, s32 arg1) {
     s32 room;
     s32 off;
     s8 *p;
@@ -3332,7 +3332,7 @@ void fn_8006497C(s32 a)
     lbl_8040840C = a;
 }
 
-void fn_80064984(void) {
+void DebrisDrawGlass(void) {
     s32 saved_reg_r31;
     s32 var_r9;
 
@@ -3343,7 +3343,7 @@ void fn_80064984(void) {
             var_r9 = 1;
         }
         if (var_r9 != 0) {
-            fn_80060F58(0, 2);
+            DebrisDraw(0, 2);
         }
         fn_80043F9C(saved_reg_r31);
         fn_800275E0(0);
@@ -3356,11 +3356,11 @@ void fn_800649FC(f32 x)
 }
 
 void fn_80064A04(char *arg0, s8 arg1) {
-    fn_800631DC(arg0, arg1, 0);
+    LookupDebrisEffectPageIgnore(arg0, arg1, 0);
 }
 
-s32 fn_80064A28(char *arg0) {
-    return fn_800631DC(arg0, 0, 0);
+s32 LookupDebrisEffect(char *arg0) {
+    return LookupDebrisEffectPageIgnore(arg0, 0, 0);
 }
 
 void fn_80064A50(s32 a)
@@ -3368,7 +3368,7 @@ void fn_80064A50(s32 a)
     lbl_804083DC = a;
 }
 
-f32 fn_80064A58(struct nuvec_s *arg0) {
+f32 CameraEmitterDistance(struct nuvec_s *arg0) {
     f32 d;
 
     if (lbl_804083DC != 0) {
@@ -3379,7 +3379,7 @@ f32 fn_80064A58(struct nuvec_s *arg0) {
     return d;
 }
 
-s32 fn_80064A94(s32 arg0, f32 farg0, f32 farg1) {
+s32 DebrisTorusCollisionCheckScaleY(s32 arg0, f32 farg0, f32 farg1) {
     s32 var_r30;
     s32 var_r31;
 
@@ -3387,7 +3387,7 @@ s32 fn_80064A94(s32 arg0, f32 farg0, f32 farg1) {
     if (var_r30 < (s32) lbl_8040AEA4) {
         var_r31 = 0;
 loop_2:
-        if (((*(s32 *)((s8 *)((var_r31 + lbl_8040AEA0)) + (4))) & 3) && (NuAnimCurveSetApplyToJointBasic(*(s32 *)(var_r31 + lbl_8040AEA0), arg0, farg0, farg1, 3) != 0)) {
+        if (((*(s32 *)((s8 *)((var_r31 + lbl_8040AEA0)) + (4))) & 3) && (DebrisSingleTorusCollisionCheckScaleYFlag(*(s32 *)(var_r31 + lbl_8040AEA0), arg0, farg0, farg1, 3) != 0)) {
             return *(s32 *)(var_r31 + lbl_8040AEA0);
         }
         var_r30 += 1;
@@ -3401,7 +3401,7 @@ block_6:
     return -1;
 }
 
-s32 fn_80064B40(s32 arg0, f32 farg0, f32 farg1) {
+s32 DebrisCollisionCheckScaleY(s32 arg0, f32 farg0, f32 farg1) {
     s32 var_r30;
     s32 var_r31;
 
@@ -3409,7 +3409,7 @@ s32 fn_80064B40(s32 arg0, f32 farg0, f32 farg1) {
     if (var_r30 < (s32) lbl_8040AEA8) {
         var_r31 = 0;
 loop_2:
-        if (((*(s32 *)((s8 *)((var_r31 + lbl_8040AE9C)) + (4))) & 3) && (fn_80063834(*(s32 *)(var_r31 + lbl_8040AE9C), arg0, farg0, farg1, 3) != 0)) {
+        if (((*(s32 *)((s8 *)((var_r31 + lbl_8040AE9C)) + (4))) & 3) && (DebrisSingleCollisionCheckScaleYFlag(*(s32 *)(var_r31 + lbl_8040AE9C), arg0, farg0, farg1, 3) != 0)) {
             return *(s32 *)(var_r31 + lbl_8040AE9C);
         }
         var_r30 += 1;
@@ -3428,7 +3428,7 @@ void fn_80064BEC(s32 a)
     lbl_80408410 = a;
 }
 
-void **fn_80064BF4(s32 arg0) {
+void **FindDebrisEffectStack(s32 arg0) {
     s32 i;
     void **pp;
 
@@ -3444,7 +3444,7 @@ void **fn_80064BF4(s32 arg0) {
     return NULL;
 }
 
-void fn_80064C54(void *arg0, void **arg1)
+void RemoveDebrisEffectFromStack(void *arg0, void **arg1)
 {
   void *temp_r9;
   void *temp_r9_2;

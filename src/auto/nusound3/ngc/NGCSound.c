@@ -239,7 +239,7 @@ void fn_800456D8(void) {
     AXSetMode(0);
 }
 
-void (*fn_8000995C(char *, s32))(char *, ...);
+void (*NuWarningProlog(char *, s32))(char *, ...);
 
 void fn_80045F70(s32 arg0) {
     struct ngcsound_voice_s *voice;
@@ -253,16 +253,16 @@ void fn_80045F70(s32 arg0) {
         if (voice->voice == (void *)arg0) {
             voice->state = 0;
             voice->voice = 0;
-            fn_8000995C(ngcsound_file, 0x16B)("VOICE %d DROPPED\n", index);
+            NuWarningProlog(ngcsound_file, 0x16B)("VOICE %d DROPPED\n", index);
             if (count++ != 0) {
-                fn_8000995C(ngcsound_file, 0x16F)(" DROPPED MORE THAN ONE VOICE INSTANCE !");
+                NuWarningProlog(ngcsound_file, 0x16F)(" DROPPED MORE THAN ONE VOICE INSTANCE !");
             }
         }
         index += 1;
         voice++;
     } while (index <= 0x3F);
     if (count == 0) {
-        fn_8000995C(ngcsound_file, 0x174)("DROPPED VOICE NOT FOUND - THIS IS VERY BAD.\n");
+        NuWarningProlog(ngcsound_file, 0x174)("DROPPED VOICE NOT FOUND - THIS IS VERY BAD.\n");
     }
 }
 
@@ -287,12 +287,12 @@ struct ngcsound_dsp_hdr_s {
 };
 
 u32 strlen(const char *);
-s32 fn_80009324(void *, char *);
-s32 fn_80009408(void *, s32, void **, s32 *);
+s32 NuFilePakGetItem(void *, char *);
+s32 NuFilePakGetItemInfo(void *, s32, void **, s32 *);
 s32 NuFileOpen(char *, s32);
-s32 NuFileClose(char *);
+s32 NuFileSize(char *);
 s32 NuFileRead(s32, void *, s32);
-void fn_80005764(s32);
+void NuFileClose(s32);
 extern void *lbl_80408710;
 
 static inline void NGCSound_ARQUploadEx(void *src, u32 dst, u32 len) {
@@ -314,20 +314,20 @@ void fn_800457D4(char *filename, s32 index) {
 
     memset(&req0, 0, 0x20);
     if (index > 0x400) {
-        fn_80009948(ngcsound_file, 0x1E4)("Not enough space for SFX\n");
+        NuErrorProlog(ngcsound_file, 0x1E4)("Not enough space for SFX\n");
     }
     i = strlen(filename);
     filename[i - 3] = 'd';
     filename[i - 2] = 's';
     filename[i - 1] = 'p';
     if (lbl_80408710 != NULL) {
-        s32 entry = fn_80009324(lbl_80408710, filename);
+        s32 entry = NuFilePakGetItem(lbl_80408710, filename);
         u32 size;
         if (entry == 0) {
-            fn_8000995C(ngcsound_file, 0x1F5)("Missing PAK file entry <%s>\n", filename);
+            NuWarningProlog(ngcsound_file, 0x1F5)("Missing PAK file entry <%s>\n", filename);
             return;
         }
-        fn_80009408(lbl_80408710, entry, &pakData, NULL);
+        NuFilePakGetItemInfo(lbl_80408710, entry, &pakData, NULL);
         hdr = *(struct ngcsound_dsp_hdr_s *)pakData;
         size = ((hdr.numNibbles + 0x3f) >> 1) & ~0x1f;
         lbl_80299C20[index].aramAddr = lbl_804082A4;
@@ -337,8 +337,8 @@ void fn_800457D4(char *filename, s32 index) {
     } else {
         s32 fh = NuFileOpen(filename, 0);
         u32 size;
-        if (NuFileClose(filename) < 0) {
-            fn_8000995C(ngcsound_file, 0x20F)("WARNING! File size is less than zero <%s>\n", filename);
+        if (NuFileSize(filename) < 0) {
+            NuWarningProlog(ngcsound_file, 0x20F)("WARNING! File size is less than zero <%s>\n", filename);
             return;
         }
         NuFileRead(fh, &hdr, 0x60);
@@ -346,7 +346,7 @@ void fn_800457D4(char *filename, s32 index) {
         size = ((hdr.numNibbles + 0x3f) >> 1) & ~0x1f;
         lbl_80299C20[index].aramSize = size;
         NuFileRead(fh, (void *)lbl_80299C20[index].aramAddr, size);
-        fn_80005764(fh);
+        NuFileClose(fh);
         lbl_804082A4 += lbl_80299C20[index].aramSize;
     }
 

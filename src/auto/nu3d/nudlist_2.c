@@ -699,7 +699,7 @@ void fn_8000F840(void *arg0) {
     (*(s32 *)((s8 *)(arg0) + (0x28))) = var_r0;
 }
 
-void (*fn_8000995C(char *, s32))(char *, ...);
+void (*NuWarningProlog(char *, s32))(char *, ...);
 void fn_8002DC74(void *);
 void fn_80011214(void *, void *);
 void fn_8002C324();
@@ -737,7 +737,7 @@ void fn_80011864(u8 *arg0) {
     s32 i;
 
     if (*(u32 *)(arg0 + 0x74) & 0x20000000) {
-        fn_8000995C(lbl_8018F3E0, 0x9F2)(lbl_8018F59C);
+        NuWarningProlog(lbl_8018F3E0, 0x9F2)(lbl_8018F59C);
         return;
     }
 
@@ -1073,7 +1073,7 @@ void fn_80012AB4(struct numtl_s* material)
     struct nudlist_state_s* state = &lbl_801B0F88;
     fn_8000A834(state->mutex);
     if (state->insertCount == 64) {
-        fn_80009948(lbl_8018F3E0, 0x3ef)(lbl_8018F40C);
+        NuErrorProlog(lbl_8018F3E0, 0x3ef)(lbl_8018F40C);
     } else {
         state->inserts[state->insertCount] = material;
         state->insertCount++;
@@ -1104,7 +1104,7 @@ void fn_80012B44(struct numtl_s* material)
     /* Preserve the retail unlock block and GCC loop notes for allocation. */
     do {
         if ((count = state->deleteCount) == 64) {
-            fn_80009948(lbl_8018F3E0, 0x420)(lbl_8018F438);
+            NuErrorProlog(lbl_8018F3E0, 0x420)(lbl_8018F438);
 unlock:
             fn_8000A86C(state->mutex);
             return;
@@ -1177,7 +1177,7 @@ static const u32 unk_8018F1F4[456] = {
 };
 
 extern void NuStrCat(char *, char *);
-extern s32 (*fn_80009970(char *, s32))();
+extern s32 (*NuDebugMsgProlog(char *, s32))();
 extern void fn_8002C240(u8 *, s32);
 extern s32 fn_8002C244(u8 *, char *);
 extern int sprintf(char *, const char *, ...);
@@ -1287,7 +1287,7 @@ s32 fn_80011EC4(u8 *arg0, s32 arg1, s32 arg2, s32 *arg3, s32 arg4) {
                 fn_8001C00C(lbl_8018F844);
             }
         } else {
-            fn_80009970(lbl_8018F3E0, 0xBD3)(buf);
+            NuDebugMsgProlog(lbl_8018F3E0, 0xBD3)(buf);
         }
     }
     if (arg4 != 0) {
@@ -1490,7 +1490,7 @@ void fn_80010EF8(struct Fn80010EF8Scene *arg0)
 
     fn_8000A834(mgr->mutex);
     if (mgr->count > 0xFF) {
-        fn_80009948(lbl_8018F3E0, 0x76E)(lbl_8018F50C);
+        NuErrorProlog(lbl_8018F3E0, 0x76E)(lbl_8018F50C);
     }
     mgr->scenes[mgr->count++] = arg0;
     fn_8000F8A8((u8 *)arg0, 1);

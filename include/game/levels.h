@@ -9,7 +9,7 @@
 #include "numath/numath.h"
 
 /* Nu2 game-scene spline: points are `ptsize` bytes apart, x/y/z first.
- * Consumers: the fn_800CCDE4 family (`lha 0x2`, `lwz 0x8`, `lfsx pts+ptsize`). */
+ * Consumers: the GunganBAlwaysUpdate family (`lha 0x2`, `lwz 0x8`, `lfsx pts+ptsize`). */
 struct nugspline_s {
     u8 pad0[2];
     s16 ptsize;
@@ -33,7 +33,7 @@ struct NULEVELINFO_s {
     u8 pad8[0x41 - 8];
     u8 mipmapMode;                /* ConfigureLevelBeforeLoad */
     u8 pad42[4];
-    s16 unk46;                    /* fn_8010CCA0 stores a level table index */
+    s16 unk46;                    /* LC_other_level stores a level table index */
 };
 
 struct nugscn_s;
@@ -55,7 +55,7 @@ struct CHRISMINIRUNNER_s {
 /* Object behind the lbl_80409410 pointer (also read by pickups, obstacle and turret). */
 struct lbl_80409410_s {
     u8 pad0[0x184];
-    void *creditBuffer;           /* passed by address to CreditBufferAlloc */
+    void *creditBuffer;           /* passed by address to LoadCredits */
     void *creditBufferEnd;
     s32 configSize;               /* tested before parsing level configuration */
     u8 pad190[8];
@@ -65,29 +65,29 @@ struct lbl_80409410_s {
     struct NULEVELINFO_s *unk1A8;
     void *unk1AC;                 /* episode_s; also s32 at +0x18/+0x1C, pointer at +0x40 */
     u8 pad1B0[4];
-    struct NUTURRETMASK_s *unk1B4; /* fn_8014093C records turret flags here */
-    s32 unk1B8;                   /* first argument of fn_800958F8 (Maul_A) */
-    s32 unk1BC;                   /* first argument of fn_8010B780 (Maul_A) */
+    struct NUTURRETMASK_s *unk1B4; /* StoreProgressTurrets records turret flags here */
+    s32 unk1B8;                   /* first argument of AddGameDebris (Maul_A) */
+    s32 unk1BC;                   /* first argument of AddPartDebris (Maul_A) */
     s32 unk1C0;                   /* scene handle: first argument of NuSpecialFind */
     u8 pad1C4[0x208 - 0x1C4];
-    struct CHRISMINIKIT_s miniKit; /* LoadMiniKit and fn_80141CD8 */
-    struct CHRISMINIRUNNER_s miniRunner; /* fn_80141958 and fn_80141D20 */
+    struct CHRISMINIKIT_s miniKit; /* LoadMiniKit and DestroyMiniKit */
+    struct CHRISMINIRUNNER_s miniRunner; /* LoadSuperKit and DestroySuperKit */
     u8 pad21C[0x240 - 0x21C];
     struct lbl_80409410_240_s *unk240;
     s32 unk244;
     u8 pad248[0x2DC - 0x248];
-    struct CHRISLEVELENTRY_s **unk2DC; /* fn_80145F18 updates entry 0 at +0x6C */
+    struct CHRISLEVELENTRY_s **unk2DC; /* ProcessCurrentSpeed updates entry 0 at +0x6C */
     u8 pad2E0[0x2E8 - 0x2E0];
     s32 unk2E8;                   /* first argument of AIPathFindLocator */
     u8 pad2EC[0x578 - 0x2EC];
     struct NUTURRET_s *turrets;
     u8 pad57C[0x1974 - 0x57C];
-    struct nugspline_s *unk1974;  /* fn_800CCDE4 family */
+    struct nugspline_s *unk1974;  /* GunganBAlwaysUpdate family */
     u8 pad1978[8];
-    s32 unk1980; /* fn_80146018 selects space-level state */
-    struct CHRISLEVELDATA_s *unk1984; /* fn_80145F18 and ProcessSpaceLevel */
+    s32 unk1980; /* GrabMem selects space-level state */
+    struct CHRISLEVELDATA_s *unk1984; /* ProcessCurrentSpeed and ProcessSpaceLevel */
     u8 pad1988[4];
-    void *unk198C; /* fn_80146018 allocates space-level state */
+    void *unk198C; /* GrabMem allocates space-level state */
 };
 
 extern struct lbl_80409410_s *lbl_80409410;
@@ -123,7 +123,7 @@ struct nuhspecial_s {
     void *display;
 };
 
-/* fn_800130F4 is OpenSaga NuSpecialExistsFn and fn_8001384C NuSpecialGetInstAnim; the unit
+/* NuSpecialExists is OpenSaga NuSpecialExistsFn and NuSpecialGetInstAnim NuSpecialGetName; the unit
  * still declares both with older m2c prototypes, so callers cast them locally. */
 
 /* Current episode behind lbl_80409410->unk1AC: an entry of lbl_801DC088. Confirmed live
@@ -136,7 +136,7 @@ struct episode_s {
 };
 
 /* Resolved position on the sock (camera rail) system: OpenSaga SOCKPOSITION, 0x38 bytes
- * (fn_800AAC04's caller frames reserve 0x38). Confirmed live in Cruiser_E (dolphin.py,
+ * (AveragePlayerPos's caller frames reserve 0x38). Confirmed live in Cruiser_E (dolphin.py,
  * 2026-11-08): player objects keep one at +0x600; the active player read sock 2,
  * segment 0, ratio = distance = 0.287, midpoint beside the player's +0x6C position; an
  * inactive player reads sock -1. The level exit callbacks (level table +0x24) route on
@@ -159,8 +159,8 @@ struct sockposition_s {
 };
 
 /* creature.s: clears *pos (memset 0xC), averages the players into it with NuVecAdd and
- * NuVecScale; on success passes `out` to fn_80098190 (OpenSaga Players_AveragePos and
+ * NuVecScale; on success passes `out` to ComplexSockPosition (OpenSaga Players_AveragePos and
  * ComplexSockPosition), on failure stores -1 at out->sock. */
-s32 fn_800AAC04(struct nuvec_s *pos, struct sockposition_s *out);
+s32 AveragePlayerPos(struct nuvec_s *pos, struct sockposition_s *out);
 
 #endif

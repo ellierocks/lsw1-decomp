@@ -15,7 +15,7 @@ extern s32 lbl_80407AAC;
 
 void* memset(void* dst, s32 v, u32 n);
 u8 NuToUpper(u8 c);
-void (*fn_80009970(char* file, s32 line))();
+void (*NuDebugMsgProlog(char* file, s32 line))();
 
 /* Retail .rodata, in order: VuMath.h's stub strings (the include above), the file path and
  * the NuHexStringToI message, then fn_800077E8's literal pool, the strings of the functions
@@ -249,7 +249,7 @@ void NuStrCatW(u8* dst, u8* src, u8* extension, s32 capacity)
         }
         len = 0;
         while (*dst) { dst++; len++; }
-        if (len > capacity - 1) fn_80009948(lbl_8018D88C, 0x7b7)(lbl_8018DA50);
+        if (len > capacity - 1) NuErrorProlog(lbl_8018D88C, 0x7b7)(lbl_8018DA50);
     }
 }
 
@@ -475,7 +475,7 @@ s32 NuHexStringToI(u8* s)
         } else if ((u32)(c - 'A') <= 5) {
             value |= c - 'A' + 10;
         } else {
-            (*fn_80009970(lbl_8018D88C, 0x1E5))(str_NuHexStringToI_InvalidCharacter);
+            (*NuDebugMsgProlog(lbl_8018D88C, 0x1E5))(str_NuHexStringToI_InvalidCharacter);
             return 0;
         }
         s++;
@@ -578,7 +578,7 @@ u8* fn_800081CC(u16* dst, u8* src)
         c[2] = *src++;
         *dst = ((c[0] & 0xF) << 12) | ((c[1] & 0x3F) << 6) | (c[2] & 0x3F);
     } else {
-        (*fn_80009948(lbl_8018D88C, 0x5D5))(lbl_8018D910);
+        (*NuErrorProlog(lbl_8018D88C, 0x5D5))(lbl_8018D910);
     }
     return src;
 }

@@ -82,6 +82,6 @@ struct NUJOINTANIM_s {
     u8 flags;
 };
 
-f32 NuAnimCurve2CalcVal(struct nuanimcurve2_s* curves, struct nuanimtime_s* time, s32 type);
+f32 NuAnimCurve2CalcValEx(struct nuanimcurve2_s* curves, struct nuanimtime_s* time, s32 type);
 
 #endif

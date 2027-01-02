@@ -1,13 +1,13 @@
 #include "types.h"
 #include "nu3dx/nu3dx.h"
 
-/* Retail TU opens with the VuMath.h copy; keep the local fn_80009948 prototype. */
+/* Retail TU opens with the VuMath.h copy; keep the local NuErrorProlog prototype. */
 static const char unk_80191274[] = "../nu2api.legogc/numath/ngc/VuMath.h";
 static const char unk_8019129C[] = "VuMtxInitRot NOT fully implemented!";
 
 extern s32 lbl_80407D24;
 extern s32 lbl_80407D1C;
-extern void (*fn_80009948(char* file, s32 line))();
+extern void (*NuErrorProlog(char* file, s32 line))();
 extern void fn_80032CB4(struct numtl_s* mtl);
 extern void fn_80033EA4(struct numtl_s* mtl);
 extern void fn_80012B44(struct numtl_s* mtl);
@@ -123,7 +123,7 @@ struct numtl_s* fn_80024A34(s32 n, s32 plane, s32 flag)
         lbl_80407D1C++;
         last = mtl;
         if (++lbl_80407D24 > 99) {
-            fn_80009948("../nu2api.legogc/nu3d/ngc/ngc_obj/../numtl.c", 0x17A)("Too many materials taken from matpool");
+            NuErrorProlog("../nu2api.legogc/nu3d/ngc/ngc_obj/../numtl.c", 0x17A)("Too many materials taken from matpool");
         }
     }
     return mtl;
@@ -210,7 +210,7 @@ s32 NuMtlSetCurrentRenderPlane(u32 plane)
     s32 old;
 
     if (plane > 0x17) {
-        fn_80009948("../nu2api.legogc/nu3d/ngc/ngc_obj/../numtl.c", 0x3D9)("NuMtlSetCurrentRenderPlane out of range");
+        NuErrorProlog("../nu2api.legogc/nu3d/ngc/ngc_obj/../numtl.c", 0x3D9)("NuMtlSetCurrentRenderPlane out of range");
     }
     old = lbl_80407D20;
     lbl_80407D20 = plane;

@@ -24,7 +24,7 @@ Generated reports:
 ### Remaining High-Value Targets
 
 - `fn_8007CC34` references `Script`, `Source`, `Global`, and `Level`; likely a source/scope parsing helper.
-- `fn_8007C534`, `fn_8007C8A4`, and `fn_8007CAFC` sit immediately before the named parser functions and should be reviewed together with allocator state.
+- `xActions`, `fn_8007C8A4`, and `fn_8007CAFC` sit immediately before the named parser functions and should be reviewed together with allocator state.
 - Runtime handlers at `0x8012D8F8..0x8013C414` are still mostly unnamed; use `build/xrefs/script_handler_xrefs.txt` and call-site context before promoting names.
 
 

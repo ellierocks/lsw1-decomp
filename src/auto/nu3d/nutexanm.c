@@ -9,7 +9,7 @@ extern const char lbl_8018FCB8[];
 
 /* Texture animation types: CrashWOC DWARF (nutexanimprog_s, nutexanimenv_s) with the
  * OpenSaga additions (mask at 0x1B8, code at 0x1BA), both confirmed against the pfta*
- * handlers and fn_80015C88 below. */
+ * handlers and NuTexAnimEnvCreate below. */
 struct nutexanimprog_s {
     struct nutexanimprog_s *succ;   /* 0x000 */
     struct nutexanimprog_s *prev;   /* 0x004 */
@@ -99,7 +99,7 @@ extern s32 lbl_8040A30C;
 extern f32 lbl_8040A308;
 extern s16 lbl_8040A310;
 extern void NuStrCpy(char *dst, const char *src);
-extern void *(*fn_80009948(s32 *file, s32 line))(const char *fmt, ...);
+extern void *(*NuErrorProlog(s32 *file, s32 line))(const char *fmt, ...);
 /* Retail .rodata 0x8018FBD0..0x8018FCF0 (stripped/unmatched pool). */
 static const u32 unk_8018FBD0[72] = {
     0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
@@ -126,7 +126,7 @@ static inline s32 LabTabFind(char *name)
         }
     }
     if (lbl_8040A2F0 > 63) {
-        fn_80009948((s32 *)lbl_8018FC1C, 0x249)(lbl_8018FC88);
+        NuErrorProlog((s32 *)lbl_8018FC1C, 0x249)(lbl_8018FC88);
     }
     NuStrCpy(lbl_8020A558[lbl_8040A2F0++], name);
     return lbl_8040A2F0 - 1;
@@ -163,7 +163,7 @@ static inline s32 ParGetCCInline(void *fp)
         cc = 5;
         break;
     default:
-        fn_80009948((s32 *)lbl_8018FC1C, 0x22C)(lbl_8018FC64, (char *)fp + 0x30A, *(s32 *)((char *)fp + 0x50C));
+        NuErrorProlog((s32 *)lbl_8018FC1C, 0x22C)(lbl_8018FC64, (char *)fp + 0x30A, *(s32 *)((char *)fp + 0x50C));
         break;
     }
     return cc;
@@ -214,7 +214,7 @@ static inline s32 XDefLabTabFind(char *name)
         }
     }
     if (lbl_8040A2F4 > 255) {
-        fn_80009948((s32 *)lbl_8018FC1C, 0x25E)(lbl_8018FCB8);
+        NuErrorProlog((s32 *)lbl_8018FC1C, 0x25E)(lbl_8018FCB8);
     }
     NuStrCpy(lbl_8020AA98[lbl_8040A2F4++], name);
     return lbl_8040A2F4 - 1;
@@ -322,7 +322,7 @@ void fn_800143B8(void *fp)
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = d;
 }
 
-void fn_8001448C(void *fp)
+void pftaWait(void *fp)
 {
     s32 a = NuFParGetInt(fp);
     s32 b = NuFParGetInt(fp);
@@ -331,7 +331,7 @@ void fn_8001448C(void *fp)
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = (s32)((f32)b * 0.016666668f * 4096.0f);
 }
 
-void fn_8001459C(void *fp)
+void pftaRate(void *fp)
 {
     s32 a = NuFParGetInt(fp);
     s32 b = NuFParGetInt(fp);
@@ -417,7 +417,7 @@ void pftaUntiltex(void *fp)
 extern void (*lbl_80407B1C)(void);             /* critical section enter */
 extern void (*lbl_80407B20)(void);             /* critical section leave */
 
-void fn_80015BD0(void)
+void NuTexAnimProgSysInit(void)
 {
     s32 i;
 
@@ -449,7 +449,7 @@ struct nutexanimprog_s *NuTexAnimProgFind(char *name)
 }
 
 
-s32 fn_80015C88(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+s32 NuTexAnimEnvCreate(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     s32 var_r0;
     s32 var_r3;
 
@@ -501,7 +501,7 @@ void fn_80015D60(struct nutexanim_s *nta)
     }
 }
 
-void fn_80015DD0(struct nutexanim_s *nta)
+void NuTexAnimAddList(struct nutexanim_s *nta)
 {
     struct nutexanimlist_s *entry;
 
@@ -520,7 +520,7 @@ void fn_80015DD0(struct nutexanim_s *nta)
     lbl_80407B20();
 }
 
-void fn_80015E48(struct nutexanim_s *nta)
+void NuTexAnimRemoveList(struct nutexanim_s *nta)
 {
     struct nutexanimlist_s *cur;
 
@@ -584,7 +584,7 @@ void fn_80015F7C(void *fp)
     lbl_8040A2F8->mask = NuFParGetInt(fp);
 }
 
-void fn_80015FA4(void *fp)
+void pftaTex(void *fp)
 {
     s32 tex = NuFParGetInt(fp);
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = 0;
@@ -598,7 +598,7 @@ void fn_80016000(void *fp)
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = a;
 }
 
-void fn_8001605C(void *fp)
+void pftaTexAdj(void *fp)
 {
     s32 a = NuFParGetInt(fp);
     s32 b = NuFParGetInt(fp);
@@ -650,7 +650,7 @@ extern void *NuFParCreate(const char *fname);
 extern void NuFParPushCom(void *fp, void *comtab);
 extern s32 fn_80006398(void *fp);
 extern s32 NuWaterRender(void *fp);
-extern void NuMemAllocFn(void *fp);
+extern void NuFParDestroy(void *fp);
 extern u8 lbl_801B14E8[];
 
 struct nutexanimprog_load_s {
@@ -709,7 +709,7 @@ struct nutexanimprog_s *fn_80014EC0(const char *fname, variptr_t *buff, variptr_
         prog = p.prog;
         NuFParPushCom(fp, lbl_801B14E8);
         if ((u32)(prog + 1) >= end) {
-            fn_80009948((s32 *)lbl_8018FC1C, 0x366)(unk_8018FDB0, fname);
+            NuErrorProlog((s32 *)lbl_8018FC1C, 0x366)(unk_8018FDB0, fname);
         }
         if (prog != NULL) {
             for (i = 0; i < 32; i++) {
@@ -735,7 +735,7 @@ struct nutexanimprog_s *fn_80014EC0(const char *fname, variptr_t *buff, variptr_
                 }
             }
             if ((u32)&prog->code[prog->eop] >= end) {
-                fn_80009948((s32 *)lbl_8018FC1C, 0x37A)(unk_8018FDB0, fname);
+                NuErrorProlog((s32 *)lbl_8018FC1C, 0x37A)(unk_8018FDB0, fname);
             }
         }
         tmp = (u32)&p.prog->code[p.prog->eop];
@@ -743,7 +743,7 @@ struct nutexanimprog_s *fn_80014EC0(const char *fname, variptr_t *buff, variptr_
         if (buff != NULL) {
             buff->intaddr = tmp;
         }
-        NuMemAllocFn(fp);
+        NuFParDestroy(fp);
         fn_80014274((struct nutexanimprog_s *)prog);
         prog->succ = (struct nutexanimprog_load_s *)lbl_80407BF0;
         if (lbl_80407BF0 != NULL) {

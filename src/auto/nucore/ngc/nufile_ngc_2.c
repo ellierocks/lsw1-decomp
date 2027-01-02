@@ -1,6 +1,6 @@
 #include "nucore/ngc/nufile_ngc.h"
 
-extern void (*fn_80009948(char* file, s32 line))(char* fmt, ...);
+extern void (*NuErrorProlog(char* file, s32 line))(char* fmt, ...);
 extern char lbl_8018E304[];
 extern char lbl_8018E3E0[];
 
@@ -26,13 +26,13 @@ s32 fn_8000A40C(char* path)
     struct nudir_s* dir = alloc_dir();
     s32 result;
     if (!dir) {
-        fn_80009948(lbl_8018E304, 0x3cc)(lbl_8018E40C);
+        NuErrorProlog(lbl_8018E304, 0x3cc)(lbl_8018E40C);
         return -1;
     }
     if (!DVDOpenDir(path, &dir->dir)) {
         result = dir->index;
     } else {
-        fn_80009948(lbl_8018E304, 0x3d6)(lbl_8018E430, path);
+        NuErrorProlog(lbl_8018E304, 0x3d6)(lbl_8018E430, path);
         dir->available = 1;
         result = -1;
     }
@@ -65,6 +65,6 @@ void NuTexCreate(s32 device)
 
 s32 fn_8000A604(void)
 {
-    fn_80009948(lbl_8018E304, 0x38b)(lbl_8018E3E0);
+    NuErrorProlog(lbl_8018E304, 0x38b)(lbl_8018E3E0);
     return -1;
 }

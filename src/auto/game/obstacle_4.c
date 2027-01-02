@@ -112,11 +112,11 @@ s32 ResetCode(u8 *obj);
 
 extern f32 lbl_801A9A14[];
 
-s32 fn_80074934(void *);
+s32 NewPartRotation(void *);
 
 s32 ParticlesPerFrame(f32, f32);
 
-s32 fn_80095A44(s32, s32, s32, s32, void *);
+s32 AddGameDebrisMom(s32, s32, s32, s32, void *);
 
 s32 fn_800A5C64();
 
@@ -126,7 +126,7 @@ extern f32 lbl_80408E9C;
 
 s32 fn_800A5C64(void *);
 
-s32 fn_800F8414(void *, s32, s32);
+s32 MoveAnim_Manage(void *, s32, s32);
 
 extern f32 lbl_801A9AB4[];
 
@@ -158,19 +158,19 @@ extern f32 lbl_801A9648[];
 
 extern f32 lbl_8040987C;
 
-s32 fn_800F8618();
+s32 MoveAnim_Check();
 
 extern f32 lbl_801A9AC4[];
 
-s32 fn_800F8618();
+s32 MoveAnim_Check();
 
 extern f32 lbl_801A9AD4[];
 
-s32 fn_800F8618();
+s32 MoveAnim_Check();
 
 extern f32 lbl_801A9AD8[];
 
-s32 fn_800F8618();
+s32 MoveAnim_Check();
 
 extern f32 lbl_801A9ADC[];
 
@@ -182,15 +182,15 @@ extern s32 lbl_801A9998[];
 
 extern f32 lbl_801A9AF0[];
 
-s32 fn_800F8618();
+s32 MoveAnim_Check();
 
 extern f32 lbl_801A9ACC[];
 
 void fn_8006DCD4(s32 *, void *);
 
-s32 fn_800957E0(f32, f32);
+s32 ParticlesPerSecond(f32, f32);
 
-s32 fn_800959D4(s32, s32, void *, s32, s32, u16, void *);
+s32 AddGameDebrisRot(s32, s32, void *, s32, s32, u16, void *);
 
 extern s32 lbl_801A965C[];
 
@@ -200,13 +200,13 @@ extern f32 lbl_80409884;
 
 s32 fn_800A5C64(void *);
 
-s32 fn_800F8414(void *, s32, s32);
+s32 MoveAnim_Manage(void *, s32, s32);
 
-s32 fn_800F8618(void *);
+s32 MoveAnim_Check(void *);
 
-void fn_800FB024(void *);
+void JumpAnimCode(void *);
 
-s32 fn_800FB26C(void *);
+s32 LandAnimCode(void *);
 
 extern f32 lbl_801A96F4[];
 
@@ -220,7 +220,7 @@ s32 fn_8006DD1C(s32 *, void *, f32);
 
 s32 ParticlesPerFrame(f32, f32);
 
-s32 fn_800959D4(s32, s32, void *, s32, s32, u16, void *);
+s32 AddGameDebrisRot(s32, s32, void *, s32, s32, u16, void *);
 
 extern s32 lbl_801A9720[];
 
@@ -238,9 +238,9 @@ extern f32 lbl_80408E9C;
 
 s32 fn_800A5C64(void *);
 
-s32 fn_800F8414(void *, s32, s32);
+s32 MoveAnim_Manage(void *, s32, s32);
 
-s32 fn_800F8618(void *);
+s32 MoveAnim_Check(void *);
 
 extern f32 lbl_801A974C[];
 
@@ -250,13 +250,13 @@ extern u8 *const lbl_80409740;
 
 s32 fn_800A5C64(void *);
 
-s32 fn_800F8414(void *, s32, s32);
+s32 MoveAnim_Manage(void *, s32, s32);
 
-s32 fn_800F8618(void *);
+s32 MoveAnim_Check(void *);
 
-void fn_800FB024(void *);
+void JumpAnimCode(void *);
 
-s32 fn_800FB26C(void *);
+s32 LandAnimCode(void *);
 
 extern f32 lbl_801A97B4[];
 
@@ -266,13 +266,13 @@ extern u8 *const lbl_80409740;
 
 s32 fn_800A5C64(void *);
 
-s32 fn_800F8414(void *, s32, s32);
+s32 MoveAnim_Manage(void *, s32, s32);
 
-s32 fn_800F8618(void *);
+s32 MoveAnim_Check(void *);
 
-void fn_800FB024(void *);
+void JumpAnimCode(void *);
 
-s32 fn_800FB26C(void *);
+s32 LandAnimCode(void *);
 
 extern f32 lbl_801A9994[];
 
@@ -280,7 +280,7 @@ extern f32 lbl_80408E9C;
 
 extern u8 *const lbl_80409740;
 
-void fn_800B00B8(void *, f32, f32);
+void BlendGameCamera(void *, f32, f32);
 
 extern char MenuHeader[];
 
@@ -298,19 +298,19 @@ extern f32 lbl_8040AFE8;
 
 f32 AnimDuration(s16, s32, f32, f32, s32);
 
-void fn_80095558(void *, s32);
+void ResetAnimPacket(void *, s32);
 
 extern f32 lbl_801A9A58[];
 
 f32 AnimDuration(s16, s32, f32, f32, s32);
 
-void fn_80095558(void *, s32);
+void ResetAnimPacket(void *, s32);
 
 extern f32 lbl_801A9A5C[];
 
 s32 ObjHitObj(s32, void *, s32);
 
-s32 fn_800D4EC8(void *, f32);
+s32 TakeHitRumble(void *, f32);
 
 extern f32 lbl_801A9A60[];
 
@@ -318,7 +318,7 @@ extern f32 lbl_801A9A64[];
 
 extern const f32 lbl_80409890;
 
-s32 fn_800958F8(s32, s32, s32);
+s32 AddGameDebris(s32, s32, s32);
 
 void NewRumbleAllPlayers(f32, f32);
 
@@ -336,7 +336,7 @@ extern f32 lbl_801A9A90[];
 
 s32 fn_800A5C64(void *);
 
-s32 fn_800F8414(void *, s32, s32);
+s32 MoveAnim_Manage(void *, s32, s32);
 
 extern f32 lbl_801A9AC0[];
 
@@ -356,17 +356,17 @@ s32 ResetCode(u8 *obj);
 
 s32 ForceCode(void *, s32, s32, s32, s32);
 
-s32 fn_800F99D4(void *, s32, s32, s32, s32, s32);
+s32 ShootCode(void *, s32, s32, s32, s32, s32);
 
-s32 fn_800FB6B0(void *);
+s32 HeadMovement(void *);
 
-s32 fn_800FBB08(void *);
+s32 HeadMovement2(void *);
 
 extern f32 lbl_801A9970[];
 
 extern f32 lbl_80408E9C;
 
-s32 Menu_ResetStack();
+s32 MenuReset();
 
 extern s32 lbl_801A5890[];
 
@@ -446,7 +446,7 @@ s32 ResetCode(u8 *obj);
 
 s32 ForceCode(void *, s32, s32, s32, s32);
 
-s32 fn_800F99D4(void *, s32, s32, s32, s32, s32);
+s32 ShootCode(void *, s32, s32, s32, s32, s32);
 
 extern f32 lbl_801A9AC8[];
 
@@ -466,11 +466,11 @@ void fn_80007610(struct nulist_s *, struct nulnode_s *);
 
 struct socksys_b_s;
 
-struct socksys_b_s *fn_80095630(struct socksys_b_s *, s32, s32, s32);
+struct socksys_b_s *AnimPlaying(struct socksys_b_s *, s32, s32, s32);
 
 s32 ForcedBackCode(void *);
 
-void fn_801044F0(void *);
+void SetProtocolDroidDeactivatedAction(void *);
 
 extern f32 lbl_801A9924[];
 
@@ -482,7 +482,7 @@ extern f32 lbl_801A9758[];
 
 extern f32 lbl_801A995C[];
 
-s32 fn_800956C0(void *);
+s32 CurrentAnim(void *);
 
 extern const f32 lbl_801A9108[];
 
@@ -514,7 +514,7 @@ extern s32 lbl_801A5F0C[];
 
 extern f32 lbl_801A5F18[];
 
-s32 fn_800956C0(void *);
+s32 CurrentAnim(void *);
 
 extern const s32 lbl_801A95B8[];
 
@@ -524,7 +524,7 @@ extern const f32 lbl_801A95D0[];
 
 extern const f32 lbl_801A95D4[];
 
-s32 fn_800956C0(void *);
+s32 CurrentAnim(void *);
 
 extern s32 lbl_801A95D8[];
 
@@ -534,21 +534,21 @@ extern f32 lbl_801A95E8[];
 
 extern f32 lbl_801A95EC[];
 
-s32 fn_800ABA78(void *);
+s32 ClearPlayerContext(void *);
 
 s32 NewRumble(s32, f32);
 
-s32 fn_800B9ED4();
+s32 qrand();
 
 s32 KillRumble(void *);
 
-s32 fn_800D99AC();
+s32 CurrentHintId();
 
 s32 CancelHint();
 
 void SetHeadTarget(void *, void *, s32, f32, f32, f32);
 
-s32 fn_801261FC(void *, s32);
+s32 ReleaseForce(void *, s32);
 
 extern f32 lbl_801A93D0[];
 
@@ -572,7 +572,7 @@ struct Fn80103680Vec {
     s32 x, y, z;
 };
 
-s32 fn_800EC68C(void *, void *);
+s32 TagCode(void *, void *);
 
 struct Fn800EC9B8Flags {
     u32 pad : 7;
@@ -609,7 +609,7 @@ struct Fn80105194Self {
     struct Fn80105194Entry entries[1]; /* 0xA8 */
 };
 
-s32 fn_80108DA8(void *, s32);
+s32 ObstacleChainPhase(void *, s32);
 
 struct Fn8010443CEntry {
     u8 *instance;
@@ -737,7 +737,7 @@ extern struct Fn800DF1ACData lbl_801DCF5C;
 
 extern s32 lbl_8040B1F0;
 
-s32 fn_8007BC74(s32, s32, s32, s32, s32);
+s32 LoadGameFont(s32, s32, s32, s32, s32);
 
 extern s32 lbl_80408C98;
 
@@ -758,7 +758,7 @@ struct Fn800E6338Entry {
 
 extern s32 lbl_8040A718;
 
-void fn_80013200(void *, s32);
+void NuSpecialSetVisibility(void *, s32);
 
 s32 RotDiff(s32, s32);
 
@@ -819,7 +819,7 @@ extern u8 lbl_801D5988[];
 
 void NuVecRotateY(f32 *, void *, s32);
 
-s32 fn_800B9ED4();
+s32 qrand();
 
 typedef struct Fn801034C4Entry { u8 pad[0x10]; } Fn801034C4Entry;
 
@@ -831,13 +831,13 @@ extern Fn801034C4Entry *lbl_804097DC;
 
 extern Fn801034C4Entry lbl_801DCB5C[];
 
-Fn801034C4Entry *fn_800D9878(s32);
+Fn801034C4Entry *FindHint(s32);
 
-void fn_800D875C(s32, s32);
+void SetHint(s32, s32);
 
 s32 PauseMenu_HandleEntry1(const char *);
 
-void fn_800AB428(s32, s32, s32);
+void RememberPlayerIDs(s32, s32, s32);
 
 void fn_80044FD4(void);
 
@@ -880,11 +880,11 @@ void NuStrUpr(char *, char *);
 
 u16 SeekRot(u16, u16, f32);
 
-f32 *fn_800ABA50(void *);
+f32 *PlayerStartPos(void *);
 
 typedef struct { u8 pad0[0x78]; f32 x78; f32 x7C; f32 x80; u8 pad84[0xF3C - 0x84]; f32 xF3C; f32 xF40; f32 xF44; } Fn800EA4B4Obj;
 
-void *fn_8008F0C8(void *, void *, s32);
+void *AISysBufferAlloc(void *, void *, s32);
 
 typedef struct Fn8010439CEntry {
     void *obj;
@@ -901,9 +901,9 @@ typedef struct Fn8010439CList {
 
 extern Fn8010439CList lbl_802E1D1C;
 
-void fn_800136CC(void *, f32 *, void *);
+void NuSpecialGetRadius(void *, f32 *, void *);
 
-void *fn_800133FC(void *);
+void *NuSpecialGetDrawMtx(void *);
 
 void NuVecMtxTransform(f32 *, f32 *, void *);
 
@@ -919,7 +919,7 @@ void ResetPlayerContexts(void *);
 
 extern f32 lbl_804097BC;
 
-s32 fn_800130F4(void *);
+s32 NuSpecialExists(void *);
 
 void fn_8000DC80(void *, f32 *);
 
@@ -927,19 +927,19 @@ void NuMtxPreScale(void *, f32 *);
 
 extern f32 lbl_8040904C;
 
-void fn_800AFF58(char *);
+void ResetGameCamera(char *);
 
-void *fn_80013380(void *);
+void *NuSpecialGetDrawPos(void *);
 
-void fn_800B01C4(void *, void *, f32, f32, f32, f32, s32, s32);
+void GameCameraMakeMiniCut2(void *, void *, f32, f32, f32, f32, s32, s32);
 
-void fn_800B0120(void *, s32, f32, f32, f32, f32);
+void GameCameraMakeMiniCut(void *, s32, f32, f32, f32, f32);
 
 extern f32 lbl_80409878;
 
 extern f32 lbl_80409874;
 
-s32 fn_800AC020(s32, f32);
+s32 NewBuzz(s32, f32);
 
 extern s32 lbl_801A9620[];
 
@@ -949,11 +949,11 @@ extern f32 lbl_801A9478[];
 
 extern f32 lbl_801A947C[];
 
-s32 fn_800B9ED4(void);
+s32 qrand(void);
 
 void GameObjectNearFloor(void *, void *);
 
-void fn_80071D08(s32, s32);
+void rtlDynamicEnable(s32, s32);
 
 extern const f32 lbl_801A8E40[];
 
@@ -975,7 +975,7 @@ extern f32 lbl_8040A72C;
 
 extern s32 lbl_8040B058;
 
-s32 fn_800BA1E8(void *);
+s32 StartHGobjAnim(void *);
 
 void fn_800D4E70(void *);
 
@@ -985,7 +985,7 @@ struct TrigVec { s32 x, y, z; };
 
 struct TrigEntry { u8 pad0[0x10]; struct TrigVec pos; u8 pad1C[0x14]; u8 flags; u8 hit; u8 pad32[2]; };
 
-void fn_800FAE64(u8 *, s32);
+void CommunicateCode(u8 *, s32);
 
 extern f32 lbl_801A9744[];
 
@@ -1020,9 +1020,9 @@ struct ObstacleSfxList {
 
 extern struct ObstacleSfxPosition lbl_801B0ECC;
 
-s32 fn_800E4DF4(void);
+s32 ProcessMusicSpecialChanges(void);
 
-s32 fn_800E5454(void);
+s32 ProcessCutSpecialChanges(void);
 
 void fn_8006C9E0(s32);
 
@@ -1030,11 +1030,11 @@ void fn_8006D4F0(s32);
 
 s32 fn_8006E2C0(void);
 
-s32 fn_8006E2CC(void);
+s32 MusicSeeking(void);
 
-void fn_8006E328(void);
+void ResetPreSeek(void);
 
-void fn_8006E370(f32);
+void SetPreSeekStartPoint(f32);
 
 struct Fn800E5714Target {
     u8 pad0[0x28F];
@@ -1081,9 +1081,9 @@ f32 NuFmod(f32 value, f32 period);
 
 f32 NuSinApprox(s32 angle);
 
-void fn_8007AC80(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
+void Text3DEx(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
 
-void fn_800D93AC(f32, f32, f32, f32, f32, f32, u16, u16, u16, void *, s32);
+void DrawPanel3DObjectNoAlpha(f32, f32, f32, f32, f32, f32, u16, u16, u16, void *, s32);
 
 extern f32 lbl_803E8394[];
 
@@ -1101,7 +1101,7 @@ s32 NuStrLen(char *s);
 
 s32 NuStrCpy(char *, char *);
 
-void NuRndrGrassGobj(s32, s32, f32, f32, f32, f32);
+void DrawBuildUpBar(s32, s32, f32, f32, f32, f32);
 
 extern char lbl_801A59EC[];
 
@@ -1131,7 +1131,7 @@ extern f32 lbl_80409690;
 
 struct numem_req_s;
 
-void NuMemAllocFn(struct numem_req_s *);
+void NuFParDestroy(struct numem_req_s *);
 
 s32 fn_80006398(struct nufpar_s *);
 
@@ -1205,7 +1205,7 @@ extern char lbl_801E17A0[6][5];
 
 #include "game/gamemenu.h"
 
-void fn_800EC0A0(void *arg0);
+void TubeCode(void *arg0);
 
 extern char lbl_801A5A04[];
 
@@ -1263,11 +1263,11 @@ f32 NuCosApprox(s32);
 
 f32 NuSinApprox(s32);
 
-void fn_800D6968(s32, f32, f32, f32, s32, f32, f32, f32, s32);
+void DrawPlayerIcon(s32, f32, f32, f32, s32, f32, f32, f32, s32);
 
-s32 fn_800D6C50(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
+s32 DrawPlayerIconPrompts(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
 
-void fn_800DF6A0(s32, f32);
+void Map_DrawSelectModeMenu(s32, f32);
 
 extern f32 lbl_801A58D4[];
 
@@ -1329,7 +1329,7 @@ extern s32 lbl_8040AF10;
 
 struct socksys_list_s;
 
-f32 fn_800956DC(struct socksys_list_s *list, s32 item, s32 component);
+f32 AnimListFrame(struct socksys_list_s *list, s32 item, s32 component);
 
 extern s32 lbl_801A909C[];
 
@@ -1345,7 +1345,7 @@ extern s32 lbl_801A90A8[];
 
 extern s32 lbl_801A90BC[];
 
-u8 *fn_800ECC68(u8 *actor, s32 flags, f32 distanceLimit);
+u8 *PlayerOpponent(u8 *actor, s32 flags, f32 distanceLimit);
 
 extern f32 lbl_801A9098[];
 
@@ -1357,7 +1357,7 @@ f32 NuVecXZDist(void *, void *, void *);
 
 f32 NuFsqrt(f32);
 
-void fn_800D99C8(s32);
+void SetHintComplete(s32);
 
 #define ZIP_P(a) (*(u8 **)((a) + 0xEEC))
 
@@ -1367,9 +1367,9 @@ void NuVecScale(void *, void *, f32);
 
 void NuVecSub(void *, void *, void *);
 
-s32 fn_800BA2E8(void *, void *, s8, void *, s32, f32, f32);
+s32 AddExplosion(void *, void *, s8, void *, s32, f32, f32);
 
-extern s32 fn_800B836C[];
+extern s32 UpdateExplosion_Slam[];
 
 struct BigJumpFlags {
     u32 hi : 17;
@@ -1385,7 +1385,7 @@ u8 *FindLock(u8 *, s32);
 
 s32 OpenDoorObstacle(s32, u8 *, s32, s32, f32);
 
-s32 fn_800CC284(u8 *, s32);
+s32 IsCatagory(u8 *, s32);
 
 s32 fn_80107A6C(u8 *, s32);
 
@@ -1403,7 +1403,7 @@ extern const f32 lbl_801A95A0[];
 
 extern s32 lbl_801A9554[];
 
-f32 *fn_80095724(struct socksys_list_s *, s32);
+f32 *AnimListFrameArray(struct socksys_list_s *, s32);
 
 extern const f32 lbl_801A95AC[];
 
@@ -1417,7 +1417,7 @@ void DeactivatePlayer(void *, f32);
 
 s32 fn_8000ABDC(f32, f32);
 
-void *fn_800D5680(void *, s32, s32, s32, s32, s32, s32, f32, f32, f32);
+void *AddGameMessage(void *, s32, s32, s32, s32, s32, s32, f32, f32, f32);
 
 extern s32 lbl_801A9530[];
 
@@ -1439,7 +1439,7 @@ extern s32 lbl_803E0158[];
 
 extern u8 *lbl_8040AF5C;
 
-void fn_800EF000(u8 *, s32, s32, s32);
+void JetPackCode(u8 *, s32, s32, s32);
 
 extern s32 lbl_801A993C[];
 
@@ -1453,7 +1453,7 @@ extern f32 lbl_801A98D0[];
 
 extern const f32 lbl_801A98D4[];
 
-void fn_800AC058(s32, s32);
+void NewBuzzFrames(s32, s32);
 
 extern f32 lbl_801A98D8[];
 
@@ -1495,7 +1495,7 @@ static inline void UpdateMotionTimer(u8 *actor, s32 variant)
         trigger = pressed != 0 || (held != 0 && *(f32 *)((*(u8 **)(actor + 0xEEC)) + 0x6E0) <= zero);
         if (trigger) {
             one = 1;
-            fn_800AC058((*(s32 **)((*(u8 **)(actor + 0xEEC)) + 0x61C))[0], 1);
+            NewBuzzFrames((*(s32 **)((*(u8 **)(actor + 0xEEC)) + 0x61C))[0], 1);
             (*(u8 **)(actor + 0xEEC))[0x7BC] = one;
             (*(u8 **)(actor + 0xEEC))[0x7C5] = one;
             *(s32 *)(actor + 0xF24) |= 0x80000;
@@ -1673,7 +1673,7 @@ static inline void UpdateMotionTimers(u8 *actor, MotionTimerEntry entry)
     }
 
     ForcedBackCode(actor);
-    fn_800EC0A0(actor);
+    TubeCode(actor);
     if (entry == MOTION_KAADU || entry == MOTION_FN_80100C38 || entry == MOTION_FN_801013FC ||
         entry == MOTION_FN_800FE2A0) {
         return;
@@ -1682,7 +1682,7 @@ static inline void UpdateMotionTimers(u8 *actor, MotionTimerEntry entry)
     if (motion1B[0x7DF] == 0x1B) {
         animation = *(s16 *)(motion1B + 0x7A6);
         if ((*(s32 **)(*(u8 **)(actor + 0x60) + 0xC))[animation] == 0 ||
-            fn_80095630(actor + 8, animation, 1, 0) != 0) {
+            AnimPlaying(actor + 8, animation, 1, 0) != 0) {
             updated1B = *(u8 **)(actor + 0xEEC);
             *(f32 *)(updated1B + 0x714) -= lbl_80408E9C;
             refreshed1B = *(u8 **)(actor + 0xEEC);
@@ -1690,7 +1690,7 @@ static inline void UpdateMotionTimers(u8 *actor, MotionTimerEntry entry)
             if (timer1B <= MotionTimerZero(entry)) {
                 ((s8 *)refreshed1B)[0x7DF] = -1;
             } else if ((u32)(*(u16 *)(actor + 0x1074) - 0x1D) <= 1) {
-                fn_801044F0(actor);
+                SetProtocolDroidDeactivatedAction(actor);
             }
         }
     }
@@ -1698,7 +1698,7 @@ static inline void UpdateMotionTimers(u8 *actor, MotionTimerEntry entry)
 
 void ZapCode(u8 *, s32);
 
-void fn_800ED648(u8 *, s32, s32, s32, s32, s32, s32);
+void JumpCode(u8 *, s32, s32, s32, s32, s32, s32);
 
 extern s32 lbl_801A96F8[];
 
@@ -1742,7 +1742,7 @@ extern f32 lbl_801A97AC[];
 
 extern f32 lbl_801A97B0[];
 
-void fn_800EB3B8(u8 *, s32);
+void TeleportCode(u8 *, s32);
 
 extern f32 lbl_804098B4;
 
@@ -1810,7 +1810,7 @@ static inline void UpdateFlaggedMotionTimer(u8 *actor, s32 variant)
         if (activate != 0) {
             one = 1;
             triggerMotion = *(u8 **)(actor + 0xEEC);
-            fn_800AC058(**(s32 **)(triggerMotion + 0x61C), 1);
+            NewBuzzFrames(**(s32 **)(triggerMotion + 0x61C), 1);
             flagMotion = *(u8 **)(actor + 0xEEC);
             flagMotion[0x7BC] = one;
             stateMotion = *(u8 **)(actor + 0xEEC);
@@ -1851,9 +1851,9 @@ void fn_80007680(struct nulist_s *, struct nulnode_s *);
 
 s32 fn_800076C4(s32 *);
 
-void fn_80108CCC(s32, s32);
+void ObjectControllerDestroy(s32, s32);
 
-void (*fn_80009948(char *, s32))(char *, ...);
+void (*NuErrorProlog(char *, s32))(char *, ...);
 
 extern char lbl_801A9C48[];
 
@@ -1867,7 +1867,7 @@ struct ObstacleFlagEntry {
 
 extern s32 fn_800AC304(s32);
 
-extern s32 fn_800AC340(s32);
+extern s32 CollectIndex(s32);
 
 extern u8 lbl_801D2DD4[];
 
@@ -1903,7 +1903,7 @@ static inline void SetObstacleStateVisibility(u8 *obstacle, s32 visible)
 
         do {
             if ((flags++->flags & 0x18) == 0) {
-                fn_80013200(object, visible);
+                NuSpecialSetVisibility(object, visible);
             }
             i++;
             object += 0x34;
@@ -1911,7 +1911,7 @@ static inline void SetObstacleStateVisibility(u8 *obstacle, s32 visible)
     }
 }
 
-void fn_80107BFC(u8 *, u8 *, const char *);
+void SetGadgetOn(u8 *, u8 *, const char *);
 
 struct nuvec_s {
     f32 x, y, z;
@@ -1964,7 +1964,7 @@ struct ObstacleDoorGroup {
     u8 *parts[0];
 };
 
-void *fn_8001384C(void *);
+void *NuSpecialGetInstAnim(void *);
 
 extern f32 lbl_801A8FDC[];
 
@@ -1980,15 +1980,15 @@ extern f32 lbl_801A9990[];
 
 extern u8 lbl_801D59B6[];
 
-void fn_800F7B44(u8 *, s32);
+void ForceGlowCode(u8 *, s32);
 
-void fn_800FBF98(u8 *);
+void CloakMovement(u8 *);
 
-void fn_800FC1BC(u8 *);
+void HairMovement(u8 *);
 
 s32 fn_800076CC(s32 *, s32 *);
 
-s32 fn_800131B8(struct nuhspecial_s *);
+s32 NuSpecialGetVisibility(struct nuhspecial_s *);
 
 extern f32 lbl_801A9BD4[];
 
@@ -2035,7 +2035,7 @@ f32 fn_8000ED40(f32);
 
 s32 fn_8006DD70(const char *, void *, f32);
 
-void fn_800AC058(s32, s32);
+void NewBuzzFrames(s32, s32);
 
 f32 NuSinApprox(s32);
 
@@ -2121,23 +2121,23 @@ void LightSabreLightCode(u8 *);
 
 void SwipeCode(u8 *, s32, s32);
 
-void fn_800AC534(s32, s32 *, s32 *, s32);
+void GetJediDebris(s32, s32 *, s32 *, s32);
 
-s32 fn_800AC658(u8 *);
+s32 AnakinGreenSabre(u8 *);
 
-void fn_800F0504(u8 *, s32);
+void ComboRotateCode(u8 *, s32);
 
-void fn_800F08B0(u8 *, s32, s32, s32);
+void BlockCode(u8 *, s32, s32, s32);
 
 void fn_800F13BC(u8 *, s32, s32);
 
 void fn_800F22E4(u8 *, s32, s32, s32, s32);
 
-void fn_800F4E8C(u8 *, s32, s32, s32);
+void ForceDeflectCode(u8 *, s32, s32, s32);
 
-void fn_800F5C34(u8 *, s32, s32);
+void ForceThrowCode(u8 *, s32, s32);
 
-void fn_800F72B8(u8 *, s32, s32);
+void ForceLightningCode(u8 *, s32, s32);
 
 extern f32 lbl_801A9694[];
 
@@ -2163,34 +2163,34 @@ extern u8 lbl_803E8340[];
 
 extern u8 lbl_803E8358[];
 
-extern s32 fn_800D01C4(u8 *, u8 *, u8 *, s32, f32 *, f32);
+extern s32 OnOrInsidePlane(u8 *, u8 *, u8 *, s32, f32 *, f32);
 
 /* Forward declarations for retail .text order */
-void fn_800DF0D0(s32 arg0);
+void FinishStatusPacket(s32 arg0);
 
-void fn_800DF1AC(s32 arg0, f32 arg1, f32 arg2, s32 arg3);
+void NewStatusRumbleBuzz(s32 arg0, f32 arg1, f32 arg2, s32 arg3);
 
 s32 fn_800DF25C(struct Fn800DF25CArg *arg0);
 
 s32 fn_800DF2D4(struct Fn800DF25CArg *arg0);
 
-void fn_800DF8A8(void);
+void Map_DrawSelectMode(void);
 
 void Map_FixUpMiniKits(struct NUMINIKITMAP_s *map, u8 **cursor);
 
 void fn_800E2220(s32 current, s32 total, f32 x, f32 fade);
 
-void fn_800E2398(s32 index, f32 fade);
+void Map_DrawAreaStats(s32 index, f32 fade);
 
-void fn_800E25A0(s32 index, f32 fade);
+void Map_DrawMiniKitPanel(s32 index, f32 fade);
 
-void fn_800E2770(void);
+void MakeMapPacket(void);
 
-void fn_800E27CC(void);
+void Map_InitSelectMode(void);
 
 void fn_800E283C(void);
 
-void Menu_ResetFromGame(void);
+void Map_UpdateKit(void);
 
 void fn_800E2944(void);
 
@@ -2206,19 +2206,19 @@ void fn_800E333C(void);
 
 void fn_800E33CC(char *source, char *dest);
 
-void fn_800E346C(void);
+void UpdateRepeatSfx(void);
 
 void PlayJumpSfx(void *arg0, s32 arg1);
 
 void PlayFootStepSfx(void *arg0);
 
-void fn_800E3824(void *arg0);
+void PlayDieSfx(void *arg0);
 
 void fn_800E3928(struct ObstacleSfxList *list, struct ObstacleSfxPosition *position, const char *soundName, s32 id);
 
 void SetCharacterSfxBits(s32 *out, s32 *count, s32 id);
 
-void fn_800E5714(void);
+void ProcessMusicChanges(void);
 
 void PlayLandSfx(void *arg0, s32 arg1);
 
@@ -2226,11 +2226,11 @@ void fn_800E631C(void);
 
 void fn_800E6320(void);
 
-void fn_800E6338(void);
+void ResetRepeatSfx(void);
 
-void fn_800E6394(s32 *arg0, s32 arg1, f32 arg2, s32 arg3, f32 arg4);
+void PlayRepeatSfx(s32 *arg0, s32 arg1, f32 arg2, s32 arg3, f32 arg4);
 
-void fn_800E6484(void);
+void TickTockSfx(void);
 
 void fn_800E64DC(void *arg0);
 
@@ -2240,67 +2240,67 @@ s32 fn_800E652C(void *arg0);
 
 void CatchUpCode(void *arg0, s32 arg1, f32 arg2, f32 arg3);
 
-void fn_800E7684(u8 *p);
+void KeepVehicleOnScreen(u8 *p);
 
-void fn_800E82B8(void);
+void ResetPodStuff(void);
 
 void MovePlayer_PIVOT(void *arg0);
 
-u8 *fn_800EB1F0(u8 *actor);
+u8 *FindTeleport(u8 *actor);
 
 void ZipUpCode(u8 *actor, s32 attach);
 
-void fn_800EBF2C(u8 *world);
+void DrawZipUps(u8 *world);
 
-void fn_800EC1C8(void *arg0, void *arg1);
+void NewTransfer(void *arg0, void *arg1);
 
-s32 fn_800EC9B8(void *arg0, void *arg1);
+s32 TagCharacter(void *arg0, void *arg1);
 
-u8 *fn_800ECAE8(u8 *obj, f32 range);
+u8 *ComboOpponent(u8 *obj, f32 range);
 
-s32 fn_800ECE68(u8 *actor, f32 distanceLimit, s32 updateAngle, s32 mode);
+s32 SetComboOpponent(u8 *actor, f32 distanceLimit, s32 updateAngle, s32 mode);
 
-void fn_800ED214(void *arg0);
+void WeaponScalingCode(void *arg0);
 
 void fn_800ED36C(void *arg0, Fn800ED36CVec *pos, Fn800ED36CVec *out);
 
-void fn_800ED4A0(void *arg0, s32 arg1);
+void BackFlipCode(void *arg0, s32 arg1);
 
-void NuMtxToQuat(u8 *actor, Fn800ED36CVec *target, s32 flag, f32 height);
+void StartBigJump(u8 *actor, Fn800ED36CVec *target, s32 flag, f32 height);
 
 void BigJumpCode(u8 *actor);
 
-void fn_800EFE7C(u8 *actor);
+void WeaponOutCode(u8 *actor);
 
-void fn_800F01C4(u8 *actor);
+void WeaponInCode(u8 *actor);
 
 s32 fn_800F10B4(u8 *arg0, s32 *arg1, s32 arg2, s32 *arg3);
 
-void fn_800F68D8(void *arg0);
+void ForceFreezeCode(void *arg0);
 
-void fn_800F78FC(f32 *origin, s32 index, f32 radius, f32 opacity);
+void DrawForceGlowSprite(f32 *origin, s32 index, f32 radius, f32 opacity);
 
-void fn_800FA720(u8 *actor, s32 enabled);
+void RocketCode(u8 *actor, s32 enabled);
 
 void RollCode(void *arg0);
 
 void ShieldCode(void *arg0);
 
-void fn_800FC39C(void *arg0);
+void PodBoostCode(void *arg0);
 
 void fn_800FC4F4(void *arg0);
 
 void FallLandCode(void *arg0);
 
-void fn_800FCC00(void *arg0);
+void PostAnimate_JANGOFETT(void *arg0);
 
 void Move_JEDI(u8 *arg0);
 
-void fn_800FDDF4(u8 *arg0);
+void Animate_YODA(u8 *arg0);
 
 void fn_800FE2A0(u8 *actor);
 
-void fn_800FE40C(void *arg0);
+void Animate_GUNGAN(void *arg0);
 
 void Move_ASTROMECH(u8 *actor);
 
@@ -2308,25 +2308,25 @@ void PostAnimate_ASTROMECH(void *arg0);
 
 void fn_800FEBEC(s32 arg0);
 
-void fn_800FEE14(void *arg0);
+void Animate_BATTLEDROID(void *arg0);
 
 void fn_800FF014(u8 *actor);
 
-void fn_800FF1D8(void *arg0);
+void Animate_PKDROID(void *arg0);
 
-void fn_800FF584(void *arg0);
+void Animate_DROIDEKA(void *arg0);
 
 void Move_JEDISTARFIGHTER(u8 *actor);
 
 void fn_800FF9FC(u8 *actor);
 
-void fn_800FFB84(void *arg0);
+void Animate_BOY(void *arg0);
 
 void Move_PROTOCOL(u8 *actor);
 
-void fn_800FFF50(void *arg0);
+void Animate_PROTOCOL(void *arg0);
 
-void fn_80100218(u8 *actor);
+void Move_STAP(u8 *actor);
 
 void PodCollisionCode(void *arg0);
 
@@ -2342,51 +2342,51 @@ void Move_REPUBLICGUNSHIP(u8 *arg0);
 
 void fn_801013FC(u8 *actor);
 
-void fn_80101520(void *arg0);
+void Move_KAMINOANDROID(void *arg0);
 
 void fn_801016E8(u8 *actor);
 
-void fn_801018F4(u8 *actor);
+void Animate_SUPERBATTLEDROID(u8 *actor);
 
 void Move_GEONOSIAN(u8 *actor);
 
-void fn_80101D10(void *arg0);
+void Animate_GEONOSIAN(void *arg0);
 
 void fn_80101F04(u8 *actor);
 
-void fn_801020C8(void *arg0);
+void Animate_GONKDROID(void *arg0);
 
 void fn_80102258(u8 *actor);
 
 void fn_80102400(u8 *actor);
 
-void fn_801025A8(void *arg0);
+void Move_CLONEWALKER(void *arg0);
 
-void fn_801026C4(u8 *actor);
+void Move_TRAININGREMOTE(u8 *actor);
 
 void fn_8010286C(u8 *actor);
 
-void fn_80102A3C(void *arg0);
+void Animate_PALPATINE(void *arg0);
 
-s32 fn_80103494(u8 *arg0);
+s32 UsingForceFreeze(u8 *arg0);
 
-void fn_801034C4(void *arg0, s32 arg1);
+void SetForceFreezeTarget(void *arg0, s32 arg1);
 
-void fn_80103590(void *arg0);
+void EndForce(void *arg0);
 
-void fn_80103794(f32 *arg0, f32 *arg1, f32 *arg2);
+void SeekMom(f32 *arg0, f32 *arg1, f32 *arg2);
 
-void fn_8010388C(void *arg0, void *arg1, void *arg2, f32 farg0);
+void SeekVec(void *arg0, void *arg1, void *arg2, f32 farg0);
 
-f32 fn_801038E8(f32 a, f32 b, f32 t);
+f32 SeekValF(f32 a, f32 b, f32 t);
 
-s32 fn_80103914(u8 *arg0);
+s32 UnderWater(u8 *arg0);
 
-s32 fn_80103944(u8 *arg0);
+s32 IntersectWater(u8 *arg0);
 
-void fn_80103988(s32 arg0);
+void Move_DEFAULT(s32 arg0);
 
-void fn_801039D0(u8* a);
+void Animate_DEFAULT(u8* a);
 
 void fn_801039DC(void *arg0, Fn801039DCMtx *arg1);
 
@@ -2396,61 +2396,61 @@ void fn_80103BC8(struct nuvec_s *out, struct nuvec_s *start, struct nuvec_s *pos
 
 void fn_80103D18(void);
 
-void fn_80103DC0(void *arg0);
+void NewBlockAction(void *arg0);
 
-void fn_80103EA8(u8* a);
+void ResetForceGlow(u8* a);
 
-void fn_80103ED8(void *arg0, f32 *arg1);
+void StartRecoil(void *arg0, f32 *arg1);
 
 void fn_80103F64(void);
 
-void fn_80103F70(f32 x, s32 a);
+void SetForceBack(f32 x, s32 a);
 
-void fn_80103F84(void *obj);
+void DrawForceBackEffect(void *obj);
 
-void fn_8010403C(void);
+void ResetTransfers(void);
 
-void fn_80104054(void *arg0);
+void StartDropIn(void *arg0);
 
-void fn_801040CC(void *arg0);
+void StartDropOut(void *arg0);
 
-void fn_80104144(void *arg0, s32 arg1, s32 arg2);
+void PodLoseSpeed(void *arg0, s32 arg1, s32 arg2);
 
-s32 fn_801041D0(u8 *arg0);
+s32 MovingBackwards(u8 *arg0);
 
-f32 fn_80104250(u8 *arg0);
+f32 FindGunshipHoverHeight(u8 *arg0);
 
-f32 fn_801042D4(void *arg0);
+f32 ForceAlongSock(void *arg0);
 
-void fn_8010438C(void);
+void ShoveObjectSysReset(void);
 
-void fn_8010439C(void *obj, s16 arg1);
+void AddShoveObject(void *obj, s16 arg1);
 
-void fn_8010443C(u8 *arg0);
+void UpdateZipUps(u8 *arg0);
 
 void JangoRocket_Kill(s32 arg0, s32 arg1);
 
-void fn_801045B0(void *arg0);
+void JangoRocket_Deflect(void *arg0);
 
-void fn_801045E4(void *arg0);
+void SetProtocolDroidInterfaceAction(void *arg0);
 
-void fn_80104628(void *arg0);
+void Animate_JEDISTARFIGHTER(void *arg0);
 
-void fn_801046DC(void *arg0);
+void Animate_STAP(void *arg0);
 
 void fn_80104738(void *arg0);
 
-void fn_801047C0(void *arg0);
+void Animate_FALUMPASET(void *arg0);
 
 void fn_80104858(void *arg0);
 
 void fn_80104880(void *arg0);
 
-void fn_801048A8(void *arg0);
+void Animate_REPUBLICGUNSHIP(void *arg0);
 
 void fn_801048FC(void *arg0);
 
-void fn_801049D0(void *arg0);
+void Animate_KAMINOANDROID(void *arg0);
 
 void fn_80104A58(void *arg0);
 
@@ -2464,61 +2464,61 @@ void fn_80104CCC(void *arg0);
 
 void fn_80104D38(void *arg0);
 
-void fn_80104DA4(void *arg0);
+void Animate_CLONEWALKER(void *arg0);
 
-void fn_80104E24(void *arg0);
+void Animate_TRAININGREMOTE(void *arg0);
 
 void fn_80104EB4(s32 arg0);
 
-void fn_80104EFC(void *arg0);
+void Animate_DEXTER(void *arg0);
 
 void fn_80104F50(s32 arg0);
 
-void fn_80104F98(void *arg0);
+void Animate_WA7(void *arg0);
 
-void fn_8010500C(void *world);
+void InitObstacleChains(void *world);
 
 s32 fn_80105194(struct Fn80105194Self *arg0);
 
-void fn_801052F0(u8 *world);
+void UpdateObstacleChains(u8 *world);
 
-void fn_80105500(u8 *world, s32 group, s32 state);
+void SetObstacleChainPhase(u8 *world, s32 group, s32 state);
 
-void fn_801056B0(u8 *world);
+void InitObstaclesOnce(u8 *world);
 
-void fn_80106128(void *arg0);
+void StartObstacleCamera(void *arg0);
 
 void TriggerObstacle(u8 *obj, u8 *player);
 
-void fn_8010682C(u8 *world);
+void UpdateObstacles(u8 *world);
 
 void CloseDoorObstacle(const char *name, u8 *door);
 
 void UpdateDoorObstacleAllPlayers(u8 *door);
 
-void DebugMenu_HandleEntry2(void *world);
+void OpenAllDoors(void *world);
 
-void fn_80107828(u8 *world);
+void CheckDoorTriggers(u8 *world);
 
 void fn_8010859C(void *controllerPool);
 
-void fn_80108700(u8* a);
+void ResetObstacleBits(u8* a);
 
-void fn_80108710(const char* name, u8* entry);
+void LockDoor(const char* name, u8* entry);
 
-void fn_801087C4(const char* name, u8* entry);
+void UnLockDoor(const char* name, u8* entry);
 
-void fn_80108878(struct Fn80105194Self *arg0);
+void SetDoorOpenedObstacle(struct Fn80105194Self *arg0);
 
-void fn_801088F4(void);
+void SetDoorClosedObstacle(void);
 
-void fn_80108930(struct Fn80108930Obj *arg0, s32 arg1, s32 arg2);
+void FreeObstacleChainAnims(struct Fn80108930Obj *arg0, s32 arg1, s32 arg2);
 
-void fn_80108A34(struct Fn80105194Self *arg0, s32 arg1);
+void SetObstacleVisibility(struct Fn80105194Self *arg0, s32 arg1);
 
-void *fn_80108AAC(void *arg0, void *arg1, s32 arg2, s32 arg3);
+void *ObjectControlSysCreate(void *arg0, void *arg1, s32 arg2, s32 arg3);
 
-void fn_80108B3C(void *arg0);
+void ObjectControlSysReset(void *arg0);
 
 void *ObjectControllerCreate(void *pool, char *name);
 extern f32 lbl_80409880;
@@ -2540,8 +2540,8 @@ extern u8 lbl_803EACC4[];
 struct NUFORCEOBJECT_s;
 struct CutSceneState;
 struct gcut_instance_view;
-void fn_801268CC(struct NUFORCEOBJECT_s *);
-struct gcut_instance_view *fn_8011EBF4(struct CutSceneState *, s32);
+void CompleteForceObjects(struct NUFORCEOBJECT_s *);
+struct gcut_instance_view *FindCutSceneInst(struct CutSceneState *, s32);
 void NuAnimDataFixPtrs(struct gcut_instance_view *);
 struct ObstaclePartAnim {
     u8 pad[0x4C];
@@ -2564,7 +2564,7 @@ static const u32 unk_801A5D68[29] = {
     0x436F756E, 0x74646F77, 0x6E54696D, 0x6572546F, 0x636B0000,
 };
 
-void fn_800E346C(void) {
+void UpdateRepeatSfx(void) {
     struct Fn800E6338Entry *e = lbl_802E18F4;
     s32 i;
 
@@ -2690,7 +2690,7 @@ void PlayFootStepSfx(void *arg0) {
     fn_8006DCD4(var_r3_2, arg0 + 0x1AC);
 }
 
-void fn_800E3824(void *arg0) {
+void PlayDieSfx(void *arg0) {
     s32 flags;
     s8 kind;
     s16 text;
@@ -3240,15 +3240,15 @@ void SetLevelSfxBits(struct LevelSfxWorld *arg0) {
     fn_8006DB3C(lbl_802E1C74, arg0->tail);
 }
 
-s32 fn_8015015C(void);
-s32 fn_801500F0(void);
-s32 fn_80150068(void);
-s32 fn_800CC558(void);
+s32 PodSeekTuskanCutSound(void);
+s32 PodSeekSubCutSound(void);
+s32 PodSeekMushCutSound(void);
+s32 KaminoInside(void);
 s32 fn_8006DF50(void);
-s32 fn_800CC5D8(void);
-s32 fn_800CC610(void);
-void fn_80146CA4(void);
-s32 fn_800CC6E4(void);
+s32 KaminoInDiscoRoom(void);
+s32 KaminoDiscoOn(void);
+void SpaceResetAudioPoint(void);
+s32 OutsideDexters(void);
 void fn_8006D1BC(s32, s32);
 extern u8 lbl_803E02A1[];
 extern s32 lbl_8040AFA8;
@@ -3263,7 +3263,7 @@ struct Fn800E4DF4Player {
     u32 flags20C;
 };
 
-s32 fn_800E4DF4(void)
+s32 ProcessMusicSpecialChanges(void)
 {
     switch (*(s32 *)(lbl_80409410 + 0x198)) {
     case 0x1B:
@@ -3272,11 +3272,11 @@ s32 fn_800E4DF4(void)
         if (fn_8006E2C0() == 0xB || fn_8006E2C0() == 0xC || fn_8006E2C0() == 0xD) {
             break;
         }
-        if (fn_8015015C()) {
+        if (PodSeekTuskanCutSound()) {
             fn_8006C9E0(0x8A);
-        } else if (fn_801500F0()) {
+        } else if (PodSeekSubCutSound()) {
             fn_8006C9E0(0x88);
-        } else if (fn_80150068()) {
+        } else if (PodSeekMushCutSound()) {
             fn_8006C9E0(0x8E);
         } else {
             fn_8006C9E0(0x8C);
@@ -3303,21 +3303,21 @@ s32 fn_800E4DF4(void)
             p = gPlayer1Pointer[0];
             if (p != NULL && (p->flags20C & 0x01000000) && p->y70 < -0.9f) {
                 lbl_8040B208 = -1;
-                fn_8006E370(0.0f);
+                SetPreSeekStartPoint(0.0f);
                 fn_8006D1BC(0x40, 1);
                 return 1;
             }
             p = gPlayerPointers[0];
             if (p != NULL && (p->flags20C & 0x01000000) && p->y70 < -0.9f) {
                 lbl_8040B208 = -1;
-                fn_8006E370(0.0f);
+                SetPreSeekStartPoint(0.0f);
                 fn_8006D1BC(0x40, 1);
                 return 1;
             }
         }
         break;
     case 0x36:
-        if (fn_800CC558()) {
+        if (KaminoInside()) {
             lbl_8040B20C = 0;
         } else if (lbl_8040B20C <= 0xF) {
             lbl_8040B20C++;
@@ -3344,15 +3344,15 @@ s32 fn_800E4DF4(void)
         break;
     case 0x37:
         if (lbl_803E02A1[0] != 0) {
-            if (fn_800CC5D8()) {
+            if (KaminoInDiscoRoom()) {
                 lbl_8040B210 = 1;
-                if (fn_800CC610() && lbl_804096F0 != 0) {
+                if (KaminoDiscoOn() && lbl_804096F0 != 0) {
                     lbl_8040B214 = 1;
                     return 1;
                 }
                 lbl_8040B214 = 0;
                 if (fn_8006E2C0() == 4 && fn_8006DF50() == 0x36 && lbl_804096F0 == 0) {
-                    fn_8006E328();
+                    ResetPreSeek();
                     fn_8006C9E0(0x3C);
                     lbl_804096F0 = 1;
                 }
@@ -3376,9 +3376,9 @@ s32 fn_800E4DF4(void)
                         lbl_8040B214 = 0;
                     }
                 }
-                fn_8006E328();
+                ResetPreSeek();
                 if (lbl_8040B214 != 0) {
-                    fn_8006E370(lbl_801DD10C[lbl_8040B218].times[lbl_8040B21C]);
+                    SetPreSeekStartPoint(lbl_801DD10C[lbl_8040B218].times[lbl_8040B21C]);
                     fn_8006D1BC(lbl_801DD10C[lbl_8040B218].id2, 1);
                     fn_8006C9E0(lbl_801DD10C[lbl_8040B218].id0);
                     lbl_8040B21C = (lbl_8040B21C + 1) % lbl_801DD10C[lbl_8040B218].count;
@@ -3396,8 +3396,8 @@ s32 fn_800E4DF4(void)
     case 0x56:
         if (fn_8006E2C0() == 0xB || fn_8006E2C0() == 0xC) {
             if (lbl_8040B228 != 0) {
-                fn_8006E328();
-                fn_80146CA4();
+                ResetPreSeek();
+                SpaceResetAudioPoint();
                 if (lbl_803E02A1[0] != 0) {
                     fn_8006C9E0(0x52);
                 } else {
@@ -3433,7 +3433,7 @@ s32 fn_800E4DF4(void)
         }
         break;
     case 0x7B:
-        if (fn_800CC6E4()) {
+        if (OutsideDexters()) {
             if (fn_8006DF50() != 8 && fn_8006DF50() != 0xA) {
                 if (lbl_803E02A1[0] != 0) {
                     fn_8006D1BC(8, 1);
@@ -3460,18 +3460,18 @@ static const u32 unk_801A6808[2] __attribute__((section(".rodata"))) = {
     0x40A00000, 0x3F800000,
 };
 
-void fn_800E5714(void)
+void ProcessMusicChanges(void)
 {
     struct Fn800E5714Player *player;
     struct Fn800E5714Target *target;
     s32 mode;
 
-    if (fn_800E4DF4()) {
+    if (ProcessMusicSpecialChanges()) {
         if (lbl_8040B208 < 0) {
             return;
         }
     } else {
-        if (fn_800E5454() || lbl_8040B208 == -1) {
+        if (ProcessCutSpecialChanges() || lbl_8040B208 == -1) {
             return;
         }
 
@@ -3504,7 +3504,7 @@ void fn_800E5714(void)
             return;
         }
 
-        if (lbl_8040B220 != lbl_8040B214 && fn_8006E2CC() == 0) {
+        if (lbl_8040B220 != lbl_8040B214 && MusicSeeking() == 0) {
             mode = 2;
             if (lbl_8040B214) {
                 mode = 3;
@@ -3515,10 +3515,10 @@ void fn_800E5714(void)
                 lbl_8040B210 = 0;
                 lbl_8040B224 = 6.0f;
             }
-        } else if (!lbl_8040B220 && fn_8006E2C0() == 4 && !fn_8006E2CC() && !lbl_8040B210) {
+        } else if (!lbl_8040B220 && fn_8006E2C0() == 4 && !MusicSeeking() && !lbl_8040B210) {
             lbl_8040B210 = 1;
-            fn_8006E328();
-            fn_8006E370(lbl_801DD10C[lbl_8040B218].times[lbl_8040B21C]);
+            ResetPreSeek();
+            SetPreSeekStartPoint(lbl_801DD10C[lbl_8040B218].times[lbl_8040B21C]);
             fn_8006C9E0(lbl_8040B208);
             lbl_8040B21C = (lbl_8040B21C + 1) % lbl_801DD10C[lbl_8040B218].count;
         }
@@ -3573,7 +3573,7 @@ void fn_800E6320(void)
     lbl_80409700 = 0;
 }
 
-void fn_800E6338(void) {
+void ResetRepeatSfx(void) {
     s32 i;
     memset(lbl_802E18F4, 0, sizeof(lbl_802E18F4));
     lbl_8040A718 = 0;
@@ -3591,7 +3591,7 @@ extern struct ObstacleAudioPair lbl_801DD294[];
 extern s32 lbl_804096F8;
 extern s32 lbl_8040B22C;
 
-void fn_800E595C(s32 track)
+void PlayMusicPair(s32 track)
 {
     s32 cueIdx;
     s32 pairIdx;
@@ -3604,7 +3604,7 @@ void fn_800E595C(s32 track)
             lbl_80409700 = 1;
         }
     }
-    fn_8006E328();
+    ResetPreSeek();
     lbl_804096F4 = lbl_803E02A1[0];
 
     cueIdx = 0;
@@ -3675,8 +3675,8 @@ void fn_800E595C(s32 track)
         }
         if ((lbl_801DD10C[cueIdx].id0 == track || lbl_801DD10C[cueIdx].id2 == track) && track != -1) {
             lbl_8040B218 = cueIdx;
-            fn_8006E328();
-            fn_8006E370(0.0f);
+            ResetPreSeek();
+            SetPreSeekStartPoint(0.0f);
             if (lbl_801DD10C[cueIdx].id0 == track) {
                 lbl_8040B220 = 0;
                 lbl_8040B234 = 0;
@@ -4002,7 +4002,7 @@ static const u32 unk_801A6824[2399] = {
     0x4C000000,
 };
 
-void fn_800E6394(s32 *arg0, s32 arg1, f32 arg2, s32 arg3, f32 arg4) {
+void PlayRepeatSfx(s32 *arg0, s32 arg1, f32 arg2, s32 arg3, f32 arg4) {
     if (arg1 == 1 && arg2 == 0.0f) {
         fn_8006DE5C(PauseMenu_HandleEntry1((const char *)arg0), arg3);
         return;
@@ -4020,7 +4020,7 @@ void fn_800E6394(s32 *arg0, s32 arg1, f32 arg2, s32 arg3, f32 arg4) {
     lbl_8040A718 = (lbl_8040A718 + 1) & 0x1F;
 }
 
-void fn_800E6484(void) {
+void TickTockSfx(void) {
     s32 var_r0;
 
     if ((s32) lbl_804096E8 != 0) {
@@ -4051,7 +4051,7 @@ void fn_800E6504(void) {
     fn_8006DBB8(lbl_802E1C74);
 }
 
-/* Retail .rodata 0x801A8DA4..0x801A8DA8: the word after fn_800E6394's 0.0f pool.
+/* Retail .rodata 0x801A8DA4..0x801A8DA8: the word after PlayRepeatSfx's 0.0f pool.
  * Four bytes or fewer would land in .sdata2 and leave this TU short of 0x801A8DA8. */
 static const u32 unk_801A8DA4[1] __attribute__((section(".rodata"))) = {
     0,

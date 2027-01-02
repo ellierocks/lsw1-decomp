@@ -73,7 +73,7 @@ extern PartType lbl_803D5680[];
 
 extern s32 lbl_804088AC;
 extern void* memset();
-extern void (*fn_80009948(char* file, s32 line))(char* message, ...);
+extern void (*NuErrorProlog(char* file, s32 line))(char* message, ...);
 extern s32 lbl_803D9000[8];
 extern s32 lbl_80408888;
 extern s32 lbl_8040888C;
@@ -100,7 +100,7 @@ void fn_80071E9C(s32 count, u32* buffer, u32* end)
         u32 limit = *end;
         lbl_8040888C = 0;
         if (cursor > limit) {
-            fn_80009948("../gameapi.legogc/effects/objects/ngc_obj/../part.c", 0x151)(
+            NuErrorProlog("../gameapi.legogc/effects/objects/ngc_obj/../part.c", 0x151)(
                 "InitParts - buffer is too small by %d bytes", *buffer - *end);
         }
     }
@@ -161,7 +161,7 @@ extern f32 lbl_80408A84;
 extern char *lbl_80408AB0;
 extern char *lbl_80408B18;
 extern u8 lbl_80408A57;
-void fn_800769B4(void *, char *, u32);
+void DrawMenuEntryEx(void *, char *, u32);
 
 extern char *lbl_80408B44;
 extern char *lbl_80408B30;
@@ -266,9 +266,9 @@ typedef struct Part {
     u8 unk1E8[0x1F4 - 0x1E8];
 } Part;
 
-s32 fn_8005EB80(s32 *);
-void fn_800718FC(s32);
-void fn_80063E14(s32 *, s32, struct nuvec_s *, s32);
+s32 DebFreeInstantly(s32 *);
+void rtlDynamicFree(s32);
+void AddFiniteShotDebrisEffect(s32 *, s32, struct nuvec_s *, s32);
 
 u32 NuRandInt(void);
 f32 fn_8000C038(void);
@@ -319,7 +319,7 @@ extern s32 lbl_80408BE0;
 extern f32 lbl_80408BE4;
 extern f32 lbl_80408BE8;
 
-extern void (*fn_80009970(char *, int))(char *, ...);
+extern void (*NuDebugMsgProlog(char *, int))(char *, ...);
 extern s32 gRegisteredMenuDefinitionCount;
 extern s32 lbl_80408A28;
 extern s32 lbl_80408A58;
@@ -348,7 +348,7 @@ extern Entry6C *lbl_804088C0;
 extern PartType *lbl_804088C4;
 extern s32 lbl_8040AF0C;
 
-s32 NuSpecialFindMultiWC(void *, struct numtx_s *);
+s32 NuSpecialDrawAt(void *, struct numtx_s *);
 void fn_8002D9E8(void *, void *, void *, void *, void *, void *);
 void fn_8002DAD0(void *);
 
@@ -369,13 +369,13 @@ typedef struct {
     PartSceneTable *table;
 } PartScene;
 
-void fn_8006F7E8(char *buf, s32 len);
-s32 fn_8006F71C(void);
-f32 fn_8006F28C(void);
-s32 fn_8006F55C(void);
-s32 fn_8006F46C(void);
-s32 fn_80064A28(void *arg0);
-s32 fn_8006DDC4(char *name, s32 len);
+void EdFileRead(char *buf, s32 len);
+s32 EdFileReadChar(void);
+f32 EdFileReadFloat(void);
+s32 EdFileReadShort(void);
+s32 EdFileReadUnsignedInt(void);
+s32 LookupDebrisEffect(void *arg0);
+s32 GetSfxIdN(char *name, s32 len);
 extern PartScene *lbl_8040848C;
 extern char lbl_801BB51C[];
 
@@ -404,12 +404,12 @@ static inline s32 Part_FindSceneEffect(char *name, PartScene *scene) {
     else if ((k) == 1) { (dst) = Part_FindSceneEffect(n, lbl_8040848C); } \
     else { (dst) = -1; }
 
-void fn_80074880(Part *part, s32 reason);
+void KillPart(Part *part, s32 reason);
 
 /* The compiler pads the cast constant by four bytes. Use the retail label
  * for the final float so the following function starts at its retail offset. */
 extern const f32 lbl_8019B7E8[];
-void fn_80074374(s32 keep)
+void DrawParts(s32 keep)
 {
     struct numtx_s tmp;
     struct numtx_s *mtx;
@@ -430,14 +430,14 @@ void fn_80074374(s32 keep)
                 tmp = *(struct numtx_s *)part;
                 mtx = &tmp;
             }
-            if (part->specialName != 0 && NuSpecialFindMultiWC(part->special, mtx) != 0) {
+            if (part->specialName != 0 && NuSpecialDrawAt(part->special, mtx) != 0) {
                 found = 1;
                 part->state |= 0x600000;
             } else {
                 found = 0;
             }
             if (found == 0 && keep == 0 && (!(part->flags & 0x10) || (part->state & 0x800000))) {
-                fn_80074880(part, 0);
+                KillPart(part, 0);
             }
         }
     }
@@ -499,7 +499,7 @@ void fn_8007483C(void)
 
 }
 
-void fn_80074840(void)
+void ResetParts(void)
 {
     if (lbl_8040AEFC != NULL) {
         memset(lbl_8040AEFC, 0, lbl_80408888 * 0x1F4);
@@ -507,20 +507,20 @@ void fn_80074840(void)
     lbl_8040888C = 0;
 }
 
-void fn_80074880(Part *part, s32 reason)
+void KillPart(Part *part, s32 reason)
 {
     part->state &= 0x7FFFFFFF;
     if ((part->flags & 0x20000) != 0 && part->unk1C0 != NULL) {
-        fn_8005EB80(part->unk1C0);
+        DebFreeInstantly(part->unk1C0);
     }
     if (part->unk1C4 != NULL) {
-        fn_800718FC(*part->unk1C4);
+        rtlDynamicFree(*part->unk1C4);
         *part->unk1C4 = -1;
     }
     if (part->unk1DC != -1) {
         s32 handle = -1;
 
-        fn_80063E14(&handle, part->unk1DC, &part->position, 1);
+        AddFiniteShotDebrisEffect(&handle, part->unk1DC, &part->position, 1);
     }
     if (part->kill != NULL) {
         part->kill(part, reason);
@@ -529,7 +529,7 @@ void fn_80074880(Part *part, s32 reason)
 /* Retail .rodata 0x80199AF4..0x80199AFC: asm fn_800746F8's pool (0.0f, 9999.9f). */
 static const u32 unk_80199AF4[2] __attribute__((section(".rodata"))) = { 0, 0x461C3F9A };
 
-void fn_80074934(Part *part)
+void NewPartRotation(Part *part)
 {
     s32 i = 0;
 
@@ -588,7 +588,7 @@ s32 fn_80074C00(char *name, s32 page)
     return -1;
 }
 
-void fn_80074CD8(s32 i) {
+void RemovePARTEffect(s32 i) {
     if (i != -1) {
         if (lbl_803D8280[i].id != -1) {
             lbl_803D8280[i].id = -1;

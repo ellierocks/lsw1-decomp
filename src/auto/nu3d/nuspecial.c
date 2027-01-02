@@ -9,7 +9,7 @@ extern char str_NuSpecialFind_NotFound[];
 extern char str_NuSpecialFindMulti_SceneNull[];
 extern f32 lbl_8018F9EC[];
 
-void (*fn_80009970(char* file, s32 line))();
+void (*NuDebugMsgProlog(char* file, s32 line))();
 s32 strcasecmp(char* a, char* b);
 char* NuStrIStr(char* haystack, char* needle);
 s32 fn_800119C8(struct nuhspecial_s* special, struct numtx_s* mtx, s32 mode, s32 a, s32 b);
@@ -92,7 +92,7 @@ s32 NuSpecialFind(struct nugscn_s* scene, struct nuhspecial_s* dest, char* name,
             }
         }
         if (lbl_80407BA8 != 0) {
-            (*fn_80009970(lbl_8018F914, 0x154))(str_NuSpecialFind_NotFound, name);
+            (*NuDebugMsgProlog(lbl_8018F914, 0x154))(str_NuSpecialFind_NotFound, name);
         }
         dest->display = NULL;
         dest->scene = NULL;
@@ -111,7 +111,7 @@ s32 NuSpecialFind(struct nugscn_s* scene, struct nuhspecial_s* dest, char* name,
         }
     }
     if (warn != 0) {
-        (*fn_80009970(lbl_8018F914, 0x18A))(str_NuSpecialFind_NotFound, name);
+        (*NuDebugMsgProlog(lbl_8018F914, 0x18A))(str_NuSpecialFind_NotFound, name);
     }
     dest->scene = NULL;
     dest->special = NULL;
@@ -149,13 +149,13 @@ s32 NuSpecialFindMulti(struct nugscn_s* scene, struct nuhspecial_s* dest, char* 
             }
         }
         if (warn != 0 && lbl_80407BA8 != 0) {
-            (*fn_80009970(lbl_8018F914, 0x1B0))(str_NuSpecialFind_NotFound, name);
+            (*NuDebugMsgProlog(lbl_8018F914, 0x1B0))(str_NuSpecialFind_NotFound, name);
         }
     done:
         return c1;
     }
     }
-    (*fn_80009970(lbl_8018F914, 0x1CF))(str_NuSpecialFindMulti_SceneNull);
+    (*NuDebugMsgProlog(lbl_8018F914, 0x1CF))(str_NuSpecialFindMulti_SceneNull);
     return 0;
 legacy:
     c2 = 0;
@@ -177,12 +177,12 @@ legacy:
         }
     }
     if (warn != 0 && lbl_80407BA8 != 0) {
-        (*fn_80009970(lbl_8018F914, 0x1EC))(str_NuSpecialFind_NotFound, name);
+        (*NuDebugMsgProlog(lbl_8018F914, 0x1EC))(str_NuSpecialFind_NotFound, name);
     }
     return c2;
 }
 
-s32 fn_800130F4(struct nuhspecial_s* special)
+s32 NuSpecialExists(struct nuhspecial_s* special)
 {
     if (special != NULL && (special->special != NULL || special->display != NULL)) {
         return 1;
@@ -190,7 +190,7 @@ s32 fn_800130F4(struct nuhspecial_s* special)
     return 0;
 }
 
-s32 fn_800131B8(struct nuhspecial_s* special)
+s32 NuSpecialGetVisibility(struct nuhspecial_s* special)
 {
     if (special->scene != NULL) {
         if (special->special != NULL) {
@@ -203,7 +203,7 @@ s32 fn_800131B8(struct nuhspecial_s* special)
     return 0;
 }
 
-void fn_80013200(struct nuhspecial_s* special, s32 visible)
+void NuSpecialSetVisibility(struct nuhspecial_s* special, s32 visible)
 {
     if (special->scene == NULL) {
         return;
@@ -275,7 +275,7 @@ struct nuvec_s* fn_80013350(struct nuhspecial_s* special)
     return NULL;
 }
 
-struct nuvec_s* fn_80013380(struct nuhspecial_s* special)
+struct nuvec_s* NuSpecialGetDrawPos(struct nuhspecial_s* special)
 {
     if (special->display != NULL) {
         struct numtx_s* m = special->display->animMtx;
@@ -302,7 +302,7 @@ struct numtx_s* fn_800133E4(struct nuhspecial_s* special)
     return &special->special->mtx;
 }
 
-struct numtx_s* fn_800133FC(struct nuhspecial_s* special)
+struct numtx_s* NuSpecialGetDrawMtx(struct nuhspecial_s* special)
 {
     if (special->special != NULL) {
         struct nuinstance_s* inst = special->special->instance;
@@ -344,7 +344,7 @@ struct numtx_s* fn_80013550(struct nuhspecial_s* special)
     return NULL;
 }
 
-char* NuSpecialGetInstAnim(struct nuhspecial_s* special)
+char* NuSpecialGetName(struct nuhspecial_s* special)
 {
     if (special->display != NULL) {
         return special->display->name;
@@ -355,7 +355,7 @@ char* NuSpecialGetInstAnim(struct nuhspecial_s* special)
     return NULL;
 }
 
-s32 fn_800135B0(struct nuhspecial_s* special)
+s32 NuSpecialGetInstanceix(struct nuhspecial_s* special)
 {
     struct nuspecial_s* sp = special->special;
 
@@ -373,7 +373,7 @@ s32 fn_800135B0(struct nuhspecial_s* special)
     return -1;
 }
 
-void fn_80013618(struct nuhspecial_s* special, struct nuvec_s* min, struct nuvec_s* max)
+void NuSpecialGetBounds(struct nuhspecial_s* special, struct nuvec_s* min, struct nuvec_s* max)
 {
     if (special->special != NULL) {
         struct nugobj_s* gobj = special->scene->gobjs[special->special->instance->objid];
@@ -388,7 +388,7 @@ void fn_80013618(struct nuhspecial_s* special, struct nuvec_s* min, struct nuvec
     }
 }
 
-void fn_800136CC(struct nuhspecial_s* special, struct nuvec_s* pos, f32* radius)
+void NuSpecialGetRadius(struct nuhspecial_s* special, struct nuvec_s* pos, f32* radius)
 {
     if (special->special != NULL) {
         *radius = special->scene->gobjs[special->special->instance->objid]->boundingRadiusFromCenter;
@@ -399,7 +399,7 @@ void fn_800136CC(struct nuhspecial_s* special, struct nuvec_s* pos, f32* radius)
     }
 }
 
-f32 fn_80013764(struct nuhspecial_s* special)
+f32 NuSpecialGetOriginRadius(struct nuhspecial_s* special)
 {
     f32 r;
 
@@ -411,7 +411,7 @@ f32 fn_80013764(struct nuhspecial_s* special)
     return r;
 }
 
-s32 fn_800137D0(struct nuhspecial_s* special, struct numtx_s* mtx)
+s32 NuSpecialClipTestExtents(struct nuhspecial_s* special, struct numtx_s* mtx)
 {
     if (special->special != NULL) {
         struct nugobj_s* gobj = special->scene->gobjs[special->special->instance->objid];
@@ -420,7 +420,7 @@ s32 fn_800137D0(struct nuhspecial_s* special, struct numtx_s* mtx)
     return fn_80023628(&special->display->boundsMin, &special->display->boundsMax, mtx, lbl_8018F9EC[0], 0);
 }
 
-s32 NuSpecialFindMultiWC(struct nuhspecial_s* special, struct numtx_s* mtx)
+s32 NuSpecialDrawAt(struct nuhspecial_s* special, struct numtx_s* mtx)
 {
     if (special == NULL || special->scene == NULL) {
         return 0;

@@ -2,7 +2,7 @@
 
 
 s32 fn_80063E40(s32, void *, s32, s32, s32);
-s32 fn_800957E0(f32, f32);
+s32 ParticlesPerSecond(f32, f32);
 extern f32 lbl_80408E9C;
 extern void *lbl_80409410;
 extern f32 lbl_80409A30;
@@ -19,7 +19,7 @@ extern f32 lbl_80409A18;
 f32 NuFmod(f32, f32);
 s32 fn_8002D9E8(void *, void *, void *, void *, void *, void *);
 s32 fn_8002DAD0(void *);
-s32 fn_8013FBB4(void);
+s32 SetZeroLights(void);
 extern u8 lbl_801D59A6[];
 extern f32 lbl_80409440;
 extern f32 lbl_80409A48;
@@ -27,11 +27,11 @@ extern f32 lbl_80409A4C;
 extern f32 lbl_80409A50;
 int sprintf(char *, const char *, ...);
 s32 fn_800701F8(char *, void *, u32 *);
-void (*fn_80009948(const char *, s32))(void *, ...);
+void (*NuErrorProlog(const char *, s32))(void *, ...);
 
 
 
-void fn_8013F304(void *arg0) {
+void PartUpdate_Heart(void *arg0) {
     struct RtlV v;
     s32 a;
     s32 b;
@@ -47,7 +47,7 @@ void fn_8013F304(void *arg0) {
 }
 
 
-void fn_8013F3D0(void *arg0) {
+void PartMove_VehicleHeart(void *arg0) {
     struct RtlV v;
     f32 t;
     f32 k;
@@ -67,21 +67,21 @@ void fn_8013F3D0(void *arg0) {
     *(f32 *)((s8 *)arg0 + 0x38) = (*(f32 *)(p + 0x98) - v.z) * t + v.z;
 }
 
-void fn_8013F4CC(void *arg0) {
+void PartExtra_BlueCoin(void *arg0) {
     s32 temp_r31;
     s32 temp_r3;
 
     if ((*(s32 *)((s8 *)(arg0) + (0x128))) & 0x400000) {
         temp_r31 = (*(s32 *)((s8 *)((*(void **)((s8 *)((*(void **)((s8 *)(lbl_80409410) + (0x1B8)))) + (8)))) + (0x474)));
         if (temp_r31 != -1) {
-            temp_r3 = fn_800957E0(lbl_80409A30, lbl_80408E9C);
+            temp_r3 = ParticlesPerSecond(lbl_80409A30, lbl_80408E9C);
             if (temp_r3 > 0) {
                 fn_80063E40(temp_r31, arg0 + 0x30, temp_r3, 0, 0);
             }
         }
     }
 }
-s32 fn_8013F540(void)
+s32 GetCoinDataSize(void)
 {
     return 16384;
 }
@@ -104,7 +104,7 @@ void SetCreatureLights(void **arg0) {
     s8 *o;
 
     if (lbl_801D59A6[0] != 0) {
-        fn_8013FBB4();
+        SetZeroLights();
         return;
     }
     if (*(u8 *)(c + 0x28F) != 0) {
@@ -213,7 +213,7 @@ void LoadLights(void *arg0) {
     n = *(u32 *)((s8 *)arg0 + 0x188);
     *(s32 *)((s8 *)arg0 + 0x760) = fn_800701F8(name, (s8 *)arg0 + 0x184, &n);
     if (*(u32 *)((s8 *)arg0 + 0x184) >= *(u32 *)((s8 *)arg0 + 0x188)) {
-        fn_80009948("ngc_obj/../rtlif.c", 0x18F)((s32 *)"Ran out of buffer space in LoadLights.");
+        NuErrorProlog("ngc_obj/../rtlif.c", 0x18F)((s32 *)"Ran out of buffer space in LoadLights.");
     }
 }
 

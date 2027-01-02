@@ -14,15 +14,15 @@ extern char lbl_801918E8[];
 extern char lbl_80191930[];
 extern char lbl_801919A8[];
 
-void (*fn_80009948(char* file, s32 line))();
-void (*fn_80009970(char* file, s32 line))();
+void (*NuErrorProlog(char* file, s32 line))();
+void (*NuDebugMsgProlog(char* file, s32 line))();
 s32 NuFileReadInt(s32 fh);
-void* fn_80005D7C(s32 fh);
-void fn_80005D98(s32 fh, s32 size, s32 count);
+void* NuMemFileAddr(s32 fh);
+void NuMemFileSeek(s32 fh, s32 size, s32 count);
 void fn_8002DAD0(struct nuvec_s* v);
 void fn_8002DCF8();
 void fn_8002DD28();
-void fn_80015E48(void* texanims);
+void NuTexAnimRemoveList(void* texanims);
 void fn_80024D44(struct numtl_s* mtl);
 void fn_80024C64(struct numtl_s* mtl);
 void NuFileWrite(s32 tid);
@@ -35,7 +35,7 @@ static inline void* NuGScnAlloc(s32 size, s32 align)
         *lbl_8040A34C = p + size;
         return (void*)p;
     }
-    fn_80009948(lbl_801918E8, 0x162)(lbl_80191930);
+    NuErrorProlog(lbl_801918E8, 0x162)(lbl_80191930);
     return NULL;
 }
 
@@ -105,13 +105,13 @@ void fn_800282E8(s32 fh)
     lbl_8040A364->mtls = NuGScnAlloc(count * 4, 4);
     lbl_8040A364->nummtl = count;
     for (i = 0; i < count; i++) {
-        lbl_8040A364->mtls[i] = fn_80005D7C(fh);
+        lbl_8040A364->mtls[i] = NuMemFileAddr(fh);
         if (lbl_8040A364->mtls[i]->tid == -1) {
             lbl_8040A364->mtls[i]->tid = 0;
         } else {
             lbl_8040A364->mtls[i]->tid = lbl_8040A364->tids[lbl_8040A364->mtls[i]->tid];
         }
-        fn_80005D98(fh, 0x11C, 1);
+        NuMemFileSeek(fh, 0x11C, 1);
     }
     for (i = 0; i < count; i++) {
         mtl = lbl_8040A364->mtls[i];
@@ -139,8 +139,8 @@ struct nutexanim_s {
 extern char lbl_80191968[];
 extern s32 lbl_8040A344;
 void* NuTexAnimProgFind(char* name);
-void* fn_80015C88(u32* buf, struct numtl_s* mtl, s16* tids, void* prog);
-void fn_80015DD0(struct nutexanim_s* texanims);
+void* NuTexAnimEnvCreate(u32* buf, struct numtl_s* mtl, s16* tids, void* prog);
+void NuTexAnimAddList(struct nutexanim_s* texanims);
 
 void fn_80028444(s32 fh)
 {
@@ -151,13 +151,13 @@ void fn_80028444(s32 fh)
     u32 start;
     u32 buf[1];
 
-    fn_80009970(lbl_801918E8, 0x3C0)(lbl_80191968);
+    NuDebugMsgProlog(lbl_801918E8, 0x3C0)(lbl_80191968);
     lbl_8040A364->numtexanims = NuFileReadInt(fh);
     NuFileReadInt(fh);
-    lbl_8040A364->texanims = fn_80005D7C(fh);
-    fn_80005D98(fh, lbl_8040A364->numtexanims << 5, 1);
+    lbl_8040A364->texanims = NuMemFileAddr(fh);
+    NuMemFileSeek(fh, lbl_8040A364->numtexanims << 5, 1);
     NuFileReadInt(fh);
-    tids = fn_80005D7C(fh);
+    tids = NuMemFileAddr(fh);
     for (lbl_8040A344 = 0; lbl_8040A344 < lbl_8040A364->numtexanims; lbl_8040A344++) {
         ta = &lbl_8040A364->texanims[lbl_8040A344];
         ta->tids = &tids[(s32)ta->tids];
@@ -173,14 +173,14 @@ void fn_80028444(s32 fh)
         prog = NuTexAnimProgFind(ta->progname);
         start = (*lbl_8040A34C + 0xF) & ~0xF;
         buf[0] = start;
-        ta->env = fn_80015C88(buf, ta->mtl, ta->tids, prog);
+        ta->env = NuTexAnimEnvCreate(buf, ta->mtl, ta->tids, prog);
         NuGScnAlloc(buf[0] - start, 16);
     }
     for (lbl_8040A344 = 0; lbl_8040A344 < lbl_8040A364->numtexanims - 1; lbl_8040A344++) {
         lbl_8040A364->texanims[lbl_8040A344].succ = &lbl_8040A364->texanims[lbl_8040A344] + 1;
         (&lbl_8040A364->texanims[lbl_8040A344])[1].prev = &lbl_8040A364->texanims[lbl_8040A344];
     }
-    fn_80015DD0(lbl_8040A364->texanims);
+    NuTexAnimAddList(lbl_8040A364->texanims);
 }
 
 struct nuinstanim_s {
@@ -210,7 +210,7 @@ void fn_800286B4(s32 fh)
     ds = lbl_8040A364->displayScene;
     lbl_8040A364->numinstanim = NuFileReadInt(fh);
     NuFileReadInt(fh);
-    ia = fn_80005D7C(fh);
+    ia = NuMemFileAddr(fh);
     lbl_8040A364->instanims = ia;
     if (ia != NULL) {
         for (i = 0; i < ds->numSpecials; i++) {
@@ -261,7 +261,7 @@ void fn_80028860(s32 fh)
 
     count = NuFileReadInt(fh);
     NuFileReadInt(fh);
-    lbl_8040A364->instanim_data = fn_80005D7C(fh);
+    lbl_8040A364->instanim_data = NuMemFileAddr(fh);
     for (i = 0; i < count; i++) {
         lbl_8040A364->instanim_data[i] = lbl_8040A364->instanim_data[i] != NULL
             ? (struct nuanimdata_s*)((s32)lbl_8040A364->instanim_data[i] + (s32)&lbl_8040A364->instanim_data[i]) : NULL;
@@ -323,7 +323,7 @@ void fn_80028B88(s32 fh)
     scene = lbl_8040A364;
     p = &scene->portals;
     scene->portalinfo = p;
-    fn_80009970(lbl_801918E8, 0x49C)(lbl_80191990);
+    NuDebugMsgProlog(lbl_801918E8, 0x49C)(lbl_80191990);
     NuFileReadInt(fh);
     p->numportals = NuFileReadShort(fh);
     p->numrooms = NuFileReadShort(fh);
@@ -332,18 +332,18 @@ void fn_80028B88(s32 fh)
     p->numverts = NuFileReadShort(fh);
     p->numportalix = NuFileReadShort(fh);
     p->depth = 0x100;
-    p->indices = fn_80005D7C(fh);
-    fn_80005D98(fh, p->numindices * 2, 1);
-    p->planes = fn_80005D7C(fh);
-    fn_80005D98(fh, p->numplanes * 16, 1);
-    p->portalix = fn_80005D7C(fh);
-    fn_80005D98(fh, p->numportalix * 2, 1);
-    p->verts = fn_80005D7C(fh);
-    fn_80005D98(fh, p->numverts * 12, 1);
-    p->rooms = fn_80005D7C(fh);
-    fn_80005D98(fh, p->numrooms * 0x18, 1);
-    p->portals = fn_80005D7C(fh);
-    fn_80005D98(fh, p->numportals * 0x20, 1);
+    p->indices = NuMemFileAddr(fh);
+    NuMemFileSeek(fh, p->numindices * 2, 1);
+    p->planes = NuMemFileAddr(fh);
+    NuMemFileSeek(fh, p->numplanes * 16, 1);
+    p->portalix = NuMemFileAddr(fh);
+    NuMemFileSeek(fh, p->numportalix * 2, 1);
+    p->verts = NuMemFileAddr(fh);
+    NuMemFileSeek(fh, p->numverts * 12, 1);
+    p->rooms = NuMemFileAddr(fh);
+    NuMemFileSeek(fh, p->numrooms * 0x18, 1);
+    p->portals = NuMemFileAddr(fh);
+    NuMemFileSeek(fh, p->numportals * 0x20, 1);
     for (i = 0; i < p->numportals; i++) {
         p->portals[i].vertices = &p->verts[(s32)p->portals[i].vertices];
     }
@@ -401,8 +401,8 @@ void fn_80028DAC(s32 fh)
     lbl_8040A364->numvtxsets = NuFileReadInt(fh);
     size = NuFileReadInt(fh);
     lbl_8040A364->vtxsets = NuGScnAlloc(lbl_8040A364->numvtxsets * 0xC, 4);
-    p = fn_80005D7C(fh);
-    fn_80005D98(fh, size, 1);
+    p = NuMemFileAddr(fh);
+    NuMemFileSeek(fh, size, 1);
     for (i = 0; i < lbl_8040A364->numvtxsets; i++) {
         lbl_8040A364->vtxsets[i].count = *(u16*)p;
         p++;
@@ -594,7 +594,7 @@ void NuMtlRender(s32 fh)
   struct nughgtex_s *tex;
   count = NuFileReadInt(fh);
   lbl_8040A364->numtex = count;
-  lbl_8040A364->texs = fn_80005D7C(fh);
+  lbl_8040A364->texs = NuMemFileAddr(fh);
   lbl_8040A364->tids = NuGScnAlloc(count * 4, 4);
   memset(lbl_8040A364->tids, 0, count * 4);
   lbl_8040A364->numtid = count;
@@ -787,12 +787,12 @@ extern char lbl_801919E4[];
 extern char lbl_80191A00[];
 extern char lbl_80191A18[];
 extern char lbl_80191A40[];
-void (*fn_8000995C(char* file, s32 line))();
+void (*NuWarningProlog(char* file, s32 line))();
 void* memset(void* p, s32 c, u32 n);
 s32 fn_80005CC4(char* buf, s32 size, u32 mode);
-void fn_80005D34(s32 fh);
+void NuMemFileClose(s32 fh);
 s32 NuFileBeginBlkRead(s32 fh, s32 tag);
-void NuFileEndBlockRead(s32 fh);
+void NuFileEndBlkRead(s32 fh);
 void fn_800282E8(s32 fh);
 void fn_8002963C(struct nudisplayscene_s* ds, struct numtl_s** mtls, struct nugscnbounds_s* bounds, struct nugscn_s* scene);
 
@@ -825,10 +825,10 @@ struct nugscn_s* fn_80029EC8(void)
                 lbl_8040AD98 = NuFileReadInt(fh);
                 NuFileReadInt(fh);
                 if (lbl_8040AD98 < lbl_80407E78) {
-                    fn_8000995C(lbl_801918E8, 0x856)(lbl_80191A18, path);
+                    NuWarningProlog(lbl_801918E8, 0x856)(lbl_80191A18, path);
                 }
                 if (lbl_8040AD98 > lbl_80407E78) {
-                    fn_8000995C(lbl_801918E8, 0x85A)(lbl_80191A40);
+                    NuWarningProlog(lbl_801918E8, 0x85A)(lbl_80191A40);
                 }
                 while ((id = NuFileBeginBlkRead(fh, 0)) != 0) {
                     switch (id) {
@@ -841,46 +841,46 @@ struct nugscn_s* fn_80029EC8(void)
                         fn_800282E8(fh);
                         break;
                     case 0x50534944:
-                        fn_80009970(lbl_801918E8, 0x7EC)(lbl_801919E4);
-                        fn_8002963C(lbl_8040A364->displayScene = fn_80005D7C(fh), lbl_8040A364->mtls,
+                        NuDebugMsgProlog(lbl_801918E8, 0x7EC)(lbl_801919E4);
+                        fn_8002963C(lbl_8040A364->displayScene = NuMemFileAddr(fh), lbl_8040A364->mtls,
                                     &lbl_8040A364->bounds, lbl_8040A364);
                         break;
                     case 0x53444E42:
                         scene = lbl_8040A364;
                         bounds = &scene->bounds;
-                        fn_80009970(lbl_801918E8, 0x800)(lbl_80191A00);
+                        NuDebugMsgProlog(lbl_801918E8, 0x800)(lbl_80191A00);
                         NuFileReadInt(fh);
                         n = NuFileReadInt(fh);
                         scene->bounds.numa = n;
                         bounds->numb = n;
                         NuFileReadInt(fh);
                         NuFileReadInt(fh);
-                        bounds->a = fn_80005D7C(fh);
-                        fn_80005D98(fh, scene->bounds.numa << 4, 1);
-                        bounds->b = fn_80005D7C(fh);
-                        fn_80005D98(fh, bounds->numb << 5, 1);
+                        bounds->a = NuMemFileAddr(fh);
+                        NuMemFileSeek(fh, scene->bounds.numa << 4, 1);
+                        bounds->b = NuMemFileAddr(fh);
+                        NuMemFileSeek(fh, bounds->numb << 5, 1);
                         break;
                     case 0x484E4942:
                         i = 0;
                         lbl_8040A364->numnamed = NuFileReadInt(fh);
-                        lbl_8040A364->names = fn_80005D7C(fh);
+                        lbl_8040A364->names = NuMemFileAddr(fh);
                         for (; i < lbl_8040A364->numnamed; i++) {
                             lbl_8040A364->names[i] = lbl_8040A364->strings + NuFileReadInt(fh);
                         }
-                        lbl_8040A364->named = fn_80005D7C(fh);
-                        fn_80005D98(fh, lbl_8040A364->numnamed << 2, 1);
+                        lbl_8040A364->named = NuMemFileAddr(fh);
+                        NuMemFileSeek(fh, lbl_8040A364->numnamed << 2, 1);
                         lbl_8040A364->numnamed = 0;
                         break;
                     case 0x304E4942:
-                        lbl_8040A364->named[lbl_8040A364->numnamed++] = fn_80005D7C(fh);
+                        lbl_8040A364->named[lbl_8040A364->numnamed++] = NuMemFileAddr(fh);
                         break;
                     case 0x30545353:
                         fn_80028DAC(fh);
                         break;
                     case 0x4C42544E:
                         size = NuFileReadInt(fh);
-                        lbl_8040A364->strings = fn_80005D7C(fh);
-                        fn_80005D98(fh, size, 1);
+                        lbl_8040A364->strings = NuMemFileAddr(fh);
+                        NuMemFileSeek(fh, size, 1);
                         break;
                     case 0x4C424149:
                         fn_800286B4(fh);
@@ -895,10 +895,10 @@ struct nugscn_s* fn_80029EC8(void)
                         fn_80028444(fh);
                         break;
                     }
-                    NuFileEndBlockRead(fh);
+                    NuFileEndBlkRead(fh);
                 }
-                NuFileEndBlockRead(fh);
-                fn_80005D34(fh);
+                NuFileEndBlkRead(fh);
+                NuMemFileClose(fh);
             }
             *bufp = (*bufp + 0xF) & ~0xF;
         }
@@ -912,7 +912,7 @@ void fn_8002A3A8(struct nugscn_s* scene)
     s32 i;
 
     if (scene->texanims != NULL) {
-        fn_80015E48(scene->texanims);
+        NuTexAnimRemoveList(scene->texanims);
     }
     for (i = 0; i < scene->nummtl; i++) {
         while (scene->mtls[i]->next != NULL) {
@@ -920,7 +920,7 @@ void fn_8002A3A8(struct nugscn_s* scene)
         }
         fn_80024C64(scene->mtls[i]);
     }
-    fn_80009970(lbl_801918E8, 0x581)(lbl_801919A8, scene->nummtl);
+    NuDebugMsgProlog(lbl_801918E8, 0x581)(lbl_801919A8, scene->nummtl);
     for (i = 0; i < scene->numtid; i++) {
         NuFileWrite(scene->tids[i]);
     }
@@ -928,7 +928,7 @@ void fn_8002A3A8(struct nugscn_s* scene)
 }
 
 extern void NuStrCatW(char *dst, char *name, char *fmt, s32 max);
-extern s32 NuFileClose(char *name);
+extern s32 NuFileSize(char *name);
 extern s32 NuFileLoadBuffer(char *name, void *buf, s32 size);
 
 
@@ -944,7 +944,7 @@ static inline s32 NuSceneLoadFile(char *path, u32 *buf, u32 end)
     s32 size;
     u32 start;
 
-    if (NuFileClose(path) == 0) {
+    if (NuFileSize(path) == 0) {
         return 0;
     }
     start = ((*buf + 0x1F) & ~0x1F) + 0x10;

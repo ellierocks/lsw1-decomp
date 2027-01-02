@@ -170,7 +170,7 @@ pairs calibrate it against mispairs that reuse the same GC functions:
 So "supported" is strong evidence and "weak" is a reason to read both bodies, not
 proof: LTCG inlines small callees (`NuToUpper` inside x86 `NuStrICmp`), which
 reads weak. About 230 pairs, mostly `callee` leaves, have nothing to compare.
-Of the weak inferred pairs read, `fn_80064088` (callee step picked a forwarder)
+Of the weak inferred pairs read, `AddVariableShotDebrisEffectTimed` (callee step picked a forwarder)
 and `__fini_cpp_exceptions` (shape-layout) were wrong; a `none` row in
 `pc_jp_pairs.tsv` vetoes a pair. A random sample of eight inferred pairs read
 three right, four plausible and one too small to check. Vetoing weak candidates
@@ -211,7 +211,7 @@ Struct offsets, calling convention and register use do not transfer; only
 control flow, constants and strings are evidence. Target assembly decides.
 Use the listing and the decompile for branch structure, switches, constants and
 unknown globals. MSVC codegen does not transfer, and PC-specific code differs:
-for example, JP `0x0041CD00` (GC `fn_8011EAA8`) always returns 0, so PC never
+for example, JP `0x0041CD00` (GC `CutSkippable`) always returns 0, so PC never
 allows pausing a cutscene. After
 reading both bodies, record the pair in
 [pc_jp_pairs.tsv](symbol_donors/pc_jp_pairs.tsv), which seeds later runs, and
@@ -266,11 +266,11 @@ writes nothing while a wanted row is missing, unless `--allow-missing` is given.
 #### PC frame and pad path
 
 LSW1 PC has no single NuMain frame loop to hook, unlike the TCS exe. Each game mode runs its
-own loop and calls the swap, as on GC. The level loop is `fn_800CA4AC` (JP 0x453680).
+own loop and calls the swap, as on GC. The level loop is `LoadAreaCharacters` (JP 0x453680).
 Within one frame it does three things in order:
 
-1. It calls `ReadPads` (`fn_800A1BD4`, JP 0x456830). That loops over ports 0 and 1 and calls
-   `ReadPad` (`fn_8009ED84`, JP 0x456590) for each. `ReadPad` calls the per-pad read JP
+1. It calls `ReadPads` (`ReadPads`, JP 0x456830). That loops over ports 0 and 1 and calls
+   `ReadPad` (`ReadPad`, JP 0x456590) for each. `ReadPad` calls the per-pad read JP
    0x4FAAA0 at the GC `fn_800395E8` position.
 2. JP 0x4FAAA0 reads the DirectInput keyboard state once per frame, into JP 0x2F52240, and
    sets the latch JP 0x2F52484. It then maps the state into the pad with JP 0x4F9EE0.

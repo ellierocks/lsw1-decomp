@@ -177,7 +177,7 @@ extern void NuVecMin(NUVEC*, NUVEC*, NUVEC*);
 extern void NuVecSub(NUVEC*, NUVEC*, NUVEC*);
 extern void NuVecCross(NUVEC*, NUVEC*, NUVEC*);
 extern f32 NuVecNorm(NUVEC*, NUVEC*);
-extern NUFRUSTRUM* NuFrustrumAlloc(s16);
+extern NUFRUSTRUM* NuFrustrumAllocate(s16);
 extern void transposeClipPlanes(NUFRUSTRUM*);
 extern void drawClippedPortal(NUPORTAL*, NUROOM*, NUVEC*, NUVEC*, s32);
 extern NUFRUSTRUM* buildFrustrum(NUVEC*, NUVEC*, s16);
@@ -247,7 +247,7 @@ NUFRUSTRUM* createPortalFrustrum(NUPORTAL* portal, s16 room_id)
     NUFRUSTRUM* frustum;
     f32 side;
     s32 i;
-    frustum = NuFrustrumAlloc(portal->vertex_count);
+    frustum = NuFrustrumAllocate(portal->vertex_count);
     frustum->room_id = room_id;
     camera.x = lbl_8020D898.m[3][0];
     camera.y = lbl_8020D898.m[3][1];
@@ -314,7 +314,7 @@ void roomRecursive(NUGSCN* scene, NUFRUSTRUM* frustum, s16 room_id, s16 previous
                 break;
             case 4:
                 {
-                    NUFRUSTRUM* copy = NuFrustrumAlloc(frustum->plane_count);
+                    NUFRUSTRUM* copy = NuFrustrumAllocate(frustum->plane_count);
                     *copy = *frustum;
                     for (j = 0; j < frustum->plane_count; j++) copy->planes[j] = frustum->planes[j];
                     next_frustum = copy;

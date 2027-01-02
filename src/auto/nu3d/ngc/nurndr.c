@@ -240,7 +240,7 @@ extern struct nurndr_hgpoint_s lbl_803378CC[];
 s32 fn_80023628(void *, void *, struct nurndr_hgmtx_s *, s32, f32);
 void fn_8000EB44(struct nurndr_hgmtx_s *, struct nurndr_hgmtx_s *, struct nurndr_hgmtx_s *);
 void fn_8000EB64(struct nurndr_hgmtx_s *, void *, struct nurndr_hgmtx_s *, s32);
-s32 NuSpecialFindMultiWC(void *, struct nurndr_hgmtx_s *);
+s32 NuSpecialDrawAt(void *, struct nurndr_hgmtx_s *);
 s32 fn_80013124(void *, struct nurndr_hgmtx_s *, struct nurndr_hgmtx_s *, s32);
 s32 fn_8001AF7C(void);
 s32 fn_8001AF84(void);
@@ -373,7 +373,7 @@ s32 fn_80024F68(struct nurndr_hgobj_s *hg, struct nurndr_hgmtx_s *mtx, s32 n, s1
         if (hg->layers[l].specials04[j] != ((void *) 0))
         {
           fn_8000EB44(&tmp, &mtxs[j], mtx);
-          ret |= NuSpecialFindMultiWC(hg->layers[l].specials04[j], &tmp);
+          ret |= NuSpecialDrawAt(hg->layers[l].specials04[j], &tmp);
         }
       }
 
@@ -385,7 +385,7 @@ s32 fn_80024F68(struct nurndr_hgobj_s *hg, struct nurndr_hgmtx_s *mtx, s32 n, s1
         if (hg->layers[l].specials0C[j] != ((void *) 0))
         {
           fn_8000EB44(&tmp, &mtxs[j], mtx);
-          ret |= NuSpecialFindMultiWC(hg->layers[l].specials0C[j], &tmp);
+          ret |= NuSpecialDrawAt(hg->layers[l].specials0C[j], &tmp);
         }
       }
 
@@ -597,7 +597,7 @@ s32 NuTexReadBitmapMM(struct nurndr_v3_s *arg0, struct nurndr_v3_s *arg1) {
     fn_8002DD60(&m, &lbl_801B18C4);
     return 1;
 }
-void (*fn_8000995C(char* file, s32 line))(char* fmt, ...);
+void (*NuWarningProlog(char* file, s32 line))(char* fmt, ...);
 
 s32 NuRndrFootPrints(void) {
     s32 saved;
@@ -647,7 +647,7 @@ s32 NuRndrFootPrints(void) {
     fn_80036858();
     fn_800128B0();
     if (*lbl_8040ACF0 > lbl_8040ACFC) {
-        fn_8000995C(nudlist_gen_file, 0x9b)(nudlist_overflow);
+        NuWarningProlog(nudlist_gen_file, 0x9b)(nudlist_overflow);
     }
     lbl_8040ACF0 = &lbl_8040AD00;
     lbl_8040ACFC = lbl_8040AD88;
@@ -1089,7 +1089,7 @@ void *NuAnimDataChunkDestroy(s32 arg0) {
 
     lbl_80407D80 -= size;
     if (lbl_80407D80 < 0) {
-        fn_80009948(nurndr_file, 0x466)(nurndr_no_blend);
+        NuErrorProlog(nurndr_file, 0x466)(nurndr_no_blend);
         return NULL;
     }
     p = lbl_802198A4 + lbl_80407D80;
@@ -1382,7 +1382,7 @@ s32 fn_80027D34(void)
 s32 *fn_80027D54(s32 arg0) {
     lbl_80407D84 -= arg0;
     if (lbl_80407D80 < 0) {
-        fn_80009948(nurndr_file, 0x479)(nurndr_no_blend);
+        NuErrorProlog(nurndr_file, 0x479)(nurndr_no_blend);
         return NULL;
     }
     return &lbl_8021D8A4[lbl_80407D84];

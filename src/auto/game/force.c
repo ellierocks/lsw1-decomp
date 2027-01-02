@@ -152,7 +152,7 @@ extern s32 lbl_8040AFB8;
 extern f32 lbl_803E8394[];
 extern f32 lbl_80409978;
 extern f32 NuFmod(f32, f32);
-extern s32 fn_800B9F38(s32, const struct nuvec_s *, s32, s32, s32, f32, f32, f32, s32);
+extern s32 Draw3DObject(s32, const struct nuvec_s *, s32, s32, s32, f32, f32, f32, s32);
 
 extern void *memset();
 
@@ -161,10 +161,10 @@ struct FORCEVISIBILITYSLOT_s {
     u8 flags;
     u8 padD[3];
 };
-extern s32 fn_800130F4(struct nuhspecial_s *);
-extern void fn_80013200(struct nuhspecial_s *, s32);
-extern struct nuinstanim_s *fn_8001384C(struct nuhspecial_s *);
-extern void fn_80120EF8(NUFORCEOBJECT *, s32, s32);
+extern s32 NuSpecialExists(struct nuhspecial_s *);
+extern void NuSpecialSetVisibility(struct nuhspecial_s *, s32);
+extern struct nuinstanim_s *NuSpecialGetInstAnim(struct nuhspecial_s *);
+extern void BlowUpForceObject(NUFORCEOBJECT *, s32, s32);
 extern void JudderGameCamera(void *, s8, s8, f32);
 extern char MenuHeader[];
 extern f32 lbl_80408E9C;
@@ -185,9 +185,9 @@ typedef struct NUFORCEPOSOBJ_s {
     u8 unk0[0x30];
     struct nuvec_s pos;
 } NUFORCEPOSOBJ;
-extern s32 fn_800131B8(void *);
-extern void NuSpecialFindMultiWC(void *, void *);
-extern s32 fn_8013F540();
+extern s32 NuSpecialGetVisibility(void *);
+extern void NuSpecialDrawAt(void *, void *);
+extern s32 GetCoinDataSize();
 typedef struct NUFORCESLOT_s {
     u8 state;
     u8 count;
@@ -200,7 +200,7 @@ typedef struct NUFORCESLOT_s {
 } NUFORCESLOT;
 extern s32 lbl_803FFE9C[];
 extern s32 lbl_8040B23C;
-extern void fn_80103590(void *, s32);
+extern void EndForce(void *, s32);
 extern s32 fn_80013310(void *);
 extern s32 NuCameraTransformClip(void *, void *, s32, s32);
 extern s32 lbl_804005EC[];
@@ -208,11 +208,11 @@ extern s32 fn_8006DEB8(s32);
 extern void fn_8006DE5C(s32, void *);
 extern void fn_8006DCD4(const char *, void *);
 #define FORCE_SOUND_POS(object) ((void *)(SCENE_G->unk598 + (object)->params->index * 0x210 + 0x204))
-extern s32 fn_800B9ED4(void);
+extern s32 qrand(void);
 extern void *fn_80013550(s32);
 extern NUFORCEOBJECT *lbl_803EAEC4[];
 extern u8 lbl_803EAF84[];
-extern void fn_8013F0AC(s32);
+extern void NewPickupDebris(s32);
 static inline s32 ForceGroupReady(NUFORCESCENE *scene, NUFORCEOBJECT *object) {
     s32 groupIndex = object->params->index;
 
@@ -222,11 +222,11 @@ static inline s32 ForceGroupReady(NUFORCESCENE *scene, NUFORCEOBJECT *object) {
     return 0;
 }
 extern f32 fn_8000CD08(void *, void *, void *);
-extern void fn_800B00B8(void *, f32, f32);
+extern void BlendGameCamera(void *, f32, f32);
 extern f32 lbl_80409710;
 extern void SmashForce(void *, NUFORCEOBJECT *, s32, s32, s32);
-extern void fn_800136CC(struct nuhspecial_s *, struct nuvec_s *, f32 *);
-extern s32 fn_800CFE9C(void *, void *, f32, f32);
+extern void NuSpecialGetRadius(struct nuhspecial_s *, struct nuvec_s *, f32 *);
+extern s32 SphereSphereOverlap(void *, void *, f32, f32);
 static inline s32 ForceObjectSkipped(NUFORCEOBJECT *object, f32 limit) {
     s32 skip = 1;
     s32 type;
@@ -235,16 +235,16 @@ static inline s32 ForceObjectSkipped(NUFORCEOBJECT *object, f32 limit) {
     if (!(object->flags & 2)
         && ((type = object->params->unk4) == 0xA || type == 0x14 || type == 0x15 || type == 0x16
             || type == 0x17 || type == 0x18 || object->unk70 > limit
-            || ((anim = fn_8001384C(&object->special)), skip = 0, anim != NULL && anim->flags < 0))) {
+            || ((anim = NuSpecialGetInstAnim(&object->special)), skip = 0, anim != NULL && anim->flags < 0))) {
         skip = 1;
     }
     return skip;
 }
 extern u64 lbl_803ED4B0[];
 extern f32 lbl_80409980;
-extern void fn_800AC020(s32, f32);
+extern void NewBuzz(s32, f32);
 extern void fn_8013CBAC(s32, s32, void *, void *, s32, s32, s32, f32, f32, f32);
-extern s32 fn_8013EDCC();
+extern s32 ReleaseHearts();
 extern void NewRumble(s32, f32);
 extern void ProcessForceObject(NUFORCEOBJECT *);
 struct SMASHSRC_s {
@@ -287,7 +287,7 @@ static inline void SmashFinish2(NUFORCEOBJECT *object, s32 index) {
     if (lbl_8040AFB8 == 0 || !((u32)(lbl_803ED4B0[(s16)object->unkAC >> 6] >> (object->unkAC & 0x3F)) & 1)) {
         if (object->unkAF == 0) {
             if (object->params->unk24 > 0 || object->params->unk28 != 0) {
-                fn_8013CBAC(object->params->unk24, fn_8013EDCC(), (u8 *)object + 0xD4,
+                fn_8013CBAC(object->params->unk24, ReleaseHearts(), (u8 *)object + 0xD4,
                             (u8 *)object->params + 0x38, index, 0,
                             (object->params->unk14 >> 0x13) & 1, 5.0f,
                             object->params->unk44, 2.0e+06f);
@@ -341,7 +341,7 @@ extern void NuAnimCurveSetApplyToMatrix(void *, struct force_nuanimtime_s *, str
 
 static inline void ForceEvalSpecialAnimEnd(struct nuhspecial_s *special, struct numtx_s *mtx,
                                            struct force_nuanimtime_s *atime) {
-    struct nuinstanim_s *inst = fn_8001384C(special);
+    struct nuinstanim_s *inst = NuSpecialGetInstAnim(special);
     struct force_nuanimdata_s *animdata = NULL;
 
     if (inst != NULL) {
@@ -353,15 +353,15 @@ static inline void ForceEvalSpecialAnimEnd(struct nuhspecial_s *special, struct 
     }
 }
 
-void fn_8011F8E4(NUFORCEOBJECT *object) {
+void SetStackObjToAnimEnd(NUFORCEOBJECT *object) {
     struct numtx_s mtx;
     struct force_nuanimtime_s atime;
     struct nuinstanim_s *inst;
     struct numtx_s *orig;
 
     NuMtxSetIdentity(&mtx);
-    inst = fn_8001384C(&object->special);
-    if (fn_800130F4(&object->special) != 0 && inst != NULL) {
+    inst = NuSpecialGetInstAnim(&object->special);
+    if (NuSpecialExists(&object->special) != 0 && inst != NULL) {
         ForceEvalSpecialAnimEnd(&object->special, &mtx, &atime);
         *(struct numtx_s *)inst = mtx;
         orig = (struct numtx_s *)fn_80013550((s32)&object->special);
@@ -372,8 +372,8 @@ void fn_8011F8E4(NUFORCEOBJECT *object) {
     }
 
     NuMtxSetIdentity(&mtx);
-    inst = fn_8001384C((struct nuhspecial_s *)&object->unk34[0]);
-    if (fn_800130F4((struct nuhspecial_s *)&object->unk34[0]) != 0 && inst != NULL) {
+    inst = NuSpecialGetInstAnim((struct nuhspecial_s *)&object->unk34[0]);
+    if (NuSpecialExists((struct nuhspecial_s *)&object->unk34[0]) != 0 && inst != NULL) {
         ForceEvalSpecialAnimEnd((struct nuhspecial_s *)&object->unk34[0], &mtx, &atime);
         orig = (struct numtx_s *)fn_80013550((s32)&object->unk34[0]);
         ((struct numtx_s *)inst)->_30 = orig->_30;
@@ -399,11 +399,11 @@ inline void fn_801271A0(void *arg0) {
     over = e + 0xC00 - scene->bufEnd;
     scene->bufPos = e + 0xC00;
     if (over > 0) {
-        fn_80009948("ngc_obj/../force.c", 0x6E7)("Buffer overflow - please save at least %i bytes.", over + fn_8013F540());
+        NuErrorProlog("ngc_obj/../force.c", 0x6E7)("Buffer overflow - please save at least %i bytes.", over + GetCoinDataSize());
     }
 }
 
-void fn_801205AC(NUFORCESCENE *scene)
+void StoreProgressForce(NUFORCESCENE *scene)
 {
     s32 i = 0;
 
@@ -433,7 +433,7 @@ void fn_801205AC(NUFORCESCENE *scene)
 
 
 
-/* Pool of asm-only fn_8011FB44, fn_8011FCCC (retail .rodata 0x801ACBE4..0x801ACC00). */
+/* Pool of asm-only ResetForceObject, ResetForce (retail .rodata 0x801ACBE4..0x801ACC00). */
 static const u32 unk_801ACBE4[7] = { 0, 0x3F800000, 0, 0x3F800000, 0x3F000000, 0x43300000, 0x80000000 };
 
 s32 NuStrICmp(const char *, const char *);
@@ -489,7 +489,7 @@ static inline struct f12073c_obj_s *f12073c_find(const char *name) {
     return NULL;
 }
 
-void fn_8012073C(struct f12073c_obj_s *arg0, const char *arg1) {
+void CompleteForceObject(struct f12073c_obj_s *arg0, const char *arg1) {
     if (arg0 == NULL && arg1 != NULL) {
         arg0 = f12073c_find(arg1);
     }
@@ -501,7 +501,7 @@ void fn_8012073C(struct f12073c_obj_s *arg0, const char *arg1) {
                 struct f12073c_obj_s *item = (struct f12073c_obj_s *)grp->items[i];
                 struct f12073c_anim_s *anim;
                 item->flags20 |= 0x101;
-                anim = (struct f12073c_anim_s *)fn_8001384C((struct nuhspecial_s *)item->unk4);
+                anim = (struct f12073c_anim_s *)NuSpecialGetInstAnim((struct nuhspecial_s *)item->unk4);
                 if (anim != NULL) {
                     anim->f4C = 3.4028234e+38f;
                     anim->flags50 &= 0x7FFFFFFF;
@@ -510,7 +510,7 @@ void fn_8012073C(struct f12073c_obj_s *arg0, const char *arg1) {
         } else {
             struct f12073c_anim_s *anim;
             arg0->flags20 |= 1;
-            anim = (struct f12073c_anim_s *)fn_8001384C((struct nuhspecial_s *)arg0->unk4);
+            anim = (struct f12073c_anim_s *)NuSpecialGetInstAnim((struct nuhspecial_s *)arg0->unk4);
             if (anim != NULL) {
                 s32 idx;
                 s32 type;
@@ -591,8 +591,8 @@ void fn_801209A4(NUFORCESCENE *scene)
                         } else {
                             visible = 0;
                         }
-                        if (update != 0 && fn_800130F4(&slot->special) != 0) {
-                            fn_80013200(&slot->special, visible);
+                        if (update != 0 && NuSpecialExists(&slot->special) != 0) {
+                            NuSpecialSetVisibility(&slot->special, visible);
                         }
                     }
                     slotIndex++;
@@ -611,10 +611,10 @@ void fn_801209A4(NUFORCESCENE *scene)
     }
 }
 
-/* Pool of asm-only fn_80120AEC, fn_80120EF8 (retail .rodata 0x801ACC04..0x801ACC48). */
+/* Pool of asm-only ProcessBlowUpObjects, BlowUpForceObject (retail .rodata 0x801ACC04..0x801ACC48). */
 static const u32 unk_801ACC04[17] = { 0, 0x3F800000, 0x3F000000, 0x43300000, 0x80000000, 0x37800080, 0x3D99999A, 0, 0x3DCCCCCD, 0x3F800000, 0x3F000000, 0x43300000, 0x80000000, 0x37800080, 0x3D99999A, 0x40A00000, 0x49F42400 };
 
-void fn_80121724(NUFORCESCENE *scene)
+void DrawBlowUpMiniKits(NUFORCESCENE *scene)
 {
     NUFORCEENTRY *entry;
     s32 i;
@@ -630,7 +630,7 @@ void fn_80121724(NUFORCESCENE *scene)
                 NUFORCEOBJECT *object = entry->object;
 
                 if ((object->flags & 0x101) == 0 && object->unkC0 != 0) {
-                    fn_800B9F38(0xea, &object->position, angle, phase, 0,
+                    Draw3DObject(0xea, &object->position, angle, phase, 0,
                                 lbl_80409978, lbl_80409978, lbl_80409978, 2);
                 }
             }
@@ -647,9 +647,9 @@ static inline void ForceDetachObject(NUFORCEOBJECT *object) {
     if (object != NULL) {
         if (object->actor != NULL) {
             if (!(object->flags & 0x80) && (object->actor->flags20C & 0x01000000) && !(object->flags & 1)) {
-                fn_800AC020(*object->actor->player->unk61C, 0.1f);
+                NewBuzz(*object->actor->player->unk61C, 0.1f);
             }
-            fn_80103590(object->actor, 0);
+            EndForce(object->actor, 0);
             object->actor->player->object = NULL;
             object->actor = NULL;
         }
@@ -672,9 +672,9 @@ void fn_8012184C(s32 pad0, NUFORCEOBJECT *object) {
     NUFORCEOBJECT *child = NULL;
     s32 doneCount;
 
-    if (fn_800131B8(&object->special) != 0) {
+    if (NuSpecialGetVisibility(&object->special) != 0) {
         group = object->group;
-        anim = fn_8001384C(&object->special);
+        anim = NuSpecialGetInstAnim(&object->special);
         memset(sp8, 0, sizeof(sp8));
         memset(sp308, 0, sizeof(sp308));
         if (object->params->unk34 & 0x90000000) {
@@ -709,7 +709,7 @@ void fn_8012184C(s32 pad0, NUFORCEOBJECT *object) {
                             child = group->items[i];
                             ForceDetachObject(child);
                             child->flags &= 0xFEFE;
-                            anim = fn_8001384C(&child->special);
+                            anim = NuSpecialGetInstAnim(&child->special);
                             if (anim != NULL) {
                                 anim->flags |= 0x80000000;
                                 anim->tfactor = -*(f32 *)((u8 *)anim + 0x54);
@@ -722,7 +722,7 @@ void fn_8012184C(s32 pad0, NUFORCEOBJECT *object) {
                         child = group->items[i];
                         ForceDetachObject(child);
                         child->flags &= 0xFEFE;
-                        anim = fn_8001384C(&child->special);
+                        anim = NuSpecialGetInstAnim(&child->special);
                         if (anim != NULL) {
                             anim->flags |= 0x80000000;
                             anim->tfactor = -*(f32 *)((u8 *)anim + 0x54);
@@ -734,7 +734,7 @@ void fn_8012184C(s32 pad0, NUFORCEOBJECT *object) {
                 if ((anim->flags & 0x80000000) == 0 && anim->ltime > 1.0f && object->actor == NULL) {
                     for (i = 0; i < group->count; i++) {
                         child = group->items[i];
-                        anim = fn_8001384C(&child->special);
+                        anim = NuSpecialGetInstAnim(&child->special);
                         if (anim != NULL) {
                             child->flags &= ~1;
                             anim->flags |= 0x80000000;
@@ -757,15 +757,15 @@ void fn_8012184C(s32 pad0, NUFORCEOBJECT *object) {
                         validCount = 0;
                         for (i = 0; i < group->count; i++) {
                             child = group->items[i];
-                            if (fn_800131B8(&child->special) != 0) {
+                            if (NuSpecialGetVisibility(&child->special) != 0) {
                                 validCount++;
                             }
-                            anim = fn_8001384C(&child->special);
+                            anim = NuSpecialGetInstAnim(&child->special);
                             if (anim != NULL && anim->ltime > 1.0f) {
                                 doneCount++;
                             }
                         }
-                        anim = fn_8001384C(&child->special);
+                        anim = NuSpecialGetInstAnim(&child->special);
                         if (doneCount == validCount && validCount != 0) {
                             if (!(group->items[0]->flags & 2)) {
                                 for (i = 0; i < group->count; i++) {
@@ -778,7 +778,7 @@ void fn_8012184C(s32 pad0, NUFORCEOBJECT *object) {
                                 for (i = 0; i < group->count; i++) {
                                     child = group->items[i];
                                     child->flags &= ~3;
-                                    anim = fn_8001384C(&child->special);
+                                    anim = NuSpecialGetInstAnim(&child->special);
                                     if (anim != NULL) {
                                         f32 *data = child->special.scene->instanim_data[anim->anim_ix];
                                         if (data != NULL) {
@@ -793,11 +793,11 @@ void fn_8012184C(s32 pad0, NUFORCEOBJECT *object) {
                             }
                         }
                     }
-                } else if ((fn_8001384C(&object->special)->flags & 0x80000000) != 0) {
+                } else if ((NuSpecialGetInstAnim(&object->special)->flags & 0x80000000) != 0) {
                     for (i = 0; i < group->count; i++) {
                         child = group->items[i];
                         if (sp8[(s16)child->unkAC] == 0) {
-                            anim = fn_8001384C(&child->special);
+                            anim = NuSpecialGetInstAnim(&child->special);
                             if (anim != NULL && (anim->flags & 0x80000000) != 0) {
                                 fn_80013268(&child->special, 1);
                             } else {
@@ -845,7 +845,7 @@ void fn_8012184C(s32 pad0, NUFORCEOBJECT *object) {
     }
 }
 
-void fn_801220A8(void *unused, NUFORCEOBJECT *object)
+void UpdateProximityObject(void *unused, NUFORCEOBJECT *object)
 {
     struct nuhspecial_s *special;
     struct NUFORCEACTOR_s *actor;
@@ -855,8 +855,8 @@ void fn_801220A8(void *unused, NUFORCEOBJECT *object)
     if ((object->flags & 0x100) == 0) {
         special = &object->special;
 
-        if (fn_800130F4(special) != 0 && fn_8001384C(special) != NULL) {
-            struct nuinstanim_s *anim = fn_8001384C(special);
+        if (NuSpecialExists(special) != 0 && NuSpecialGetInstAnim(special) != NULL) {
+            struct nuinstanim_s *anim = NuSpecialGetInstAnim(special);
             f32 limit = *object->special.scene->instanim_data[anim->anim_ix];
 
             if (anim->ltime >= limit) {
@@ -900,13 +900,13 @@ hasActor:
 noActor:
                         index = -1;
                     }
-                    fn_80120EF8(object, 1, index);
+                    BlowUpForceObject(object, 1, index);
                     judder = 1;
                 }
             } else {
                 s32 index = object->actor != NULL ? object->actor->unk284 : -1;
 
-                fn_80120EF8(object, 1, index);
+                BlowUpForceObject(object, 1, index);
                 judder = 1;
             }
         }
@@ -959,7 +959,7 @@ s32 fn_801237E4(s32 slot, NUFORCEOBJECT *object, s16 *done) {
     if (!isSmash && ((object->params->unk34 & 0x90000000) == 0 || (object->params->unk14 & 0x400000) != 0)) {
         return 0;
     }
-    anim = fn_8001384C(&object->special);
+    anim = NuSpecialGetInstAnim(&object->special);
     if (anim != NULL || object->params->unk4 == 0x19) {
         s32 id = object->slotIds[0];
         sound = id;
@@ -1047,7 +1047,7 @@ void fn_80123B34(NUFORCEOBJECT *arg0) {
             } else {
                 object->flags = object->flags & 0xEFFD;
             }
-            anim = fn_8001384C(&object->special);
+            anim = NuSpecialGetInstAnim(&object->special);
             if (anim != NULL) {
                 f32 zero = 0.0f;
                 end = anim->ltime;
@@ -1064,9 +1064,9 @@ void fn_80123B34(NUFORCEOBJECT *arg0) {
                                 if (object->actor != NULL) {
                                     if (!(object->flags & 0x80) && (object->actor->flags20C & 0x01000000)
                                         && !(object->flags & 1)) {
-                                        fn_800AC020(*object->actor->player->unk61C, 0.1f);
+                                        NewBuzz(*object->actor->player->unk61C, 0.1f);
                                     }
-                                    fn_80103590(object->actor, 0);
+                                    EndForce(object->actor, 0);
                                     object->actor->player->object = NULL;
                                     object->actor = NULL;
                                 }
@@ -1081,7 +1081,7 @@ void fn_80123B34(NUFORCEOBJECT *arg0) {
                         if (lbl_8040AFB8 == 0 || !((u32)(lbl_803ED4B0[(s16)object->unkAC >> 6] >> (object->unkAC & 0x3F)) & 1)) {
                             if (object->unkAF == 0) {
                                 if (object->params->unk24 > 0 || object->params->unk28 != 0) {
-                                    fn_8013CBAC(object->params->unk24, fn_8013EDCC(), (u8 *)object + 0xD4,
+                                    fn_8013CBAC(object->params->unk24, ReleaseHearts(), (u8 *)object + 0xD4,
                                                 (u8 *)object->params + 0x38, -1, 0,
                                                 (object->params->unk14 >> 0x13) & 1, 5.0f,
                                                 object->params->unk44, 2.0e+06f);
@@ -1124,8 +1124,8 @@ void fn_80123B34(NUFORCEOBJECT *arg0) {
 
 
 extern f32 lbl_8040998C;
-void fn_80126A84(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode);
-void fn_80126B44(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode);
+void IncStackHeight(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode);
+void DecStackHeight(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode);
 
 extern f32 lbl_80409988;
 extern s16 lbl_8040049C[][8];
@@ -1162,7 +1162,7 @@ void fn_80123E98(NUFORCEOBJECT *arg0, f32 *arg1) {
     f32 val = 0.0f;
     s16 idx;
 
-    anim = fn_8001384C(&arg0->special);
+    anim = NuSpecialGetInstAnim(&arg0->special);
     idx = *(s16 *)((s8 *)arg0->params + 0xA);
     end = *arg0->special.scene->instanim_data[anim->anim_ix];
     if (idx > -1) {
@@ -1178,7 +1178,7 @@ void fn_80123E98(NUFORCEOBJECT *arg0, f32 *arg1) {
         if (!(arg0->flags & 1)) {
             s32 mode = arg0->params->unk4;
             if (mode == 0xA || mode == 0x14 || mode == 0x15 || mode == 0x16 || mode == 0x17 || mode == 0x18) {
-                fn_80126A84(arg0, (NUFORCESLOT *)SCENE_G->groups, (s32)idx, arg0->params->unk4);
+                IncStackHeight(arg0, (NUFORCESLOT *)SCENE_G->groups, (s32)idx, arg0->params->unk4);
             } else {
                 arg0->timer = arg0->params->unk20;
             }
@@ -1186,9 +1186,9 @@ void fn_80123E98(NUFORCEOBJECT *arg0, f32 *arg1) {
                 if (arg0 != NULL) {
                     if (arg0->actor != NULL) {
                         if (!(arg0->flags & 0x80) && (arg0->actor->flags20C & 0x01000000) && !(arg0->flags & 1)) {
-                            fn_800AC020(*arg0->actor->player->unk61C, 0.1f);
+                            NewBuzz(*arg0->actor->player->unk61C, 0.1f);
                         }
-                        fn_80103590(arg0->actor, 0);
+                        EndForce(arg0->actor, 0);
                         arg0->actor->player->object = NULL;
                         arg0->actor = NULL;
                     }
@@ -1197,7 +1197,7 @@ void fn_80123E98(NUFORCEOBJECT *arg0, f32 *arg1) {
                 if (lbl_8040AFB8 == 0 || !((u32)(lbl_803ED4B0[(s16)arg0->unkAC / 64] >> (arg0->unkAC & 0x3F)) & 1)) {
                     if (arg0->unkAF == 0) {
                         if (arg0->params->unk24 > 0 || arg0->params->unk28 != 0) {
-                            fn_8013CBAC(arg0->params->unk24, fn_8013EDCC(), (u8 *)arg0 + 0xD4,
+                            fn_8013CBAC(arg0->params->unk24, ReleaseHearts(), (u8 *)arg0 + 0xD4,
                                         (u8 *)arg0->params + 0x38, -1, 0,
                                         (arg0->params->unk14 >> 0x13) & 1, 5.0f,
                                         arg0->params->unk44, 2.0e+06f);
@@ -1237,8 +1237,8 @@ void fn_80123E98(NUFORCEOBJECT *arg0, f32 *arg1) {
             }
         }
         anim->tfactor = *(f32 *)((s8 *)anim + 0x54) * arg0->rate;
-        if (fn_800130F4((struct nuhspecial_s *)arg0->unk34) != 0) {
-            anim = fn_8001384C((struct nuhspecial_s *)arg0->unk34);
+        if (NuSpecialExists((struct nuhspecial_s *)arg0->unk34) != 0) {
+            anim = NuSpecialGetInstAnim((struct nuhspecial_s *)arg0->unk34);
             if (anim != NULL) {
                 s32 mode;
                 anim->flags |= 0x80000000;
@@ -1285,7 +1285,7 @@ void fn_80124438(NUFORCEOBJECT *arg0, f32 *arg1) {
     f32 val = 0.0f;
     s16 idx;
 
-    anim = fn_8001384C(&arg0->special);
+    anim = NuSpecialGetInstAnim(&arg0->special);
     idx = *(s16 *)((s8 *)arg0->params + 0xA);
     end = *arg0->special.scene->instanim_data[anim->anim_ix];
     if (idx > -1) {
@@ -1301,7 +1301,7 @@ void fn_80124438(NUFORCEOBJECT *arg0, f32 *arg1) {
         if (!(arg0->flags & 1)) {
             s32 mode = arg0->params->unk4;
             if (mode == 0xA || mode == 0x14 || mode == 0x15 || mode == 0x16 || mode == 0x17 || mode == 0x18) {
-                fn_80126B44(arg0, (NUFORCESLOT *)SCENE_G->groups, (s32)idx, arg0->params->unk4);
+                DecStackHeight(arg0, (NUFORCESLOT *)SCENE_G->groups, (s32)idx, arg0->params->unk4);
                 *(s8 *)&arg0->savedCount = -1;
             } else {
                 arg0->timer = arg0->params->unk20;
@@ -1310,9 +1310,9 @@ void fn_80124438(NUFORCEOBJECT *arg0, f32 *arg1) {
                 if (arg0 != NULL) {
                     if (arg0->actor != NULL) {
                         if (!(arg0->flags & 0x80) && (arg0->actor->flags20C & 0x01000000) && !(arg0->flags & 1)) {
-                            fn_800AC020(*arg0->actor->player->unk61C, 0.1f);
+                            NewBuzz(*arg0->actor->player->unk61C, 0.1f);
                         }
-                        fn_80103590(arg0->actor, 0);
+                        EndForce(arg0->actor, 0);
                         arg0->actor->player->object = NULL;
                         arg0->actor = NULL;
                     }
@@ -1351,8 +1351,8 @@ void fn_80124438(NUFORCEOBJECT *arg0, f32 *arg1) {
             }
         }
         anim->tfactor = *(f32 *)((s8 *)anim + 0x54) * arg0->rate;
-        if (fn_800130F4((struct nuhspecial_s *)arg0->unk34) != 0) {
-            anim = fn_8001384C((struct nuhspecial_s *)arg0->unk34);
+        if (NuSpecialExists((struct nuhspecial_s *)arg0->unk34) != 0) {
+            anim = NuSpecialGetInstAnim((struct nuhspecial_s *)arg0->unk34);
             if (anim != NULL) {
                 s32 mode;
                 anim->flags |= 0x80000000;
@@ -1392,14 +1392,14 @@ void fn_80124438(NUFORCEOBJECT *arg0, f32 *arg1) {
     }
 }
 
-void fn_80124930(NUFORCEOBJECT *arg0, f32 *arg1) {
+void ProcessGeneralObject(NUFORCEOBJECT *arg0, f32 *arg1) {
     struct nuinstanim_s *anim;
     f32 end;
     f32 ltime;
     f32 val = 0.0f;
     s16 idx;
 
-    anim = fn_8001384C(&arg0->special);
+    anim = NuSpecialGetInstAnim(&arg0->special);
     idx = *(s16 *)((s8 *)arg0->params + 0xA);
     end = *arg0->special.scene->instanim_data[anim->anim_ix];
     if (!(arg0->flags & 0x80)) {
@@ -1412,7 +1412,7 @@ void fn_80124930(NUFORCEOBJECT *arg0, f32 *arg1) {
             if (!(arg0->flags & 1)) {
                 s32 mode = arg0->params->unk4;
                 if (mode == 0xA || mode == 0x14 || mode == 0x15 || mode == 0x16 || mode == 0x17 || mode == 0x18) {
-                    fn_80126A84(arg0, (NUFORCESLOT *)SCENE_G->groups, (s32)idx, arg0->params->unk4);
+                    IncStackHeight(arg0, (NUFORCESLOT *)SCENE_G->groups, (s32)idx, arg0->params->unk4);
                 } else {
                     arg0->timer = arg0->params->unk20;
                 }
@@ -1420,9 +1420,9 @@ void fn_80124930(NUFORCEOBJECT *arg0, f32 *arg1) {
                     if (arg0 != NULL) {
                         if (arg0->actor != NULL) {
                             if (!(arg0->flags & 0x80) && (arg0->actor->flags20C & 0x01000000) && !(arg0->flags & 1)) {
-                                fn_800AC020(*arg0->actor->player->unk61C, 0.1f);
+                                NewBuzz(*arg0->actor->player->unk61C, 0.1f);
                             }
-                            fn_80103590(arg0->actor, 0);
+                            EndForce(arg0->actor, 0);
                             arg0->actor->player->object = NULL;
                             arg0->actor = NULL;
                         }
@@ -1434,7 +1434,7 @@ void fn_80124930(NUFORCEOBJECT *arg0, f32 *arg1) {
                 if (lbl_8040AFB8 == 0 || !((u32)(lbl_803ED4B0[(s16)arg0->unkAC / 64] >> (arg0->unkAC & 0x3F)) & 1)) {
                     if (arg0->unkAF == 0) {
                         if (arg0->params->unk24 > 0 || arg0->params->unk28 != 0) {
-                            fn_8013CBAC(arg0->params->unk24, fn_8013EDCC(), (u8 *)arg0 + 0xD4,
+                            fn_8013CBAC(arg0->params->unk24, ReleaseHearts(), (u8 *)arg0 + 0xD4,
                                         (u8 *)arg0->params + 0x38, -1, 0,
                                         (arg0->params->unk14 >> 0x13) & 1, 5.0f,
                                         arg0->params->unk44, 2.0e+06f);
@@ -1475,8 +1475,8 @@ void fn_80124930(NUFORCEOBJECT *arg0, f32 *arg1) {
                 }
             }
             anim->tfactor = *(f32 *)((s8 *)anim + 0x54) * arg0->rate;
-            if (fn_800130F4((struct nuhspecial_s *)arg0->unk34) != 0) {
-                anim = fn_8001384C((struct nuhspecial_s *)arg0->unk34);
+            if (NuSpecialExists((struct nuhspecial_s *)arg0->unk34) != 0) {
+                anim = NuSpecialGetInstAnim((struct nuhspecial_s *)arg0->unk34);
                 if (anim != NULL) {
                     s32 mode;
                     anim->flags |= 0x80000000;
@@ -1565,8 +1565,8 @@ void fn_80124930(NUFORCEOBJECT *arg0, f32 *arg1) {
                 break;
             }
         }
-        if (fn_800130F4((struct nuhspecial_s *)arg0->unk34) != 0) {
-            anim = fn_8001384C((struct nuhspecial_s *)arg0->unk34);
+        if (NuSpecialExists((struct nuhspecial_s *)arg0->unk34) != 0) {
+            anim = NuSpecialGetInstAnim((struct nuhspecial_s *)arg0->unk34);
             if (anim != NULL) {
                 s32 mode;
                 anim->flags |= 0x80000000;
@@ -1626,7 +1626,7 @@ void fn_801258B4(void) {
                 } else {
                     special = object->special;
                 }
-                if (fn_800130F4(&special) != 0 && fn_80013310(&special) != 0 && fn_800131B8(&special) != 0) {
+                if (NuSpecialExists(&special) != 0 && fn_80013310(&special) != 0 && NuSpecialGetVisibility(&special) != 0) {
                     NuCameraTransformClip(object->clipBox, &object->position, 1, 0);
                     object->unkC0 = 1;
                 } else {
@@ -1762,7 +1762,7 @@ void SmashForce(void *arg0, NUFORCEOBJECT *object, s32 arg2, s32 arg3, s32 arg4)
 
 
 
-NUFORCEOBJECT *fn_80125EA8(s32 arg0, s32 arg1, s32 arg2, f32 *arg3, f32 *arg4, s32 arg5, s32 arg6, s32 arg7, f32 farg0) {
+NUFORCEOBJECT *HitForce(s32 arg0, s32 arg1, s32 arg2, f32 *arg3, f32 *arg4, s32 arg5, s32 arg6, s32 arg7, f32 farg0) {
     struct nuvec_s sp8;
     f32 sp18;
     NUFORCEOBJECT *best;
@@ -1794,9 +1794,9 @@ NUFORCEOBJECT *fn_80125EA8(s32 arg0, s32 arg1, s32 arg2, f32 *arg3, f32 *arg4, s
                         if (k >= 0) {
                             probe = arg1 + k * 0xC;
                             do {
-                                fn_800136CC(&object->special, &sp8, &sp18);
+                                NuSpecialGetRadius(&object->special, &sp8, &sp18);
                                 do {
-                                    if (fn_800CFE9C(&object->position, (void *)probe, sp18, farg0) != 0) {
+                                    if (SphereSphereOverlap(&object->position, (void *)probe, sp18, farg0) != 0) {
                                         dist = fn_8000CD08((void *)(arg0 != 0 ? arg0 + 0x90 : probe), &object->position, NULL);
                                         if (dist < bestDist) {
                                             best = object;
@@ -1831,13 +1831,13 @@ NUFORCEOBJECT *fn_80125EA8(s32 arg0, s32 arg1, s32 arg2, f32 *arg3, f32 *arg4, s
 /* RattleForce's sound name: retail emits it here, ahead of its float pool. */
 static const char rattle_force_sound[] = "LegShakeL";
 
-void fn_801261FC(struct NUFORCEACTOR_s *actor, s32 arg1) {
+void ReleaseForce(struct NUFORCEACTOR_s *actor, s32 arg1) {
     switch (actor->player->state) {
     case 9: {
         NUFORCEOBJECT *object;
 
         if (actor->flags20C & 0x01000000) {
-            fn_800B00B8(MenuHeader, 1.0f, 0.0f);
+            BlendGameCamera(MenuHeader, 1.0f, 0.0f);
         }
         object = actor->player->object;
         if (object != NULL) {
@@ -1855,7 +1855,7 @@ void fn_801261FC(struct NUFORCEACTOR_s *actor, s32 arg1) {
                 object->flags ^= 2;
             }
         }
-        fn_80103590(actor, arg1);
+        EndForce(actor, arg1);
         break;
     }
     case 31: {
@@ -1868,7 +1868,7 @@ void fn_801261FC(struct NUFORCEACTOR_s *actor, s32 arg1) {
             }
             actor->player->other678 = NULL;
         }
-        fn_80103590(actor, arg1);
+        EndForce(actor, arg1);
         break;
     }
     case 33:
@@ -1881,7 +1881,7 @@ void fn_801261FC(struct NUFORCEACTOR_s *actor, s32 arg1) {
             actor->player->link = NULL;
         }
         actor->player->state = -1;
-        fn_80103590(actor, arg1);
+        EndForce(actor, arg1);
         break;
     case 34:
         if (actor->player->other650 != NULL) {
@@ -1889,11 +1889,11 @@ void fn_801261FC(struct NUFORCEACTOR_s *actor, s32 arg1) {
             actor->player->other650 = NULL;
         }
         actor->player->unk73C = 0.0f;
-        fn_80103590(actor, arg1);
+        EndForce(actor, arg1);
         /* fallthrough */
     case 39:
         actor->player->unk654 = 0;
-        fn_80103590(actor, arg1);
+        EndForce(actor, arg1);
         break;
     case 40:
         actor->player->state = -1;
@@ -1904,7 +1904,7 @@ void fn_801261FC(struct NUFORCEACTOR_s *actor, s32 arg1) {
 }
 
 
-NUFORCEOBJECT *fn_8012647C(s32 id) {
+NUFORCEOBJECT *FindForcePlatID(s32 id) {
     NUFORCEOBJECT *object;
     f32 limit;
     s32 i;
@@ -1922,7 +1922,7 @@ NUFORCEOBJECT *fn_8012647C(s32 id) {
 
                 if (type != 0xA && type != 0x14 && type != 0x15 && type != 0x16 && type != 0x17 && type != 0x18
                     && !(object->unk70 > limit)
-                    && (fn_8001384C(&object->special) == NULL || fn_8001384C(&object->special)->flags >= 0)
+                    && (NuSpecialGetInstAnim(&object->special) == NULL || NuSpecialGetInstAnim(&object->special)->flags >= 0)
                     && object->id == id) {
                     return object;
                 }
@@ -1967,7 +1967,7 @@ NUFORCEOBJECT *fn_80126584(s32 arg0, struct nuvec_s *arg1, f32 farg0) {
                 if ((object->flags & 0x101) == 0) {
                     if ((object->flags & 2) || (type = object->params->unk4) == 0xA || type == 0x14 || type == 0x15
                         || type == 0x16 || type == 0x17 || type == 0x18 || object->unk70 > limitA
-                        || ((anim = fn_8001384C(&object->special)), skip = 0, anim != NULL && anim->flags < 0)) {
+                        || ((anim = NuSpecialGetInstAnim(&object->special)), skip = 0, anim != NULL && anim->flags < 0)) {
                         skip = 1;
                     }
                     if (skip == 0) {
@@ -1996,7 +1996,7 @@ NUFORCEOBJECT *fn_80126584(s32 arg0, struct nuvec_s *arg1, f32 farg0) {
 }
 
 
-void fn_8012676C(s32 index) {
+void CheckStackOrder(s32 index) {
     NUFORCEOBJECT *head;
     NUFORCELEVELGROUP *group;
     s32 i;
@@ -2013,7 +2013,7 @@ void fn_8012676C(s32 index) {
                 }
                 if (i < 0) {
                     lbl_803EAF84[index] = 1;
-                    fn_8013F0AC(index);
+                    NewPickupDebris(index);
                 }
             }
         }
@@ -2021,7 +2021,7 @@ void fn_8012676C(s32 index) {
 }
 
 
-void fn_801268CC(NUFORCEOBJECT *object) {
+void CompleteForceObjects(NUFORCEOBJECT *object) {
     struct NUFORCEGROUP_s *group;
     NUFORCEOBJECT **items;
     NUFORCEOBJECT *child;
@@ -2042,7 +2042,7 @@ void fn_801268CC(NUFORCEOBJECT *object) {
                     child->flags = (child->flags | 0x100) & 0xEFFF;
                     if (child->actor != null_actor) {
                         child->actor->player->object = null_actor;
-                        fn_80103590(child->actor, 0);
+                        EndForce(child->actor, 0);
                         cleared = null_actor;
                         child->actor = cleared;
                     }
@@ -2053,7 +2053,7 @@ void fn_801268CC(NUFORCEOBJECT *object) {
             object->flags = (object->flags | 0x100) & 0xEFFF;
             if (object->actor != NULL) {
                 object->actor->player->object = NULL;
-                fn_80103590(object->actor, 0);
+                EndForce(object->actor, 0);
                 object->actor = NULL;
             }
         }
@@ -2061,7 +2061,7 @@ void fn_801268CC(NUFORCEOBJECT *object) {
 }
 
 
-void fn_801269AC(void) {
+void InitForceOnScreenTab(void) {
     NUFORCEOBJECT *object;
     s32 i;
 
@@ -2079,7 +2079,7 @@ void fn_801269AC(void) {
 /* Stripped retail pool word (retail .rodata 0x801ACD80). */
 static const u32 unk_801ACD80[1] __attribute__((section(".rodata"))) = { 0x3F800000 };
 
-void fn_80126A54(void *arg0) {
+void ResetForceStack(void *arg0) {
     s32 var_ctr;
     void *var_r3;
 
@@ -2096,7 +2096,7 @@ void fn_80126A54(void *arg0) {
 }
 
 
-void fn_80126A84(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode) {
+void IncStackHeight(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode) {
     f32 step = 0.0f;
     NUFORCESLOT *slot;
 
@@ -2131,7 +2131,7 @@ void fn_80126A84(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode)
 
 
 
-void fn_80126B44(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode) {
+void DecStackHeight(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode) {
     f32 step = 0.0f;
     NUFORCESLOT *slot;
     s32 remaining;
@@ -2161,10 +2161,10 @@ void fn_80126B44(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode)
     }
 }
 
-#define fn_8001384C ((void *(*)(void *))fn_8001384C)
+#define NuSpecialGetInstAnim ((void *(*)(void *))NuSpecialGetInstAnim)
 #define lbl_80409410 (*(void *(*))&lbl_80409410)
 
-void fn_80126BF0(void *arg0) {
+void StartForceUnstack(void *arg0) {
     void *temp_r30;
     void *temp_r3;
     void *temp_r9;
@@ -2172,13 +2172,13 @@ void fn_80126BF0(void *arg0) {
     temp_r9 = ((*(s32 *)((s8 *)((*(void **)((s8 *)(arg0) + (0x4C)))) + (8))) * 0x14) + (*(s32 *)((s8 *)(lbl_80409410) + (0x594)));
     temp_r30 = (*(void **)((s8 *)(temp_r9) + (8)));
     (*(u16 *)((s8 *)(temp_r30) + (0x20))) = (u16) ((*(u16 *)((s8 *)(temp_r30) + (0x20))) & 0xFFFE);
-    temp_r3 = fn_8001384C(temp_r30 + 4);
+    temp_r3 = NuSpecialGetInstAnim(temp_r30 + 4);
     (*(s32 *)((s8 *)(temp_r3) + (0x50))) = (s32) ((*(s32 *)((s8 *)(temp_r3) + (0x50))) | 0x80000000);
     (*(f32 *)((s8 *)(temp_r30) + (0x1C))) = (f32) 0.0f;
     (*(u16 *)((s8 *)(temp_r30) + (0x20))) = (u16) (((*(u16 *)((s8 *)(temp_r30) + (0x20))) | 0x80) & 0xFEFF);
 }
 
-#undef fn_8001384C
+#undef NuSpecialGetInstAnim
 #undef lbl_80409410
 
 
@@ -2191,11 +2191,11 @@ void fn_80126C6C(void) {
 
     if (scene->unk57C == 0 && i < scene->specialCount) {
         do {
-            if (fn_800131B8(&scene->specials[i]->special) == 0) {
+            if (NuSpecialGetVisibility(&scene->specials[i]->special) == 0) {
                 NUFORCEOBJECT *object = SCENE_G->specials[i];
 
                 if (object->flags & 0x100) {
-                    NuSpecialFindMultiWC(&object->alt, (void *)fn_80013550((s32)&object->special));
+                    NuSpecialDrawAt(&object->alt, (void *)fn_80013550((s32)&object->special));
                 }
             }
             i++;
@@ -2208,9 +2208,9 @@ void fn_80126C6C(void) {
 void RattleForce(NUFORCEOBJECT *object, f32 dx, f32 dy, f32 dz) {
     NUFORCEPOSOBJ *target = fn_80013550((s32)&object->special);
     f32 a, b, c;
-    target->pos.x = object->origin.x + ((f32)fn_800B9ED4() * (a = 1.5259022e-05f) * (b = 0.05f) - (c = 0.025f)) + dx;
-    target->pos.y = object->origin.y + ((f32)fn_800B9ED4() * a * b - c) + dy;
-    target->pos.z = object->origin.z + ((f32)fn_800B9ED4() * a * b - c) + dz;
+    target->pos.x = object->origin.x + ((f32)qrand() * (a = 1.5259022e-05f) * (b = 0.05f) - (c = 0.025f)) + dx;
+    target->pos.y = object->origin.y + ((f32)qrand() * a * b - c) + dy;
+    target->pos.z = object->origin.z + ((f32)qrand() * a * b - c) + dz;
     if (object->slotIds[0] != -1) {
         fn_8006DE5C(object->slotIds[0], &object->position);
     } else {
@@ -2233,7 +2233,7 @@ void fn_80126E74(s32 arg0) {
 }
 
 
-void fn_80126EC8(NUFORCEPOSOBJ *obj, struct nuvec_s *src, s32 mode, f32 amount) {
+void SetForceOffset(NUFORCEPOSOBJ *obj, struct nuvec_s *src, s32 mode, f32 amount) {
     obj->pos = *src;
     switch (mode) {
     case 20:
@@ -2258,7 +2258,7 @@ void fn_80126EC8(NUFORCEPOSOBJ *obj, struct nuvec_s *src, s32 mode, f32 amount) 
 }
 
 
-void fn_80126F7C(void *arg0) {
+void ResetForceLineOfSight(void *arg0) {
     void *temp_r3;
 
     temp_r3 = (*(void **)((s8 *)(arg0) + (0xEEC)));
@@ -2269,7 +2269,7 @@ void fn_80126F7C(void *arg0) {
 }
 
 
-void fn_80126FDC(void *arg0) {
+void InitForce(void *arg0) {
     NUFORCESCENE *scene = arg0;
     s32 i;
 
@@ -2292,7 +2292,7 @@ u16 fn_8012708C(struct nuvec_s *arg0, s32 arg1) {
     struct nuvec_s *pos;
     u8 *inst;
 
-    inst = (u8 *)fn_8001384C(special);
+    inst = (u8 *)NuSpecialGetInstAnim(special);
     if (inst != NULL) {
         pos = (struct nuvec_s *)(inst + 0x30);
     } else {

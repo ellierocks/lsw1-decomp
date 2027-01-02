@@ -99,7 +99,7 @@ extern f32 lbl_80408A84;
 extern char *lbl_80408AB0;
 extern char *lbl_80408B18;
 extern u8 lbl_80408A57;
-void fn_800769B4(void *, char *, u32);
+void DrawMenuEntryEx(void *, char *, u32);
 
 extern char *lbl_80408B44;
 extern char *lbl_80408B30;
@@ -204,9 +204,9 @@ typedef struct Part {
     u8 unk1E8[0x1F4 - 0x1E8];
 } Part;
 
-s32 fn_8005EB80(s32 *);
-void fn_800718FC(s32);
-void fn_80063E14(s32 *, s32, struct nuvec_s *, s32);
+s32 DebFreeInstantly(s32 *);
+void rtlDynamicFree(s32);
+void AddFiniteShotDebrisEffect(s32 *, s32, struct nuvec_s *, s32);
 
 u32 NuRandInt(void);
 f32 fn_8000C038(void);
@@ -257,7 +257,7 @@ extern s32 lbl_80408BE0;
 extern f32 lbl_80408BE4;
 extern f32 lbl_80408BE8;
 
-extern void (*fn_80009970(char *, int))(char *, ...);
+extern void (*NuDebugMsgProlog(char *, int))(char *, ...);
 extern s32 gRegisteredMenuDefinitionCount;
 extern s32 lbl_80408A28;
 extern s32 lbl_80408A58;
@@ -286,7 +286,7 @@ extern Entry6C *lbl_804088C0;
 extern PartType *lbl_804088C4;
 extern s32 lbl_8040AF0C;
 
-s32 NuSpecialFindMultiWC(void *, struct numtx_s *);
+s32 NuSpecialDrawAt(void *, struct numtx_s *);
 void fn_8002D9E8(void *, void *, void *, void *, void *, void *);
 void fn_8002DAD0(void *);
 
@@ -307,13 +307,13 @@ typedef struct {
     PartSceneTable *table;
 } PartScene;
 
-void fn_8006F7E8(char *buf, s32 len);
-s32 fn_8006F71C(void);
-f32 fn_8006F28C(void);
-s32 fn_8006F55C(void);
-s32 fn_8006F46C(void);
-s32 fn_80064A28(void *arg0);
-s32 fn_8006DDC4(char *name, s32 len);
+void EdFileRead(char *buf, s32 len);
+s32 EdFileReadChar(void);
+f32 EdFileReadFloat(void);
+s32 EdFileReadShort(void);
+s32 EdFileReadUnsignedInt(void);
+s32 LookupDebrisEffect(void *arg0);
+s32 GetSfxIdN(char *name, s32 len);
 extern PartScene *lbl_8040848C;
 extern char lbl_801BB51C[];
 
@@ -342,7 +342,7 @@ static inline s32 Part_FindSceneEffect(char *name, PartScene *scene) {
     else if ((k) == 1) { (dst) = Part_FindSceneEffect(n, lbl_8040848C); } \
     else { (dst) = -1; }
 
-void fn_80074880(Part *part, s32 reason);
+void KillPart(Part *part, s32 reason);
 /* The compiler pads the cast constant by four bytes. Use the retail label
  * for the final float so the following function starts at its retail offset. */
 extern const f32 lbl_8019B7E8[];
@@ -590,13 +590,13 @@ void fn_80076DF0(s16 *arg0, f32 y) {
             b = 255;
         }
         sprintf(buf, "%s %i", lbl_80408AB4, i + 1);
-        fn_8007AC80(buf, x, y, 1.0f, 0.5f, 0.5f, 0.5f, 0, r, g, b, lbl_80408A57);
+        Text3DEx(buf, x, y, 1.0f, 0.5f, 0.5f, 0.5f, 0, r, g, b, lbl_80408A57);
         if (lbl_8034705C[i] != 0) {
-            fn_8007B298(lbl_80408AB8, x, y + 0.25f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 0, 255, 0, lbl_8019B7E8[0], 2, 0, 0, lbl_80408A54);
+            SmartTextEx(lbl_80408AB8, x, y + 0.25f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 0, 255, 0, lbl_8019B7E8[0], 2, 0, 0, lbl_80408A54);
         } else if (lbl_80408218 >= lbl_80408C54) {
-            fn_8007B298(lbl_80408ABC, x, y + 0.25f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 0, 255, 0, lbl_8019B7E8[0], 2, 0, 0, lbl_80408A54);
+            SmartTextEx(lbl_80408ABC, x, y + 0.25f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 0, 255, 0, lbl_8019B7E8[0], 2, 0, 0, lbl_80408A54);
         } else {
-            fn_8007B298(lbl_80408AC0, x, y + 0.25f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 0, 0, lbl_8019B7E8[0], 2, 0, 0, lbl_80408A54);
+            SmartTextEx(lbl_80408AC0, x, y + 0.25f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 0, 0, lbl_8019B7E8[0], 2, 0, 0, lbl_80408A54);
         }
         x += half;
         y += zero;
@@ -615,22 +615,22 @@ void fn_80077038(void) {
         lbl_80408C70();
     }
     sprintf(buf, lbl_80408B4C, lbl_80408234 + 1);
-    fn_8007B298(buf, 0.0f, 0.45f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
-    fn_8007B298(lbl_80408B50, 0.0f, -0.5f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
+    SmartTextEx(buf, 0.0f, 0.45f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
+    SmartTextEx(lbl_80408B50, 0.0f, -0.5f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
 }
 
 void fn_80077148(void) {
     f32 one = 1.0f;
     f32 half = 0.5f;
 
-    fn_8007B298(lbl_80408B54, 0.0f, 0.4f, one, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0, lbl_80408A54);
-    fn_8007B298(lbl_80408B58, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0, lbl_80408A54);
-    fn_8007B298(lbl_80408B5C, 0.0f, -0.4f, one, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0, lbl_80408A54);
+    SmartTextEx(lbl_80408B54, 0.0f, 0.4f, one, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0, lbl_80408A54);
+    SmartTextEx(lbl_80408B58, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0, lbl_80408A54);
+    SmartTextEx(lbl_80408B5C, 0.0f, -0.4f, one, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0, lbl_80408A54);
 }
 
 void fn_80077274(void) {
-    fn_8007B298(lbl_80408B44, 0.0f, 0.25f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
-    fn_8007B298(lbl_80408B30, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
+    SmartTextEx(lbl_80408B44, 0.0f, 0.25f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
+    SmartTextEx(lbl_80408B30, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
 }
 
 void fn_80077340(void *arg0) {
@@ -646,17 +646,17 @@ void fn_80077340(void *arg0) {
     } else {
         title = lbl_80408B34;
     }
-    fn_8007B298(title, 0.0f, 0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0, lbl_80408A54);
+    SmartTextEx(title, 0.0f, 0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0, lbl_80408A54);
     sprintf(buf, lbl_80408B40, lbl_80408A68, lbl_80408C50);
-    fn_8007B298(buf, 0.0f, -0.3f, one, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
+    SmartTextEx(buf, 0.0f, -0.3f, one, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
     {
         f32 time = lbl_8040AF18;
         f32 offset = lbl_80408A84;
         char *action = lbl_80408AB0;
         *(f32 *)((u8 *)arg0 + 0x9C) = time - offset;
-        fn_800769B4(arg0, action, lbl_80408A57);
+        DrawMenuEntryEx(arg0, action, lbl_80408A57);
     }
-    fn_800769B4(arg0, lbl_80408B18, lbl_80408A57);
+    DrawMenuEntryEx(arg0, lbl_80408B18, lbl_80408A57);
 }
 
 void fn_80077480(void *arg0) {
@@ -664,17 +664,17 @@ void fn_80077480(void *arg0) {
     f32 one = 1.0f;
     f32 half = 0.5f;
 
-    fn_8007B298(lbl_80408B48, 0.0f, 0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0, lbl_80408A54);
+    SmartTextEx(lbl_80408B48, 0.0f, 0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0, lbl_80408A54);
     sprintf(buf, lbl_80408B40, lbl_80408A68, lbl_80408C50);
-    fn_8007B298(buf, 0.0f, -0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
+    SmartTextEx(buf, 0.0f, -0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
     {
         f32 time = lbl_8040AF18;
         f32 offset = lbl_80408A84;
         char *action = lbl_80408AB0;
         *(f32 *)((u8 *)arg0 + 0x9C) = time - offset;
-        fn_800769B4(arg0, action, lbl_80408A57);
+        DrawMenuEntryEx(arg0, action, lbl_80408A57);
     }
-    fn_800769B4(arg0, lbl_80408B18, lbl_80408A57);
+    DrawMenuEntryEx(arg0, lbl_80408B18, lbl_80408A57);
 }
 
 void fn_800775B4(void) {
@@ -683,8 +683,8 @@ void fn_800775B4(void) {
         f32 half = 0.5f;
 
         lbl_80408B8C = 0;
-        fn_8007AC80(lbl_80408AE8, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
-        fn_8007B298(lbl_80408B30, 0.0f, -0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
+        Text3DEx(lbl_80408AE8, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+        SmartTextEx(lbl_80408B30, 0.0f, -0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
     } else if (lbl_80408C04 != 0) {
         if (lbl_80408B8C == 0) {
             lbl_80408A54 = 0;
@@ -693,7 +693,7 @@ void fn_800775B4(void) {
         }
         {
             f32 half = 0.5f;
-            fn_8007AC80(lbl_80408AFC, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+            Text3DEx(lbl_80408AFC, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
         }
     } else {
         if (lbl_80408B8C == 0) {
@@ -703,7 +703,7 @@ void fn_800775B4(void) {
         }
         {
             f32 half = 0.5f;
-            fn_8007AC80(lbl_80408AE0, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+            Text3DEx(lbl_80408AE0, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
         }
     }
 }
@@ -718,8 +718,8 @@ void fn_80077770(void) {
         f32 half = 0.5f;
 
         lbl_80408B90 = 0;
-        fn_8007AC80(lbl_80408AE4, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
-        fn_8007B298(lbl_80408B30, 0.0f, -0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
+        Text3DEx(lbl_80408AE4, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+        SmartTextEx(lbl_80408B30, 0.0f, -0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
     } else {
         if (lbl_80408B90 == 0) {
             lbl_80408A54 = 0;
@@ -728,7 +728,7 @@ void fn_80077770(void) {
         }
         {
             f32 half = 0.5f;
-            fn_8007AC80(lbl_80408ADC, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+            Text3DEx(lbl_80408ADC, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
         }
     }
 }
@@ -743,8 +743,8 @@ void fn_800778F0(void) {
         f32 half = 0.5f;
 
         lbl_80408B94 = 0;
-        fn_8007AC80(lbl_80408B60, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
-        fn_8007B298(lbl_80408B30, 0.0f, -0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
+        Text3DEx(lbl_80408B60, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+        SmartTextEx(lbl_80408B30, 0.0f, -0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
     } else if (lbl_80408C14 != 0) {
         if (lbl_80408B94 == 0) {
             lbl_80408A54 = 0;
@@ -753,7 +753,7 @@ void fn_800778F0(void) {
         }
         {
             f32 half = 0.5f;
-            fn_8007AC80(lbl_80408B2C, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+            Text3DEx(lbl_80408B2C, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
         }
     } else {
         if (lbl_80408B94 == 0) {
@@ -763,26 +763,26 @@ void fn_800778F0(void) {
         }
         {
             f32 half = 0.5f;
-            fn_8007AC80(lbl_80408B64, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+            Text3DEx(lbl_80408B64, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
         }
     }
 }
 
 void fn_80077AD4(void *arg0) {
-    fn_8007B298(lbl_80408B38, 0.0f, 0.0f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 2, 0, 0, lbl_80408A54);
-    fn_8007B298(lbl_80408B3C, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.2f, 2, 0, 0, lbl_80408A54);
+    SmartTextEx(lbl_80408B38, 0.0f, 0.0f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 2, 0, 0, lbl_80408A54);
+    SmartTextEx(lbl_80408B3C, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.2f, 2, 0, 0, lbl_80408A54);
     {
         f32 time = lbl_8040AF18;
         f32 offset = lbl_80408A84 + lbl_80408A84;
         s32 action = lbl_80408AA0;
         *(f32 *)((u8 *)arg0 + 0x9C) = time - offset;
-        fn_800769B4(arg0, action, lbl_80408A57);
+        DrawMenuEntryEx(arg0, action, lbl_80408A57);
     }
-    fn_800769B4(arg0, lbl_80408AB0, lbl_80408A57);
+    DrawMenuEntryEx(arg0, lbl_80408AB0, lbl_80408A57);
     if (gRegisteredMenuDefinitions[gMenuStack[gMenuDepth - 1].id].id == 0x3F4) {
-        fn_800769B4(arg0, lbl_80408AAC, lbl_80408A57);
+        DrawMenuEntryEx(arg0, lbl_80408AAC, lbl_80408A57);
     } else {
-        fn_800769B4(arg0, lbl_80408B18, lbl_80408A57);
+        DrawMenuEntryEx(arg0, lbl_80408B18, lbl_80408A57);
     }
 }
 
@@ -791,16 +791,16 @@ void fn_80077C34(void *arg0) {
     lbl_8040A618 = 0;
     lbl_8040A61C = 127;
     lbl_8040A620 = 255;
-    fn_8007B298(lbl_80408B68, 0.0f, 0.0f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.2f, 2, 0, 0, lbl_80408A54);
-    fn_8007B298(lbl_80408B6C, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.2f, 2, 0, 0, lbl_80408A54);
+    SmartTextEx(lbl_80408B68, 0.0f, 0.0f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.2f, 2, 0, 0, lbl_80408A54);
+    SmartTextEx(lbl_80408B6C, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.2f, 2, 0, 0, lbl_80408A54);
     {
         f32 time = lbl_8040AF18;
         f32 offset = lbl_80408A84;
         s32 action = lbl_80408AA0;
         *(f32 *)((u8 *)arg0 + 0x9C) = time - offset;
-        fn_800769B4(arg0, action, lbl_80408A57);
+        DrawMenuEntryEx(arg0, action, lbl_80408A57);
     }
-    fn_800769B4(arg0, lbl_80408AAC, lbl_80408A57);
+    DrawMenuEntryEx(arg0, lbl_80408AAC, lbl_80408A57);
 }
 
 void fn_80077D54(void *arg0) {
@@ -809,18 +809,18 @@ void fn_80077D54(void *arg0) {
     lbl_8040A61C = 127;
     lbl_8040A620 = 255;
     if (lbl_80408A38 != 0) {
-        fn_8007B298(lbl_80408B08, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.2f, 2, 0, 0, lbl_80408A54);
+        SmartTextEx(lbl_80408B08, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.2f, 2, 0, 0, lbl_80408A54);
     } else {
-        fn_8007B298(lbl_80408B04, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.2f, 2, 0, 0, lbl_80408A54);
+        SmartTextEx(lbl_80408B04, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.2f, 2, 0, 0, lbl_80408A54);
     }
     {
         f32 time = lbl_8040AF18;
         f32 offset = lbl_80408A84;
         s32 action = lbl_80408AA0;
         *(f32 *)((u8 *)arg0 + 0x9C) = time - offset;
-        fn_800769B4(arg0, action, lbl_80408A57);
+        DrawMenuEntryEx(arg0, action, lbl_80408A57);
     }
-    fn_800769B4(arg0, lbl_80408AA4, lbl_80408A57);
+    DrawMenuEntryEx(arg0, lbl_80408AA4, lbl_80408A57);
 }
 
 void fn_80077E9C(void) {
@@ -835,12 +835,12 @@ void fn_80077E9C(void) {
             f32 half = 0.5f;
 
             if (lbl_80408A38 != 0) {
-                fn_8007AC80(lbl_80408AEC, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+                Text3DEx(lbl_80408AEC, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
             } else {
-                fn_8007AC80(lbl_80408B20, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+                Text3DEx(lbl_80408B20, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
             }
         }
-        fn_8007B298(lbl_80408B30, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
+        SmartTextEx(lbl_80408B30, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
     } else if (lbl_80408BD8 != 0) {
         if (lbl_80408B98 == 0) {
             lbl_80408A54 = 0;
@@ -852,9 +852,9 @@ void fn_80077E9C(void) {
             f32 half = 0.5f;
 
             if (lbl_80408A38 != 0) {
-                fn_8007AC80(lbl_80408AF8, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+                Text3DEx(lbl_80408AF8, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
             } else {
-                fn_8007AC80(lbl_80408B28, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+                Text3DEx(lbl_80408B28, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
             }
         }
     } else {
@@ -866,7 +866,7 @@ void fn_80077E9C(void) {
         {
             f32 half = 0.5f;
 
-            fn_8007AC80(lbl_80408AD4, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+            Text3DEx(lbl_80408AD4, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
         }
     }
 }
@@ -879,9 +879,9 @@ void fn_800780C0(void *arg0) {
             f32 half = 0.5f;
 
             if (lbl_80408A38 != 0) {
-                fn_8007AC80(lbl_80408AF8, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+                Text3DEx(lbl_80408AF8, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
             } else {
-                fn_8007AC80(lbl_80408B28, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+                Text3DEx(lbl_80408B28, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
             }
         }
         return;
@@ -897,7 +897,7 @@ void fn_800780C0(void *arg0) {
         char *action = lbl_80408AA8;
 
         *(f32 *)((u8 *)arg0 + 0x9C) = time;
-        fn_800769B4(arg0, action, lbl_80408A57);
+        DrawMenuEntryEx(arg0, action, lbl_80408A57);
     }
 }
 
@@ -911,8 +911,8 @@ void fn_8007818C(void) {
         f32 half = 0.5f;
 
         lbl_80408BA0 = 0;
-        fn_8007AC80(lbl_80408B24, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
-        fn_8007B298(lbl_80408B30, 0.0f, -0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
+        Text3DEx(lbl_80408B24, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+        SmartTextEx(lbl_80408B30, 0.0f, -0.3f, one, half, half, half, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
     } else if (lbl_80408BC8 != 0) {
         if (lbl_80408BA0 == 0) {
             lbl_80408A54 = 0;
@@ -921,7 +921,7 @@ void fn_8007818C(void) {
         }
         {
             f32 half = 0.5f;
-            fn_8007AC80(lbl_80408AF4, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+            Text3DEx(lbl_80408AF4, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
         }
     } else if (lbl_80408BCC != 0) {
         if (lbl_80408BA0 == 0) {
@@ -931,7 +931,7 @@ void fn_8007818C(void) {
         }
         {
             f32 half = 0.5f;
-            fn_8007AC80(lbl_80408AF0, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+            Text3DEx(lbl_80408AF0, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
         }
     } else {
         if (lbl_80408BA0 == 0) {
@@ -941,7 +941,7 @@ void fn_8007818C(void) {
         }
         {
             f32 half = 0.5f;
-            fn_8007AC80(lbl_80408AD8, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
+            Text3DEx(lbl_80408AD8, 0.0f, 0.0f, 1.0f, half, half, half, 0, 255, 127, 0, lbl_80408A57);
         }
     }
 }
@@ -954,25 +954,25 @@ void fn_800783B8(void *arg0) {
         *(f32 *)((u8 *)arg0 + 0x9C) = lbl_8040945C - (lbl_80408A84 + lbl_80408A84);
         switch (mode) {
         case 1:
-            fn_8007B298(lbl_80408B34, 0.0f, lbl_8040AF1C, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 0, 0, 1.5f, 2, 0, 0, lbl_80408A54);
+            SmartTextEx(lbl_80408B34, 0.0f, lbl_8040AF1C, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 0, 0, 1.5f, 2, 0, 0, lbl_80408A54);
             break;
         case 2:
-            fn_8007B298(lbl_80408B48, 0.0f, lbl_8040AF1C, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 0, 0, 1.5f, 2, 0, 0, lbl_80408A54);
+            SmartTextEx(lbl_80408B48, 0.0f, lbl_8040AF1C, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 0, 0, 1.5f, 2, 0, 0, lbl_80408A54);
             break;
         case 5:
-            fn_8007B298(lbl_80408B78, 0.0f, lbl_8040AF1C, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 0, 0, 1.5f, 2, 0, 0, lbl_80408A54);
+            SmartTextEx(lbl_80408B78, 0.0f, lbl_8040AF1C, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 0, 0, 1.5f, 2, 0, 0, lbl_80408A54);
             break;
         case 6:
-            fn_8007B298(lbl_80408B84, 0.0f, lbl_8040AF1C, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 0, 0, 1.5f, 2, 0, 0, lbl_80408A54);
+            SmartTextEx(lbl_80408B84, 0.0f, lbl_8040AF1C, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 0, 0, 1.5f, 2, 0, 0, lbl_80408A54);
             break;
         }
         sprintf(buf, lbl_80408B40, lbl_80408A68, lbl_80408C50);
-        fn_8007B298(buf, 0.0f, 0.25f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
-        fn_8007B298(lbl_80408B0C, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
-        fn_800769B4(arg0, lbl_80408AB0, lbl_80408A57);
-        fn_800769B4(arg0, lbl_80408B18, lbl_80408A57);
+        SmartTextEx(buf, 0.0f, 0.25f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
+        SmartTextEx(lbl_80408B0C, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0, lbl_80408A54);
+        DrawMenuEntryEx(arg0, lbl_80408AB0, lbl_80408A57);
+        DrawMenuEntryEx(arg0, lbl_80408B18, lbl_80408A57);
         if (lbl_80408A3C == 2) {
-            fn_800769B4(arg0, lbl_80408B80, lbl_80408A57);
+            DrawMenuEntryEx(arg0, lbl_80408B80, lbl_80408A57);
         }
     }
 }
@@ -1224,7 +1224,7 @@ void Menu_RegisterDescriptors(MenuDef *defs, s32 count, s32 arg2, s32 arg3, s32 
     total = count + 24;
     gRegisteredMenuDefinitionCount = total;
     sprintf(buf, str_Menu_RegisterDescriptors_MenusUsed, total);
-    fn_80009970((char *)str_Menu_RegisterDescriptors_File, 0x1ED)(buf);
+    NuDebugMsgProlog((char *)str_Menu_RegisterDescriptors_File, 0x1ED)(buf);
     lbl_803D992C[0] = 0;
     lbl_80408A28 = arg2;
     lbl_8040A618 = 0;

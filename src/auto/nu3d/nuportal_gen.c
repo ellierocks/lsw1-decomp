@@ -27,7 +27,7 @@ extern NuPortalVariptr lbl_8040A328;
 extern NuPortalVariptr lbl_8040A32C;
 extern s32* lbl_8040A330;
 extern void** lbl_8040A334;
-extern void (*fn_80009948(char*, s32))(char*, ...);
+extern void (*NuErrorProlog(char*, s32))(char*, ...);
 typedef struct {
     s32 count;
     s32 max_joints;
@@ -86,7 +86,7 @@ extern char lbl_8019063C[];
 extern char lbl_80190684[];
 s32 vsprintf(char*, char*, va_list);
 s32 NuStrLen(char*);
-void fn_80005A4C(s32, char*);
+void NuFileWriteString(s32, char*);
 extern f32 lbl_803132B0[];
 extern f32 lbl_8040AD3C;
 extern f32 lbl_8040AD40;
@@ -436,20 +436,20 @@ static inline void portal_fix_axes(struct numtx_s* m)
 
 
 
-NuPortalFrustum* NuFrustrumAlloc(s32 count)
+NuPortalFrustum* NuFrustrumAllocate(s32 count)
 {
     NuPortalFrustum* frustum = (NuPortalFrustum*)lbl_8040A328.ptr;
     lbl_8040A328.addr = (lbl_8040A328.addr + 15 & ~15) + 0xa0;
     if (lbl_8040A328.addr >= lbl_8040A32C.addr)
-        fn_80009948("../nu2api.legogc/nu3d/ngc_obj/../nuportal_gen.c", 0xdd)("Portal frustrum stack overflow.");
+        NuErrorProlog("../nu2api.legogc/nu3d/ngc_obj/../nuportal_gen.c", 0xdd)("Portal frustrum stack overflow.");
     frustum->planes = lbl_8040A328.ptr;
     lbl_8040A328.addr += count * 16;
     if (lbl_8040A328.addr >= lbl_8040A32C.addr)
-        fn_80009948("../nu2api.legogc/nu3d/ngc_obj/../nuportal_gen.c", 0xe3)("Portal frustrum stack overflow.");
+        NuErrorProlog("../nu2api.legogc/nu3d/ngc_obj/../nuportal_gen.c", 0xe3)("Portal frustrum stack overflow.");
     frustum->plane_count = count;
     lbl_8040A334[(*lbl_8040A330)++] = frustum;
     if (*lbl_8040A330 > 15)
-        fn_80009948("../nu2api.legogc/nu3d/ngc_obj/../nuportal_gen.c", 0xeb)("Portal max frustra exceeded.");
+        NuErrorProlog("../nu2api.legogc/nu3d/ngc_obj/../nuportal_gen.c", 0xeb)("Portal max frustra exceeded.");
     return frustum;
 }
 
@@ -642,14 +642,14 @@ s32 NuPortalWhichRoom(u8* scene, NuPortalVec3* position)
             second = &set->rooms[candidates[1]];
             if (count == 2) {
                 if (first->priority == second->priority)
-                    fn_80009948("../nu2api.legogc/nu3d/ngc_obj/../nuportal_gen.c", 0x20f)("Overlapping portal rooms.");
+                    NuErrorProlog("../nu2api.legogc/nu3d/ngc_obj/../nuportal_gen.c", 0x20f)("Overlapping portal rooms.");
                 if (first->priority < second->priority) {
                     if (first->flags >= 0)
-                        fn_80009948("../nu2api.legogc/nu3d/ngc_obj/../nuportal_gen.c", 0x214)("Overlapping portal rooms.");
+                        NuErrorProlog("../nu2api.legogc/nu3d/ngc_obj/../nuportal_gen.c", 0x214)("Overlapping portal rooms.");
                     candidates[0] = i;
                 } else {
                     if (second->flags >= 0)
-                        fn_80009948("../nu2api.legogc/nu3d/ngc_obj/../nuportal_gen.c", 0x21b)("Overlapping portal rooms.");
+                        NuErrorProlog("../nu2api.legogc/nu3d/ngc_obj/../nuportal_gen.c", 0x21b)("Overlapping portal rooms.");
                     candidates[1] = i;
                 }
             }
@@ -822,7 +822,7 @@ void transposeClipPlanes(void *arg0) {
 
 NuPortalFrustum* buildFrustrum(NuPortalVec3* minimum, NuPortalVec3* maximum, s16 room_id)
 {
-    NuPortalFrustum* frustum = NuFrustrumAlloc(4);
+    NuPortalFrustum* frustum = NuFrustrumAllocate(4);
     NuPortalPlane* planes;
     NuPortalVec3 pos;
     f32 tangent, horizontal, edge, inv;

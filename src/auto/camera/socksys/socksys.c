@@ -42,7 +42,7 @@ struct socksys_list_s {
     s32* present;
 };
 
-/* Sock (camera rail) node state; fn_80095558 initialises it and fn_80095630 picks the
+/* Sock (camera rail) node state; ResetAnimPacket initialises it and AnimPlaying picks the
  * sub-record whose id matches. */
 struct socksys_b_s {
     f32 f0;
@@ -66,7 +66,7 @@ struct socksys_b_s {
     s16 s52;
 };
 
-/* 0x14-byte effect records (lbl_80409410->unk1B8): fn_800958F8 spawns record idx. */
+/* 0x14-byte effect records (lbl_80409410->unk1B8): AddGameDebris spawns record idx. */
 struct socksys_fx_item_s {
     s32 id;
     u8 pad4[0x14 - 0x4];
@@ -137,7 +137,7 @@ void fn_80093D84(void *, void *, void *, void *, void *, f32, s32);
 
 void fn_80093D84(void *, void *, void *, void *, void *, f32, s32);
 
-extern void fn_80063E14(s32 *, s32, void *, s32);
+extern void AddFiniteShotDebrisEffect(s32 *, s32, void *, s32);
 
 extern f32 lbl_8019DFB0[];
 
@@ -169,7 +169,7 @@ struct socksys_speed_s {
     f32 horizontal_speed;
 };
 
-extern void *fn_8008F0C8(u32 *, u32 *, u32);
+extern void *AISysBufferAlloc(u32 *, u32 *, u32);
 
 struct socksys_table_s {
     s32 stride;
@@ -196,7 +196,7 @@ struct socksys_joints_s {
     struct socksys_joint_list_s *list;
 };
 
-extern void fn_80063F80(s32, const struct nuvec_s *, const struct nuvec_s *, s32, s32, s32);
+extern void AddVariableShotDebrisEffectMtx3(s32, const struct nuvec_s *, const struct nuvec_s *, s32, s32, s32);
 
 struct socksys_anim_range_s {
     u8 unknown00[0xc];
@@ -411,7 +411,7 @@ struct socksys_pair_s {
 
 extern struct socksys_pair_s lbl_8040AF44;
 
-f32 fn_80097948(struct socksys_rails_s *system, struct nuvec_s *pos,
+f32 BestSockPosition(struct socksys_rails_s *system, struct nuvec_s *pos,
                 struct socksys_position_s *entry, s32 rail, s32 segment);
 
 static inline void socksys_segment_endpoints(struct socksys_rail_s *rail,
@@ -433,7 +433,7 @@ s32 fn_800055EC(s32);
 
 s32 fn_80038628(s32, s32 *, s32 *, s32);
 
-void Menu_InitDefinitions(void);
+void InitGame(void);
 
 s32 fn_8011A83C(s32 *, char ***);
 
@@ -441,13 +441,13 @@ s32 NuInitHardware();
 
 s32 NuCameraCreate(void);
 
-void fn_800D9784(void);
+void InitPanel(void);
 
-void fn_8009E174(void);
+void InitPauseRender(void);
 
-void fn_8011E864(void);
+void InitCutSceneSystem(void);
 
-void fn_8011EB70(void *);
+void DestroyCutScenes(void *);
 
 s32 fn_80027348(void);
 
@@ -496,77 +496,77 @@ void fn_80094F90(s32 a);
 
 s32 fn_80094F98(void);
 
-void fn_80094FA0(struct socksys_speed_s *object);
+void APIObjectVelocities(struct socksys_speed_s *object);
 
-struct socksys_table_s *fn_80095038(s32 stride, u32 *current, u32 *end);
+struct socksys_table_s *APIObjectSysInit(s32 stride, u32 *current, u32 *end);
 
-struct relation_object *fn_800950D0(struct relation_pool *pool);
+struct relation_object *APIObjectCreate(struct relation_pool *pool);
 
-void fn_80095128(struct relation_pool* pool, struct relation_object* object);
+void APIObjectDestroy(struct relation_pool* pool, struct relation_object* object);
 
-void fn_800951FC(void *arg0);
+void APIObjectDestroyAll(void *arg0);
 
 void fn_80095234(struct socksys_anim_state_s *state);
 
-s32 fn_800952D8(s32 idx);
+s32 APICharacterLoaded(s32 idx);
 
 s16 FindAnimIX(struct socksys_named_anims_s *list, const char *name);
 
-s32 fn_8009536C(struct socksys_joints_s *object, s16 *out, u32 selection);
+s32 MakeLayerList(struct socksys_joints_s *object, s16 *out, u32 selection);
 
-void fn_800953D4(struct socksys_pois_s *object, struct numtx_s *basis, struct numtx_s *joints, struct nuvec_s *positions, struct numtx_s *matrices);
+void StoreLocatorCoordinates(struct socksys_pois_s *object, struct numtx_s *basis, struct numtx_s *joints, struct nuvec_s *positions, struct numtx_s *matrices);
 
-f32 fn_80095510(struct socksys_anim_ranges_s *list, s32 first, s32 second);
+f32 BlendTimeBetweenAnims(struct socksys_anim_ranges_s *list, s32 first, s32 second);
 
-void fn_80095558(struct socksys_b_s *o, s32 id);
+void ResetAnimPacket(struct socksys_b_s *o, s32 id);
 
-void fn_800955A8(struct socksys_list_s* list, struct socksys_anim_s* anim);
+void SetAnimTimeRandom(struct socksys_list_s* list, struct socksys_anim_s* anim);
 
-struct socksys_b_s *fn_80095630(struct socksys_b_s *o, s32 id, s32 a, s32 b);
+struct socksys_b_s *AnimPlaying(struct socksys_b_s *o, s32 id, s32 a, s32 b);
 
-f32 fn_80095688(struct socksys_list_s* l, s32 idx);
+f32 AnimSpeed(struct socksys_list_s* l, s32 idx);
 
-s16 fn_800956C0(struct socksys_b_s* o);
+s16 CurrentAnim(struct socksys_b_s* o);
 
-f32 fn_800956DC(struct socksys_list_s *list, s32 item, s32 component);
+f32 AnimListFrame(struct socksys_list_s *list, s32 item, s32 component);
 
-f32* fn_80095724(struct socksys_list_s* l, s32 idx);
+f32* AnimListFrameArray(struct socksys_list_s* l, s32 idx);
 
 s32 ParticlesPerFrame(f32 rate, f32 time);
 
-s32 fn_800957E0(f32 rate, f32 time);
+s32 ParticlesPerSecond(f32 rate, f32 time);
 
 void fn_80095874(s32 a);
 
 s32 FindGameDebris(void *arg0, s32 arg1);
 
-s32 fn_800958F8(struct socksys_fx_s *l, s32 idx, void *pos);
+s32 AddGameDebris(struct socksys_fx_s *l, s32 idx, void *pos);
 
-s32 fn_8009595C(struct socksys_fx_s *effects, s32 index, f32 x, f32 y, f32 z);
+s32 AddGameDebrisXYZ(struct socksys_fx_s *effects, s32 index, f32 x, f32 y, f32 z);
 
-s32 fn_800959D4(struct socksys_fx_s *effects, s32 index, void *position, s32 count, s32 a, s32 b);
+s32 AddGameDebrisRot(struct socksys_fx_s *effects, s32 index, void *position, s32 count, s32 a, s32 b);
 
-s32 fn_80095A44(struct socksys_fx_s *effects, s32 index, const struct nuvec_s *position, s32 count, const struct nuvec_s *direction);
+s32 AddGameDebrisMom(struct socksys_fx_s *effects, s32 index, const struct nuvec_s *position, s32 count, const struct nuvec_s *direction);
 
-s32 fn_80095AF8(struct socksys_id_s *entries, s32 id, s32 *out);
+s32 InModelList(struct socksys_id_s *entries, s32 id, s32 *out);
 
 void fn_80095B58(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4, f32 farg0);
 
 void fn_80095B7C(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4, f32 farg0);
 
-void fn_8009758C(struct socksys_rails_s *system, struct socksys_position_s *position);
+void FillSockPosition(struct socksys_rails_s *system, struct socksys_position_s *position);
 
-void fn_80098190(struct socksys_rails_s *system, struct nuvec_s *pos, s32 rail, s32 segment, struct socksys_position_s *out);
+void ComplexSockPosition(struct socksys_rails_s *system, struct nuvec_s *pos, s32 rail, s32 segment, struct socksys_position_s *out);
 
 void MoveSockPosition(struct socksys_rails_s *system, const struct socksys_position_s *source, f32 distance, struct socksys_position_s *position);
 
-void fn_80098B70(struct socksys_rails_s *system, struct socksys_position_s *position, s32 rail_id, s32 segment, f32 fraction);
+void SetSockPostion(struct socksys_rails_s *system, struct socksys_position_s *position, s32 rail_id, s32 segment, f32 fraction);
 
-void fn_8009CAB4(s32 arg0, s32 arg1);
+void SetSockBit(s32 arg0, s32 arg1);
 
-s32 fn_8009CAEC(const struct socksys_rail_s *rail, s32 index);
+s32 SockBitSet(const struct socksys_rail_s *rail, s32 index);
 
-f32 fn_8009CB2C(s32 *arg0, void *arg1);
+f32 MidDistanceFromSockStart(s32 *arg0, void *arg1);
 
 void fn_8009CB88(s32 *arg0, s32 arg1);
 
@@ -595,14 +595,14 @@ static const u32 unk_8019E024[31] = {
     0x5F6C6174, 0x6572616C, 0x5F000000, 0x736F636B, 0x5F747261, 0x636B696E, 0x5F000000,
 };
 
-/* Pool of asm-only fn_80095BA0, fn_80096824, fn_800962B4 (retail .rodata 0x8019E0A0..0x8019E168). */
+/* Pool of asm-only fn_80095BA0, SockSysGenerateData, SockRailAngles (retail .rodata 0x8019E0A0..0x8019E168). */
 static const char unk_8019E0A0[] = "../gameapi.legogc/camera/socksys/ngc_obj/../socksys.c";
 static const char unk_8019E0D8[] = "Not enough memory to create SOCK system. Eejit.";
 static const u32 unk_8019E108[9] = { 0x252E3269, 0, 0x2573252E, 0x32690000, 0x3F800000, 0x40A00000, 0x3F000000, 0x3E800000, 0x3F000000 };
 static const char unk_8019E12C[] = "Buffer too small to generate SOCK information.";
 static const u32 unk_8019E15C[3] = { 0, 0x3E800000, 0x3F000000 };
 
-void fn_8009758C(struct socksys_rails_s *system, struct socksys_position_s *position)
+void FillSockPosition(struct socksys_rails_s *system, struct socksys_position_s *position)
 {
     if (system != NULL) {
         struct socksys_rail_s *rail = &system->rails[position->rail];
@@ -630,10 +630,10 @@ void fn_8009758C(struct socksys_rails_s *system, struct socksys_position_s *posi
     }
 }
 
-/* Pool of asm-only fn_80097948 (retail .rodata 0x8019E170..0x8019E178). */
+/* Pool of asm-only BestSockPosition (retail .rodata 0x8019E170..0x8019E178). */
 static const u32 unk_8019E170[2] __attribute__((section(".rodata"))) = { 0, 0x49742400 };
 
-void fn_80098190(struct socksys_rails_s *system, struct nuvec_s *pos, s32 rail, s32 segment,
+void ComplexSockPosition(struct socksys_rails_s *system, struct nuvec_s *pos, s32 rail, s32 segment,
                  struct socksys_position_s *out)
 {
     s32 retried = 0;
@@ -679,11 +679,11 @@ retry:
     for (i = 0; i < tries; i++) {
         if (!(*(u16 *)((u8 *)&system->rails[rail] + 0x64) & 0x200)) {
             if (forced == -1 && !retried && current != -1 && rail != current &&
-                fn_8009CAEC(&system->rails[current], rail)) {
+                SockBitSet(&system->rails[current], rail)) {
                 blocked = 1;
             } else {
                 entry = &lbl_803D996C[count];
-                dist = fn_80097948(system, pos, entry, rail, segment);
+                dist = BestSockPosition(system, pos, entry, rail, segment);
                 if (entry->rail != -1) {
                     entry->rail_point = lbl_802C4EDC;
                     entry->camera_point = lbl_802C4EE8;
@@ -728,7 +728,7 @@ retry:
     lbl_8040AF44 = *(struct socksys_pair_s *)out;
 }
 
-/* Pool of asm-only fn_80098190 (retail .rodata 0x8019E17C..0x8019E180). */
+/* Pool of asm-only ComplexSockPosition (retail .rodata 0x8019E17C..0x8019E180). */
 static struct socksys_position_s *const unk_8019E17C[1] __attribute__((section(".rodata"))) = { lbl_803D996C };
 
 void MoveSockPosition(struct socksys_rails_s *system, const struct socksys_position_s *source,
@@ -817,15 +817,15 @@ void MoveSockPosition(struct socksys_rails_s *system, const struct socksys_posit
             }
         }
     finished:
-        fn_8009758C(system, position);
+        FillSockPosition(system, position);
         position->camera_point = lbl_802C4EE8;
     }
 }
 
-/* Pool of asm-only fn_80098858 (retail .rodata 0x8019E184..0x8019E198). */
+/* Pool of asm-only ComplexSockAngles (retail .rodata 0x8019E184..0x8019E198). */
 static const u32 unk_8019E184[5] = { 0x3F800000, 0, 0, 0x43300000, 0x80000000 };
 
-void fn_80098B70(struct socksys_rails_s *system, struct socksys_position_s *position,
+void SetSockPostion(struct socksys_rails_s *system, struct socksys_position_s *position,
                  s32 rail_id, s32 segment, f32 fraction)
 {
     position->rail = -1;
@@ -865,7 +865,7 @@ void fn_80098B70(struct socksys_rails_s *system, struct socksys_position_s *posi
         position->flag2a = 1;
         position->flag2b = 0;
         position->rail_mask = 1U << rail_id;
-        fn_8009758C(system, position);
+        FillSockPosition(system, position);
 
         position->camera_point = lbl_802C4EE8;
         out = &position->rail_point;
@@ -880,7 +880,7 @@ void fn_80098B70(struct socksys_rails_s *system, struct socksys_position_s *posi
     }
 }
 
-void fn_8009CAB4(s32 arg0, s32 arg1) {
+void SetSockBit(s32 arg0, s32 arg1) {
     s32 temp_r11;
     s32 temp_r8;
     s32 var_r11;
@@ -894,7 +894,7 @@ void fn_8009CAB4(s32 arg0, s32 arg1) {
     *(s32 *)(temp_r8 + temp_r11) = *(s32 *)(temp_r8 + temp_r11) | (1 << (arg1 & 0x1F));
 }
 
-s32 fn_8009CAEC(const struct socksys_rail_s *rail, s32 index)
+s32 SockBitSet(const struct socksys_rail_s *rail, s32 index)
 {
     // Signed operands keep ProDG from turning the mask into a right shift.
     s32 flags = (s32)rail->overlapExclusionMask[index / 32];
@@ -1446,7 +1446,7 @@ s32 SockSysCamera(struct socksys_rails_s *sock_sys, struct nuvec_s *fallback_cam
         *camera_target = average_camera_position;
     }
 
-    fn_80098190(sock_sys, &average_camera_position, camera_socket_position->rail,
+    ComplexSockPosition(sock_sys, &average_camera_position, camera_socket_position->rail,
                 camera_socket_position->segment, camera_socket_position);
     if (camera_socket_position->rail == -1) {
         *camera_position = *fallback_camera_position;
@@ -1740,7 +1740,7 @@ s32 SockSysCamera(struct socksys_rails_s *sock_sys, struct nuvec_s *fallback_cam
 
 static const u32 unk_8019E4E8[3] = { 0x43300000, 0x80000000, 0x3F800000 };
 
-f32 fn_8009CB2C(s32 *arg0, void *arg1) {
+f32 MidDistanceFromSockStart(s32 *arg0, void *arg1) {
     u8 temp_r0;
     void *temp_r9;
 

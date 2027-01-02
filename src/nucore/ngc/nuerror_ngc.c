@@ -9,21 +9,21 @@ void* fn_8000965C();
 void* fn_80009748();
 void* fn_80009858();
 
-void* fn_80009948(void* a, void* b)
+void* NuErrorProlog(void* a, void* b)
 {
     lbl_8040A2C8 = a;
     lbl_8040A2CC = b;
     return fn_80009564;
 }
 
-void* fn_8000995C(void* a, void* b)
+void* NuWarningProlog(void* a, void* b)
 {
     lbl_8040A2C8 = a;
     lbl_8040A2CC = b;
     return fn_8000965C;
 }
 
-void* fn_80009970(void* a, void* b)
+void* NuDebugMsgProlog(void* a, void* b)
 {
     lbl_8040A2C8 = a;
     lbl_8040A2CC = b;

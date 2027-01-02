@@ -31,7 +31,7 @@ extern char lbl_80190974[];
 extern char lbl_801909A4[];
 extern char lbl_801909C4[];
 extern f32 lbl_80190A28[];
-extern void (*fn_80009948(char*, s32))(char*, ...);
+extern void (*NuErrorProlog(char*, s32))(char*, ...);
 typedef struct {
     s32 count;
     s32 max_joints;
@@ -88,7 +88,7 @@ extern char lbl_803132D0[];
 extern s32 lbl_80407C48;
 s32 vsprintf(char*, char*, va_list);
 s32 NuStrLen(char*);
-void fn_80005A4C(s32, char*);
+void NuFileWriteString(s32, char*);
 extern f32 lbl_803132B0[];
 extern f32 lbl_8040AD3C;
 extern f32 lbl_8040AD40;
@@ -442,7 +442,7 @@ void fn_8001C00C(char* fmt, ...)
     vsprintf(lbl_8040AD34, fmt, args);
     lbl_8040AD34 += NuStrLen(lbl_8040AD34);
     if ((u32)lbl_8040AD34 > (u32)lbl_8040AD38) {
-        fn_80005A4C(lbl_80407C48, lbl_803132D0);
+        NuFileWriteString(lbl_80407C48, lbl_803132D0);
         lbl_8040AD34 = lbl_803132D0;
         lbl_8040AD38 = lbl_803132D0 + 0xc00;
     }

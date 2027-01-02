@@ -111,9 +111,9 @@ struct aimessagesys_s {
 };
 struct aimessage_s *CheckAIMessage(struct aimessagesys_s *sys, char *name, struct aimessage_s *message);
 extern void AIFormationFollow(struct aipacket_s *packet);
-extern void fn_8008CDE8(struct aigroup_s *group, void (*move)());
-extern void fn_8008C13C();
-extern void fn_8008C768();
+extern void FormationMove(struct aigroup_s *group, void (*move)());
+extern void RowMoveWander();
+extern void RowMoveTowards();
 extern void *fn_800076C4(void *list);
 extern void *fn_800076CC(void *list, void *link);
 extern s32 fn_800076E4(char *a, char *b, s32 n);
@@ -123,7 +123,7 @@ extern s32 lbl_80408DEC;
 extern f32 lbl_80408DE8;
 extern f32 NuFsqrt(f32);
 extern f32 NuFdiv(f32, f32);
-extern void *fn_80059C44(struct nuvec_s *pos, struct nuvec_s *delta, f32 radius, void *arg);
+extern void *NewRayCast(struct nuvec_s *pos, struct nuvec_s *delta, f32 radius, void *arg);
 extern void fn_80095234(void *entry);
 struct apientry_s { u8 pad0[8]; void *a; void *b; void *c; u8 pad14[0x54 - 0x14]; };
 struct apisys_s {
@@ -180,15 +180,15 @@ struct apicharsys_s {
 struct charmodellist_s { u8 model_id; u8 count; };
 #define apicharsys ((struct apicharsys_s *)lbl_80408DF0)
 extern s32 lbl_80408DF4;
-extern void (*fn_80009970(char *, int))(char *, ...);
+extern void (*NuDebugMsgProlog(char *, int))(char *, ...);
 extern s32 NuStrCpy(char *, char *);
 extern void NuStrCat(char *, char *);
 extern s32 NuFileExists(char *);
 extern void *NuGHGReadEx(char *, struct variptr_s *, struct variptr_s);
 extern void *NuHGobjGetPOI(void *, u8);
-extern void *fn_800092F0(char *, struct variptr_s *, struct variptr_s, s32);
-extern s32 fn_80009324(void *, char *);
-extern s32 fn_80009408(void *, s32, s32 **, s32 *);
+extern void *NuFilePakLoad(char *, struct variptr_s *, struct variptr_s, s32);
+extern s32 NuFilePakGetItem(void *, char *);
+extern s32 NuFilePakGetItemInfo(void *, s32, s32 **, s32 *);
 extern void fn_800094C4(void *, s32, s32);
 extern s32 NuLightStoreCurrentLights(void *);
 extern void *NuAnimDataLoadBuff(s32, s32 **);
@@ -251,7 +251,7 @@ struct aiscriptlist_s {
     s32 max;
     struct aiscriptentry_s *entries;
 };
-extern s32 fn_800633A4(char *name, s32 mode);
+extern s32 LookupDebrisEffectPageOnly(char *name, s32 mode);
 extern s32 lbl_804083F4;
 extern char **lbl_804083FC;
 extern f32 NuFdiv(f32 a, f32 b);
@@ -298,11 +298,11 @@ void AIMoveInstruction(struct aipacket_s *packet, struct aivec_s *destination,
     if (group != NULL && group->is_in_formation) {
         switch (mode) {
         case 1:
-            if (group->leader == packet->owner) fn_8008CDE8(group, fn_8008C768);
+            if (group->leader == packet->owner) FormationMove(group, RowMoveTowards);
             AIFormationFollow(packet);
             return;
         case 4:
-            if (group->leader == packet->owner) fn_8008CDE8(group, fn_8008C13C);
+            if (group->leader == packet->owner) FormationMove(group, RowMoveWander);
             AIFormationFollow(packet);
             return;
         case 5:
@@ -338,7 +338,7 @@ void AISysCharacterSetPath(struct aipacket_s *packet, struct aipath_s *path)
 }
 
 /* OpenSaga AISysFindRoute: pick the next route the connection allows, round robin. */
-void fn_8008F660(struct aipacket_s *packet)
+void AISysFindRoute(struct aipacket_s *packet)
 {
     s32 count = packet->path_info.path->route_count;
     s32 route, first;
@@ -413,7 +413,7 @@ done:
     return NULL;
 }
 
-void fn_8008F968(struct object_pool* pool)
+void ResetAIMessageSys(struct object_pool* pool)
 {
     s32 i;
     if (pool != NULL) {
@@ -462,7 +462,7 @@ struct aimessage_s *CheckAIMessage(struct aimessagesys_s *sys, char *name, struc
     return result;
 }
 
-void *fn_8008FB18(struct nuvec_s *start, struct nuvec_s *delta, f32 radius, f32 maxdist, void *arg)
+void *QuickNewRayCast(struct nuvec_s *start, struct nuvec_s *delta, f32 radius, f32 maxdist, void *arg)
 {
     f32 len;
     struct nuvec_s dir;
@@ -488,7 +488,7 @@ void *fn_8008FB18(struct nuvec_s *start, struct nuvec_s *delta, f32 radius, f32 
             NuVecScale(&step, &dir, len);
             len = 0.0f;
         }
-        hit = fn_80059C44(&pos, &step, radius, arg);
+        hit = NewRayCast(&pos, &step, radius, arg);
         if (hit != NULL) {
             NuVecAdd(delta, &moved, &step);
             return hit;
@@ -498,12 +498,12 @@ void *fn_8008FB18(struct nuvec_s *start, struct nuvec_s *delta, f32 radius, f32 
     }
     return NULL;
 fallback:
-    return fn_80059C44(start, delta, radius, arg);
+    return NewRayCast(start, delta, radius, arg);
 }
 
 
 
-void fn_8008FCD0(struct aisight_s *sys, s32 budget, s32 countA, struct NUAPIOBJECT_s **objsA,
+void APIObjectLOSChecks(struct aisight_s *sys, s32 budget, s32 countA, struct NUAPIOBJECT_s **objsA,
                  s32 countB, struct NUAPIOBJECT_s **objsB)
 {
     struct NUAPIOBJECT_s *a, *b;
@@ -546,7 +546,7 @@ void fn_8008FCD0(struct aisight_s *sys, s32 budget, s32 countA, struct NUAPIOBJE
                     else sys->matrix[a->sightIndex] &= ~(1LL << b->sightIndex);
                     if (bSees) sys->matrix[b->sightIndex] |= 1LL << a->sightIndex;
                     else sys->matrix[b->sightIndex] &= ~(1LL << a->sightIndex);
-                } else if (fn_8008FB18((struct nuvec_s *)&b->collisionX, &d, 0.0f, 1.0e+02f, NULL) == NULL) {
+                } else if (QuickNewRayCast((struct nuvec_s *)&b->collisionX, &d, 0.0f, 1.0e+02f, NULL) == NULL) {
                     if (aSees) sys->matrix[a->sightIndex] |= 1LL << b->sightIndex;
                     else sys->matrix[a->sightIndex] &= ~(1LL << b->sightIndex);
                     if (bSees) sys->matrix[b->sightIndex] |= 1LL << a->sightIndex;
@@ -571,7 +571,7 @@ void fn_8008FCD0(struct aisight_s *sys, s32 budget, s32 countA, struct NUAPIOBJE
     } while (i0 != sys->i || j0 != sys->j);
 }
 
-s32 fn_800902C0(struct NUAPIOBJECT_s *a, struct NUAPIOBJECT_s *b)
+s32 APIObjectCollision(struct NUAPIOBJECT_s *a, struct NUAPIOBJECT_s *b)
 {
     struct nuvec_s *pa = (struct nuvec_s *)&a->positionX;
     struct nuvec_s *pb = (struct nuvec_s *)&b->positionX;
@@ -688,7 +688,7 @@ s32 fn_800902C0(struct NUAPIOBJECT_s *a, struct NUAPIOBJECT_s *b)
 }
 
 
-void fn_8009083C(struct NUAPIOBJECT_s* a, struct NUAPIOBJECT_s* b)
+void GameObjectForceApart2D(struct NUAPIOBJECT_s* a, struct NUAPIOBJECT_s* b)
 {
     u16 angle = (s32)(fn_8000C038() * 65536.0f);
     if (a->flags20C & 0x40000000) {
@@ -725,7 +725,7 @@ void fn_8009083C(struct NUAPIOBJECT_s* a, struct NUAPIOBJECT_s* b)
 }
 
 
-struct aiscriptlist_s *fn_800911D0(s32 *buffer, s32 unused, s32 max, s32 count, char **names, s32 mode)
+struct aiscriptlist_s *InitGameDebris(s32 *buffer, s32 unused, s32 max, s32 count, char **names, s32 mode)
 {
     struct aiscriptlist_s *list;
     s32 i, j;
@@ -743,13 +743,13 @@ struct aiscriptlist_s *fn_800911D0(s32 *buffer, s32 unused, s32 max, s32 count, 
     for (i = 0; i < list->count; i++) {
         NuStrCpy(list->entries[i].name, names[i]);
         list->entries[i].id = -1;
-        list->entries[i].id = fn_800633A4(list->entries[i].name, (s8)mode);
+        list->entries[i].id = LookupDebrisEffectPageOnly(list->entries[i].name, (s8)mode);
     }
     for (j = 1; i < list->max && j < lbl_804083F4; j++) {
         list->entries[i].id = -1;
         if (lbl_804083FC[j] != NULL) {
             NuStrCpy(list->entries[i].name, lbl_804083FC[j]);
-            list->entries[i].id = fn_800633A4(list->entries[i].name, (s8)mode);
+            list->entries[i].id = LookupDebrisEffectPageOnly(list->entries[i].name, (s8)mode);
             i++;
         }
     }
@@ -761,7 +761,7 @@ struct aiscriptlist_s *fn_800911D0(s32 *buffer, s32 unused, s32 max, s32 count, 
 }
 
 
-s32 fn_8009098C(struct NUAPIOBJECT_s *a, struct NUAPIOBJECT_s *b)
+s32 APIObjectCollision2D(struct NUAPIOBJECT_s *a, struct NUAPIOBJECT_s *b)
 {
     struct nuvec_s *pa = (struct nuvec_s *)&a->positionX;
     struct nuvec_s *pb = (struct nuvec_s *)&b->positionX;
@@ -789,7 +789,7 @@ s32 fn_8009098C(struct NUAPIOBJECT_s *a, struct NUAPIOBJECT_s *b)
         if (b->flags208 & 0x80) return 2;
         if (pa->x == pb->x && pa->z == pb->z && a->unk84 == 0.0f && a->unk8C == 0.0f
             && b->unk84 == 0.0f && b->unk8C == 0.0f) {
-            fn_8009083C(a, b);
+            GameObjectForceApart2D(a, b);
             return 2;
         }
         dir.x = pb->x - pa->x;
@@ -836,7 +836,7 @@ s32 fn_8009098C(struct NUAPIOBJECT_s *a, struct NUAPIOBJECT_s *b)
     if (!(a->flags208 & 0x80) && !(b->flags208 & 0x80)) {
         if (pa->x == pb->x && pa->z == pb->z && a->unk84 == 0.0f && a->unk8C == 0.0f
             && b->unk84 == 0.0f && b->unk8C == 0.0f) {
-            fn_8009083C(a, b);
+            GameObjectForceApart2D(a, b);
         } else {
             avg.x = (a->unk84 + b->unk84) * 0.5f;
             avg.z = (a->unk8C + b->unk8C) * 0.5f;
@@ -881,12 +881,12 @@ static const u32 unk_8019DE6C[8] = {
     0x80000000, 0x49F42400, 0x42700000, 0x47800000,
 };
 
-void fn_80091FC0(u32 *buf, s32 unused, s32 count0, s32 entry_count, s32 count8, s32 count14,
+void APICharacterSysInit(u32 *buf, s32 unused, s32 count0, s32 entry_count, s32 count8, s32 count14,
                  s32 field20, s32 field34)
 {
     s32 i;
     if (lbl_80408DF0 != NULL) {
-        fn_80009948("../gameapi.legogc/characters/apiobject/ngc_obj/../apiobject.c", 0x7F6)("APICharacterSysInit: already been initialised.");
+        NuErrorProlog("../gameapi.legogc/characters/apiobject/ngc_obj/../apiobject.c", 0x7F6)("APICharacterSysInit: already been initialised.");
     }
     {
         struct apisys_s *p = (struct apisys_s *)((*buf + 0xF) & ~0xF);
@@ -996,10 +996,10 @@ void APILoadCharacterModels(struct charmodellist_s *list, s32 area_animation, st
         NuStrCat(directory, character->dir);
         NuStrCat(directory, "\\");
         if (apicharsys->playermodelids[model_id] != -1) {
-            fn_80009970("../gameapi.legogc/characters/apiobject/ngc_obj/../apiobject.c", 0x8A7)("Model already loaded");
+            NuDebugMsgProlog("../gameapi.legogc/characters/apiobject/ngc_obj/../apiobject.c", 0x8A7)("Model already loaded");
             model = &apicharsys->models[apicharsys->playermodelids[model_id]];
         } else {
-            fn_80009970("../gameapi.legogc/characters/apiobject/ngc_obj/../apiobject.c", 0x8AD)("Load new model");
+            NuDebugMsgProlog("../gameapi.legogc/characters/apiobject/ngc_obj/../apiobject.c", 0x8AD)("Load new model");
             model = &apicharsys->models[apicharsys->loaded_model_count];
             APICharacterModelReset(model);
             NuStrCpy(path, directory);
@@ -1022,7 +1022,7 @@ void APILoadCharacterModels(struct charmodellist_s *list, s32 area_animation, st
         } else {
             anim = NULL;
         }
-        pak = fn_800092F0(pak_path, buf, buf_end, 0x10);
+        pak = NuFilePakLoad(pak_path, buf, buf_end, 0x10);
         if (pak != NULL) {
             for (; anim != NULL && anim->name != NULL; anim++) {
                 if ((anim->flags & 0x8000) == 0) {
@@ -1030,11 +1030,11 @@ void APILoadCharacterModels(struct charmodellist_s *list, s32 area_animation, st
                     NuStrCpy(path, "\\");
                     NuStrCat(path, anim->name);
                     NuStrCat(path, ".an3");
-                    fn_80009324(pak, path);
+                    NuFilePakGetItem(pak, path);
                     NuStrCpy(path, "\\");
                     NuStrCat(path, anim->name);
                     NuStrCat(path, ".ani");
-                    item = fn_80009324(pak, path);
+                    item = NuFilePakGetItem(pak, path);
                     if (item != 0) {
                         fn_800094C4(pak, item, 1);
                     }
@@ -1054,12 +1054,12 @@ void APILoadCharacterModels(struct charmodellist_s *list, s32 area_animation, st
                     NuStrCpy(path, "\\");
                     NuStrCat(path, anim->name);
                     NuStrCat(path, ".an3");
-                    fn_80009324(pak, path);
+                    NuFilePakGetItem(pak, path);
                     NuStrCpy(path, "\\");
                     NuStrCat(path, anim->name);
                     NuStrCat(path, ".ani");
-                    item = fn_80009324(pak, path);
-                    if (item != 0 && fn_80009408(pak, item, &data, &size) != 0) {
+                    item = NuFilePakGetItem(pak, path);
+                    if (item != 0 && NuFilePakGetItemInfo(pak, item, &data, &size) != 0) {
                         if (*data == 2) {
                             if ((model->data_b[anim->id] = NuAnimDataLoadBuff(size, &data)) != NULL) {
                                 model->anim[anim->id] = anim;
@@ -1088,8 +1088,8 @@ void APILoadCharacterModels(struct charmodellist_s *list, s32 area_animation, st
                     NuStrCpy(path, "\\");
                     NuStrCat(path, anim->name);
                     NuStrCat(path, ".an3");
-                    item = fn_80009324(pak, path);
-                    if (item != 0 && fn_80009408(pak, item, &data, &size) != 0) {
+                    item = NuFilePakGetItem(pak, path);
+                    if (item != 0 && NuFilePakGetItemInfo(pak, item, &data, &size) != 0) {
                         *data &= 0x7FFFFFFF;
                     }
                 }

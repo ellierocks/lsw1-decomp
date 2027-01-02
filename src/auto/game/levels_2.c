@@ -2,19 +2,19 @@
 
 #include "numath/VuMath.h"
 
-void DebugMenu_ToggleOption1(s32, s32);
+void ViewCamSetActive(s32, s32);
 
 s32 DebugMenu_ToggleOption2(void);
 
-void fn_800AB98C(void *);
+void AICreatureResumeScript(void *);
 
-void fn_800ABF7C(void *);
+void UpdateRumble(void *);
 
 s32 fn_800AC304(s32);
 
 struct levels_ac698_s;
 
-void fn_800AC698(struct levels_ac698_s *);
+void DestroyCharacterScenes(struct levels_ac698_s *);
 
 extern f32 lbl_8019FEDC[];
 
@@ -70,23 +70,23 @@ extern f32 lbl_8040B0C8;
 
 extern s32 lbl_8040B164;
 
-extern void fn_8006DF68(f32);
+extern void SetMusicVolume(f32);
 
 extern void fn_8006DEB0(f32);
 
-s32 Menu_ResetFromGame();
+s32 Map_UpdateKit();
 
-s32 fn_800DF8A8();
+s32 Map_DrawSelectMode();
 
 s32 fn_800DFC04();
 
-s32 fn_800E27CC();
+s32 Map_InitSelectMode();
 
-s32 fn_800DF360();
+s32 Map_UpdateSelectMode();
 
 s32 fn_800E0790();
 
-s32 fn_8010C570(s32, f32);
+s32 DrawCredits(s32, f32);
 
 extern f32 lbl_8040B0E0;
 
@@ -96,9 +96,9 @@ s32 fn_800DD1C8();
 
 s32 fn_800DA478();
 
-s32 fn_800A20AC();
+s32 RestoreOptions();
 
-void Menu_Unknown3_BuildOptions(void *);
+void MenuDrawPauseRestart(void *);
 
 extern s32 gPlayer1Pointer[];
 
@@ -122,9 +122,9 @@ s32 srand(s32);
 
 extern s32 lbl_80409134;
 
-s32 fn_800130F4();
+s32 NuSpecialExists();
 
-void *fn_8001384C(s32);
+void *NuSpecialGetInstAnim(s32);
 
 s32 NuSpecialFind(s32, s32 *, s32 *, s32);
 
@@ -208,7 +208,7 @@ extern s32 lbl_8040B154;
 
 s32 ConfigureAllCharacters(s32);
 
-s32 fn_8012676C(s32);
+s32 CheckStackOrder(s32);
 
 s32 CheckAIMessage(s32, s32 *, s32);
 
@@ -226,15 +226,15 @@ s32 fn_80127518(s32);
 
 extern s32 lbl_803EB044[];
 
-s32 fn_800BE9B0();
+s32 AddRainDropRipples();
 
-s32 fn_800D515C(s32, s32, s32);
+s32 FindGameObject(s32, s32, s32);
 
-s32 fn_800D95B8();
+s32 DrawBossHitPoints();
 
 extern f32 lbl_801A4ED0[];
 
-s32 fn_8014CFA4();
+s32 DrawPaintPuzzle();
 
 extern s32 lbl_804091F8;
 
@@ -244,7 +244,7 @@ void fn_800C3A24(s32 *);
 
 extern s32 lbl_801D6648[];
 
-void fn_800D7ED8(s32, s32, s32);
+void DrawTimer(s32, s32, s32);
 
 extern f32 lbl_801A4EE4[];
 
@@ -252,9 +252,9 @@ extern u8 lbl_8040B060[];
 
 extern f32 lbl_8040B168;
 
-s32 fn_800D515C(s32, s32, s32);
+s32 FindGameObject(s32, s32, s32);
 
-s32 fn_800D95B8();
+s32 DrawBossHitPoints();
 
 extern f32 lbl_801A4EEC[];
 
@@ -264,9 +264,9 @@ extern s32 lbl_804091F8;
 
 extern s32 lbl_804093B8;
 
-s32 fn_800130F4(s32 *);
+s32 NuSpecialExists(s32 *);
 
-void fn_80013200(s32 *, s32);
+void NuSpecialSetVisibility(s32 *, s32);
 
 extern s32 lbl_803EAD24[];
 
@@ -304,17 +304,17 @@ extern s32 lbl_80408F58;
 
 extern s32 lbl_8040A6A8;
 
-s32 Shop_DrawSubMenuAndTopShelf();
+s32 DrawShop3D();
 
-s32 fn_800E1D0C();
+s32 Map_DrawMiniKits();
 
 s32 ResetPlayerContexts(void *);
 
-s32 fn_800ABA78(void *);
+s32 ClearPlayerContext(void *);
 
-s32 fn_800AC020(s32, f32);
+s32 NewBuzz(s32, f32);
 
-s32 fn_801044F0(void *);
+s32 SetProtocolDroidDeactivatedAction(void *);
 
 extern f32 lbl_801A5258[];
 
@@ -354,9 +354,9 @@ s32 NewRumbleAllPlayers(f32, f32);
 
 s32 UpdatePulses(s32 *);
 
-void fn_800CC3FC();
+void SetLastDoor();
 
-void *fn_800CCA04(struct lbl_80409410_s *, char *);
+void *FindDoor(struct lbl_80409410_s *, char *);
 
 extern void *gPlayerPointers[];
 
@@ -408,9 +408,9 @@ extern s32 lbl_801A1E78[];
 
 extern s32 lbl_803EAE44[];
 
-s32 fn_800D515C(s32, s32, s32);
+s32 FindGameObject(s32, s32, s32);
 
-s32 fn_800D95B8();
+s32 DrawBossHitPoints();
 
 extern f32 lbl_801A4ECC[];
 
@@ -424,7 +424,7 @@ extern s32 lbl_801A2470[];
 
 extern s32 lbl_803EAEC4[];
 
-s32 fn_8014C728(s32);
+s32 InitPaintPuzzle(s32);
 
 s32 CheckAIMessage(s32, s32 *, s32);
 
@@ -466,7 +466,7 @@ extern s32 lbl_803EAEC4[];
 
 s32 CheckAIMessage(s32, s32 *, s32);
 
-s32 fn_8011EBF4(s32, s32);
+s32 FindCutSceneInst(s32, s32);
 
 extern s32 lbl_801A2BB8[];
 
@@ -656,11 +656,11 @@ extern s32 lbl_803EB078[];
 
 extern s32 lbl_803EB07C[];
 
-s32 fn_800133FC(s32 *);
+s32 NuSpecialGetDrawMtx(s32 *);
 
 s32 fn_8006DCD4(s32 *, s32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
 /* Shared by the level exit callbacks: the side of the scene spline (world +0x1974) that the
  * players' average position (or `pos`) lies on picks `yes` or `no`. */
@@ -677,13 +677,13 @@ static inline void exit_by_spline(struct nuvec_s *pos, s32 yes, s32 no) {
         if (pos != NULL) {
             tmp = *pos;
             p = &tmp;
-        } else if (fn_800AAC04(&tmp, NULL) != 0) {
+        } else if (AveragePlayerPos(&tmp, NULL) != 0) {
             p = &tmp;
         }
         if (p != NULL) {
             pts = spl->pts;
             size = spl->ptsize;
-            if (fn_800CFD4C(tmp.x, tmp.z, (*(f32 *)((s8 *)(pts) + (0))), (*(f32 *)((s8 *)(pts) + (8))), (*(f32 *)((s8 *)(&pts[size]) + (0))), (*(f32 *)((s8 *)(&pts[size]) + (8)))) != 0) {
+            if (InsideLineXZ(tmp.x, tmp.z, (*(f32 *)((s8 *)(pts) + (0))), (*(f32 *)((s8 *)(pts) + (8))), (*(f32 *)((s8 *)(&pts[size]) + (0))), (*(f32 *)((s8 *)(&pts[size]) + (8)))) != 0) {
                 lbl_804093B8 = yes;
             } else {
                 lbl_804093B8 = no;
@@ -728,12 +728,12 @@ extern s32 lbl_80409230;
 
 extern s32 lbl_80409234;
 
-s32 fn_800131B8(s32 *);
+s32 NuSpecialGetVisibility(s32 *);
 
 /* Retake_D (exit) and Retake_E (update) lifts: each special's instance animation plays
  * a start sound once while running (flags < 0) and a stop sound at its end frame. Live in
  * Retake_E (2026-11-08): the specials are lift_r2_lift*, end frame 64, ltime 1 at rest. */
-#define NuSpecialExistsFn ((s32 (*)(struct nuhspecial_s *))fn_800130F4)
+#define NuSpecialExistsFn ((s32 (*)(struct nuhspecial_s *))NuSpecialExists)
 
 extern s32 lbl_801A25D4[];
 
@@ -771,7 +771,7 @@ extern s8 lbl_8040A68C;
 
 s32 PauseMenu_HandleEntry1(s32 *);
 
-s32 fn_800133FC(s32 *);
+s32 NuSpecialGetDrawMtx(s32 *);
 
 extern s32 lbl_801A1BD0[];
 
@@ -785,7 +785,7 @@ extern s32 lbl_8040A65C;
 
 s32 PauseMenu_HandleEntry1(s32 *);
 
-s32 fn_800133FC(s32 *);
+s32 NuSpecialGetDrawMtx(s32 *);
 
 extern s32 lbl_801A1BE4[];
 
@@ -797,33 +797,33 @@ extern s32 lbl_8040A660;
 
 extern s32 lbl_8040A664;
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
 extern s32 lbl_801A269C[];
 
@@ -849,11 +849,11 @@ extern s32 lbl_802DA780[];
 
 extern s32 lbl_802DA78C[];
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
 extern s32 lbl_801A2B00[];
 
@@ -865,29 +865,29 @@ extern f32 lbl_801A4EF4[];
 
 extern f32 lbl_801A4EF8[];
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
 extern f32 lbl_801A4EFC[];
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
-s32 fn_80105500(struct lbl_80409410_s *, s8, s32, s32);
+s32 SetObstacleChainPhase(struct lbl_80409410_s *, s8, s32, s32);
 
 extern s32 lbl_801A307C[];
 
 extern s16 lbl_803ED3AC[];
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
 void fn_8000CBF4(void *, void *, void *, void *);
 
@@ -901,7 +901,7 @@ extern f32 lbl_80408E9C;
 
 extern f32 lbl_801A1A08[];
 
-s32 fn_8011E9C4(s32);
+s32 NewCutScene(s32);
 
 /* Maul_F: the first three blocks track force-object lifts (lbl_803EAEC4 entries hold a
  * nuhspecial_s at +4; confirmed live) and the last three track special lifts. The
@@ -1024,7 +1024,7 @@ extern s32 lbl_80409234;
 
 s32 fn_8006DCD4(s32 *, s32);
 
-s32 fn_8014CAE8();
+s32 UpdatePaintPuzzle();
 
 extern s32 lbl_801A25C8[];
 
@@ -1050,21 +1050,21 @@ s32 memset(s32 *, ...);
 
 extern s32 lbl_802E0B9C[];
 
-s32 fn_800951FC(s32);
+s32 APIObjectDestroyAll(s32);
 
 extern void *lbl_80409430;
 
 extern s32 lbl_8040B058;
 
-void fn_800AB8C8(void);
+void StoreProgressAICharacter(void);
 
-s32 fn_80105C74(s32);
+s32 StoreProgressObstacles(s32);
 
-s32 fn_801205AC(s32);
+s32 StoreProgressForce(s32);
 
-s32 fn_8013DE58(s32, ...);
+s32 StoreProgressCoins(s32, ...);
 
-s32 fn_8014093C(s32);
+s32 StoreProgressTurrets(s32);
 
 extern s32 lbl_803E8284[];
 
@@ -1082,7 +1082,7 @@ extern s32 lbl_8040AF5C;
 
 s32 Menu_CloseCurrent();
 
-s32 fn_800C9648(s32, s32);
+s32 GoThroughDoor(s32, s32);
 
 s32 Menu_CloseCurrent();
 
@@ -1096,19 +1096,19 @@ extern s32 lbl_8040AFF0;
 
 extern s32 lbl_8040AFF8;
 
-s32 fn_800D05E0(void *);
+s32 RemoveGameObject(void *);
 
 extern void *lbl_80409430;
 
 extern s32 lbl_8040B058;
 
-s32 fn_800131B8(s32 *);
+s32 NuSpecialGetVisibility(s32 *);
 
 void fn_8006DE5C(s32, s32);
 
 extern s32 lbl_80408FE0;
 
-s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
+s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
 extern f32 lbl_8019FE90[];
 
@@ -1132,7 +1132,7 @@ extern s32 lbl_801A1CB0[];
 
 extern s32 lbl_803EB004[];
 
-s32 fn_801261FC(void *, s32);
+s32 ReleaseForce(void *, s32);
 
 f32 NuFsqrt(f32);
 
@@ -1153,9 +1153,9 @@ typedef struct { char pad[0x130]; f32 f130; f32 f134; char pad2[0x176-0x138]; s8
 
 void JudderGameCamera(AFFD8Obj *, s8, s8, f32);
 
-s32 fn_800130F4(s32 *);
+s32 NuSpecialExists(s32 *);
 
-s32 fn_800B2ED4();
+s32 GetMenuID();
 
 extern f32 lbl_801A1AD4[];
 
@@ -1187,7 +1187,7 @@ s32 fn_8006D1BC(s16, s32);
 
 s32 fn_8006DCD4(s32 *, s32);
 
-void fn_800B9928(f32 *, f32);
+void ResetTimer(f32 *, f32);
 
 s32 fn_8010CA18(s32, s32 *, s32 *);
 
@@ -1253,7 +1253,7 @@ extern s32 lbl_8040B160;
 
 f32 NuSinApprox(s32);
 
-void fn_800769B4(void *, s32, s32);
+void DrawMenuEntryEx(void *, s32, s32);
 
 extern f32 NuRndrHackWaterLevel[];
 
@@ -1279,11 +1279,11 @@ extern f32 str_MenuSelect[];
 
 s32 NuSpecialFind(s32, s32 *, s32 *, s32);
 
-s32 fn_800130F4(s32 *);
+s32 NuSpecialExists(s32 *);
 
-void fn_80013200(s32 *, s32);
+void NuSpecialSetVisibility(s32 *, s32);
 
-s32 fn_80108A34(s32, s32);
+s32 SetObstacleVisibility(s32, s32);
 
 s32 FindForceObject(void *, s32 *, s32);
 
@@ -1349,7 +1349,7 @@ typedef struct {
     s16 flag;
 } LevelSpecialEntry;
 
-void fn_8014E9B8(void);
+void UpdatePodRaceLapDisplay(void);
 
 extern s32 gPlayer1Pointer[];
 
@@ -1440,11 +1440,11 @@ extern f32 lbl_804094FC;
 
 s32 fn_8009CD4C(char *name, char *out);
 
-void fn_8007AC80(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
+void Text3DEx(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
 
-void fn_8007BE20(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8);
+void Text3D(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8);
 
-void fn_8007B298(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, f32, s32, void *, s32, s32);
+void SmartTextEx(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, f32, s32, void *, s32, s32);
 
 void *NuCameraGetViewMtx(void);
 
@@ -1466,7 +1466,7 @@ static inline void LevelsDrawSpecial(f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz
     struct nuvec_s scale;
     f32 zero = 0.0f;
 
-    if (alpha > zero && special != NULL && fn_800130F4((s32 *)special) != 0
+    if (alpha > zero && special != NULL && NuSpecialExists((s32 *)special) != 0
         && (sx != zero || sy != zero || sz != zero)) {
         scale.x = sx;
         scale.y = sy;
@@ -1521,7 +1521,7 @@ extern f32 lbl_8040AF88;
 
 extern f32 lbl_803E839C[];
 
-void fn_800D59F0(void);
+void UpdateGameMessages(void);
 
 inline static void LevelAdvanceClock(f32 *clock)
 {
@@ -1554,9 +1554,9 @@ extern f32 lbl_80409528;
 
 extern f32 lbl_8040952C;
 
-void fn_800BB3FC(s32, s32, f32);
+void KillBossCompleteLevel(s32, s32, f32);
 
-s32 fn_8011E9C4(s32);
+s32 NewCutScene(s32);
 
 extern f32 lbl_801A2BA4[];
 
@@ -1624,9 +1624,9 @@ extern s8 lbl_8040A67C;
 
 extern s8 lbl_8040A67D;
 
-s32 fn_8010B780(s32, s32, s32);
+s32 AddPartDebris(s32, s32, s32);
 
-s32 fn_800958F8(s32, s32, s32);
+s32 AddGameDebris(s32, s32, s32);
 
 extern f32 lbl_801A206C[];
 
@@ -1664,9 +1664,9 @@ s32 fn_8000E540(s32, s32);
 
 void NewRumble(s32, f32);
 
-s32 fn_800AC020(s32, f32);
+s32 NewBuzz(s32, f32);
 
-s32 fn_801261FC(void *, s32);
+s32 ReleaseForce(void *, s32);
 
 extern s32 gPlayer1Pointer[];
 
@@ -1684,7 +1684,7 @@ f32 fn_8000CD08(void *, s32, struct nuvec_s *);
 
 void PartKill_ForceThrow(s32 arg0);
 
-void fn_800C5640(void *);
+void Boulder_Move(void *);
 
 extern const f32 lbl_801A19D4[];
 
@@ -1696,7 +1696,7 @@ extern void *lbl_8040AEFC;
 
 s32 OpenDoorObstacle(s32, s32, s32, s32, f32);
 
-s32 fn_8013F0AC(s32);
+s32 NewPickupDebris(s32);
 
 extern f32 lbl_801A20A8[];
 
@@ -1712,9 +1712,9 @@ s32 Shop_Init();
 
 s32 InitMapAI();
 
-s32 fn_800E1564();
+s32 Map_InitMiniKits();
 
-s32 fn_800E1F88();
+s32 Map_LockUnlockDoors();
 
 extern s32 lbl_801A3000[];
 
@@ -1768,15 +1768,15 @@ extern s32 lbl_80408F6C;
 
 extern s32 lbl_80408F70;
 
-s32 fn_800D95B8(void *);
+s32 DrawBossHitPoints(void *);
 
 extern f32 lbl_801A4F00[];
 
 extern s32 lbl_80409348;
 
-void fn_800D6968(s32, f32, f32, f32, s32, f32, f32, f32, s32);
+void DrawPlayerIcon(s32, f32, f32, f32, s32, f32, f32, f32, s32);
 
-void fn_800D7B64(u8 *, s32, f32, f32, f32);
+void DrawHitPoints(u8 *, s32, f32, f32, f32);
 
 extern f32 lbl_801A54FC[];
 
@@ -1794,7 +1794,7 @@ extern f32 lbl_8040953C;
 
 extern f32 lbl_80409540;
 
-s32 NuSpecialFindMultiWC(struct nuhspecial_s *, struct numtx_s *);
+s32 NuSpecialDrawAt(struct nuhspecial_s *, struct numtx_s *);
 
 void *NuCameraGetViewMtx(void);
 
@@ -1824,9 +1824,9 @@ s32 Menu_CloseCurrent();
 
 s32 PauseMenu_HandleEntry1(s32 *);
 
-s32 fn_800B9D2C(s32);
+s32 NewGameMode(s32);
 
-s32 fn_800C8E38(s32);
+s32 InitPositions(s32);
 
 extern s32 lbl_80409158;
 
@@ -1975,7 +1975,7 @@ extern f32 lbl_801A5244[];
 
 void VaderAStartCollapseStage(void);
 
-void fn_800D7ED8(s32, s32, s32);
+void DrawTimer(s32, s32, s32);
 
 extern s32 lbl_802E0BBC[];
 
@@ -1985,7 +1985,7 @@ extern s32 lbl_803EB044[];
 
 extern u8 lbl_801D53C8[];
 
-s32 fn_8011FB44(void *);
+s32 ResetForceObject(void *);
 
 extern s32 lbl_8038E7A0[];
 
@@ -2005,7 +2005,7 @@ s32 fn_80044F28(s32, s32, f32, f32, f32);
 
 extern f32 lbl_8019FEEC[];
 
-s32 fn_800E1F88();
+s32 Map_LockUnlockDoors();
 
 extern s32 lbl_803E0298[];
 
@@ -2023,7 +2023,7 @@ s16 NuPortalWhichRoom(void *, void *);
 
 typedef struct AC728Flags { u32 pad : 25; u32 b40 : 1; u32 b20 : 1; u32 lo : 5; } AC728Flags;
 
-s32 fn_800130F4(s32 *);
+s32 NuSpecialExists(s32 *);
 
 extern s32 lbl_802DA1F8[];
 
@@ -2040,7 +2040,7 @@ struct levelstate_c6900_0_s {
     f32 unk28;
 };
 
-/* Level state block at lbl_802E0BE4 as read by fn_800C6900. */
+/* Level state block at lbl_802E0BE4 as read by VaderCUpdate. */
 struct levelstate_c6900_s {
     struct levelstate_c6900_0_s *unk0;
     void *unk4;                   /* nuvec_s at +0x10 */
@@ -2064,7 +2064,7 @@ struct ailocator_s {
     u16 direction;
 };
 
-/* CruiserC level state (lbl_802E0B9C, cleared by fn_800CE408). */
+/* CruiserC level state (lbl_802E0B9C, cleared by CruiserCReset). */
 struct cruiserc_s {
     f32 *dookuFight;              /* AI message "DookuFight" */
     s32 countDooku;
@@ -2083,7 +2083,7 @@ extern s32 lbl_801A2B30[];
 
 extern f32 lbl_801A2B3C[];
 
-s32 fn_800C8CE4();
+s32 StartDoorPositions();
 
 extern s32 lbl_8040B110;
 
@@ -2115,11 +2115,11 @@ extern u8 lbl_802DA6BD[];
 
 extern s16 lbl_803ED3AC[];
 
-void Menu_ResetStack(void);
+void MenuReset(void);
 
-s32 Shop_UpdateMenu();
+s32 UpdateShop();
 
-void fn_80078E90(void *);
+void MenuRememberCursor(void *);
 
 s32 fn_8007AC44();
 
@@ -2161,7 +2161,7 @@ extern const f32 lbl_8019FED4[];
 
 extern const f32 lbl_8019FED8[];
 
-void fn_800D4D64(void *);
+void ScaleGameObject(void *);
 
 extern s32 MenuHeader[];
 
@@ -2255,7 +2255,7 @@ extern f32 lbl_80409558;
 
 extern f32 lbl_8040955C;
 
-void fn_8007AC80(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
+void Text3DEx(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
 
 struct fn_800CCA80_area {
     u8 pad0[4];
@@ -2306,29 +2306,29 @@ extern char str_LoadingFormat[];
 
 extern char str_DebugMenu_FpsFormat[];
 
-void fn_8007BF24(void);
+void SetQFont2D(void);
 
-void fn_800D5EC8(void);
+void TransformGameMessages(void);
 
 s32 fn_8009D158(void);
 
-s32 fn_800A1B50(s32, s32);
+s32 NoPad(s32, s32);
 
 s32 fn_80078FA4(void);
 
 void fn_80076B94(s32);
 
-void fn_800D6028(void);
+void DrawGameMessages(void);
 
-void fn_80060F58(s32, s32);
+void DebrisDraw(s32, s32);
 
-void fn_800D756C(s32);
+void DrawStats(s32);
 
-void fn_800D6F58(s32, s32, f32, f32, f32);
+void CoinTotal_Draw(s32, s32, f32, f32, f32);
 
 s32 NuCameraCalcFrustrumPlanes(void *);
 
-void fn_800D8B70(void);
+void DrawHint(void);
 
 extern f32 lbl_801A54A0[];
 
@@ -2340,7 +2340,7 @@ extern s16 *lbl_80409574;
 
 extern s32 lbl_8040AFA8;
 
-void fn_80141DEC(void);
+void UpdateMiniHint(void);
 
 extern f32 lbl_80409560;
 
@@ -2383,7 +2383,7 @@ static inline void LevelsDrawWaterSpecial(f32 x, struct nuvec_s *pos) {
     z = pos->z;
     special = (struct nuhspecial_s *)((u8 *)lbl_80409410 + 0x161C);
     s = lbl_8040956C;
-    if (special != NULL && fn_800130F4((s32 *)special) != 0 && s != 0.0f) {
+    if (special != NULL && NuSpecialExists((s32 *)special) != 0 && s != 0.0f) {
         scale.x = s;
         scale.y = s;
         scale.z = s;
@@ -2393,7 +2393,7 @@ static inline void LevelsDrawWaterSpecial(f32 x, struct nuvec_s *pos) {
         mtx._31 = y * lbl_8040B094;
         mtx._32 = z;
         fn_8000D134(&mtx, &mtx, NuCameraGetViewMtx());
-        NuSpecialFindMultiWC(special, &mtx);
+        NuSpecialDrawAt(special, &mtx);
     }
 }
 
@@ -2452,7 +2452,7 @@ extern f32 lbl_801A50F8[];
 
 extern f32 lbl_801A1E58[];
 
-void fn_801268CC(s32);
+void CompleteForceObjects(s32);
 
 static inline s32 ForceObjsReady(s32 count)
 {
@@ -2478,7 +2478,7 @@ static inline s32 ForceObjsReady(s32 count)
         case 0:                                                          \
             if (ForceObjsReady(count)) {                                 \
                 for (i = 0; i < count; i++) {                            \
-                    fn_801268CC(lbl_803EAEC4[i]);                        \
+                    CompleteForceObjects(lbl_803EAEC4[i]);                        \
                 }                                                        \
                 if (time <= zero[0]) {                                   \
                     goto done;                                           \
@@ -2506,9 +2506,9 @@ extern u8 lbl_803EAF84[];
 
 extern f32 lbl_801A2BD8[];
 
-s32 fn_800BB20C(s32, s32, s32, f32);
+s32 FinishForceCompleteLevel(s32, s32, s32, f32);
 
-void fn_800C5A10(s32);
+void StartBoulder(s32);
 
 extern f32 lbl_801A2CA8[];
 
@@ -2516,7 +2516,7 @@ extern f32 lbl_801A2CAC[];
 
 extern f32 lbl_801A2CB0[];
 
-void *fn_8001384C(s32);
+void *NuSpecialGetInstAnim(s32);
 
 s32 fn_8006DCD4(s32 *, s32);
 
@@ -2530,7 +2530,7 @@ extern u8 lbl_80409340;
 
 extern u8 lbl_80409341;
 
-void fn_80103F84(void *);
+void DrawForceBackEffect(void *);
 
 extern f32 lbl_801A2AFC[];
 
@@ -2570,7 +2570,7 @@ extern s32 lbl_803D9A58[];
 
 extern s32 lbl_801D5AA0[];
 
-/* Fields fn_800B00B8 reads and writes (MenuHeader-shaped: fn_800B0120 uses the same
+/* Fields BlendGameCamera reads and writes (MenuHeader-shaped: GameCameraMakeMiniCut uses the same
  * 0x138/0x13C pair on MenuHeader). */
 struct levels_fade_s {
     u8 pad0[0xE8];
@@ -2592,7 +2592,7 @@ struct levels_fade_s {
     u8 b178;
 };
 
-void fn_800B00B8(struct levels_fade_s *, f32, f32);
+void BlendGameCamera(struct levels_fade_s *, f32, f32);
 
 void fn_8002A3A8(void *);
 
@@ -2736,7 +2736,7 @@ struct levels_menu4_s {
     f32 fA8;
 };
 
-s32 fn_80059C44(struct nuvec_s *, struct nuvec_s *, f32, void *);
+s32 NewRayCast(struct nuvec_s *, struct nuvec_s *, f32, void *);
 
 extern struct nuvec_s gCameraState[];
 
@@ -2770,7 +2770,7 @@ struct levels_water_s {
     s32 fC;
 };
 
-void fn_8014BD40(void);
+void DrawShopPrompts(void);
 
 extern f32 lbl_801A044C[];
 
@@ -2792,13 +2792,13 @@ extern u8 lbl_8040B0DC;
 
 extern u8 lbl_8040B0DD;
 
-void fn_800D6C50(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
+void DrawPlayerIconPrompts(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
 
 extern f32 lbl_801A03BC[];
 
 extern f32 lbl_801A03C0[];
 
-void fn_8006E1EC(void);
+void SoundKillAll(void);
 
 extern f32 lbl_801A03D0[];
 
@@ -2810,7 +2810,7 @@ extern f32 lbl_8040B0E8;
 
 extern s32 str_Select[];
 
-void Menu_CleanupAndReset(void);
+void ResumeGame(void);
 
 s32 Menu_OpenFromRegistry(f32, s32, s32, s32, s32, s32, s32, s32, s32);
 
@@ -2818,7 +2818,7 @@ s32 fn_80078FA4(void);
 
 void fn_8007AC0C(void);
 
-s32 fn_800A1B50(s32, s32);
+s32 NoPad(s32, s32);
 
 struct MenuPlayerFlags {
     u8 pad0[0x4C];
@@ -2871,15 +2871,15 @@ extern s32 str_DebugMenu_FpsDisplay[];
 
 extern s32 str_DebugMenu_FreePlay[];
 
-void DebugMenu_HandleEntry2(void);
+void OpenAllDoors(void);
 
 void DebugMenu_HandleEntry3(struct lbl_80409410_s *);
 
-void DebugMenu_HandleEntry4(void);
+void CollectAllMiniKits(void);
 
 void PauseMenu_HandleEntry2(s32, s32);
 
-void Progress_SetSuperkitFlags(void);
+void CollectAllSuperKitPieces(void);
 
 extern s32 lbl_8040B050;
 
@@ -2975,13 +2975,13 @@ extern s32 lbl_803DFA54[];
 
 extern s32 str_PauseMenu_LegoOptions[];
 
-void Player_UpdateState(s32, s32);
+void DropOut(s32, s32);
 
 struct socksys_fx_s;
 
 s32 ParticlesPerFrame(f32, f32);
 
-s32 fn_80095A44(struct socksys_fx_s *, s32, const struct nuvec_s *, s32, const struct nuvec_s *);
+s32 AddGameDebrisMom(struct socksys_fx_s *, s32, const struct nuvec_s *, s32, const struct nuvec_s *);
 
 extern f32 lbl_801A17A8[];
 
@@ -3041,13 +3041,13 @@ struct bolt_hit_flags_s {
 
 s32 SmashForce(s32, s32, s32, void *, s32);
 
-s32 fn_800C03BC(void *);
+s32 KaminoE_CheckPlatHit(void *);
 
-s32 fn_8012647C(s16);
+s32 FindForcePlatID(s16);
 
-void fn_80140504(struct NUTURRET_s *, char *, void *, s32);
+void HitTurret(struct NUTURRET_s *, char *, void *, s32);
 
-char *fn_801408D4(struct NUTURRET_s *, s32);
+char *FindTurretPlatID(struct NUTURRET_s *, s32);
 
 extern s32 lbl_801A17AC[];
 
@@ -3055,15 +3055,15 @@ extern f32 lbl_801A17B8[];
 
 extern s32 lbl_804093AC;
 
-void fn_80074880(void *, s32);
+void KillPart(void *, s32);
 
 extern s32 lbl_801A17AC[];
 
 void BoltDebris(u8 *bolt, struct nuvec_s *positions, s32 index, const struct nuvec_s *direction);
 
-s32 fn_800CFEE8(f32 *a, f32 *b, f32 f1, f32 f2, f32 f3, f32 f4);
+s32 SphereSphereOverlapScaleY(f32 *a, f32 *b, f32 f1, f32 f2, f32 f3, f32 f4);
 
-void fn_800C582C(void *arg0);
+void Boulder_Kill(void *arg0);
 
 extern f32 lbl_801A1818[];
 
@@ -3116,7 +3116,7 @@ extern s32 lbl_80409074[];
 
 extern s32 lbl_8040B100;
 
-void fn_8007BE20(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8);
+void Text3D(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8);
 
 extern f32 lbl_801A041C[], lbl_801A0420[], lbl_801A0424[], lbl_801A0428[];
 
@@ -3130,7 +3130,7 @@ extern f32 lbl_80408A98;
 
 extern f32 lbl_804090E4;
 
-void fn_8007AC80(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
+void Text3DEx(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
 
 extern f32 lbl_801A0364[];
 
@@ -3146,7 +3146,7 @@ extern s32 lbl_803DF8A4[];
 
 void fn_8000DCE0(struct numtx_s *, struct nuvec_s *);
 
-s32 NuSpecialFindMultiWC(struct nuhspecial_s *, struct numtx_s *);
+s32 NuSpecialDrawAt(struct nuhspecial_s *, struct numtx_s *);
 
 extern f32 lbl_801A1614[], lbl_801A1618[];
 
@@ -3162,7 +3162,7 @@ f32 NuFmod(f32, f32);
 
 extern f32 lbl_801A19B4[];
 
-void fn_800B57DC(void);
+void NewStatusBackColours(void);
 
 extern f32 lbl_801A19CC[];
 
@@ -3182,13 +3182,13 @@ extern f32 lbl_8040918C;
 
 extern f32 lbl_80409190;
 
-void fn_80074840(void);
+void ResetParts(void);
 
-void fn_8010BB08(void);
+void ResetStreaks(void);
 
-void fn_8011FCCC(void *);
+void ResetForce(void *);
 
-void fn_8013DB18(void *);
+void ResetCoins(void *);
 
 extern s32 lbl_80409158;
 
@@ -3206,7 +3206,7 @@ extern s32 lbl_8040B13C;
 
 extern s32 lbl_8040B140;
 
-void fn_800135B0(void *);
+void NuSpecialGetInstanceix(void *);
 
 s32 fn_8005A5F8(void);
 
@@ -3256,7 +3256,7 @@ extern struct numtx_s lbl_803EAF44;
 
 f32 fn_8000CB50(struct nuvec_s *);
 
-s32 fn_800D02E4(struct nuvec_s *, struct nuvec_s *, struct nuvec_s *, f32);
+s32 LineIntersectSphere(struct nuvec_s *, struct nuvec_s *, struct nuvec_s *, f32);
 
 extern s32 lbl_8040AF64;
 
@@ -3313,17 +3313,17 @@ extern struct kaminoc_s lbl_802DA3A0;
 
 extern f32 lbl_801D640C[];
 
-s32 fn_800D515C(s32, s32, s32);
+s32 FindGameObject(s32, s32, s32);
 
 void TriggerObstacle(s32, s8 *);
 
-void fn_800D875C(s32, s32);
+void SetHint(s32, s32);
 
-s16 fn_800D99AC(void);
+s16 CurrentHintId(void);
 
 void CancelHint(void);
 
-void fn_800D99C8(s32);
+void SetHintComplete(s32);
 
 extern f32 lbl_801A2734[];
 
@@ -3337,7 +3337,7 @@ f32 NuFsqrt(f32);
 
 f32 fn_8005A470(struct nuvec_s *, s32, f32, f32);
 
-void fn_8008B4D8(void *, struct nuvec_s *, void *, s32, s32);
+void AISysGetPathPos(void *, struct nuvec_s *, void *, s32, s32);
 
 /* Circular blocker in the AI system: x, z and radius used. */
 struct jedib_blocker_s {
@@ -3364,7 +3364,7 @@ struct jedib_locator_s {
     u8 pad30[0x3C - 0x30];
 };
 
-s32 fn_800C04C4();
+s32 Slave1Update();
 
 extern f32 lbl_801A25B0[];
 
@@ -3467,9 +3467,9 @@ struct aimessage_s {
     f32 value;
 };
 
-f32 *fn_80013380(struct nuhspecial_s *);
+f32 *NuSpecialGetDrawPos(struct nuhspecial_s *);
 
-s32 fn_800D3054(s32, s32);
+s32 KillGameObject(s32, s32);
 
 extern s32 lbl_801A2B58[];
 
@@ -3500,7 +3500,7 @@ extern f32 lbl_801A2B54[];
 
 extern struct gameaiscript_level_s lbl_803EB190[];
 
-void fn_800D963C(s16 *, u8 *, s32);
+void DrawMeleeTargets(s16 *, u8 *, s32);
 
 extern f32 lbl_801A2BE8[];
 
@@ -3527,9 +3527,9 @@ struct c38e8_s {
 
 extern f32 lbl_801A2D2C[];
 
-void *fn_8008EFD0(f32 *, f32);
+void *AIAntindodeCreate(f32 *, f32);
 
-void fn_8008F090(void *);
+void AIAntindodeDestroy(void *);
 
 extern f32 lbl_801A2C04[];
 
@@ -3551,7 +3551,7 @@ struct forcepart_s {
     s32 unk128;
 };
 
-void fn_80074880(void *, s32);
+void KillPart(void *, s32);
 
 extern s32 lbl_801A2C6C[];
 
@@ -3561,7 +3561,7 @@ extern struct nuvec_s lbl_801D5964;
 
 extern struct nuvec_s lbl_803ED32C[3];
 
-/* Emitter request handed to fn_80120AEC. lbl_803EAD9C is lbl_803EAD24[10]: retail loads
+/* Emitter request handed to ProcessBlowUpObjects. lbl_803EAD9C is lbl_803EAD24[10]: retail loads
  * the scene word through lbl_803EAD24 + 0x78 and the other two through lbl_803EAD9C. */
 struct partemit_entry_s {
     struct nuhspecial_s sp;
@@ -3585,7 +3585,7 @@ struct partemit_s {
     u8 pad3F4[0xC];               /* frame is 0x420: 0x400 bytes of locals */
 };
 
-s32 fn_80120AEC(struct partemit_s *, struct nuvec_s *, s32 *);
+s32 ProcessBlowUpObjects(struct partemit_s *, struct nuvec_s *, s32 *);
 
 extern s32 lbl_801A2C80[];
 
@@ -3622,7 +3622,7 @@ struct levelpart_s {
     u32 unk90[5];
 };
 
-s32 fn_80072410(struct levelpart_s *);
+s32 AddPart2(struct levelpart_s *);
 
 extern s32 PartCollide[];
 
@@ -3665,7 +3665,7 @@ struct levelflags_s {
     u32 flags[1];
 };
 
-struct levelflags_s *fn_8008A6D4(void *, s32, char *, char *, s32 *);
+struct levelflags_s *AIPAthFindPathCnx(void *, s32, char *, char *, s32 *);
 
 extern char lbl_801A2D48[];
 
@@ -3689,7 +3689,7 @@ extern const f32 lbl_801A2DB8[];
 
 extern f32 lbl_801D687C[];
 
-/* Vader A collapse state at lbl_802E0BBC (VaderAStartCollapseStage, fn_800C6430). */
+/* Vader A collapse state at lbl_802E0BBC (VaderAStartCollapseStage, VaderAUpdate). */
 struct vadera_s {
     s32 msg;
     f32 timer;
@@ -3707,9 +3707,9 @@ s32 SetPlayerOnSurface(void *, s32);
 
 void *NuCameraGetViewMtx(void);
 
-s32 fn_800E6484();
+s32 TickTockSfx();
 
-void fn_800B01C4(void *, void *, f32, f32, f32, f32, s32, s32);
+void GameCameraMakeMiniCut2(void *, void *, f32, f32, f32, f32, s32, s32);
 
 extern void *lbl_802E0BDC[];
 
@@ -3795,7 +3795,7 @@ extern f32 lbl_801A4EC8[];
 
 f32 AnimDuration(s16, s32, f32, f32, s32);
 
-s32 fn_80095558(void *, s32);
+s32 ResetAnimPacket(void *, s32);
 
 extern f32 lbl_801A510C[];
 
@@ -3807,21 +3807,21 @@ f32 NuSinApprox(s32);
 
 f32 NuCosApprox(s32);
 
-s32 fn_800D9264(f32, f32, f32, f32, f32, f32, s32, s32, s32, void *, s32, f32);
+s32 DrawPanel3DObject(f32, f32, f32, f32, f32, f32, s32, s32, s32, void *, s32, f32);
 
 extern f32 lbl_803E8650[];
 
-s32 fn_800A39A8(s32, s32, s32, s32);
+s32 ResetPlayer(s32, s32, s32, s32);
 
-void fn_800E6338(void);
+void ResetRepeatSfx(void);
 
-void fn_800E82B8(void);
+void ResetPodStuff(void);
 
 void fn_80103D18(void);
 
 void fn_80103F64(void);
 
-void fn_8010403C(void);
+void ResetTransfers(void);
 
 struct LevelsMenuSeedEntry {
     u8 reserved[0x20];
@@ -3910,13 +3910,13 @@ struct fn_800D4A50_mask_s {
     u64 mask[1];
 };
 
-s32 fn_800AFF58(s32 *);
+s32 ResetGameCamera(s32 *);
 
-s32 fn_801040CC(void *);
+s32 StartDropOut(void *);
 
 extern u8 lbl_8040AFBC[];
 
-s16 fn_8005A43C(void);
+s16 NewShadowOnPlatform(void);
 
 s32 fn_8005A5B0(void);
 
@@ -3940,11 +3940,11 @@ extern f32 lbl_8040AE64;
 
 extern f32 lbl_8040AE68;
 
-void fn_80090FB0(s32, void **, struct nuvec_s *, struct nuvec_s *, void *);
+void APIObjectCollisions(s32, void **, struct nuvec_s *, struct nuvec_s *, void *);
 
-s32 fn_8009098C(void *, void *);
+s32 APIObjectCollision2D(void *, void *);
 
-void fn_800902C0(void);
+void APIObjectCollision(void);
 
 s32 PodCollision(void *, void *);
 
@@ -3952,7 +3952,7 @@ void NuCameraTransformClip(struct nuvec_s *, struct nuvec_s *, s32, struct numtx
 
 extern f32 lbl_804094A0;
 
-void fn_8012CD28(void *, void *);
+void AlertSurroundingCreatures(void *, void *);
 
 extern s32 lbl_801A5160[];
 
@@ -3964,7 +3964,7 @@ extern s32 lbl_801A5204[];
 
 extern f32 lbl_8040972C;
 
-void fn_80104144(void *, s32, s32);
+void PodLoseSpeed(void *, s32, s32);
 
 extern f32 lbl_801A50D4[];
 
@@ -3982,7 +3982,7 @@ struct fn_800D1174_cam_s {
     f32 f13C;
 };
 
-s32 fn_800DF1AC(s32, s32, f32, f32);
+s32 NewStatusRumbleBuzz(s32, s32, f32, f32);
 
 extern s32 lbl_801A52F0[];
 
@@ -4027,7 +4027,7 @@ extern f32 lbl_801A1A10[];
 
 extern f32 lbl_801A1A14[];
 
-extern s32 fn_80103988[];
+extern s32 Move_DEFAULT[];
 
 extern s32 lbl_801D2CE4[];
 
@@ -4045,7 +4045,7 @@ extern f32 lbl_801A19B0[];
 
 extern f32 lbl_801A1AB8[];
 
-void fn_801268CC(s32);
+void CompleteForceObjects(s32);
 
 static inline s32 ForceObjsReadyAt(s32 off, s32 count)
 {
@@ -4071,7 +4071,7 @@ static inline s32 IntroUpdateAt(s32 arg0, s32 arg1, s32 arg2, f32 farg0) {
     case 0:
         if (ForceObjsReadyAt(arg1, arg2)) {
             for (i = 0; i < arg2; i++) {
-                fn_801268CC(lbl_803EAEC4[arg1 + i]);
+                CompleteForceObjects(lbl_803EAEC4[arg1 + i]);
             }
             if (farg0 <= lbl_801A1AB8[0]) {
                 goto done;
@@ -4104,7 +4104,7 @@ extern struct levels_vector_pair lbl_803E8414;
 
 void fn_80044D20(void);
 
-void fn_800CC8BC(void);
+void UpdateGameComplete(void);
 
 extern u8 lbl_803E02A1[];
 
@@ -4178,15 +4178,15 @@ extern s16 lbl_803E82A4[];
 
 extern s32 lbl_801A2F80[];
 
-extern void fn_80141D20(void);
+extern void DestroySuperKit(void);
 
-extern void fn_80141CD8(void *);
+extern void DestroyMiniKit(void *);
 
-extern void fn_8011EB70(void *);
+extern void DestroyCutScenes(void *);
 
-extern void fn_800A1F54(void *);
+extern void DestroyWorldScenes(void *);
 
-extern void fn_8006AE9C(s8);
+extern void edppStopPage(s8);
 
 extern void fn_8006B03C(s8);
 
@@ -4200,7 +4200,7 @@ extern void fn_800663F0(s32);
 
 extern void fn_80024C64(void *);
 
-extern void fn_80147088(void *);
+extern void ChrisUnallocLevelStuff(void *);
 
 extern s32 lbl_803B6DD8[];
 
@@ -4262,7 +4262,7 @@ extern const f32 lbl_801A4FB4[];
 
 s32 fn_8013CBAC(s32, s32, struct nuvec_s *, struct nuvec_s *, s32, f32, f32, s32, s32, f32);
 
-s32 fn_8013EDCC(void);
+s32 ReleaseHearts(void);
 
 extern const f32 lbl_801A2248[];
 
@@ -4276,7 +4276,7 @@ extern struct { f32 time; s32 id; } lbl_801D648C[];
 
 extern f32 lbl_8040A684;
 
-s32 fn_8007EBD0(u8 *, s32 *);
+s32 AIScriptSetStateByName(u8 *, s32 *);
 
 extern s32 lbl_801A2F4C[];
 
@@ -4285,93 +4285,93 @@ extern s32 lbl_801A2F8C[];
 extern const f32 lbl_801A2FA4[];
 
 /* Forward declarations for retail .text order */
-void Menu_Unknown4_BuildOptions(struct levels_menu4_s *arg0);
+void MenuDrawOptions(struct levels_menu4_s *arg0);
 
-void Menu_Unknown5_HandleSelection(void *arg0);
+void MenuUpdateExtras(void *arg0);
 
 void Menu_Unknown1_HandleSelection(struct levels_menu1_state *menu);
 
-void Menu_Unknown1_BuildOptions(void *arg0);
+void MenuDrawNewGame(void *arg0);
 
-void Menu_Unknown6_HandleSelection(void *menu);
+void MenuUpdatePauseExit(void *menu);
 
-void DebugMenu_HandleSelection(struct DebugMenuSelection *menu);
+void MenuUpdateLEGOOptions(struct DebugMenuSelection *menu);
 
-void DebugMenu_BuildOptions(void *menu);
+void MenuDrawLEGOOptions(void *menu);
 
-void Menu_Unknown9_HandleSelection(void *menu);
+void MenuUpdateGotoArea(void *menu);
 
 void fn_800B203C(s32 *input);
 
-void PauseMenu_HandleSelection(void *menu);
+void MenuUpdatePauseMain(void *menu);
 
-void PauseMenu_BuildOptions(void *menu);
+void MenuDrawPauseMain(void *menu);
 
 void Menu_Unknown12_HandleSelection(void);
 
-void Menu_Unknown13_BuildOptions(void);
+void MenuDrawKit(void);
 
-void Menu_Unknown16_HandleSelection(void *menu);
+void MenuUpdateCredits(void *menu);
 
-void fn_800B2E10(void *arg0, f32 farg0);
+void DrawGameSlots(void *arg0, f32 farg0);
 
-s32 fn_800B2F10(void);
+s32 GetParentMenuID(void);
 
-void Menu_Unknown4_Enter(void);
+void MenuEnterOptions(void);
 
 void Menu_Unknown4_Close(void);
 
-void Menu_Unknown3_HandleSelection(void *arg0);
+void MenuUpdatePauseRestart(void *arg0);
 
-void Menu_Unknown11_HandleSelection(void *arg0);
+void MenuUpdateDifficulty(void *arg0);
 
-void SceneSelect_HandleSelection(void *arg0);
+void MenuUpdateGotoLevel(void *arg0);
 
-void Menu_Unknown10_HandleSelection(void *arg0);
+void MenuUpdateGotoDoor(void *arg0);
 
-void Menu_Main_HandleSelection(void *arg0);
+void MenuUpdateTitles(void *arg0);
 
-void Menu_Main_BuildOptions(void);
+void MenuDrawTitles(void);
 
-void Menu_Unknown6_BuildOptions(void *menu);
+void MenuDrawPauseExit(void *menu);
 
-void Menu_Unknown11_BuildOptions(void *menu);
+void MenuDrawDifficulty(void *menu);
 
-void Menu_Unknown10_BuildOptions(MenuFrame *menu);
+void MenuDrawGotoDoor(MenuFrame *menu);
 
-void Menu_Unknown12_BuildOptions(void);
+void MenuDrawShop(void);
 
-void Menu_Unknown13_HandleSelection(void);
+void MenuUpdateKit(void);
 
-void Menu_Unknown14_Enter(void);
+void MenuInitSelectMode(void);
 
-void Menu_Unknown14_HandleSelection(void);
+void MenuUpdateSelectMode(void);
 
-void Menu_Unknown14_BuildOptions(void);
+void MenuDrawSelectMode(void);
 
 void Menu_Unknown15_Enter(void);
 
-void Menu_Unknown14_Close(void);
+void MenuUpdateFreePlay(void);
 
-void Menu_Unknown15_BuildOptions(void);
+void MenuDrawFreePlay(void);
 
-void Menu_Unknown16_BuildOptions(void);
+void MenuDrawCredits(void);
 
-void Menu_Unknown17_HandleSelection(void);
+void MenuUpdateStatusScreen(void);
 
-void Menu_Unknown17_BuildOptions(void);
+void MenuDrawStatusScreen(void);
 
 void MakeTime(s32 showHours, s32 showMinutes, s32 showFraction, char *buffer, f32 time);
 
-void fn_800B3980(void);
+void GameTiming(void);
 
-void fn_800B43F0(void);
+void NewGame(void);
 
 void Menu_NavigateForward(void);
 
-void fn_800B4974(void);
+void DrawParallax(void);
 
-void fn_800B4A88(f32 intensity);
+void DrawStarField(f32 intensity);
 
 void DaveSetSoundFadeDist(void);
 
@@ -4379,53 +4379,53 @@ void fn_800B5948(void);
 
 void BoltHitPlat(u8 *bolt);
 
-s32 fn_800B6BBC(u8 *arg0, struct nuvec_s *arg1, void *arg2, void *arg3, f32 farg0);
+s32 BoltHitParts(u8 *arg0, struct nuvec_s *arg1, void *arg2, void *arg3, f32 farg0);
 
 void PartKill(void *arg0, s32 arg1);
 
-void fn_800B9974(void *arg0);
+void UpdateTimer(void *arg0);
 
-void *fn_800B99D0(s32 arg0, s32 arg1, s32 arg2, f32 farg0, f32 farg1);
+void *FindIncomingPart(s32 arg0, s32 arg1, s32 arg2, f32 farg0, f32 farg1);
 
-void fn_800B9B6C(void);
+void ResetStarFieldColours(void);
 
-void fn_800B9BB8(void);
+void SetSpotLightMode(void);
 
-void *fn_800B9BE0(s32 arg0, struct nuvec_s *arg1, f32 farg0);
+void *TargetPart(s32 arg0, struct nuvec_s *arg1, f32 farg0);
 
-f32 fn_800B9D44(u8* settings);
+f32 GameSetMusicVolume(u8* settings);
 
-f32 fn_800B9DC8(u8* settings);
+f32 GameSetSoundVolume(u8* settings);
 
-void fn_800B9E4C(s32 arg0);
+void ResetThings(s32 arg0);
 
-u16 fn_800B9ED4(void);
+u16 qrand(void);
 
-void fn_800B9EF0(void);
+void ResetSeeds(void);
 
-s32 fn_800BA014(s32 arg0, struct numtx_s *arg1);
+s32 Draw3DObjectMtx(s32 arg0, struct numtx_s *arg1);
 
 void InitStarField(void);
 
-void fn_800BA1AC(f32 farg0);
+void UpdateStarField(f32 farg0);
 
-s32 fn_800BA1E8(s32 arg0);
+s32 StartHGobjAnim(s32 arg0);
 
-s32 fn_800BA244(s32 *arg0);
+s32 ResetHGobjAnim(s32 *arg0);
 
-void fn_800BA2AC(void);
+void ResetExplosions(void);
 
-void fn_800BA390(void);
+void UpdateExplosions(void);
 
-void fn_800BA434(void);
+void DrawExplosions(void);
 
-void fn_800BA444(void);
+void ResetBolts(void);
 
-void *fn_800BA480(void *arg0);
+void *FindIncomingBolt(void *arg0);
 
-void fn_800BA584(struct nuvec_s *a, struct nuvec_s *b, struct nuvec_s *c, f32 scale, struct nuvec_s *out);
+void CalculateInterceptVector(struct nuvec_s *a, struct nuvec_s *b, struct nuvec_s *c, f32 scale, struct nuvec_s *out);
 
-void fn_800BA628(s32 arg0);
+void InitObjectTable(s32 arg0);
 
 void fn_800BA6AC(void *arg0);
 
@@ -4433,117 +4433,117 @@ s32 fn_800BA734(void);
 
 void fn_800BA740(void);
 
-s32 fn_800BA74C(s32 arg0);
+s32 RandomIDFromFlags(s32 arg0);
 
-void fn_800BB5A8(void);
+void TitlesInit(void);
 
-void fn_800BB6D8(void);
+void TitlesUpdate(void);
 
-void fn_800BB7CC(void);
+void TitlesDraw(void);
 
 s32 NegotiationsAInit(void);
 
-void fn_800BBE10(void);
+void NegotiationsAAlwaysUpdate(void);
 
-void fn_800BBED0(void);
+void NegotiationsCAlwaysUpdate(void);
 
-void fn_800BC4FC(void);
+void GunganBUpdate(void);
 
 void RescueCAlwaysUpdate(void);
 
 void RetakeBInit(void);
 
-void fn_800BCD9C(void);
+void RetakeBUpdate(void);
 
-void fn_800BCED8(void);
+void RetakeBAlwaysUpdate(void);
 
-void fn_800BCFAC(void);
+void RetakeGUpdate(void);
 
 void RetakeFInit(void);
 
-void fn_800BD8E8(void);
+void MaulAInit(void);
 
-void fn_800BDA3C(void);
+void MaulAUpdate(void);
 
 void MaulBInit(void);
 
-void fn_800BE054(void);
+void MaulBUpdate(void);
 
 void MaulFInit(void);
 
-void fn_800BE6E4(void);
+void MaulDAlwaysUpdate(void);
 
 void MaulEInit(void);
 
-void fn_800BE8E8(void);
+void MaulEUpdate(void);
 
-void fn_800BEC64(void);
+void KaminoAUpdate(void);
 
 void KaminoCReset(void);
 
 void KaminoDInit(void);
 
-void fn_800C0438(void);
+void KaminoE_ResetTurrets(void);
 
-void fn_800C0EC0(void);
+void KaminoEUpdate(void);
 
-void fn_800C10CC(void);
+void KaminoEAlwaysUpdate(void);
 
 void FactoryFInit(void);
 
-void fn_800C12D0(void);
+void FactoryFAlwaysUpdate(void);
 
 s32 JediBInitLocator(struct nuvec_s *pos, s32 id, struct jedib_locator_s *loc, f32 range);
 
-void fn_800C267C(s32 arg0);
+void JediBKilledCallback(s32 arg0);
 
-void fn_800C2D14(void);
+void JediB_UpdatePhase(void);
 
 void fn_800C2F20(void);
 
-void fn_800C38E8(void);
+void JediBPanel(void);
 
 void GunshipAUpdate(void);
 
 void GunshipBInit(void);
 
-void fn_800C4614(void);
+void DookuCUpdate(void);
 
 void CruiserCUpdate(void);
 
-void fn_800C48A4(void);
+void CruiserDInit(void);
 
-void fn_800C4978(void);
+void CruiserDReset(void);
 
-void fn_800C4A8C(void);
+void CruiserDUpdate(void);
 
-void fn_800C4C4C(void);
+void CruiserFUpdate(void);
 
-void fn_800C4DAC(void);
+void CruiserGUpdate(void);
 
-void fn_800C4EA0(void);
+void GrievousAUpdate(void);
 
-void fn_800C4FDC(void);
+void KashyyykAUpdate(void);
 
-void fn_800C5174(void);
+void KashyyykAPanel(void);
 
-void fn_800C525C(void);
+void KashyyykBUpdate(void);
 
-void fn_800C535C(void);
+void KashyyykCUpdate(void);
 
 void KashyyykDInit(void);
 
-void fn_800C5B9C(void);
+void KashyyykDUpdate(void);
 
-void fn_800C6094(void);
+void TempleCUpdate(void);
 
-void fn_800C61DC(void);
+void TempleCAlwaysUpdate(void);
 
-void fn_800C6430(void);
+void VaderAUpdate(void);
 
-void fn_800C67B8(void);
+void VaderCInit(void);
 
-void fn_800C6900(void);
+void VaderCUpdate(void);
 
 void BonusBInit(void);
 
@@ -4557,47 +4557,47 @@ void MapEInit(void);
 
 void InitDoors(void);
 
-void fn_800CBF60(struct levels_cbf60_s *arg0);
+void DumpWorldInfo(struct levels_cbf60_s *arg0);
 
 void SceneSelect_HandleEntry(void);
 
-void fn_800CC450(void);
+void CompleteLevel(void);
 
-void fn_800CC500(void);
+void InitLevFadeHSpecials(void);
 
-s32 fn_800CC558(void);
+s32 KaminoInside(void);
 
-s32 fn_800CC5D8(void);
+s32 KaminoInDiscoRoom(void);
 
-s32 fn_800CC610(void);
+s32 KaminoDiscoOn(void);
 
-void fn_800CC6C4(void);
+void MapResetPanel(void);
 
-s32 fn_800CC6E4(void);
+s32 OutsideDexters(void);
 
-s32 fn_800CC6FC(s32 row);
+s32 CountOpenEpisodeAreas(s32 row);
 
-s32 fn_800CC764(s32 row);
+s32 EpisodeComplete(s32 row);
 
-void DebugMenu_HandleEntry1(void);
+void OpenAllLevels(void);
 
-s16 fn_800CC830(s16 level);
+s16 NextPlayLevel(s16 level);
 
-void fn_800CC970(void);
+void LoadPerm2(void);
 
-void fn_800CC994(void);
+void UpdateLevel(void);
 
-void fn_800CC9CC(void);
+void DrawLevel(void);
 
-void *fn_800CCA80(struct lbl_80409410_s *obj, s32 key);
+void *FindDoorToArea(struct lbl_80409410_s *obj, s32 key);
 
-void fn_800CCAFC(s32 arg0);
+void StoreLevelProgress(s32 arg0);
 
-void fn_800CCB4C(void);
+void NegotiationsBInit(void);
 
-void fn_800CCBC0(void);
+void NegotiationsBAlwaysUpdate(void);
 
-void fn_800CCC24(void);
+void NegotiationsCInit(void);
 
 void GunganBInit(void);
 
@@ -4605,253 +4605,253 @@ void GunganBReset(void);
 
 void GunganEInit(void);
 
-void fn_800CCDC0(void);
+void GunganEUpdate(void);
 
-void fn_800CCDE4(void);
+void GunganBAlwaysUpdate(void);
 
-void fn_800CCE78(void);
+void GunganCAlwaysUpdate(void);
 
-void fn_800CCF0C(void);
+void GunganEAlwaysUpdate(void);
 
-void fn_800CCFB8(void);
+void RescueBAlwaysUpdate(void);
 
-void fn_800CD04C(void);
+void RescueCInit(void);
 
 void RescueEInit(void);
 
-void fn_800CD144(void);
+void RescueEAlwaysUpdate(void);
 
-void fn_800CD1F0(void);
+void RetakeBReset(void);
 
 void RetakeGReset(void);
 
 void RetakeGInit(void);
 
-void fn_800CD2B4(void);
+void RetakeDInit(void);
 
-void fn_800CD364(void);
+void RetakeEInit(void);
 
-void fn_800CD3F0(void);
+void RetakeEAlwaysUpdate(void);
 
-void fn_800CD484(void);
+void RetakeFReset(void);
 
-void fn_800CD4C8(void);
+void RetakeFAlwaysUpdate(void);
 
-void fn_800CD55C(void);
+void RetakeGAlwaysUpdate(void);
 
-void fn_800CD608(void);
+void MaulAPanel(void);
 
-s32 fn_800CD6A8(void);
+s32 MaulFPanel(void);
 
-void fn_800CD700(void);
+void MaulBAlwaysUpdate(void);
 
-void fn_800CD794(void);
+void MaulDInit(void);
 
-void fn_800CD804(void);
+void MaulEAlwaysUpdate(void);
 
-void fn_800CD898(void);
+void KaminoAInit(void);
 
-void fn_800CD8E8(void);
+void KaminoAAlwaysUpdate(void);
 
 void KaminoEInit(void);
 
-void fn_800CD960(void);
+void KaminoFUpdate(void);
 
-s32 fn_800CD980(void);
+s32 KaminoEPanel(void);
 
-void fn_800CD9DC(void);
+void KaminoDAlwaysUpdate(void);
 
-void fn_800CDA70(void);
+void KaminoCAlwaysUpdate(void);
 
-void fn_800CDB04(void);
+void KaminoFAlwaysUpdate(void);
 
-void fn_800CDB98(void);
+void FactoryBInit(void);
 
 void FactoryBReset(void);
 
-void fn_800CDBF8(void);
+void FactoryBUpdate(void);
 
 void fn_800CDC64(void);
 
 void FactoryGInit(void);
 
-void fn_800CDD18(void);
+void FactoryGReset(void);
 
-void fn_800CDD30(void);
+void FactoryBAlwaysUpdate(void);
 
 void FactoryDInit(void);
 
-void fn_800CDEA8(void);
+void FactoryDAlwaysUpdate(void);
 
-void fn_800CDF3C(void);
+void FactoryEAlwaysUpdate(void);
 
-void fn_800CDFD0(void);
+void FactoryGAlwaysUpdate(void);
 
-void fn_800CE064(void);
+void JediBAlwaysUpdate(void);
 
-void fn_800CE080(void);
+void GunshipAInit(void);
 
 void fn_800CE11C(void);
 
 void fn_800CE144(void);
 
-void fn_800CE18C(void);
+void GunshipBPanel(void);
 
 void DookuCReset(void);
 
-s32 fn_800CE280(void);
+s32 DookuCPanel(void);
 
-void fn_800CE2DC(void);
+void DookuCAlwaysUpdate(void);
 
 void CruiserAInit(void);
 
-void fn_800CE38C(void);
+void CruiserAUpdate(void);
 
-void fn_800CE408(void);
+void CruiserCReset(void);
 
-void fn_800CE43C(void);
+void CruiserCPanel(void);
 
 void CruiserFInit(void);
 
-void fn_800CE4EC(void);
+void CruiserBAlwaysUpdate(void);
 
-void fn_800CE558(void);
+void CruiserCAlwaysUpdate(void);
 
-void fn_800CE5C4(void);
+void CruiserDAlwaysUpdate(void);
 
-void fn_800CE658(void);
+void CruiserEAlwaysUpdate(void);
 
-void fn_800CE6B4(void);
+void CruiserFAlwaysUpdate(void);
 
-void fn_800CE760(void);
+void CruiserGAlwaysUpdate(void);
 
-void fn_800CE7F4(void);
+void CruiserGInit(void);
 
-void fn_800CE834(void);
+void GrievousAInit(void);
 
-void fn_800CE8C0(void);
+void GrievousAReset(void);
 
-void fn_800CE8FC(void);
+void GrievousAPanel(void);
 
 void KashyyykAInit(void);
 
-void fn_800CE980(void);
+void KashyyykAReset(void);
 
 void KashyyykCInit(void);
 
-void fn_800CEAD4(void);
+void KashyyykBAlwaysUpdate(void);
 
-void fn_800CEB68(void);
+void KashyyykCAlwaysUpdate(void);
 
-void fn_800CEBFC(void);
+void KashyyykDAlwaysUpdate(void);
 
 void TempleCInit(void);
 
-void fn_800CED34(void);
+void TempleBAlwaysUpdate(void);
 
 void TempleBInit(void);
 
-void fn_800CEE00(void);
+void TempleBReset(void);
 
 void VaderAInit(void);
 
-void fn_800CEEF0(void);
+void VaderAReset(void);
 
-void fn_800CEF44(void);
+void VaderAPanel(void);
 
 void VaderBReset(void);
 
-void fn_800CEFE8(void);
+void VaderBUpdate(void);
 
-void fn_800CF02C(void);
+void VaderCReset(void);
 
-void fn_800CF03C(void);
+void VaderCPanel(void);
 
-void fn_800CF0B4(void);
+void VaderCAlwaysUpdate(void);
 
 void BonusAReset(void);
 
-void fn_800CF0F4(void);
+void BonusAUpdate(void);
 
-void fn_800CF138(void);
+void BonusAAlwaysUpdate(void);
 
-void fn_800CF198(void);
+void MapEKilledCallback(void);
 
 void MapEReset(void);
 
-void fn_800CF214(void);
+void MapEDraw(void);
 
 void fn_800CF238(struct levels_cf238_spline_s *spline, s32 index, s32 loop, s16 *xrot, s16 *yrot);
 
-s32 fn_800CFD80(struct nuvec_s *vec, s16 *outFirst, s16 *outSecond);
+s32 FindAnglesZX(struct nuvec_s *vec, s16 *outFirst, s16 *outSecond);
 
-void fn_800CFE08(void *arg0, u16 *arg1, s16 *arg2);
+void FindAnglesXY(void *arg0, u16 *arg1, s16 *arg2);
 
-s32 fn_800CFE9C(void *arg0, void *arg1, f32 farg0, f32 farg1);
+s32 SphereSphereOverlap(void *arg0, void *arg1, f32 farg0, f32 farg1);
 
 s32 RotDiff(s32 arg0, s32 arg1);
 
 u16 SeekRot(s32 arg0, s32 arg1, f32 farg0);
 
-f32 fn_800D0030(struct pathlen_s *path, s32 open);
+f32 SplineLength(struct pathlen_s *path, s32 open);
 
 void InitSplinePosition(s32 *arg0, void *arg1, f32 farg0, s8 arg2);
 
-s32 fn_800D01C4(struct nuvec_s *a, struct nuvec_s *plane, struct nuvec_s *dir, struct nuvec_s *out, f32 *outDot, f32 t);
+s32 OnOrInsidePlane(struct nuvec_s *a, struct nuvec_s *plane, struct nuvec_s *dir, struct nuvec_s *out, f32 *outDot, f32 t);
 
-void fn_800D07B0(struct levels_d07b0_arg_s *arg0, f32 farg0, f32 farg1);
+void SpawnCreatureFromCrate(struct levels_d07b0_arg_s *arg0, f32 farg0, f32 farg1);
 
-void fn_800D1174(s8 *p);
+void UpdateLastSafePosition(s8 *p);
 
 void fn_800D2AF0(void);
 
-void fn_800D2C5C(void *arg0, s32 arg1, f32 farg0);
+void GetSurfaceInfo(void *arg0, s32 arg1, f32 farg0);
 
-void fn_800D2E44(void *arg0, s32 arg1);
+void GameObjectRotation(void *arg0, s32 arg1);
 
 void PlayerTakeHit(void *arg0);
 
-void fn_800D3814(void *arg0);
+void GameObjectOrigin(void *arg0);
 
-void fn_800D3ACC(void *arg0);
+void GameObjectToCameraCode(void *arg0);
 
 void ObjHitShield(void *obj, void *pl, s32 dmg);
 
-void *fn_800D4A50(void *arg0, s32 arg1, struct nuvec_s *arg2, f32 farg0);
+void *TargetGameObject(void *arg0, s32 arg1, struct nuvec_s *arg2, f32 farg0);
 
-void fn_800D4C00(s32 arg0);
+void DumpCharacterModels(s32 arg0);
 
-void fn_800D4C88(void);
+void ClearGameObjects(void);
 
-void fn_800D4CD0(void *arg0);
+void GameObjectDimensions(void *arg0);
 
-void fn_800D4DAC(void);
+void CloseGameObjects(void);
 
 void fn_800D4E70(void *arg0);
 
-void fn_800D4EC8(void *arg0, f32 arg1);
+void TakeHitRumble(void *arg0, f32 arg1);
 
 void KillRumble(void *arg0);
 
-s32 fn_800D4F70(void *arg0, s32 arg1, s32 arg2);
+s32 KillPlayer(void *arg0, s32 arg1, s32 arg2);
 
 void DeactivatePlayer(void *arg0, f32 farg0);
 
-void fn_800D5090(void *arg0);
+void GetTopBot(void *arg0);
 
-void fn_800D50B8(s32 arg0, s8 arg1);
+void FindPlayerAndSetWeapon(s32 arg0, s8 arg1);
 
 s32 GameObjectNearFloor(void *arg0, f32 *arg1);
 
-void fn_800D5264(void);
+void GameObjectToCameraDistances(void);
 
-void fn_800D532C(void *arg0, s32 arg1);
+void InstantKillParts(void *arg0, s32 arg1);
 
-s32 fn_800D5378(void *arg0, s32 arg1);
+s32 LoseCoins(void *arg0, s32 arg1);
 
-s32 fn_800D5408(void *arg0);
+s32 CannotKill(void *arg0);
 
-void fn_800D5420(void);
+void InitSurfaceInfo(void);
 
 void CreatureCrate_Stop(void *arg0);
 
@@ -4861,37 +4861,37 @@ s32 fn_800D5560(void *arg0);
 
 void fn_800D5580(void);
 
-void fn_800D64B0(void);
+void UpdateStats(void);
 
-void NuRndrGrassGobj(s32 cur, s32 max, f32 x, f32 y, f32 size, f32 scale);
+void DrawBuildUpBar(s32 cur, s32 max, f32 x, f32 y, f32 size, f32 scale);
 
-void fn_800D8038(void);
+void DrawPanel(void);
 
-s32 fn_800D8664(s32 arg0);
+s32 HintAvailable(s32 arg0);
 
-void fn_800D88B8(void);
+void UpdateHints(void);
 
-void fn_800D9100(char *src, char *dst);
+void ExpandHintMessage(char *src, char *dst);
 
-s32 fn_800D93AC(f32 x, s32 arg0, f32 y, s32 arg1, f32 z, s32 arg2, f32 sx, struct nuhspecial_s *special, f32 sy, s32 arg4, f32 sz);
+s32 DrawPanel3DObjectNoAlpha(f32 x, s32 arg0, f32 y, s32 arg1, f32 z, s32 arg2, f32 sx, struct nuhspecial_s *special, f32 sy, s32 arg4, f32 sz);
 
-s32 fn_800D94D0(struct nuhspecial_s *special, struct numtx_s *mtx);
+s32 DrawPanel3DObjectMtxNoAlpha(struct nuhspecial_s *special, struct numtx_s *mtx);
 
-void fn_800D9784(void);
+void InitPanel(void);
 
-void fn_800D97BC(void);
+void ResetPanelPositions(void);
 
-void fn_800D97F8(void);
+void ResetGameMessages(void);
 
-s32 fn_800D9824(s32 arg0, s32 arg1);
+s32 FindGameMsgsWithID(s32 arg0, s32 arg1);
 
-s16 *fn_800D9878(s32 arg0);
+s16 *FindHint(s32 arg0);
 
-void fn_800D98B4(void);
+void ResetHints(void);
 
-s32 fn_800D98F0(u32 arg0);
+s32 HintComplete(u32 arg0);
 
-void fn_800D9AB0(void);
+void StatusRumble(void);
 struct haze_node_s {
     u8 pad0[0xB0];
     struct haze_node_s *next;
@@ -4928,7 +4928,7 @@ extern char lbl_801A2534[];
 extern char str_KaminoEReset_CannotFindTurret[];
 extern char str_KaminoEReset_CannotFindDoor[];
 extern s32 FindTurret(void *, char *);
-extern void (*fn_80009948(char *, s32))(char *, ...);
+extern void (*NuErrorProlog(char *, s32))(char *, ...);
 struct kaminoe_ent_s {
     s32 a, b, c, d;
     u8 pad10;
@@ -5018,7 +5018,7 @@ void MakeTime(s32 showHours, s32 showMinutes, s32 showFraction, char *buffer, f3
     }
 }
 
-void fn_800B3980(void)
+void GameTiming(void)
 {
     f32 target;
     f32 limit;
@@ -5038,7 +5038,7 @@ void fn_800B3980(void)
                 LevelAdvanceClock(lbl_803E8640);
             }
             LevelAdvanceClock(lbl_803E8420);
-            fn_800D59F0();
+            UpdateGameMessages();
         }
     }
     LevelAdvanceClock(lbl_803E8394);
@@ -5047,7 +5047,7 @@ void fn_800B3980(void)
     limit = lbl_801A0504[0];
     lbl_8040AF10 = NuFmod(sample, limit) < lbl_801A0508[0];
     do {
-        fn_800D64B0();
+        UpdateStats();
         new_var = lbl_8040AF74;
         target = lbl_8040AF88;
         if (new_var > target) {
@@ -5069,7 +5069,7 @@ void fn_800B3980(void)
     } while (0);
 }
 
-void fn_800B43F0(void) {
+void NewGame(void) {
     MenuResetPrefix *prefix = (MenuResetPrefix *)lbl_803E0298;
     MenuToggle *toggle;
     s32 i;
@@ -5136,13 +5136,13 @@ void Menu_NavigateForward(void)
     do {
         player = *players++;
         if (player != 0) {
-            fn_800A39A8(player, 1, 0, 1);
+            ResetPlayer(player, 1, 0, 1);
         }
     } while ((s32)players < (s32)(gPlayer1Pointer + 8));
 
     fn_80103D18();
     fn_800ABCC8();
-    fn_800D97BC();
+    ResetPanelPositions();
     if (lbl_80409410->unk1AC != NULL) {
         s32 offset = lbl_80409410->unk19C;
 
@@ -5158,16 +5158,16 @@ void Menu_NavigateForward(void)
     lbl_804093B0 = -1;
     lbl_8040913C = -1;
     lbl_8040B104 = menuFlag;
-    fn_800D875C(-1, 0);
+    SetHint(-1, 0);
 
     fn_80103F64();
-    fn_800D98B4();
-    fn_8010403C();
+    ResetHints();
+    ResetTransfers();
     lbl_803E8650[0] = lbl_801A05F0[0];
     lbl_803E8650[1] = lbl_801A05F0[0];
     lbl_803E8650[2] = NuFmod(lbl_801A05F0[0], lbl_801A05F4[0]);
     *(s32 *)&lbl_803E8650[3] = 0;
-    fn_800E82B8();
+    ResetPodStuff();
 
     playerCount = 8;
     seedPlayers = gPlayer1Pointer;
@@ -5183,7 +5183,7 @@ void Menu_NavigateForward(void)
         }
     } while (--playerCount != 0);
 
-    fn_800E6338();
+    ResetRepeatSfx();
     object = lbl_80409430;
     if (lbl_8040B058 > 0) {
         objectCount = lbl_8040B058;
@@ -5196,7 +5196,7 @@ void Menu_NavigateForward(void)
     }
 }
 
-void fn_800B4974(void) {
+void DrawParallax(void) {
     struct numtx_s matrix;
     struct nuvec_s scale;
     struct numtx_s aligned;
@@ -5215,12 +5215,12 @@ void fn_800B4974(void) {
                 aligned = matrix;
                 result = &aligned;
             }
-            NuSpecialFindMultiWC((struct nuhspecial_s *)((u8 *)lbl_80409410 + 0x76C), result);
+            NuSpecialDrawAt((struct nuhspecial_s *)((u8 *)lbl_80409410 + 0x76C), result);
         }
     }
 }
 
-void fn_800B4A88(f32 intensity) {
+void DrawStarField(f32 intensity) {
     struct numtx_s matrix;
     u8 *state;
     u8 *modes;
@@ -5237,7 +5237,7 @@ void fn_800B4A88(f32 intensity) {
             intensity *= lbl_8040B0BC;
         } else if (level == 0x7D && lbl_8040B060[0] == 3) {
             intensity *= lbl_8040B0E4;
-        } else if (fn_800B2ED4() == 0x1B) {
+        } else if (GetMenuID() == 0x1B) {
             state = (u8 *)lbl_801DCF5C;
             index = state[0x4E];
             modes = state + 0x30;
@@ -5254,8 +5254,8 @@ void fn_800B4A88(f32 intensity) {
             base = (u8 *)lbl_803E8660;
             for (i = 0; i < 4; i++) {
                 special = (s32 *)(i * 0xC + (u32)base);
-                if (fn_800130F4(special) != 0) {
-                    matrix = *(struct numtx_s *)fn_800133FC(special);
+                if (NuSpecialExists(special) != 0) {
+                    matrix = *(struct numtx_s *)NuSpecialGetDrawMtx(special);
                     fn_800272A0((s32 *)(i * 0xC + (u32)base), (s32)&matrix, intensity);
                 }
             }
@@ -5450,7 +5450,7 @@ void DaveSetSoundFadeDist(void) {
         divisor = lbl_801A165C[0];
         volume = lbl_803E029C;
         fn_8006DEB0(((f32)(f64)volume[2] / divisor) * ((f32)(f64)volume[4] / divisor));
-        fn_8006DF68(((f32)(f64)volume[3] / divisor) * ((f32)(f64)volume[4] / divisor));
+        SetMusicVolume(((f32)(f64)volume[3] / divisor) * ((f32)(f64)volume[4] / divisor));
     }
 }
 
@@ -5466,7 +5466,7 @@ static const u32 unk_801A1680[62] = {
     0x74657233, 0, 0, 0x40400000, 0x3F800000, 0x40000000,
 };
 
-void fn_800B57DC(void)
+void NewStatusBackColours(void)
 {
     s32 random1;
     s32 random2;
@@ -5507,7 +5507,7 @@ void fn_800B5948(void)
         low = (LOW);                                                            \
     } while (0)
 
-void fn_800B5D00(u8 *object)
+void SetBoltColour(u8 *object)
 {
     /* The four cases join the pack tail with the bytes in fixed registers. */
     register u32 high __asm__("r0");
@@ -5583,7 +5583,7 @@ void BoltDebris(u8 *bolt, struct nuvec_s *positions, s32 index, const struct nuv
         } else {
             selected = &positions[index];
         }
-        fn_800958F8(effects, effect, (s32)selected);
+        AddGameDebris(effects, effect, (s32)selected);
         return;
     }
 
@@ -5599,10 +5599,10 @@ void BoltDebris(u8 *bolt, struct nuvec_s *positions, s32 index, const struct nuv
         if (direction != NULL) {
             particleEffects = lbl_80409410->unk1B8;
             particle = (s8)bolt[0xE6];
-            fn_80095A44((struct socksys_fx_s *)particleEffects, particle, position,
+            AddGameDebrisMom((struct socksys_fx_s *)particleEffects, particle, position,
                         ParticlesPerFrame(lbl_801A17A8[0], lbl_80408E9C), direction);
         } else {
-            fn_800958F8(lbl_80409410->unk1B8, (s8)bolt[0xE6], (s32)&positions[i]);
+            AddGameDebris(lbl_80409410->unk1B8, (s8)bolt[0xE6], (s32)&positions[i]);
         }
 next:
         i++;
@@ -5631,7 +5631,7 @@ void BoltHitPlat(u8 *bolt) {
         ((struct bolt_hit_flags_s *)(object + 0xF24))->mode = 2;
         (*(u8 **)bolt)[0x1081] = 0xFF;
     }
-    entry = fn_801408D4(lbl_80409410->turrets, *(s16 *)(bolt + 0xE0));
+    entry = FindTurretPlatID(lbl_80409410->turrets, *(s16 *)(bolt + 0xE0));
     if (entry != NULL) {
         owner = *(u8 **)bolt;
         turrets = lbl_80409410->turrets;
@@ -5640,11 +5640,11 @@ void BoltHitPlat(u8 *bolt) {
         } else {
             controller = -1;
         }
-        fn_80140504(turrets, entry, position, controller);
+        HitTurret(turrets, entry, position, controller);
         return;
     }
 
-    force = fn_8012647C(*(s16 *)(bolt + 0xE0));
+    force = FindForcePlatID(*(s16 *)(bolt + 0xE0));
     if (force != 0) {
         SmashForce(0, force, 1, bolt, -1);
         rumbleObject = *(u8 **)bolt;
@@ -5666,12 +5666,12 @@ void BoltHitPlat(u8 *bolt) {
             count--;
         } while (count != 0);
         if (lbl_804093AC == 0x39) {
-            fn_800C03BC(bolt);
+            KaminoE_CheckPlatHit(bolt);
         }
     }
 }
 
-s32 fn_800B6BBC(u8 *arg0, struct nuvec_s *arg1, void *arg2, void *arg3, f32 farg0) {
+s32 BoltHitParts(u8 *arg0, struct nuvec_s *arg1, void *arg2, void *arg3, f32 farg0) {
     s8 *o;
     s32 i;
     s32 k;
@@ -5681,7 +5681,7 @@ s32 fn_800B6BBC(u8 *arg0, struct nuvec_s *arg1, void *arg2, void *arg3, f32 farg
 
     o = lbl_8040AEFC;
     for (i = 0; i < lbl_80408888; i++, o += 0x1F4) {
-        if (*(s32 *)(o + 0x128) < 0 && (*(s32 *)(o + 0x198) == (s32)fn_800C5640 || *(s32 *)(o + 0x1A8) == (s32)PartKill_ForceThrow)
+        if (*(s32 *)(o + 0x128) < 0 && (*(s32 *)(o + 0x198) == (s32)Boulder_Move || *(s32 *)(o + 0x1A8) == (s32)PartKill_ForceThrow)
             && !(*(f32 *)(o + 0x98) < *(f32 *)((s8 *)arg2 + 0))
             && !(*(f32 *)(o + 0x8C) > *(f32 *)((s8 *)arg3 + 0))
             && !(*(f32 *)(o + 0xA0) < *(f32 *)((s8 *)arg2 + 8))
@@ -5691,7 +5691,7 @@ s32 fn_800B6BBC(u8 *arg0, struct nuvec_s *arg1, void *arg2, void *arg3, f32 farg
             for (k = 2; k >= 0; k--) {
                 if (arg0[0xE5] == 0 || k == 1) {
                     r = *(f32 *)(o + 0xE4);
-                    if (fn_800CFEE8((f32 *)(o + 0x30), (f32 *)&arg1[k], r, r, farg0, farg0) != 0) {
+                    if (SphereSphereOverlapScaleY((f32 *)(o + 0x30), (f32 *)&arg1[k], r, r, farg0, farg0) != 0) {
                         BoltDebris(arg0, arg1, k, (struct nuvec_s *)(o + 0x80));
                         fn_8006DCD4(lbl_801A17AC, (s32)(arg0 + 0x84));
                         owner = *(u8 **)arg0;
@@ -5699,10 +5699,10 @@ s32 fn_800B6BBC(u8 *arg0, struct nuvec_s *arg1, void *arg2, void *arg3, f32 farg
                             NewRumble(**(s32 **)(*(u8 **)(owner + 0xEEC) + 0x61C), lbl_801A1818[0]);
                         }
                         arg0[0xE3] = 0;
-                        if (*(s32 *)(o + 0x198) == (s32)fn_800C5640) {
-                            ((void (*)(void *, s32))fn_800C582C)(o, 0);
+                        if (*(s32 *)(o + 0x198) == (s32)Boulder_Move) {
+                            ((void (*)(void *, s32))Boulder_Kill)(o, 0);
                         } else {
-                            fn_80074880(o, 0);
+                            KillPart(o, 0);
                         }
                         return 1;
                     }
@@ -5722,18 +5722,18 @@ void PartKill(void *arg0, s32 arg1) {
     o = lbl_80409430;
     for (i = 0; i < lbl_8040B058; i++, o += 0x1098) {
         if (*(s32 *)(o + 0x20C) < 0 && *(void **)(*(s8 **)(o + 0xEEC) + 0x64C) == arg0) {
-            fn_801261FC(o, 0);
+            ReleaseForce(o, 0);
         }
     }
     if (arg1 == 1) {
         f = *(u8 *)((s8 *)arg0 + 0x1EA);
         if ((s8)f != -1) {
             if ((f & 1) && (void *)gPlayer1Pointer[0] != NULL) {
-                fn_800AC020(**(s32 **)(*(s8 **)(gPlayer1Pointer[0] + 0xEEC) + 0x61C), lbl_801A19A0[0]);
+                NewBuzz(**(s32 **)(*(s8 **)(gPlayer1Pointer[0] + 0xEEC) + 0x61C), lbl_801A19A0[0]);
                 NewRumble(**(s32 **)(*(s8 **)(gPlayer1Pointer[0] + 0xEEC) + 0x61C), lbl_801A19A4[0]);
             }
             if ((*(u8 *)((s8 *)arg0 + 0x1EA) & 2) && (pl = gPlayer1Pointer, (void *)pl[1] != NULL)) {
-                fn_800AC020(**(s32 **)(*(s8 **)(pl[1] + 0xEEC) + 0x61C), lbl_801A19A0[0]);
+                NewBuzz(**(s32 **)(*(s8 **)(pl[1] + 0xEEC) + 0x61C), lbl_801A19A0[0]);
                 NewRumble(**(s32 **)(*(s8 **)(pl[1] + 0xEEC) + 0x61C), lbl_801A19A4[0]);
             }
         }
@@ -5757,7 +5757,7 @@ void PartKill_ForceThrow(s32 arg0) {
         base = (s32)lbl_803EAD24;
         p = base;
         do {
-            if (fn_800130F4(p) != 0 && fn_80013890(arg0 + 0x12C, p) != 0) {
+            if (NuSpecialExists(p) != 0 && fn_80013890(arg0 + 0x12C, p) != 0) {
                 if (p == base) {
                     b = 3;
                 } else if (p == base + 0xC) {
@@ -5783,10 +5783,10 @@ void PartKill_ForceThrow(s32 arg0) {
         break;
     }
     if (a != -1) {
-        fn_800958F8(lbl_80409410->unk1B8, a, arg0 + 0x30);
+        AddGameDebris(lbl_80409410->unk1B8, a, arg0 + 0x30);
     }
     if (b != -1) {
-        fn_8010B780(lbl_80409410->unk1BC, b, arg0 + 0x30);
+        AddPartDebris(lbl_80409410->unk1BC, b, arg0 + 0x30);
     }
     NewRumbleAllPlayers(lbl_801A19A8[0], lbl_801A19AC[0]);
     JudderGameCamera((AFFD8Obj *)MenuHeader, 2, 0, lbl_801A19B0[0]);
@@ -5855,7 +5855,7 @@ static inline s32 DrawBoltSpecial(s32 arg0, struct numtx_s *arg1) {
             aligned = *arg1;
             arg1 = &aligned;
         }
-        return NuSpecialFindMultiWC((struct nuhspecial_s *)&((LevelSpecialTable *)lbl_80409410)->specials[arg0], arg1);
+        return NuSpecialDrawAt((struct nuhspecial_s *)&((LevelSpecialTable *)lbl_80409410)->specials[arg0], arg1);
     }
     return 0;
 }
@@ -5941,9 +5941,9 @@ extern s32 lbl_804091E8;
 extern f32 lbl_804091EC;
 
 s32 ObjHitObj(void *, void *, s32);
-s32 fn_800957E0(f32, f32);
-s32 fn_800959D4(s32, s8, struct nuvec_s *, s32, s32, s32);
-s32 fn_80125EA8(void *, struct nuvec_s *, s32, struct nuvec_s *, struct nuvec_s *, s32, s32, s32, f32);
+s32 ParticlesPerSecond(f32, f32);
+s32 AddGameDebrisRot(s32, s8, struct nuvec_s *, s32, s32, s32);
+s32 HitForce(void *, struct nuvec_s *, s32, struct nuvec_s *, struct nuvec_s *, s32, s32, s32, f32);
 
 struct b836c_pulse_s {
     u64 hitMask;
@@ -5968,7 +5968,7 @@ struct b836c_bolt_s {
     u8 padE6[0x110 - 0xE6];
 };
 
-void fn_800B836C(struct b836c_pulse_s *arg0) {
+void UpdateExplosion_Slam(struct b836c_pulse_s *arg0) {
     struct nuvec_s v;
     struct nuvec_s boxMin;
     struct nuvec_s boxMax;
@@ -5990,7 +5990,7 @@ void fn_800B836C(struct b836c_pulse_s *arg0) {
             v.x = NuSinApprox(ang) * rad + arg0->pos.x;
             v.y = lbl_804091EC * t + arg0->pos.y;
             v.z = NuCosApprox(ang) * rad + arg0->pos.z;
-            fn_800959D4(lbl_80409410->unk1B8, arg0->effectId, &v, fn_800957E0(lbl_804091E4, lbl_80408E9C), 0, 0);
+            AddGameDebrisRot(lbl_80409410->unk1B8, arg0->effectId, &v, ParticlesPerSecond(lbl_804091E4, lbl_80408E9C), 0, 0);
             ang += step;
         }
 
@@ -6021,11 +6021,11 @@ void fn_800B836C(struct b836c_pulse_s *arg0) {
                 !(*(f32 *)(o + 0x198) < boxMin.y) &&
                 !(*(f32 *)(o + 0x190) > boxMax.z) &&
                 !(*(f32 *)(o + 0x19C) < boxMin.z) &&
-                fn_800CFEE8((f32 *)(o + 0x90), (f32 *)&arg0->pos, *(f32 *)(o + 0x1EC), *(f32 *)(o + 0x1F0), rad, rad) != 0) {
+                SphereSphereOverlapScaleY((f32 *)(o + 0x90), (f32 *)&arg0->pos, *(f32 *)(o + 0x1EC), *(f32 *)(o + 0x1F0), rad, rad) != 0) {
                 arg0->hitMask |= bit;
                 if (*(f32 *)(*(u8 **)(o + 0xEEC) + 0x6AC) == 1.0f) {
                     ObjHitShield(arg0->owner, o, *(u8 *)(*(u8 **)(o + 0xEEC) + 0x7D6));
-                } else if (fn_800D5408(o) == 0 && ObjHitObj(arg0->owner, o, 1) == 2) {
+                } else if (CannotKill(o) == 0 && ObjHitObj(arg0->owner, o, 1) == 2) {
                     if (arg0->owner != NULL) {
                         NewRumble(**(s32 **)(*(u8 **)((u8 *)arg0->owner + 0xEEC) + 0x61C), 0.5f);
                     } else {
@@ -6033,22 +6033,22 @@ void fn_800B836C(struct b836c_pulse_s *arg0) {
                     }
                 }
                 if (arg0->owner != NULL) {
-                    fn_800AC020(**(s32 **)(*(u8 **)((u8 *)arg0->owner + 0xEEC) + 0x61C), 0.1f);
+                    NewBuzz(**(s32 **)(*(u8 **)((u8 *)arg0->owner + 0xEEC) + 0x61C), 0.1f);
                 }
                 return;
             }
         }
 
-        if (fn_80125EA8(arg0->owner, &arg0->pos, 1, &boxMin, &boxMax, 0, 0, 2, rad) != 0) {
+        if (HitForce(arg0->owner, &arg0->pos, 1, &boxMin, &boxMax, 0, 0, 2, rad) != 0) {
             if (arg0->owner != NULL) {
-                fn_800AC020(**(s32 **)(*(u8 **)((u8 *)arg0->owner + 0xEEC) + 0x61C), 0.1f);
+                NewBuzz(**(s32 **)(*(u8 **)((u8 *)arg0->owner + 0xEEC) + 0x61C), 0.1f);
             }
         }
         bolt.owner = arg0->owner;
         bolt.unkE3 = 0;
         bolt.unkE5 = 1;
         bolt.pos = pts[1] = arg0->pos;
-        fn_800B6BBC((u8 *)&bolt, &arg0->pos, &boxMin, &boxMax, arg0->radius);
+        BoltHitParts((u8 *)&bolt, &arg0->pos, &boxMin, &boxMax, arg0->radius);
     }
 }
 
@@ -6060,7 +6060,7 @@ static const u32 unk_801A192C[34] = {
     0x3E4CCCCD, 0x3F4CCCCD, 0x3F333333, 0, 0xBECCCCCD,
 };
 
-void fn_800B9928(f32 *arg0, f32 farg0)
+void ResetTimer(f32 *arg0, f32 farg0)
 {
     arg0[1] = farg0;
     arg0[0] = farg0;
@@ -6068,7 +6068,7 @@ void fn_800B9928(f32 *arg0, f32 farg0)
     ((s32 *)arg0)[3] = 0;
 }
 
-void fn_800B9974(void *arg0) {
+void UpdateTimer(void *arg0) {
     f32 temp_f11;
     f32 var_f13;
 
@@ -6086,7 +6086,7 @@ void fn_800B9974(void *arg0) {
     (*(s32 *)((s8 *)(arg0) + (0xC))) = (s32) ((*(s32 *)((s8 *)(arg0) + (0xC))) + 1);
 }
 
-void *fn_800B99D0(s32 arg0, s32 arg1, s32 arg2, f32 farg0, f32 farg1)
+void *FindIncomingPart(s32 arg0, s32 arg1, s32 arg2, f32 farg0, f32 farg1)
 {
     struct nuvec_s dir;
     f32 radSq = farg0 * farg0;
@@ -6114,7 +6114,7 @@ void *fn_800B99D0(s32 arg0, s32 arg1, s32 arg2, f32 farg0, f32 farg1)
                 lim *= lim;
                 dist = fn_8000CD08(obj + 0x30, arg1, NULL);
                 if (dist < lim &&
-                    fn_800D02E4((struct nuvec_s *)(obj + 0x30), &dir, (struct nuvec_s *)arg1, radSq) != 0) {
+                    LineIntersectSphere((struct nuvec_s *)(obj + 0x30), &dir, (struct nuvec_s *)arg1, radSq) != 0) {
                     bestDist = dist;
                     best = obj;
                 }
@@ -6124,7 +6124,7 @@ void *fn_800B99D0(s32 arg0, s32 arg1, s32 arg2, f32 farg0, f32 farg1)
     return best;
 }
 
-void fn_800B9B6C(void)
+void ResetStarFieldColours(void)
 {
     lbl_80409178 = lbl_801A19CC[0];
     lbl_80409190 = lbl_801A19D0[0];
@@ -6133,14 +6133,14 @@ void fn_800B9B6C(void)
     lbl_80409184 = lbl_801A19CC[0];
     lbl_80409188 = lbl_801A19CC[0];
     lbl_8040918C = lbl_801A19CC[0];
-    fn_800B57DC();
+    NewStatusBackColours();
 }
 
-void fn_800B9BB8(void) {
+void SetSpotLightMode(void) {
     fn_80028238(0x80808080);
 }
 
-void *fn_800B9BE0(s32 arg0, struct nuvec_s *arg1, f32 farg0) {
+void *TargetPart(s32 arg0, struct nuvec_s *arg1, f32 farg0) {
     struct nuvec_s sp8;
     s32 ang;
     f32 d;
@@ -6154,7 +6154,7 @@ void *fn_800B9BE0(s32 arg0, struct nuvec_s *arg1, f32 farg0) {
     o = lbl_8040AEFC;
     best = farg0;
     for (i = 0; i < lbl_80408888; i++, o += 0x1F4) {
-        if (*(s32 *)(o + 0x128) < 0 && (*(s32 *)(o + 0x198) == (s32)fn_800C5640 || *(s32 *)(o + 0x1A8) == (s32)PartKill_ForceThrow)) {
+        if (*(s32 *)(o + 0x128) < 0 && (*(s32 *)(o + 0x198) == (s32)Boulder_Move || *(s32 *)(o + 0x1A8) == (s32)PartKill_ForceThrow)) {
             d = fn_8000CD08(o + 0x30, arg0, &sp8);
             if (d < farg0) {
                 NuVecNorm(&sp8, &sp8);
@@ -6176,7 +6176,7 @@ void *fn_800B9BE0(s32 arg0, struct nuvec_s *arg1, f32 farg0) {
     return found;
 }
 
-s32 fn_800B9D2C(s32 arg0) {
+s32 NewGameMode(s32 arg0) {
     lbl_8040913C = arg0;
     lbl_804093C0 = (-1 - arg0) == 0;
 }
@@ -6186,41 +6186,41 @@ static const u32 unk_801A19CC[5] = {
     0, 0x38D1B717, 0x3E800000, 0x3F800000, 0,
 };
 
-f32 fn_800B9D44(u8* settings)
+f32 GameSetMusicVolume(u8* settings)
 {
     f32 volume = ((f32)settings[3] / 10.0f) * ((f32)settings[4] / 10.0f);
-    fn_8006DF68(volume);
+    SetMusicVolume(volume);
     return volume;
 }
 
-f32 fn_800B9DC8(u8* settings)
+f32 GameSetSoundVolume(u8* settings)
 {
     f32 volume = ((f32)settings[2] / 10.0f) * ((f32)settings[4] / 10.0f);
     fn_8006DEB0(volume);
     return volume;
 }
 
-void fn_800B9E4C(s32 arg0)
+void ResetThings(s32 arg0)
 {
     if (lbl_80409158 != 0 || arg0 == 1) {
         lbl_8040B128 = 1;
         lbl_8040B0C8 = 0.0f;
         lbl_8040B12C = 0.0f;
-        fn_8013DB18(lbl_80409410);
-        fn_8011FCCC(lbl_80409410);
+        ResetCoins(lbl_80409410);
+        ResetForce(lbl_80409410);
     }
     lbl_8040B138 = 0;
     lbl_8040B134 = 0.0f;
     lbl_8040B13C = 0;
     lbl_8040B140 = 0;
     lbl_8040B130 = 0;
-    fn_8010BB08();
-    fn_800BA444();
-    fn_80074840();
-    fn_800BA2AC();
+    ResetStreaks();
+    ResetBolts();
+    ResetParts();
+    ResetExplosions();
 }
 
-u16 fn_800B9ED4(void) {
+u16 qrand(void) {
     u16 temp_r9;
 
     temp_r9 = (lbl_80409134 * 0x24CD) + 1;
@@ -6228,7 +6228,7 @@ u16 fn_800B9ED4(void) {
     return temp_r9;
 }
 
-void fn_800B9EF0(void) {
+void ResetSeeds(void) {
     srand(0);
     lbl_80409134 = 0x3039;
     NuRandSeed(0);
@@ -6236,7 +6236,7 @@ void fn_800B9EF0(void) {
     NuRandSetSeed(0, 0);
 }
 
-s32 fn_800B9F38(s32 arg0, struct nuvec_s *arg1, s32 arg2, s32 arg3, s32 arg4, f32 farg0, f32 farg1, f32 farg2, s32 arg5) {
+s32 Draw3DObject(s32 arg0, struct nuvec_s *arg1, s32 arg2, s32 arg3, s32 arg4, f32 farg0, f32 farg1, f32 farg2, s32 arg5) {
     struct numtx_s sp8;
     struct nuvec_s sp48;
 
@@ -6251,13 +6251,13 @@ s32 fn_800B9F38(s32 arg0, struct nuvec_s *arg1, s32 arg2, s32 arg3, s32 arg4, f3
             fn_8000DCE0(&sp8, &sp48);
             fn_800D0374((s32)&sp8, arg5, arg2, arg3, arg4);
             NuMtxTranslate(&sp8, arg1);
-            return NuSpecialFindMultiWC((struct nuhspecial_s *)&((LevelSpecialTable *)lbl_80409410)->specials[arg0], &sp8);
+            return NuSpecialDrawAt((struct nuhspecial_s *)&((LevelSpecialTable *)lbl_80409410)->specials[arg0], &sp8);
         }
     }
     return 0;
 }
 
-s32 fn_800BA014(s32 arg0, struct numtx_s *arg1)
+s32 Draw3DObjectMtx(s32 arg0, struct numtx_s *arg1)
 {
     struct numtx_s aligned;
 
@@ -6269,7 +6269,7 @@ s32 fn_800BA014(s32 arg0, struct numtx_s *arg1)
             aligned = *arg1;
             arg1 = &aligned;
         }
-        return NuSpecialFindMultiWC((struct nuhspecial_s *)&((LevelSpecialTable *)lbl_80409410)->specials[arg0], arg1);
+        return NuSpecialDrawAt((struct nuhspecial_s *)&((LevelSpecialTable *)lbl_80409410)->specials[arg0], arg1);
     }
     return 0;
 }
@@ -6288,18 +6288,18 @@ void InitStarField(void) {
     NuSpecialFind(lbl_80408F64, p + 9, lbl_801A1648, 1);
 }
 
-void fn_800BA1AC(f32 farg0)
+void UpdateStarField(f32 farg0)
 {
     if (lbl_80408F64 != 0) {
         fn_80029050(lbl_80408F64, farg0 * lbl_801A1A04[0]);
     }
 }
 
-s32 fn_800BA1E8(s32 arg0) {
+s32 StartHGobjAnim(s32 arg0) {
     void *temp_r3;
 
-    if (((s32 (*)(void))fn_800130F4)() != 0) {
-        temp_r3 = fn_8001384C(arg0);
+    if (((s32 (*)(void))NuSpecialExists)() != 0) {
+        temp_r3 = NuSpecialGetInstAnim(arg0);
         if (temp_r3 != NULL) {
             (*(s32 *)((s8 *)(temp_r3) + (0x50))) = (s32) ((*(s32 *)((s8 *)(temp_r3) + (0x50))) | 0x80000000);
             return 1;
@@ -6308,12 +6308,12 @@ s32 fn_800BA1E8(s32 arg0) {
     return 0;
 }
 
-s32 fn_800BA244(s32 *arg0)
+s32 ResetHGobjAnim(s32 *arg0)
 {
   void *temp_r3;
-  if (fn_800130F4(arg0) != 0)
+  if (NuSpecialExists(arg0) != 0)
   {
-    temp_r3 = fn_8001384C((s32) arg0);
+    temp_r3 = NuSpecialGetInstAnim((s32) arg0);
     if (temp_r3 != ((void *) 0))
     {
       *((f32 *) (((s8 *) temp_r3) + 0x4C)) = (f32) lbl_801A1A08[0];
@@ -6326,12 +6326,12 @@ s32 fn_800BA244(s32 *arg0)
   return 0;
 }
 
-void fn_800BA2AC(void) {
+void ResetExplosions(void) {
     memset(lbl_803EAAA0, 0, 0xC0);
     lbl_804091E0 = 0;
 }
 
-void fn_800BA390(void)
+void UpdateExplosions(void)
 {
     s32 i;
     LevelTimedEffect *effect = (LevelTimedEffect *)lbl_803EAAA0;
@@ -6353,7 +6353,7 @@ void fn_800BA390(void)
     }
 }
 
-void fn_800BA434(void) {
+void DrawExplosions(void) {
     s32 var_ctr;
 
     var_ctr = 4;
@@ -6362,12 +6362,12 @@ void fn_800BA434(void) {
     } while (var_ctr != 0);
 }
 
-void fn_800BA444(void) {
+void ResetBolts(void) {
     memset(lbl_803E8690, 0, 0x2200);
     lbl_8040A64C = 0;
 }
 
-void *fn_800BA480(void *arg0) {
+void *FindIncomingBolt(void *arg0) {
     f32 a;
     f32 b;
     f32 radius;
@@ -6392,7 +6392,7 @@ void *fn_800BA480(void *arg0) {
             struct nuvec_s *target = (struct nuvec_s *)((u8 *)arg0 + 0x90);
             f32 r = *(f32 *)(p + 0xC4) * scale;
             f32 d = fn_8000CD08(pos, (s32)target, (r *= r, NULL));
-            if (d < r && fn_800D02E4(pos, (struct nuvec_s *)(p + 0xA8), target, radius) != 0 && d < best) {
+            if (d < r && LineIntersectSphere(pos, (struct nuvec_s *)(p + 0xA8), target, radius) != 0 && d < best) {
                 best = d;
                 found = p;
             }
@@ -6402,7 +6402,7 @@ void *fn_800BA480(void *arg0) {
     return found;
 }
 
-void fn_800BA584(struct nuvec_s *a, struct nuvec_s *b, struct nuvec_s *c, f32 scale, struct nuvec_s *out) {
+void CalculateInterceptVector(struct nuvec_s *a, struct nuvec_s *b, struct nuvec_s *c, f32 scale, struct nuvec_s *out) {
     struct nuvec_s local;
     s32 i;
 
@@ -6415,7 +6415,7 @@ void fn_800BA584(struct nuvec_s *a, struct nuvec_s *b, struct nuvec_s *c, f32 sc
     NuVecSub(out, &local, a);
 }
 
-void fn_800BA628(s32 arg0) {
+void InitObjectTable(s32 arg0) {
     s32 i_var_r31;
     void *var_r31;
     void *var_r30;
@@ -6447,8 +6447,8 @@ void fn_800BA6AC(void *arg0)
 
     for (i = 0; i < 287; i++) {
         slots[i].unkC = -1;
-        if (*(s32 *)((s8 *)arg0 + 0x1C4) != 0 && fn_800130F4((s32 *)&slots[i]) != 0 && ((s32 *)lbl_801D5AA0)[i * 2] == 0) {
-            fn_800135B0(&slots[i]);
+        if (*(s32 *)((s8 *)arg0 + 0x1C4) != 0 && NuSpecialExists((s32 *)&slots[i]) != 0 && ((s32 *)lbl_801D5AA0)[i * 2] == 0) {
+            NuSpecialGetInstanceix(&slots[i]);
             slots[i].unkC = fn_8005A5F8();
         }
     }
@@ -6461,7 +6461,7 @@ s32 fn_800BA734(void)
 
 void fn_800BA740(void) { volatile s32 pad[3]; }
 
-s32 fn_800BA74C(s32 arg0) {
+s32 RandomIDFromFlags(s32 arg0) {
     s32 list[0x85];
     s32 *p = lbl_801D2DD0;
     s32 count = 0;
@@ -6469,7 +6469,7 @@ s32 fn_800BA74C(s32 arg0) {
     s32 skip;
 
     do {
-        if (p[8] != (s32)lbl_801D2CE4 && p[5] != (s32)fn_80103988 && (p[1] & arg0) == arg0 && fn_800AC304(i) != 0) {
+        if (p[8] != (s32)lbl_801D2CE4 && p[5] != (s32)Move_DEFAULT && (p[1] & arg0) == arg0 && fn_800AC304(i) != 0) {
             if (arg0 == lbl_801D63A4[1] && i == 0x4A) {
                 skip = 1;
             } else {
@@ -6489,7 +6489,7 @@ s32 fn_800BA74C(s32 arg0) {
     } while (i <= 0x84);
     if (count > 0) {
         if (count > 1) {
-            return list[fn_800B9ED4() / (0xFFFF / count + 1)];
+            return list[qrand() / (0xFFFF / count + 1)];
         }
         return list[0];
     }
@@ -6501,15 +6501,15 @@ static const u32 unk_801A1A04[5] = {
     0x42700000, 0x3F800000, 0, 0x4CBEBC20, 0x3F000000,
 };
 
-#define NuSpecialGetInstAnim ((struct nuinstanim_s *(*)(struct nuhspecial_s *))fn_8001384C)
+#define NuSpecialGetName ((struct nuinstanim_s *(*)(struct nuhspecial_s *))NuSpecialGetInstAnim)
 
-#define fn_800133FC_ ((s32 (*)(struct nuhspecial_s *))fn_800133FC)
+#define fn_800133FC_ ((s32 (*)(struct nuhspecial_s *))NuSpecialGetDrawMtx)
 
 #define SPECIAL(x) ((struct nuhspecial_s *)(x))
 
 #define RETAKE_LIFT_FLAG(sp, bit) \
     if (NuSpecialExistsFn(SPECIAL(sp)) != 0) { \
-        ia = NuSpecialGetInstAnim(SPECIAL(sp)); \
+        ia = NuSpecialGetName(SPECIAL(sp)); \
         if (ia != NULL) { \
             end = *SPECIAL(sp)->scene->instanim_data[ia->anim_ix]; \
             if (ia->flags < 0) { \
@@ -6523,7 +6523,7 @@ static const u32 unk_801A1A04[5] = {
         } \
     }
 
-#undef NuSpecialGetInstAnim
+#undef NuSpecialGetName
 
 #undef fn_800133FC_
 
@@ -6531,15 +6531,15 @@ static const u32 unk_801A1A04[5] = {
 
 #undef RETAKE_LIFT_FLAG
 
-#define NuSpecialGetInstAnim ((struct nuinstanim_s *(*)(struct nuhspecial_s *))fn_8001384C)
+#define NuSpecialGetName ((struct nuinstanim_s *(*)(struct nuhspecial_s *))NuSpecialGetInstAnim)
 
-#define fn_800133FC_ ((s32 (*)(struct nuhspecial_s *))fn_800133FC)
+#define fn_800133FC_ ((s32 (*)(struct nuhspecial_s *))NuSpecialGetDrawMtx)
 
 #define SPECIAL(x) ((struct nuhspecial_s *)(x))
 
 #define RETAKE_LIFT_FLAG(sp, bit) \
     if (NuSpecialExistsFn(SPECIAL(sp)) != 0) { \
-        ia = NuSpecialGetInstAnim(SPECIAL(sp)); \
+        ia = NuSpecialGetName(SPECIAL(sp)); \
         if (ia != NULL) { \
             end = *SPECIAL(sp)->scene->instanim_data[ia->anim_ix]; \
             if (ia->flags < 0) { \
@@ -6553,9 +6553,9 @@ static const u32 unk_801A1A04[5] = {
         } \
     }
 
-#define fn_800131B8_ ((s32 (*)(struct nuhspecial_s *))fn_800131B8)
+#define fn_800131B8_ ((s32 (*)(struct nuhspecial_s *))NuSpecialGetVisibility)
 
-#undef NuSpecialGetInstAnim
+#undef NuSpecialGetName
 
 #undef fn_800133FC_
 
@@ -6565,11 +6565,11 @@ static const u32 unk_801A1A04[5] = {
 
 #undef fn_800131B8_
 
-#define NuSpecialExistsFn ((s32 (*)(struct nuhspecial_s *))fn_800130F4)
+#define NuSpecialExistsFn ((s32 (*)(struct nuhspecial_s *))NuSpecialExists)
 
-#define NuSpecialGetInstAnim ((struct nuinstanim_s *(*)(struct nuhspecial_s *))fn_8001384C)
+#define NuSpecialGetName ((struct nuinstanim_s *(*)(struct nuhspecial_s *))NuSpecialGetInstAnim)
 
-#define NuSpecialGetMtx ((s8 *(*)(struct nuhspecial_s *))fn_800133FC)
+#define NuSpecialGetMtx ((s8 *(*)(struct nuhspecial_s *))NuSpecialGetDrawMtx)
 
 #define PlaySfxAt ((s32 (*)(s32 *, void *))fn_8006DCD4)
 
@@ -6577,7 +6577,7 @@ static const u32 unk_801A1A04[5] = {
 
 #undef NuSpecialExistsFn
 
-#undef NuSpecialGetInstAnim
+#undef NuSpecialGetName
 
 #undef NuSpecialGetMtx
 
@@ -6585,17 +6585,17 @@ static const u32 unk_801A1A04[5] = {
 
 #undef SPECIAL
 
-#define NuSpecialExistsFn ((s32 (*)(struct nuhspecial_s *))fn_800130F4)
+#define NuSpecialExistsFn ((s32 (*)(struct nuhspecial_s *))NuSpecialExists)
 
-#define NuSpecialGetInstAnim ((struct nuinstanim_s *(*)(struct nuhspecial_s *))fn_8001384C)
+#define NuSpecialGetName ((struct nuinstanim_s *(*)(struct nuhspecial_s *))NuSpecialGetInstAnim)
 
 #define PlaySfxAt ((s32 (*)(s32 *, void *))fn_8006DCD4)
 
-#define FindPlayer ((s8 *(*)(s32, s32, s32))fn_800D515C)
+#define FindPlayer ((s8 *(*)(s32, s32, s32))FindGameObject)
 
 #define MAULF_FORCE(force, bit) \
     if ((force) != 0) { \
-        ia = NuSpecialGetInstAnim((struct nuhspecial_s *)((force) + 4)); \
+        ia = NuSpecialGetName((struct nuhspecial_s *)((force) + 4)); \
         if (ia != NULL) { \
             if (ia->flags < 0) { \
                 if (!(lbl_8040B154 & bit)) { \
@@ -6610,7 +6610,7 @@ static const u32 unk_801A1A04[5] = {
 
 #define MAULF_SPECIAL(sp, bit) \
     if (NuSpecialExistsFn((struct nuhspecial_s *)sp) != 0) { \
-        ia = NuSpecialGetInstAnim((struct nuhspecial_s *)sp); \
+        ia = NuSpecialGetName((struct nuhspecial_s *)sp); \
         if (ia != NULL) { \
             if (ia->flags < 0) { \
                 PlaySfxAt(lbl_801A2164, &ia->pad0[0x30]); \
@@ -6623,7 +6623,7 @@ static const u32 unk_801A1A04[5] = {
 
 #undef NuSpecialExistsFn
 
-#undef NuSpecialGetInstAnim
+#undef NuSpecialGetName
 
 #undef PlaySfxAt
 
@@ -6633,25 +6633,25 @@ static const u32 unk_801A1A04[5] = {
 
 #undef MAULF_SPECIAL
 
-#define fn_800BB3FC ((s32(*)(s32, s32, f32))fn_800BB3FC)
+#define KillBossCompleteLevel ((s32(*)(s32, s32, f32))KillBossCompleteLevel)
 
-#define fn_800D515C ((void *(*)(s32, s32, s32))fn_800D515C)
+#define FindGameObject ((void *(*)(s32, s32, s32))FindGameObject)
 
-#undef fn_800BB3FC
+#undef KillBossCompleteLevel
 
-#undef fn_800D515C
+#undef FindGameObject
 
-#define fn_800133FC ((s32 (*)(s32))fn_800133FC)
+#define NuSpecialGetDrawMtx ((s32 (*)(s32))NuSpecialGetDrawMtx)
 
-#undef fn_800133FC
+#undef NuSpecialGetDrawMtx
 
-#define fn_800B9ED4 ((s32 (*)(void))fn_800B9ED4)
+#define qrand ((s32 (*)(void))qrand)
 
-#undef fn_800B9ED4
+#undef qrand
 
-#define fn_800ABF7C ((s32 (*)(s32 *))fn_800ABF7C)
+#define UpdateRumble ((s32 (*)(s32 *))UpdateRumble)
 
-#undef fn_800ABF7C
+#undef UpdateRumble
 
 s32 BoltHitGameObjects(void *, struct nuvec_s *, struct nuvec_s *, struct nuvec_s *, s32, f32);
 void fn_8000DD40(void *, s32);
@@ -6697,7 +6697,7 @@ struct bolt_owner_flags_s {
 };
 
 static inline s32 BoltTestTerrain(struct addbolt_s *bolt, struct nuvec_s *start, struct nuvec_s *delta) {
-    s32 hitType = fn_80059C44(start, delta, bolt->unkD8, NULL);
+    s32 hitType = NewRayCast(start, delta, bolt->unkD8, NULL);
     if (hitType != 0) {
         bolt->platId = fn_8005A82C();
         bolt->unkE2 = (s8)(hitType - 1);
@@ -6718,7 +6718,7 @@ static inline s32 BoltHitForce(struct addbolt_s *bolt, struct nuvec_s *pts, stru
         p = &pts[0];
         n = 3;
     }
-    if (fn_80125EA8(bolt->owner, p, n, boxMin, boxMax, 1, (s32)bolt, 1, rad) != 0) {
+    if (HitForce(bolt->owner, p, n, boxMin, boxMax, 1, (s32)bolt, 1, rad) != 0) {
         BoltDebris((u8 *)bolt, pts, -1, NULL);
         if (*(void **)((u8 *)bolt->owner + 0xEEC) != NULL) {
             NewRumble(**(s32 **)(*(u8 **)((u8 *)bolt->owner + 0xEEC) + 0x61C),
@@ -6871,7 +6871,7 @@ s32 AddBolt(void *arg0, struct nuvec_s *arg1, struct numtx_s *arg2, f32 farg0, f
         bolt->unkC0 = lbl_801A18D0[0];
         bolt->unkBC = lbl_801A18D4[0];
         bolt->speed = farg0;
-        fn_800B5D00((u8 *)bolt);
+        SetBoltColour((u8 *)bolt);
         bolt->active = 1;
         bolt->unkE7 = 0;
         bolt->vel.y = lbl_801A18D0[0];
@@ -6955,8 +6955,8 @@ s32 AddBolt(void *arg0, struct nuvec_s *arg1, struct numtx_s *arg2, f32 farg0, f
                 bolt->life = (bolt->life * *(f32 *)((u8 *)lbl_8040AE5C + 0x98)) - tBack;
                 if (bolt->life <= lbl_801A18D0[0]) {
                     NuVecAdd(&sp28, &sp28, &sp8);
-                    fn_800958F8(lbl_80409410->unk1B8, (s8)bolt->unkE6, (s32)&sp28);
-                    fn_800958F8(lbl_80409410->unk1B8, (s8)bolt->unkE6, (s32)&bolt->pos);
+                    AddGameDebris(lbl_80409410->unk1B8, (s8)bolt->unkE6, (s32)&sp28);
+                    AddGameDebris(lbl_80409410->unk1B8, (s8)bolt->unkE6, (s32)&bolt->pos);
                     bolt->active = 0;
                     if (BoltHitGameObjects(bolt, sp48, &bolt->boxMin, &bolt->boxMax, 0, bolt->unkD0) == 0) {
                         s32 handled = 0;
@@ -6967,7 +6967,7 @@ s32 AddBolt(void *arg0, struct nuvec_s *arg1, struct numtx_s *arg2, f32 farg0, f
                             } else {
                                 handled = BoltHitForce(bolt, sp48, &bolt->boxMin, &bolt->boxMax, bolt->unkD0);
                                 if (handled == 0) {
-                                    handled = fn_800B6BBC((u8 *)bolt, sp48, &bolt->boxMin, &bolt->boxMax, bolt->unkD0);
+                                    handled = BoltHitParts((u8 *)bolt, sp48, &bolt->boxMin, &bolt->boxMax, bolt->unkD0);
                                 }
                             }
                         }
@@ -6975,7 +6975,7 @@ s32 AddBolt(void *arg0, struct nuvec_s *arg1, struct numtx_s *arg2, f32 farg0, f
                             fn_8006DCD4(lbl_801A17AC, (s32)&bolt->pos);
                         }
                         if (bolt->owner != NULL && (*(s32 *)((u8 *)bolt->owner + 0x20C) & 0x01000000)) {
-                            fn_8012CD28(bolt->owner, &bolt->pos);
+                            AlertSurroundingCreatures(bolt->owner, &bolt->pos);
                         }
                     }
                     return -1;
@@ -6995,7 +6995,7 @@ s32 AddBolt(void *arg0, struct nuvec_s *arg1, struct numtx_s *arg2, f32 farg0, f
 }
 
 void fn_80028234(struct nuvec_s *, s32, s32, s32, s32, f32);
-void fn_8005A834(s32 *);
+void NewTerrHitInfo(s32 *);
 void fn_80063E40(s32, struct nuvec_s *, s32, s32, s32);
 extern const f32 lbl_801A18F8[];
 extern const f32 lbl_801A18FC[];
@@ -7015,7 +7015,7 @@ static inline s32 BoltHitForceUpd(struct addbolt_s *bolt, struct nuvec_s *pts, s
         p = &pts[0];
         n = 3;
     }
-    if (fn_80125EA8(bolt->owner, p, n, boxMin, boxMax, 1, (s32)bolt, 1, rad) != 0) {
+    if (HitForce(bolt->owner, p, n, boxMin, boxMax, 1, (s32)bolt, 1, rad) != 0) {
         BoltDebris((u8 *)bolt, pts, -1, NULL);
         if (*(void **)((u8 *)bolt->owner + 0xEEC) != NULL) {
             NewRumble(**(s32 **)(*(u8 **)((u8 *)bolt->owner + 0xEEC) + 0x61C),
@@ -7053,7 +7053,7 @@ void UpdateBolts(void) {
                     bolt->unkD4 = lbl_804091D4;
                     if (BoltTestTerrain(bolt, &bolt->pos, &sp70) != 0) {
                         sp8 = *(struct nuvec_s *)((u8 *)lbl_8040AE5C + 0xA8);
-                        fn_8005A834(&sp90);
+                        NewTerrHitInfo(&sp90);
                         bolt->life = bolt->unkD4 * *(f32 *)((u8 *)lbl_8040AE5C + 0x98) + bolt->unkC0;
                     }
                 }
@@ -7098,7 +7098,7 @@ void UpdateBolts(void) {
                         } else {
                             handled = BoltHitForceUpd(bolt, sp48, &bolt->boxMin, &bolt->boxMax, bolt->unkD0);
                             if (handled == 0) {
-                                handled = fn_800B6BBC((u8 *)bolt, sp48, &bolt->boxMin, &bolt->boxMax, bolt->unkD0);
+                                handled = BoltHitParts((u8 *)bolt, sp48, &bolt->boxMin, &bolt->boxMax, bolt->unkD0);
                             }
                         }
                     }
@@ -7106,18 +7106,18 @@ void UpdateBolts(void) {
                         fn_8006DCD4(lbl_801A17AC, (s32)&bolt->pos);
                     }
                     if (bolt->owner != NULL && (*(s32 *)((u8 *)bolt->owner + 0x20C) & 0x01000000)) {
-                        fn_8012CD28(bolt->owner, &bolt->pos);
+                        AlertSurroundingCreatures(bolt->owner, &bolt->pos);
                     }
                 }
             } else {
                 if (BoltHitGameObjects(bolt, sp48, &bolt->boxMin, &bolt->boxMax, (s32)sp18, bolt->unkD0) == 0) {
                     if (!((bolt->flags & 1) || (bolt->flags & 8) || (bolt->owner != NULL && (*(s32 *)((u8 *)bolt->owner + 0xF24) & 1))) ||
                         BoltHitForceUpd(bolt, sp48, &bolt->boxMin, &bolt->boxMax, bolt->unkD0) == 0) {
-                        if (fn_800B6BBC((u8 *)bolt, sp48, &bolt->boxMin, &bolt->boxMax, bolt->unkD0) == 0) {
+                        if (BoltHitParts((u8 *)bolt, sp48, &bolt->boxMin, &bolt->boxMax, bolt->unkD0) == 0) {
                             if (bolt->type == 9) {
                                 s32 fx = *(s32 *)(*(u8 **)((u8 *)lbl_80409410->unk1B8 + 8) + 0x514);
                                 if (fx != -1) {
-                                    s32 cnt = fn_800957E0(lbl_801A1908[0], lbl_80408E9C);
+                                    s32 cnt = ParticlesPerSecond(lbl_801A1908[0], lbl_80408E9C);
                                     if (cnt > 0) {
                                         fn_80063E40(fx, &bolt->pos, cnt, 0, 0);
                                     }

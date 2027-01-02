@@ -1284,7 +1284,7 @@ void GXInitTexObj(void *obj, void *image_ptr, u16 width, u16 height, u32 format,
 void GXInitTexObjCI(void *obj, void *image_ptr, u16 width, u16 height, u32 format, s32 wrap_s, s32 wrap_t, u8 mipmap, u32 tlut_name);
 void GXInitTexObjLOD(void *obj, s32 min_filt, s32 mag_filt, f32 min_lod, f32 max_lod, f32 lod_bias, u8 bias_clamp, u8 do_edge_lod, s32 max_aniso);
 void GXInitTlutObj(void *tlut_obj, void *lut, s32 fmt, u16 n_entries);
-void (*fn_80009948(void *, s32))(const char *, ...);
+void (*NuErrorProlog(void *, s32))(const char *, ...);
 void fn_80037028(void *, s32, s32);
 void fn_8003708C(void *, s32, s32);
 
@@ -1313,7 +1313,7 @@ void fn_80032CB4(struct ngc_mtl_full_s *mtl) {
     if (mtl->tid > 0) {
         tex = (struct ngc_tex_s *)lbl_8021FCB0[mtl->tid - 1];
         if ((u32)tex->image & 0x1F) {
-            fn_80009948(lbl_80192290, 0x76D)("Misaligned texture image data");
+            NuErrorProlog(lbl_80192290, 0x76D)("Misaligned texture image data");
         }
         if (tex->flags & 8) {
             mtl->tid = 0;
@@ -1372,7 +1372,7 @@ void fn_80032CB4(struct ngc_mtl_full_s *mtl) {
             fn_8003708C(mtl->tex_obj, 0, 0);
         } else if (tex->fmt == 8 || tex->fmt == 9) {
             if ((u32)tex->palette & 0x1F) {
-                fn_80009948(lbl_80192290, 0x7CB)("Misaligned texture palette data");
+                NuErrorProlog(lbl_80192290, 0x7CB)("Misaligned texture palette data");
             }
             mtl->flags |= 0x40;
             switch (tex->fmt) {
@@ -1476,7 +1476,7 @@ void fn_80032CB4(struct ngc_mtl_full_s *mtl) {
         mtl->f40 = 0;
         break;
     default:
-        fn_80009948(lbl_80192290, 0x898)("Invalid alpha mode");
+        NuErrorProlog(lbl_80192290, 0x898)("Invalid alpha mode");
         break;
     }
 

@@ -3,7 +3,7 @@
 
 /* Texture animation types: CrashWOC DWARF (nutexanimprog_s, nutexanimenv_s) with the
  * OpenSaga additions (mask at 0x1B8, code at 0x1BA), both confirmed against the pfta*
- * handlers and fn_80015C88 below. */
+ * handlers and NuTexAnimEnvCreate below. */
 struct nutexanimprog_s {
     struct nutexanimprog_s *succ;   /* 0x000 */
     struct nutexanimprog_s *prev;   /* 0x004 */
@@ -93,7 +93,7 @@ extern s32 lbl_8040A30C;
 extern f32 lbl_8040A308;
 extern s16 lbl_8040A310;
 extern void NuStrCpy(char *dst, const char *src);
-extern void *(*fn_80009948(s32 *file, s32 line))(const char *fmt, ...);
+extern void *(*NuErrorProlog(s32 *file, s32 line))(const char *fmt, ...);
 extern char lbl_8018FC88[];
 static inline s32 LabTabFind(char *name)
 {
@@ -108,7 +108,7 @@ static inline s32 LabTabFind(char *name)
         }
     }
     if (lbl_8040A2F0 > 63) {
-        fn_80009948(lbl_8018FC1C, 0x249)(lbl_8018FC88);
+        NuErrorProlog(lbl_8018FC1C, 0x249)(lbl_8018FC88);
     }
     NuStrCpy(lbl_8020A558[lbl_8040A2F0++], name);
     return lbl_8040A2F0 - 1;
@@ -146,7 +146,7 @@ static inline s32 ParGetCCInline(void *fp)
         cc = 5;
         break;
     default:
-        fn_80009948(lbl_8018FC1C, 0x22C)(lbl_8018FC64, (char *)fp + 0x30A, *(s32 *)((char *)fp + 0x50C));
+        NuErrorProlog(lbl_8018FC1C, 0x22C)(lbl_8018FC64, (char *)fp + 0x30A, *(s32 *)((char *)fp + 0x50C));
         break;
     }
     return cc;
@@ -198,7 +198,7 @@ static inline s32 XDefLabTabFind(char *name)
         }
     }
     if (lbl_8040A2F4 > 255) {
-        fn_80009948(lbl_8018FC1C, 0x25E)(lbl_8018FCB8);
+        NuErrorProlog(lbl_8018FC1C, 0x25E)(lbl_8018FCB8);
     }
     NuStrCpy(lbl_8020AA98[lbl_8040A2F4++], name);
     return lbl_8040A2F4 - 1;
@@ -223,13 +223,13 @@ extern s32 lbl_8040AD20;
 extern s32 lbl_8040AD24;
 extern s32 lbl_8040AD28;
 extern s32 lbl_8040AD2C;
-s32 fn_80015C88(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 NuTexAnimEnvCreate(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
 
 /* Instance animation behind a special handle (levels.h: nuinstanim_s). Through the
  * special: special+0x40 -> +0x48. Through the display special: +0xC4, where -1 and 0 mean
  * none. */
-struct nuinstanim_s *fn_8001384C(struct nuhspecial_s *sph) {
+struct nuinstanim_s *NuSpecialGetInstAnim(struct nuhspecial_s *sph) {
     if (sph->special != NULL) {
         return *(struct nuinstanim_s **)(*(s8 **)((s8 *)sph->special + 0x40) + 0x48);
     }
@@ -331,7 +331,7 @@ s32 fn_8001394C(char *fmt, void *args)
 }
 
 
-s32 fn_80013B28(s32 c)
+s32 NuFntPrintChar(s32 c)
 {
     struct nutxtfont_s *f;
     struct nutxtglyph_s *g;

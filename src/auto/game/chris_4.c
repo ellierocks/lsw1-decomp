@@ -11,8 +11,8 @@ struct fn_80140918_s {
 };
 extern struct fn_80140918_s lbl_801E1774[];
 
-s32 fn_800D875C(s32, s32);
-s32 fn_800D99AC();
+s32 SetHint(s32, s32);
+s32 CurrentHintId();
 extern f32 lbl_801AF204[];
 extern f32 lbl_801AF208[];
 extern f32 lbl_80408E9C;
@@ -182,7 +182,7 @@ extern struct CHRISPROGRESSCONFIG_s lbl_801DC074[];
 
 s32 NuStrICmp(char *, char *);
 
-s32 fn_800135B0(struct nuhspecial_s *);
+s32 NuSpecialGetInstanceix(struct nuhspecial_s *);
 s32 fn_8005A5F8(s32);
 
 s32 NuSpecialFind(struct nugscn_s *, struct nuhspecial_s *, char *, s32);
@@ -192,15 +192,15 @@ struct CHRISVEC4_s {
     f32 w;
 };
 
-u16 fn_800B9ED4(void);
-void fn_80144D64(struct nuvec_s *start, struct nuvec_s *end, s32 mode, f32 value);
+u16 qrand(void);
+void MakeWingFormation(struct nuvec_s *start, struct nuvec_s *end, s32 mode, f32 value);
 
 s32 fn_8000ABDC(f32 a, f32 b);
 void fn_8000E318(struct numtx_s *matrix, s32 angle);
 void fn_8000E498(struct numtx_s *matrix, s32 angle);
 void fn_8000E608(struct numtx_s *matrix, s32 angle);
 
-extern void (*fn_80009948(char *, s32))(char *, ...);
+extern void (*NuErrorProlog(char *, s32))(char *, ...);
 
 s32 NuStrCpy(char *dest, char *source);
 void NuStrCat(char *dest, char *source);
@@ -223,7 +223,7 @@ extern const struct CHRISMINIRUNNERNAMES_s lbl_801AF19C;
 extern s32 lbl_8040B0FC;
 extern char str_Path_MiniRunnerScript[];
 extern char str_Format_MiniRunner[];
-struct numtx_s *fn_800133FC(struct nuhspecial_s *);
+struct numtx_s *NuSpecialGetDrawMtx(struct nuhspecial_s *);
 s32 sprintf(char *, const char *, ...);
 extern s32 lbl_804017F8[6];
 extern char lbl_801E17A0[6][5];
@@ -319,8 +319,8 @@ extern f32 lbl_80409B6C;
 void fn_8000DDD0(struct numtx_s *transform, s32 angle);
 void fn_8000E540(struct numtx_s *transform, s32 angle);
 void NuVec4MtxTransformVU0(struct nuvec4_s *dest, struct nuvec4_s *src, struct numtx_s *transform);
-void *fn_80059C44(struct nuvec_s *position, struct nuvec_s *delta, f32 radius, void *context);
-void fn_800B02E0(void *camera, f32 amplitude, f32 duration, f32 speed);
+void *NewRayCast(struct nuvec_s *position, struct nuvec_s *delta, f32 radius, void *context);
+void NewGameCameraShake(void *camera, f32 amplitude, f32 duration, f32 speed);
 void JudderGameCamera(void *camera, s32 mode, s32 flags, f32 duration);
 f32 fn_8000C038(void);
 struct ChrisSplinePoint {
@@ -540,13 +540,13 @@ f32 fn_80142A10(struct CHRISSPLINE_s *spline)
 }
 
 
-/* Stand-in for asm-only fn_80142BA8's strings ("%s%s", the source path and its assert at
- * 0x801AF3DC..0x801AF410): emitted here so fn_80146018's AllocSpaceState assert reuses the
+/* Stand-in for asm-only FlightSpline_Init's strings ("%s%s", the source path and its assert at
+ * 0x801AF3DC..0x801AF410): emitted here so GrabMem's AllocSpaceState assert reuses the
  * path. The SN linker strips the deferred body. */
 inline void chris_stripped_801AF3DC(char *buf, char *dir, char *name)
 {
     sprintf(buf, "%s%s", dir, name);
-    fn_80009948("ngc_obj/../chris.c", 0)("Too many splines in %s", buf);
+    NuErrorProlog("ngc_obj/../chris.c", 0)("Too many splines in %s", buf);
 }
 
 
@@ -593,7 +593,7 @@ void fn_801433C0(void *records, s32 count)
 }
 
 
-void fn_80143468(struct CHRIS43468_s *state, struct CHRISLEVELDATA_s *data)
+void ResetSpaceLevelAction(struct CHRIS43468_s *state, struct CHRISLEVELDATA_s *data)
 {
     struct CHRISBUFFER_s *buffer;
     s32 capacity;
@@ -636,7 +636,7 @@ void fn_80143468(struct CHRIS43468_s *state, struct CHRISLEVELDATA_s *data)
 }
 
 
-void fn_801435B8(struct CHRISFIGHTER_s *fighter, struct nuvec_s *direction,
+void StarFighterAlign(struct CHRISFIGHTER_s *fighter, struct nuvec_s *direction,
                  s32 fixedBank, f32 weight)
 {
     struct CHRISVEC4_s localDirection, axis;
@@ -695,7 +695,7 @@ void fn_801435B8(struct CHRISFIGHTER_s *fighter, struct nuvec_s *direction,
 }
 
 
-void fn_80143828(struct CHRISFIGHTER_s *fighter, struct CHRISSPLINE_s *spline)
+void StarFighter_InitViaSpline(struct CHRISFIGHTER_s *fighter, struct CHRISSPLINE_s *spline)
 {
     struct nuvec4_s dir;
     struct nuvec4_s *v;
@@ -706,7 +706,7 @@ void fn_80143828(struct CHRISFIGHTER_s *fighter, struct CHRISSPLINE_s *spline)
         *(struct ChrisSplinePoint *)&fighter->transform._30 = spline->points[0];
         direction = (struct nuvec_s *)&dir;
         NuVecSubPS(direction, &spline->points[1], &spline->points[0]);
-        fn_801435B8(fighter, direction, 0, 1.0f);
+        StarFighterAlign(fighter, direction, 0, 1.0f);
         v = &fighter->field60;
         v->x = 0.0f;
         v->y = 0.0f;
@@ -769,7 +769,7 @@ void fn_80143828(struct CHRISFIGHTER_s *fighter, struct CHRISSPLINE_s *spline)
 }
 
 
-/* Pool of asm-only fn_80143A54, ProcessStarFighter, fn_80144A88, fn_80144D64 (retail .rodata 0x801AF49C..0x801AF574). */
+/* Pool of asm-only ShipAim, ProcessStarFighter, DrawStarFighter, MakeWingFormation (retail .rodata 0x801AF49C..0x801AF574). */
 static const u32 unk_801AF49C[5] = { 0x3F000000, 0, 0x3F781062, 0x42480000, 0x3F800000 };
 static const char unk_801AF4B0[] = "Dog_CloneARC170EngLp";
 static const char unk_801AF4C8[] = "Dog_DroidFighterEngLp";
@@ -811,13 +811,13 @@ struct c4_df0_s {
 extern struct c4_df0_s *lbl_80408DF0;
 extern s32 lbl_80409B54;
 extern s32 lbl_80409B58;
-s32 NuSpecialFindMultiWC(void *, void *);
+s32 NuSpecialDrawAt(void *, void *);
 void fn_80063E40(s32, void *, s32, s16, s16);
 void NuMtxPreScaleUVU0(struct numtx_s *, f32);
-s32 fn_800A8DAC(void *, void *, struct numtx_s *, void *, void *, void *, void *, s32);
+s32 GameDrawCharacterModel(void *, void *, struct numtx_s *, void *, void *, void *, void *, s32);
 void FlightSpline_Draw(void *, s32, s32, s32, s32);
 
-void fn_80144A88(struct c4_ship_s *arg0) {
+void DrawStarFighter(struct c4_ship_s *arg0) {
     struct numtx_s m1;
     struct numtx_s m2;
 
@@ -834,9 +834,9 @@ void fn_80144A88(struct c4_ship_s *arg0) {
             m1._20 *= 1.15f;
             m1._21 *= 1.15f;
             m1._22 *= 1.15f;
-            NuSpecialFindMultiWC(&((struct c4_level_s *)lbl_80409410)->specials[-arg0->type], &m1);
+            NuSpecialDrawAt(&((struct c4_level_s *)lbl_80409410)->specials[-arg0->type], &m1);
         } else {
-            NuSpecialFindMultiWC(&((struct c4_level_s *)lbl_80409410)->specials[-t], &arg0->mtx);
+            NuSpecialDrawAt(&((struct c4_level_s *)lbl_80409410)->specials[-t], &arg0->mtx);
         }
         if (arg0->type == -0x11E) {
             u8 *p = *(u8 **)(((struct c4_level_s *)lbl_80409410)->f1B8 + 8);
@@ -853,7 +853,7 @@ void fn_80144A88(struct c4_ship_s *arg0) {
                 pm = &m2;
                 NuMtxPreScaleUVU0(&m2, scale);
             }
-            fn_800A8DAC(lbl_80408DF0->models + idx * 0x54, NULL, pm, NULL, NULL, NULL, NULL, ffc);
+            GameDrawCharacterModel(lbl_80408DF0->models + idx * 0x54, NULL, pm, NULL, NULL, NULL, NULL, ffc);
         }
     }
 
@@ -865,7 +865,7 @@ void fn_80144A88(struct c4_ship_s *arg0) {
     }
 }
 
-/* Pool of asm-only fn_80144D64 (retail .rodata 0x801AF568..0x801AF574). */
+/* Pool of asm-only MakeWingFormation (retail .rodata 0x801AF568..0x801AF574). */
 static const u32 unk_801AF568[3] = { 0xC0A00000, 0, 0x40000000 };
 
 void ProcessWing(struct CHRISWING_s *wing, struct CHRISBUFFER_s *buffer)
@@ -934,7 +934,7 @@ void ProcessWing(struct CHRISWING_s *wing, struct CHRISBUFFER_s *buffer)
 }
 
 
-/* Pool of asm-only fn_801451A4 (retail .rodata 0x801AF580..0x801AF5C4). */
+/* Pool of asm-only ResetSpaceLevel (retail .rodata 0x801AF580..0x801AF5C4). */
 static const u32 unk_801AF580[17] = { 0xC30D0000, 0xC2F20000, 0xC4814000, 0, 0xC4B61CCD, 0x43A34000, 0xC3C50000, 0x3F8CCCCD, 0x3F800000, 0x43D98000, 0x4303199A, 0x42BDF470, 0x426DCC7A, 0x43440000, 0x426CCCCD, 0x41200000, 0x40400000 };
 
 void ProcessSpaceLevelActionList(struct CHRIS43468_s *state)
@@ -976,7 +976,7 @@ void ProcessSpaceLevelActionList(struct CHRIS43468_s *state)
             /* The matrix immediately precedes lbl_803E0188 in the retail layout. */
             NuVecMtxTransform(&fromPtr->xyz, &fromPtr->xyz,
                               (struct numtx_s *)((u32)&lbl_803E0188 - 0x30));
-            fn_80144D64(&fromPtr->xyz, &toPtr->xyz, 1, state->action->value);
+            MakeWingFormation(&fromPtr->xyz, &toPtr->xyz, 1, state->action->value);
             state->actionKind = 4;
             break;
         case 2:
@@ -988,7 +988,7 @@ void ProcessSpaceLevelActionList(struct CHRIS43468_s *state)
             rotatedPtr->xyz.y = second;
             rotatedPtr->xyz.z = first;
             rotatedPtr->w = one;
-            NuVecRotateZ(&rotatedPtr->xyz, &rotatedPtr->xyz, fn_800B9ED4());
+            NuVecRotateZ(&rotatedPtr->xyz, &rotatedPtr->xyz, qrand());
             NuVecMtxTransform(&rotatedPtr->xyz, &rotatedPtr->xyz, &lbl_803E0158);
             transformedPtr = &transformed;
             transformedPtr->xyz.x = 0.0f;
@@ -996,7 +996,7 @@ void ProcessSpaceLevelActionList(struct CHRIS43468_s *state)
             transformedPtr->xyz.z = 400.0f;
             transformedPtr->w = one;
             NuVecMtxTransform(&transformedPtr->xyz, &transformedPtr->xyz, &lbl_803E0158);
-            fn_80144D64(&rotatedPtr->xyz, &transformedPtr->xyz, 0, state->action->value);
+            MakeWingFormation(&rotatedPtr->xyz, &transformedPtr->xyz, 0, state->action->value);
             state->actionKind = 4;
             break;
         }
@@ -1017,7 +1017,7 @@ static const u32 unk_801AF5DC[8] = {
     0x420C0000, 0x3F800000, 0xC20C0000, 0, 0x3F000000, 0x3E4CCCCD, 0x41200000, 0x40400000,
 };
 
-/* fn_8014564C reads its pool through the retail labels: GCC's literal order (0.0f before
+/* SpaceRumbleProcess reads its pool through the retail labels: GCC's literal order (0.0f before
  * 1.0f) would not match retail's 35, 1, -35, 0 without changing its schedule. */
 extern f32 lbl_801AF5DC[];
 extern f32 lbl_801AF5E0[];
@@ -1028,7 +1028,7 @@ extern f32 lbl_801AF5F0[];
 extern f32 lbl_801AF5F4[];
 extern f32 lbl_801AF5F8[];
 
-void fn_8014564C(void)
+void SpaceRumbleProcess(void)
 {
     struct numtx_s transform;
     struct nuvec_s position, *origin;
@@ -1101,7 +1101,7 @@ zAxis:
         }
         if (i > 5)
             NuVec4MtxTransformVU0(&delta, &delta, &transform);
-        if (fn_80059C44(origin, (struct nuvec_s *)rotated, lbl_801AF5EC[0], NULL) != NULL) {
+        if (NewRayCast(origin, (struct nuvec_s *)rotated, lbl_801AF5EC[0], NULL) != NULL) {
             delta.x = NuFsqrt(delta.z * delta.z + (delta.x * delta.x + delta.y * delta.y));
             if (delta.x < nearest)
                 nearest = delta.x;
@@ -1115,7 +1115,7 @@ zAxis:
         zero -= nearest / lbl_801AF5DC[0];
         amplitude = zero * lbl_80409B68 + lbl_80409B6C;
         speed = zero * lbl_80409B60 + lbl_80409B64;
-        fn_800B02E0(MenuHeader, amplitude, lbl_801AF5F0[0], speed);
+        NewGameCameraShake(MenuHeader, amplitude, lbl_801AF5F0[0], speed);
     }
     timer = lbl_80409B5C - lbl_80408E9C;
     lbl_80409B5C = timer;
@@ -1126,12 +1126,12 @@ zAxis:
 }
 
 
-/* Pool of asm-only ProcessSpaceLevel, fn_80145BCC (retail .rodata 0x801AF5FC..0x801AF628). */
+/* Pool of asm-only ProcessSpaceLevel, DrawSpaceLevel (retail .rodata 0x801AF5FC..0x801AF628). */
 static const char unk_801AF5FC[] = "door_to_c";
 static const char unk_801AF608[] = "door_to_b";
 static const u32 unk_801AF614[5] = { 0, 0xBF800000, 0x43D98000, 0x43440000, 0 };
 
-void fn_80145F18(struct lbl_80409410_s *level, const struct CHRISVALUE_s *entry)
+void ProcessCurrentSpeed(struct lbl_80409410_s *level, const struct CHRISVALUE_s *entry)
 {
     f32 threshold = entry->threshold;
     struct CHRISLEVELDATA_s *data = level->unk1984;
@@ -1181,12 +1181,12 @@ static __inline__ void *AllocSpaceState(void **cursor, void **end, u32 size)
     u32 start = ((u32)*cursor + 15) & ~15u;
     *cursor = (void *)(start + size);
     if ((u32)*cursor > (u32)*end) {
-        fn_80009948("ngc_obj/../chris.c", 0x122B)("Out of mem for Chris S Level");
+        NuErrorProlog("ngc_obj/../chris.c", 0x122B)("Out of mem for Chris S Level");
     }
     return (void *)start;
 }
 
-void fn_80146018(struct lbl_80409410_s *level)
+void GrabMem(struct lbl_80409410_s *level)
 {
     struct CHRISLEVELDATA_s *data;
     f32 entry;

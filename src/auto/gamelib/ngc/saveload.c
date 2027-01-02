@@ -18,13 +18,13 @@ extern s32 lbl_80193898[];
 extern s32 lbl_80193B18[];
 extern s32 lbl_8040824C;
 extern s32 lbl_8040A434;
-s32 (*fn_80009948(s32 *, s32))();
+s32 (*NuErrorProlog(s32 *, s32))();
 void fn_800424F4();
 extern s32 lbl_8040A434;
 extern s32 lbl_8040A494;
 extern s32 lbl_8040A498;
 extern s32 lbl_8040A49C;
-s32 (*fn_80009948(s32 *, s32))();
+s32 (*NuErrorProlog(s32 *, s32))();
 void fn_800424F4();
 extern s32 lbl_8040A434;
 extern s32 lbl_8040A494;
@@ -185,7 +185,7 @@ extern s32 lbl_80408244;
 
 
 
-struct Pool* fn_80040B4C(s32 count, s32 size, u32* mem, u32* end, s32 align)
+struct Pool* NuLstCreateBuff(s32 count, s32 size, u32* mem, u32* end, s32 align)
 {
     struct Pool* pool;
     struct Pool* ret;
@@ -227,7 +227,7 @@ struct Pool* fn_80040B4C(s32 count, s32 size, u32* mem, u32* end, s32 align)
     return ret;
 }
 
-void* fn_80040C24(struct Pool* pool)
+void* NuLstAllocTail(struct Pool* pool)
 {
     struct PoolNode* node;
     s32 owner;
@@ -250,7 +250,7 @@ void* fn_80040C24(struct Pool* pool)
     } else return 0;
 }
 
-void fn_80040D00(void* data)
+void NuLstFree(void* data)
 {
     struct PoolNode* node = (struct PoolNode*)data;
     s32 owner = lbl_8040810C;
@@ -270,7 +270,7 @@ void fn_80040D00(void* data)
     if (pool->owner != owner) lbl_80407B20();
 }
 
-void *fn_80040DE8(void *arg0, s32 arg1) {
+void *NuLstGetByIdx(void *arg0, s32 arg1) {
     void *temp_r3;
 
     temp_r3 = arg0 + (((*(s16 *)((s8 *)(arg0) + (0x14))) * arg1) + 0x20);
@@ -280,7 +280,7 @@ void *fn_80040DE8(void *arg0, s32 arg1) {
     return NULL;
 }
 
-void *fn_80040E14(struct Pool *pool, void *data)
+void *NuLstGetNext(struct Pool *pool, void *data)
 {
     struct PoolNode *node;
 
@@ -1050,7 +1050,7 @@ void fn_80042E28(void) {
 
 void fn_80042E6C(s32 arg0, s32 arg1, s32 arg2) {
     if (arg2 > 0x1C00) {
-        fn_80009948((s32 *)lbl_80193B1C, 0x73E)((s32 *)"Save data too large\n");
+        NuErrorProlog((s32 *)lbl_80193B1C, 0x73E)((s32 *)"Save data too large\n");
         return;
     }
     if ((s32) lbl_8040A434 == 0xB) {
@@ -1065,7 +1065,7 @@ void fn_80042E6C(s32 arg0, s32 arg1, s32 arg2) {
 
 void fn_80042EE0(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     if (arg2 > 0x1C00) {
-        fn_80009948((s32 *)lbl_80193B1C, 0x76B)((s32 *)"Save data too large\n");
+        NuErrorProlog((s32 *)lbl_80193B1C, 0x76B)((s32 *)"Save data too large\n");
         return;
     }
     if ((s32) lbl_8040A434 == 0xB) {

@@ -31,18 +31,18 @@ First error line, without file:line, quoted names as `X` and digits as `N`.
 | `too many arguments to function X` | 1 | 25,956 | ConfigureLevelAfterLoad |
 | `cannot convert to a pointer type` | 8 | 18,856 | fn_800DD1C8 |
 | `X undeclared (first use in this function)` | 5 | 16,376 | fn_80114AE8 |
-| `duplicate case value` | 3 | 11,876 | fn_800E8B1C |
+| `duplicate case value` | 3 | 11,876 | MovePlayer_DIRECTIONAL |
 | `void value not ignored as it ought to be` | 1 | 10,492 | fn_800AD4C4 |
 | `invalid operands to binary -` | 6 | 10,456 | fn_800A76AC |
 | `case label not within a switch statement` | 3 | 9,948 | fn_800DA478 |
-| `incompatible type for argument N of indirect function call` | 4 | 9,932 | fn_800ED648 |
+| `incompatible type for argument N of indirect function call` | 4 | 9,932 | JumpCode |
 | `invalid type argument of X` | 5 | 9,676 | TerrainInitEx |
 | `pointer value used where a floating point value was expected` | 2 | 8,568 | fn_800F22E4 |
 | `incompatible types in assignment` | 5 | 6,952 | fn_80047978 |
-| `parse error before X` | 3 | 6,824 | fn_8005F254 |
-| `invalid operands to binary &` | 2 | 5,676 | fn_80056E88 |
-| `incompatible type for argument N of X` | 3 | 5,296 | fn_800944CC |
-| `invalid operands to binary *` | 2 | 4,772 | fn_80055C64 |
+| `parse error before X` | 3 | 6,824 | AddVariableShotDebrisEffectTimed4 |
+| `invalid operands to binary &` | 2 | 5,676 | TerrainPlatformEmbedded |
+| `incompatible type for argument N of X` | 3 | 5,296 | APIDrawCharacterModel |
+| `invalid operands to binary *` | 2 | 4,772 | TerrainImpact |
 | `invalid use of void expression` | 2 | 4,204 | fn_80035C10 |
 | `called object is not a function` | 1 | 3,060 | fn_80086A04 |
 | `aggregate value used where an integer was expected` | 1 | 2,920 | fn_800E0790 |
@@ -52,7 +52,7 @@ First error line, without file:line, quoted names as `X` and digits as `N`.
 | `too few arguments to function X` | 2 | 1,216 | fn_8006ECF0 |
 | `X is not defined in candidate.o (check --compiled-symbol, or whether the function is #if'd out). Functions in the object: NuPPLoadBuffer` | 1 | 1,200 | NuPPUnpack |
 | `conflicting types for X` | 1 | 828 | fn_80105DEC |
-| `X is not defined in candidate.o (check --compiled-symbol, or whether the function is #if'd out). Close matches: fn_NEC, fn_NEFAN, fn_NEBDN, fn_NEN, fn_NCCN. Func` | 1 | 596 | fn_8007E97C |
+| `X is not defined in candidate.o (check --compiled-symbol, or whether the function is #if'd out). Close matches: fn_NEC, fn_NEFAN, fn_NEBDN, fn_NEN, fn_NCCN. Func` | 1 | 596 | AIScriptInitConditions |
 | `arithmetic on pointer to an incomplete type` | 1 | 556 | fn_80088AAC |
 | `invalid operands to binary +` | 1 | 452 | fn_8004B8F0 |
 
@@ -66,7 +66,7 @@ Mutually exclusive, first matching row wins. "Same shape" means no opcode or len
 | same shape, only stack/frame offsets differ | 0 | 0 | 0 | - |
 | same shape, only registers differ | 2 | 624 | 76 | fn_800CF9D8 |
 | same shape, only immediates differ | 0 | 0 | 0 | - |
-| same length with opcode/order differences | 3 | 728 | 156 | fn_80074A1C |
+| same length with opcode/order differences | 3 | 728 | 156 | HitParts |
 | length within 3% | 211 | 267,356 | 11,724 | ForceCode |
 | length within 10% | 101 | 128,076 | 0 | fn_80098D48 |
 | mine longer >10% | 15 | 11,512 | 0 | fn_8006A6C8 |
@@ -80,10 +80,10 @@ Not exclusive. Frame rows compare the first differing `stwu r1` (frame size) and
 
 | class | meaning | functions | bytes | bytes >=80% | example |
 | --- | --- | ---: | ---: | ---: | --- |
-| `frame:equal` | frame equal or no frame difference | 170 | 149,888 | 9,096 | fn_800D197C |
+| `frame:equal` | frame equal or no frame difference | 170 | 149,888 | 9,096 | UpdateGameObjects |
 | `frame:smaller-same-gprs` | frame smaller, saved GPRs same | 90 | 143,624 | 2,860 | ForceCode |
 | `frame:bigger-same-gprs` | frame bigger, saved GPRs same | 45 | 75,252 | 0 | edobjConvertPathToAnim |
-| `frame:fewer-gprs` | frame differs, mine saves fewer GPRs | 40 | 44,900 | 0 | fn_80096824 |
+| `frame:fewer-gprs` | frame differs, mine saves fewer GPRs | 40 | 44,900 | 0 | SockSysGenerateData |
 | `frame:more-gprs` | frame differs, mine saves more GPRs | 29 | 41,976 | 0 | fn_800316D4 |
 
 ### Relocations
@@ -91,8 +91,8 @@ Not exclusive. Frame rows compare the first differing `stwu r1` (frame size) and
 | class | meaning | functions | bytes | bytes >=80% | example |
 | --- | --- | ---: | ---: | ---: | --- |
 | `reloc:symbol+offset` | mine relocates against symbol+offset, target against the bare symbol | 61 | 82,740 | 0 | ForceCode |
-| `reloc:only-mine` | only mine has a relocation | 23 | 34,692 | 0 | fn_800D197C |
-| `reloc:only-target` | only target has a relocation | 22 | 30,288 | 0 | fn_800D197C |
+| `reloc:only-mine` | only mine has a relocation | 23 | 34,692 | 0 | UpdateGameObjects |
+| `reloc:only-target` | only target has a relocation | 22 | 30,288 | 0 | UpdateGameObjects |
 
 ### Draft text (`sweep_draft.c`)
 
@@ -133,22 +133,22 @@ COMPILE-ERROR classes, frame and relocation causes and unswept targets together,
 | `frame:smaller-same-gprs` | 90 | 143,624 | 2,860 | ForceCode |
 | `reloc:symbol+offset` | 61 | 82,740 | 0 | ForceCode |
 | `frame:bigger-same-gprs` | 45 | 75,252 | 0 | edobjConvertPathToAnim |
-| `frame:fewer-gprs` | 40 | 44,900 | 0 | fn_80096824 |
+| `frame:fewer-gprs` | 40 | 44,900 | 0 | SockSysGenerateData |
 | `frame:more-gprs` | 29 | 41,976 | 0 | fn_800316D4 |
-| `reloc:only-mine` | 23 | 34,692 | 0 | fn_800D197C |
-| `reloc:only-target` | 22 | 30,288 | 0 | fn_800D197C |
+| `reloc:only-mine` | 23 | 34,692 | 0 | UpdateGameObjects |
+| `reloc:only-target` | 22 | 30,288 | 0 | UpdateGameObjects |
 | error: `too many arguments to function X` | 1 | 25,956 | - | ConfigureLevelAfterLoad |
 | error: `cannot convert to a pointer type` | 8 | 18,856 | - | fn_800DD1C8 |
 | error: `X undeclared (first use in this function)` | 5 | 16,376 | - | fn_80114AE8 |
-| error: `duplicate case value` | 3 | 11,876 | - | fn_800E8B1C |
+| error: `duplicate case value` | 3 | 11,876 | - | MovePlayer_DIRECTIONAL |
 | error: `void value not ignored as it ought to be` | 1 | 10,492 | - | fn_800AD4C4 |
 | error: `invalid operands to binary -` | 6 | 10,456 | - | fn_800A76AC |
 | error: `case label not within a switch statement` | 3 | 9,948 | - | fn_800DA478 |
-| error: `incompatible type for argument N of indirect function call` | 4 | 9,932 | - | fn_800ED648 |
+| error: `incompatible type for argument N of indirect function call` | 4 | 9,932 | - | JumpCode |
 | error: `invalid type argument of X` | 5 | 9,676 | - | TerrainInitEx |
 | error: `pointer value used where a floating point value was expected` | 2 | 8,568 | - | fn_800F22E4 |
 | error: `incompatible types in assignment` | 5 | 6,952 | - | fn_80047978 |
-| error: `parse error before X` | 3 | 6,824 | - | fn_8005F254 |
-| error: `invalid operands to binary &` | 2 | 5,676 | - | fn_80056E88 |
+| error: `parse error before X` | 3 | 6,824 | - | AddVariableShotDebrisEffectTimed4 |
+| error: `invalid operands to binary &` | 2 | 5,676 | - | TerrainPlatformEmbedded |
 
 Classes overlap, so each row's bytes are an upper bound on what fixing that cause can unlock, not an additive share.

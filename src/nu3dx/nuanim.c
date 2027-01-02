@@ -64,7 +64,7 @@ struct nuani4hdr_s {
 
 extern char lbl_80190074[];
 
-extern void (*fn_80009948(char* file, s32 line))();
+extern void (*NuErrorProlog(char* file, s32 line))();
 
 
 struct nuanimkey2float_s {
@@ -102,9 +102,9 @@ struct nuanimvariptr_s {
 
 extern void* NuAnimBuffCreate(s32 max, s32* buf, struct nuanimvariptr_s end);
 
-extern struct nuanimdata2_s* fn_8001678C(struct nuanimdata2_s* data, s32 off);
+extern struct nuanimdata2_s* NuAnimData2FixPtrs(struct nuanimdata2_s* data, s32 off);
 
-extern void (*fn_8000995C(char* file, s32 line))();
+extern void (*NuWarningProlog(char* file, s32 line))();
 
 void* NuAnimDataLoadBuff(void* path, s32* buf);
 
@@ -148,7 +148,7 @@ void fn_80016944(struct nuanimdata_s* data, f32 time, struct nuanimtime_s* out);
 
 void NuAnimData2CalcTime(struct nuanimdata2_s* data, struct nuanimtime_s* out, f32 time);
 
-f32 NuAnimCurve2CalcVal(struct nuanimcurve2_s* curves, struct nuanimtime_s* time, s32 type);
+f32 NuAnimCurve2CalcValEx(struct nuanimcurve2_s* curves, struct nuanimtime_s* time, s32 type);
 
 void NuAnimCurveSetApplyToMatrix(struct nuanimcurveset_s* cs, struct nuanimtime_s* time, struct numtx_s* mtx);
 
@@ -166,7 +166,7 @@ void NuAnimCurveDestroy(struct nuanimcurve_s* c);
 
 void* NuAnimData2LoadBuff(char* path, s32* buf, s32* end);
 
-void* NuAnimDataLoad(char* path, s32* buf, s32* end, s32* out);
+void* NuAnimData2LoadBuffEx(char* path, s32* buf, s32* end, s32* out);
 
 void NuAnimCurve2SetApplyToJoint(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f, s32 g, s32 h, s32 i);
 
@@ -235,7 +235,7 @@ u32 fn_800166C4(struct nutimebarview_s* t, u32 i)
     return 0;
 }
 
-struct nuanimdata2_s* fn_8001678C(struct nuanimdata2_s* data, s32 off)
+struct nuanimdata2_s* NuAnimData2FixPtrs(struct nuanimdata2_s* data, s32 off)
 {
     struct nuanimdata2_s* d;
     s32 i;
@@ -432,7 +432,7 @@ const char str_NuAnimCurve2CalcVal_NoneAlreadyEvaluated[] =
 const char str_NuAnimCurve2CalcVal_BooleanAlreadyEvaluated[] =
     "NuAnimCurve2CalcVal: should have already evaluated NUANIMKEYTYPE_BOOLEAN";
 
-f32 NuAnimCurve2CalcVal(struct nuanimcurve2_s* curves, struct nuanimtime_s* time, s32 type)
+f32 NuAnimCurve2CalcValEx(struct nuanimcurve2_s* curves, struct nuanimtime_s* time, s32 type)
 {
     struct nuanimcurvedata_s* data;
     u32* masks = curves->data.curvedata->mask;
@@ -470,7 +470,7 @@ f32 NuAnimCurve2CalcVal(struct nuanimcurve2_s* curves, struct nuanimtime_s* time
     index = data->key_ixs[time->chunk];
     switch ((u32)type) {
     case 0:
-        fn_80009948(lbl_80190074, 0x5C5)(str_NuAnimCurve2CalcVal_NoneAlreadyEvaluated);
+        NuErrorProlog(lbl_80190074, 0x5C5)(str_NuAnimCurve2CalcVal_NoneAlreadyEvaluated);
         goto zero;
     case 1: {
         struct nuanimkey2float_s* first = &((struct nuanimkey2float_s*)data->key_array)[index + key - 1];
@@ -564,7 +564,7 @@ f32 NuAnimCurve2CalcVal(struct nuanimcurve2_s* curves, struct nuanimtime_s* time
         result = *(f32*)((u8*)data->key_array + (index + key - 1) * 8);
         break;
     case 4:
-        fn_80009948(lbl_80190074, 0x663)(str_NuAnimCurve2CalcVal_BooleanAlreadyEvaluated);
+        NuErrorProlog(lbl_80190074, 0x663)(str_NuAnimCurve2CalcVal_BooleanAlreadyEvaluated);
     default:
     zero:
         result = 0.0f;
@@ -621,8 +621,8 @@ void NuAnimCurve2SetApplyBlendToJoint2TransLoc(s32 a, s32 b, s32 flagsA, s32 d, 
             f32* constantA = (f32*)(curvesA + 3);
             f32* constantB = (f32*)(curvesB + 3);
             for (component = 3; component <= 5; component++) {
-                *outA = typesA[component] == 0 ? *constantA : NuAnimCurve2CalcVal(curveA, timeA, typesA[component]);
-                *(f32*)((u8*)&rotB + outputIndex) = typesB[component] == 0 ? *constantB : NuAnimCurve2CalcVal(curveB, timeB, typesB[component]);
+                *outA = typesA[component] == 0 ? *constantA : NuAnimCurve2CalcValEx(curveA, timeA, typesA[component]);
+                *(f32*)((u8*)&rotB + outputIndex) = typesB[component] == 0 ? *constantB : NuAnimCurve2CalcValEx(curveB, timeB, typesB[component]);
                 outputIndex += 4;
                 outA++;
                 curveA++;
@@ -687,8 +687,8 @@ void NuAnimCurve2SetApplyBlendToJoint2TransLoc(s32 a, s32 b, s32 flagsA, s32 d, 
             f32* constantA = (f32*)(curvesA + 6);
             f32* constantB = (f32*)(curvesB + 6);
             for (component = 6; component <= 8; component++) {
-                *outA = typesA[component] == 0 ? *constantA : NuAnimCurve2CalcVal(curveA, timeA, typesA[component]);
-                *(f32*)((u8*)&scaleB + outputIndex) = typesB[component] == 0 ? *constantB : NuAnimCurve2CalcVal(curveB, timeB, typesB[component]);
+                *outA = typesA[component] == 0 ? *constantA : NuAnimCurve2CalcValEx(curveA, timeA, typesA[component]);
+                *(f32*)((u8*)&scaleB + outputIndex) = typesB[component] == 0 ? *constantB : NuAnimCurve2CalcValEx(curveB, timeB, typesB[component]);
                 outputIndex += 4;
                 outA++;
                 curveA++;
@@ -732,8 +732,8 @@ void NuAnimCurve2SetApplyBlendToJoint2TransLoc(s32 a, s32 b, s32 flagsA, s32 d, 
         f32* constantA = (f32*)curvesA;
         f32* constantB = (f32*)curvesB;
         for (component = 0; component < 3; component++) {
-            f32 valueA = typesA[component] == 0 ? *constantA : NuAnimCurve2CalcVal(curveA, timeA, typesA[component]);
-            f32 valueB = typesB[component] == 0 ? *constantB : NuAnimCurve2CalcVal(curveB, timeB, typesB[component]);
+            f32 valueA = typesA[component] == 0 ? *constantA : NuAnimCurve2CalcValEx(curveA, timeA, typesA[component]);
+            f32 valueB = typesB[component] == 0 ? *constantB : NuAnimCurve2CalcValEx(curveB, timeB, typesB[component]);
             if (rootA != NULL) *outA = component == 2 ? -valueA : valueA;
             if (rootB != NULL) *outB = component == 2 ? -valueB : valueB;
             *outT = inverseWeight * valueA + weight * valueB;
@@ -803,9 +803,9 @@ void NuAnimCurve2SetApplyToJointTransLoc(s32 a, s32 b, s32 flags, s32 d, s32 e, 
     else overrideFlags = 0;
     if ((flags & 1) || (overrideFlags & 1)) {
         if (flags & 1) {
-            rotation.x = types[3] == 0 ? curves[3].data.constant : NuAnimCurve2CalcVal(&curves[3], time, types[3]);
-            rotation.y = types[4] == 0 ? curves[4].data.constant : NuAnimCurve2CalcVal(&curves[4], time, types[4]);
-            rotation.z = types[5] == 0 ? curves[5].data.constant : NuAnimCurve2CalcVal(&curves[5], time, types[5]);
+            rotation.x = types[3] == 0 ? curves[3].data.constant : NuAnimCurve2CalcValEx(&curves[3], time, types[3]);
+            rotation.y = types[4] == 0 ? curves[4].data.constant : NuAnimCurve2CalcValEx(&curves[4], time, types[4]);
+            rotation.z = types[5] == 0 ? curves[5].data.constant : NuAnimCurve2CalcValEx(&curves[5], time, types[5]);
         } else {
             rotation.x = rotation.z = rotation.y = 0.0f;
         }
@@ -849,9 +849,9 @@ void NuAnimCurve2SetApplyToJointTransLoc(s32 a, s32 b, s32 flags, s32 d, s32 e, 
     if (flags & 0x20) fn_8000EBC8(matrix, matrix, joint);
     if ((flags & 8) || (overrideFlags & 4)) {
         if (flags & 8) {
-            scale->x = types[6] == 0 ? curves[6].data.constant : NuAnimCurve2CalcVal(&curves[6], time, types[6]);
-            scale->y = types[7] == 0 ? curves[7].data.constant : NuAnimCurve2CalcVal(&curves[7], time, types[7]);
-            scale->z = types[8] == 0 ? curves[8].data.constant : NuAnimCurve2CalcVal(&curves[8], time, types[8]);
+            scale->x = types[6] == 0 ? curves[6].data.constant : NuAnimCurve2CalcValEx(&curves[6], time, types[6]);
+            scale->y = types[7] == 0 ? curves[7].data.constant : NuAnimCurve2CalcValEx(&curves[7], time, types[7]);
+            scale->z = types[8] == 0 ? curves[8].data.constant : NuAnimCurve2CalcValEx(&curves[8], time, types[8]);
         } else scale->x = scale->z = scale->y = 0.0f;
         if (overrideFlags & 4) {
             scale->x += override->sx;
@@ -876,9 +876,9 @@ void NuAnimCurve2SetApplyToJointTransLoc(s32 a, s32 b, s32 flags, s32 d, s32 e, 
         scale->y *= inverse.y;
         scale->z *= inverse.z;
     }
-    translation.x = types[0] == 0 ? curves[0].data.constant : NuAnimCurve2CalcVal(&curves[0], time, types[0]);
-    translation.y = types[1] == 0 ? curves[1].data.constant : NuAnimCurve2CalcVal(&curves[1], time, types[1]);
-    translation.z = types[2] == 0 ? curves[2].data.constant : NuAnimCurve2CalcVal(&curves[2], time, types[2]);
+    translation.x = types[0] == 0 ? curves[0].data.constant : NuAnimCurve2CalcValEx(&curves[0], time, types[0]);
+    translation.y = types[1] == 0 ? curves[1].data.constant : NuAnimCurve2CalcValEx(&curves[1], time, types[1]);
+    translation.z = types[2] == 0 ? curves[2].data.constant : NuAnimCurve2CalcValEx(&curves[2], time, types[2]);
     if (root != NULL) {
         root->z = -translation.z;
         root->x = translation.x;
@@ -997,9 +997,9 @@ void NuAnimCurve2SetApplyToMatrix(struct nuanimcurve2_s* curves, char* flags, u3
     struct nuvec_s s;
 
     if (mask & 1) {
-        r.x = flags[3] == 0 ? curves[3].data.constant : NuAnimCurve2CalcVal(&curves[3], time, flags[3]);
-        r.y = flags[4] == 0 ? curves[4].data.constant : NuAnimCurve2CalcVal(&curves[4], time, flags[4]);
-        r.z = flags[5] == 0 ? curves[5].data.constant : NuAnimCurve2CalcVal(&curves[5], time, flags[5]);
+        r.x = flags[3] == 0 ? curves[3].data.constant : NuAnimCurve2CalcValEx(&curves[3], time, flags[3]);
+        r.y = flags[4] == 0 ? curves[4].data.constant : NuAnimCurve2CalcValEx(&curves[4], time, flags[4]);
+        r.z = flags[5] == 0 ? curves[5].data.constant : NuAnimCurve2CalcValEx(&curves[5], time, flags[5]);
         ang[0] = (s32)(r.x * 10430.378f);
         ang[1] = (s32)(r.y * 10430.378f);
         ang[2] = (s32)(r.z * 10430.378f);
@@ -1008,14 +1008,14 @@ void NuAnimCurve2SetApplyToMatrix(struct nuanimcurve2_s* curves, char* flags, u3
         NuMtxSetIdentity(mtx);
     }
     if (mask & 8) {
-        s.x = flags[6] == 0 ? curves[6].data.constant : NuAnimCurve2CalcVal(&curves[6], time, flags[6]);
-        s.y = flags[7] == 0 ? curves[7].data.constant : NuAnimCurve2CalcVal(&curves[7], time, flags[7]);
-        s.z = flags[8] == 0 ? curves[8].data.constant : NuAnimCurve2CalcVal(&curves[8], time, flags[8]);
+        s.x = flags[6] == 0 ? curves[6].data.constant : NuAnimCurve2CalcValEx(&curves[6], time, flags[6]);
+        s.y = flags[7] == 0 ? curves[7].data.constant : NuAnimCurve2CalcValEx(&curves[7], time, flags[7]);
+        s.z = flags[8] == 0 ? curves[8].data.constant : NuAnimCurve2CalcValEx(&curves[8], time, flags[8]);
         fn_8000EA94(mtx, &s);
     }
-    t.x = flags[0] == 0 ? curves[0].data.constant : NuAnimCurve2CalcVal(&curves[0], time, flags[0]);
-    t.y = flags[1] == 0 ? curves[1].data.constant : NuAnimCurve2CalcVal(&curves[1], time, flags[1]);
-    t.z = flags[2] == 0 ? curves[2].data.constant : NuAnimCurve2CalcVal(&curves[2], time, flags[2]);
+    t.x = flags[0] == 0 ? curves[0].data.constant : NuAnimCurve2CalcValEx(&curves[0], time, flags[0]);
+    t.y = flags[1] == 0 ? curves[1].data.constant : NuAnimCurve2CalcValEx(&curves[1], time, flags[1]);
+    t.z = flags[2] == 0 ? curves[2].data.constant : NuAnimCurve2CalcValEx(&curves[2], time, flags[2]);
     NuMtxTranslate(mtx, &t);
     mtx->_02 = -mtx->_02;
     mtx->_12 = -mtx->_12;
@@ -1106,17 +1106,17 @@ void* NuAnimData2LoadBuff(char* path, s32* buf, s32* end)
 {
     s32 out;
 
-    return NuAnimDataLoad(path, buf, end, &out);
+    return NuAnimData2LoadBuffEx(path, buf, end, &out);
 }
 
-void* NuAnimDataLoad(char* path, s32* buf, s32* end, s32* out)
+void* NuAnimData2LoadBuffEx(char* path, s32* buf, s32* end, s32* out)
 {
     s32 n;
 
     *buf = (*buf + 0xF) & ~0xF;
     n = NuFileLoadBuffer(path, *buf, *end - *buf);
     if (n == 0) {
-        fn_8000995C(lbl_80190074, 0x3E5)(lbl_8019017C, path);
+        NuWarningProlog(lbl_80190074, 0x3E5)(lbl_8019017C, path);
         return NULL;
     }
     *out = *buf;
@@ -1136,10 +1136,10 @@ void* NuAnimDataLoadBuff(void* size, s32* buf)
         return hdr;
     }
     if (version != 2) {
-        fn_80009948(lbl_80190074, 0x411)(str_NuAnimDataLoadBuff_OldFormatExpectedNew);
+        NuErrorProlog(lbl_80190074, 0x411)(str_NuAnimDataLoadBuff_OldFormatExpectedNew);
     }
     ((struct nuanimfilehdr_s*)*buf)->version = (s32)size;
-    ((struct nuanimfilehdr_s*)*buf)->data = fn_8001678C(((struct nuanimfilehdr_s*)*buf)->data,
+    ((struct nuanimfilehdr_s*)*buf)->data = NuAnimData2FixPtrs(((struct nuanimfilehdr_s*)*buf)->data,
                                                         *buf - ((struct nuanimfilehdr_s*)*buf)->base);
     ((struct nuanimfilehdr_s*)*buf)->base = *buf;
     return ((struct nuanimfilehdr_s*)*buf)->data;

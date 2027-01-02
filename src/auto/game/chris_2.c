@@ -11,8 +11,8 @@ struct fn_80140918_s {
 };
 extern struct fn_80140918_s lbl_801E1774[];
 
-s32 fn_800D875C(s32, s32);
-s32 fn_800D99AC();
+s32 SetHint(s32, s32);
+s32 CurrentHintId();
 extern f32 lbl_801AF204[];
 extern f32 lbl_801AF208[];
 extern f32 lbl_80408E9C;
@@ -179,7 +179,7 @@ extern struct CHRISPROGRESSCONFIG_s lbl_801DC074[];
 
 s32 NuStrICmp(char *, char *);
 
-s32 fn_800135B0(struct nuhspecial_s *);
+s32 NuSpecialGetInstanceix(struct nuhspecial_s *);
 s32 fn_8005A5F8(s32);
 
 s32 NuSpecialFind(struct nugscn_s *, struct nuhspecial_s *, char *, s32);
@@ -189,8 +189,8 @@ struct CHRISVEC4_s {
     f32 w;
 };
 
-u16 fn_800B9ED4(void);
-void fn_80144D64(struct nuvec_s *start, struct nuvec_s *end, s32 mode, f32 value);
+u16 qrand(void);
+void MakeWingFormation(struct nuvec_s *start, struct nuvec_s *end, s32 mode, f32 value);
 
 s32 fn_8000ABDC(f32 a, f32 b);
 void fn_8000E318(struct numtx_s *matrix, s32 angle);
@@ -199,7 +199,7 @@ void fn_8000E608(struct numtx_s *matrix, s32 angle);
 
 extern char str_SourceFile_Chris[];
 extern char str_Assert_ChrisSLevel_OutOfMem[];
-extern void (*fn_80009948(char *, s32))(char *, ...);
+extern void (*NuErrorProlog(char *, s32))(char *, ...);
 
 s32 NuStrCpy(char *dest, char *source);
 void NuStrCat(char *dest, char *source);
@@ -222,7 +222,7 @@ extern const struct CHRISMINIRUNNERNAMES_s lbl_801AF19C;
 extern s32 lbl_8040B0FC;
 extern char str_Path_MiniRunnerScript[];
 extern char str_Format_MiniRunner[];
-struct numtx_s *fn_800133FC(struct nuhspecial_s *);
+struct numtx_s *NuSpecialGetDrawMtx(struct nuhspecial_s *);
 s32 sprintf(char *, const char *, ...);
 extern s32 lbl_804017F8[6];
 extern char lbl_801E17A0[6][5];
@@ -331,8 +331,8 @@ extern f32 lbl_80409B6C;
 void fn_8000DDD0(struct numtx_s *transform, s32 angle);
 void fn_8000E540(struct numtx_s *transform, s32 angle);
 void NuVec4MtxTransformVU0(struct nuvec4_s *dest, struct nuvec4_s *src, struct numtx_s *transform);
-void *fn_80059C44(struct nuvec_s *position, struct nuvec_s *delta, f32 radius, void *context);
-void fn_800B02E0(void *camera, f32 amplitude, f32 duration, f32 speed);
+void *NewRayCast(struct nuvec_s *position, struct nuvec_s *delta, f32 radius, void *context);
+void NewGameCameraShake(void *camera, f32 amplitude, f32 duration, f32 speed);
 void JudderGameCamera(void *camera, s32 mode, s32 flags, f32 duration);
 f32 fn_8000C038(void);
 struct ChrisSplinePoint {
@@ -399,13 +399,13 @@ void InitMiniKit(struct CHRISMINIKIT_s *kit, u32 *cursor, u32 *limit);
 
 
 
-void fn_80140918(struct fn_80140918_s* a)
+void SetTurretTarget(struct fn_80140918_s* a)
 {
     lbl_801E1774[0] = *a;
 }
 
 
-void fn_8014093C(struct lbl_80409410_s *level)
+void StoreProgressTurrets(struct lbl_80409410_s *level)
 {
     struct NUTURRET_s *turrets;
     struct NUTURRETENTRY_s *entry;
@@ -430,7 +430,7 @@ void fn_8014093C(struct lbl_80409410_s *level)
 }
 
 
-void fn_801409B4(struct ChrisPool **pool, u32 *buf, s32 unused, s32 count)
+void InitRipples(struct ChrisPool **pool, u32 *buf, s32 unused, s32 count)
 {
     struct ChrisPool *p;
     struct ChrisPoolNode *nodes;
@@ -475,7 +475,7 @@ void fn_801409B4(struct ChrisPool **pool, u32 *buf, s32 unused, s32 count)
 
 
 
-/* Pool of asm-only fn_80140ACC (retail .rodata 0x801AF06C..0x801AF078). */
+/* Pool of asm-only UpdateRippleSet (retail .rodata 0x801AF06C..0x801AF078). */
 static const u32 unk_801AF06C[3] = { 0, 0x43300000, 0x80000000 };
 
 s32 fn_80140E78(void *arg0)
@@ -540,7 +540,7 @@ s32 LookupRippleEffectIndex(char *name)
 }
 
 
-void fn_801410F4(void *arg0) {
+void DrawRippleSet(void *arg0) {
     s32 var_r30;
     void *var_r31;
 

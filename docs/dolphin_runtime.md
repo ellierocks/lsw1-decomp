@@ -339,8 +339,8 @@ they are used as names or types.
   1013904223`). `NuRand` uses `lbl_80407B48`. The seed is set to zero only at
   power-on. In the Dooku fight, consumers are:
   - audio, about 6 calls per frame;
-  - particles: `fn_80072410` (spawn) and `fn_8007373C` (update);
-  - camera shake: `fn_800957E0`.
+  - particles: `AddPart2` (spawn) and `fn_8007373C` (update);
+  - camera shake: `ParticlesPerSecond`.
 - **Force objects.** `lbl_80409410` points to the force system:
   - `+0x57C`: disabled flag;
   - `+0x58C`: entry array, 0xF4 bytes per entry;
@@ -366,12 +366,12 @@ they are used as names or types.
   scene, special, display) at `+4`. In Maul_F the three entries were non-null
   with `special` NULL; the special handles at `lbl_803EAD48`/`54`/`60` had
   display pointers. `nuinstanim_s.flags` is negative while the animation plays.
-- **Level exit callbacks** (table `+0x24`, for example `fn_800CE658` for
+- **Level exit callbacks** (table `+0x24`, for example `CruiserEAlwaysUpdate` for
   Cruiser_E). Each one runs as the level ends, gets the players' sock position
   and stores the next level in `lbl_804093B8` (OpenSaga `other_level_override`).
   The position is OpenSaga `SOCKPOSITION` (`struct sockposition_s`, 0x38 bytes,
-  `include/game/levels.h`), from `fn_800AAC04` (`Players_AveragePos`) and
-  `fn_80098190` (`ComplexSockPosition`). Confirmed in Cruiser_E: each player
+  `include/game/levels.h`), from `AveragePlayerPos` (`Players_AveragePos`) and
+  `ComplexSockPosition` (`ComplexSockPosition`). Confirmed in Cruiser_E: each player
   object keeps one at `+0x600`; the active player read sock 2, segment 0,
   distance 0.287, and an inactive player sock -1. The matched Cruiser_E
   callback routes to `0x5B` for sock 2 below 5.25, which agrees.

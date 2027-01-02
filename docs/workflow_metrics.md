@@ -197,8 +197,8 @@ Opus children on apiobject, each in its own worktree and bench run (1.28 active 
 
 Other cohort figures:
 
-- 8 new functions, 6,808 B: `APILoadCharacterModels` 3,048 B, `fn_8009098C`, `fn_80091FC0`,
-  `fn_800911D0`, `fn_8008FB18`, `AISysCharacterSetPath`, `CheckAIMessage` and `fn_8008F660`.
+- 8 new functions, 6,808 B: `APILoadCharacterModels` 3,048 B, `APIObjectCollision2D`, `APICharacterSysInit`,
+  `InitGameDebris`, `QuickNewRayCast`, `AISysCharacterSetPath`, `CheckAIMessage` and `AISysFindRoute`.
 - Distinct candidates per unfinished function: median 48 (25, 48, 125), all three parks at
   the floor, plus one `--short-park` for an unattempted 0xC04-byte function.
 - `score_fn` latency: 0.13 s median, the first baseline. Finish build 0.9 s.
@@ -220,7 +220,7 @@ What the numbers show:
     started at 745/762 from a donor-shaped draft, so its 3,048 B match adds only 17
     instructions.
   - Model: Opus here and in opus-brief; Sol in sol-short.
-- **The park floor cost little.** One refusal (`fn_8008FCD0` at 23) cost two more
+- **The park floor cost little.** One refusal (`APIObjectLOSChecks` at 23) cost two more
   candidates with no gain. Whether these parks are real plateaus shows only when a later
   pass tries them (park recovery 0% so far).
 
@@ -246,10 +246,10 @@ each, with narrow timestamp windows excluding manual matching work.
 | Compile-error rate of scored attempts | 0% → **0%** |
 | New strict matches | 0 → 0 |
 
-The individual scores are 97 → 104/201 (`fn_8008911C`) and 143 → 144/273
-(`fn_80088CD8`). The affected sweep was rerun; it produced no strict matches.
-The sweep retained the repaired alternative for `fn_8008911C`; its score ordering
-preferred a different alternative for `fn_80088CD8`. Eight more exact instruction
+The individual scores are 97 → 104/201 (`AISysCreatureInteraction3D`) and 143 → 144/273
+(`LEGO_AISysCreatureInteraction2D`). The affected sweep was rerun; it produced no strict matches.
+The sweep retained the repaired alternative for `AISysCreatureInteraction3D`; its score ordering
+preferred a different alternative for `LEGO_AISysCreatureInteraction2D`. Eight more exact instruction
 positions in mismatching drafts are not matching progress. Fixed-candidate replays
 do not measure matching throughput. The source additions elsewhere in the unit
 also changed the broad sweep comparison, so that comparison is not the controlled
@@ -296,7 +296,7 @@ parent commits. Each replay reverts the PR's `src` and `config` changes, builds,
 | podrace_5 (#395) | 1 → **0** | exit 0 | 536 B |
 
 `place` itself takes 1–11 s per unit, about 40 ms per candidate (a 0.15 s unit compile and a
-24 ms objdiff). The podrace_5 run also reports the parked alias function `fn_8014D7C8` as
+24 ms objdiff). The podrace_5 run also reports the parked alias function `UpdatePodRaceMines` as
 below 100% (exit 2), as #395 left it. See
 [gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout).
 
@@ -308,7 +308,7 @@ edits; before, each needed a manual split plus per-piece `order`, placeholder an
 
 | Unit | Hand edits → `--promote` | Gate | Newly counted | Run time |
 |---|---|---|---|---|
-| socksys (3 pieces) | manual split + placeholders → **0** | exit 0 | `fn_80093428`, 556 B | 14 s after the base build |
+| socksys (3 pieces) | manual split + placeholders → **0** | exit 0 | `UpdateAnimTimer`, 556 B | 14 s after the base build |
 | nufmvmtl (2 pieces) | manual split + include + placeholders → **0** | exit 0 | `fn_800485EC`, 384 B | 8 s after the base build |
 | nuqfnt_ngc_2 + nudlistngc + nuqfnt_ngc (merge) | — | not run | — | — |
 
@@ -328,7 +328,7 @@ the parked alias table that clear their gate.
 |---|---|---|
 | creature `fn_800AB534` | 3 | **cleared**: use 3 as base offset from `lbl_8040907F`, gate exit 0, +620 B |
 | nucamera `fn_80023628` | 1 | **cleared**: use 1 as base offset from `lbl_803132B4`, 100% |
-| podrace_5 `fn_8014D7C8` | 16 | 156/158 strict at best (one `lis` scheduled late) |
+| podrace_5 `UpdatePodRaceMines` | 16 | 156/158 strict at best (one `lis` scheduled late) |
 | main, nurndr, saveload, levels_3, ngc_video, obstacle_2 | 6–264 | the schedule changes |
 
 Before: 0/9 rows cleared automatically. After: **2/9**. A dry run takes 25–150 s per row
@@ -371,7 +371,7 @@ The metric is the near-miss count of a full `sweep.py --all` (488 targets, 1f0e4
 | sweep time | 97 s | 211 s (first run; the new variants were not cached) |
 
 `float_barriers` applied to 9 of the 18 drafts that get variants and was kept in 2:
-- obstacle_5 `fn_800EF000`, 477 → 478/573;
+- obstacle_5 `JetPackCode`, 477 → 478/573;
 - ngc_mtl `fn_800303D8`, 83 → 87/102.
 
 `embedded_bases` applied to none of them. With context, m2c writes those reads as typed
@@ -399,7 +399,7 @@ because the AGENTS.md command passed no `--model`. Now (2026-12-03):
 Before → after:
 
 - On the real report, the `creature` and `nucamera` promotions: 0 B → 1,576 B (620 + 956).
-- Parked `obstacle_2` `fn_800E2770`, still strict-only, stays out.
+- Parked `obstacle_2` `MakeMapPacket`, still strict-only, stays out.
 - Runs recorded with model `unknown` → refused at start.
 
 ## Game `.bss` promotion

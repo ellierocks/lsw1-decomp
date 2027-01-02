@@ -13,8 +13,8 @@ extern s32 strlen(char* s);
 extern s32 fn_8003A224(s32 handle, void* data, s32 size, s32 flag);
 extern s32 fn_8000A604(s32 slot, void* data, s32 size);
 extern s32 NuFileSeek(s32 handle, s32 offset, s32 origin);
-extern void (*fn_80009948(char* file, s32 line))();
-extern void (*fn_80009970(char* file, s32 line))();
+extern void (*NuErrorProlog(char* file, s32 line))();
+extern void (*NuDebugMsgProlog(char* file, s32 line))();
 
 inline s32 fn_800059A0(s32 handle, void* data, s32 size)
 {
@@ -36,7 +36,7 @@ inline s32 fn_800059A0(s32 handle, void* data, s32 size)
     }
 }
 
-s32 fn_80005A4C(s32 handle, char* str)
+s32 NuFileWriteString(s32 handle, char* str)
 {
     struct {
         s32 size;
@@ -53,7 +53,7 @@ s32 fn_80005A4C(s32 handle, char* str)
     return fn_800059A0(args.handle, str, size);
 }
 
-void NuFileEndBlockRead(s32 handle)
+void NuFileEndBlkRead(s32 handle)
 {
     s32 pos;
     s32 i = --lbl_80407A40;
@@ -61,13 +61,13 @@ void NuFileEndBlockRead(s32 handle)
     pos = NuFilePos(handle);
     if (pos != lbl_801FD080[i].pos + lbl_801FD080[i].hdr.size) {
         if (pos > lbl_801FD080[i].pos + lbl_801FD080[i].hdr.size) {
-            fn_80009970(lbl_8018CB9C, 0xA59)(str_NuFileEndBlockRead_ReadPastEnd);
+            NuDebugMsgProlog(lbl_8018CB9C, 0xA59)(str_NuFileEndBlockRead_ReadPastEnd);
         }
         NuFileSeek(handle, lbl_801FD080[i].pos + lbl_801FD080[i].hdr.size, 0);
     }
 }
 
-void fn_80005BC0(struct nufileentry_s* dev, char* path)
+void NuFileReldirFix(struct nufileentry_s* dev, char* path)
 {
     char* start = path;
     char* src = path;
@@ -88,7 +88,7 @@ void fn_80005BC0(struct nufileentry_s* dev, char* path)
                 }
             }
             if (dst <= start) {
-                fn_80009948(lbl_8018CB9C, 0x2F0)(lbl_8018CBC8);
+                NuErrorProlog(lbl_8018CB9C, 0x2F0)(lbl_8018CBC8);
             }
         }
         *dst++ = *src++;

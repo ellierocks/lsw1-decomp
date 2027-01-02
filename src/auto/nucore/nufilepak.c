@@ -18,7 +18,7 @@ static const char lbl_8018E198[] __attribute__((section(".rodata"))) = "\n";
 static const char lbl_8018E19C[] = "NuWarning - %s Line %d : ";
 static const char str_NuDebugMsg_Format[] = "NuDebugMsg - %s(%d) :";
 
-s32 fn_80009408(struct nupakhdr_s* hdr, s32 handle, void** addr, s32* size)
+s32 NuFilePakGetItemInfo(struct nupakhdr_s* hdr, s32 handle, void** addr, s32* size)
 {
     struct nupakitem_s* item;
     lbl_80407AD8 = 0;
@@ -54,24 +54,24 @@ s32 fn_800094C4(struct nupakhdr_s* hdr, s32 handle, s32 required)
     return 0;
 }
 
-extern void NuHeap(s32 a, s32 b, s32 c, s32 d);
-struct nupakhdr_s* fn_80008E78(char*, char**, char**, s32, u8*, s32);
+extern void NuHeapAllocAlignedNamed(s32 a, s32 b, s32 c, s32 d);
+struct nupakhdr_s* NuFilePakLoadKey(char*, char**, char**, s32, u8*, s32);
 
-void fn_80008E54(s32 a, s32 b, s32 c)
+void NuHeapAllocAligned(s32 a, s32 b, s32 c)
 {
-    NuHeap(a, b, c, 0);
+    NuHeapAllocAlignedNamed(a, b, c, 0);
 }
 
-struct nupakhdr_s* fn_800092F0(char* name, char** buffer, char** end, s32 alignment)
+struct nupakhdr_s* NuFilePakLoad(char* name, char** buffer, char** end, s32 alignment)
 {
     char* limit = *end;
-    return fn_80008E78(name, buffer, &limit, alignment, 0, 0);
+    return NuFilePakLoadKey(name, buffer, &limit, alignment, 0, 0);
 }
 
 s32 strcasecmp(char*, char*);
 void fn_8000759C(void*, void*, s32);
 
-s32 fn_80009324(struct nupakhdr_s* hdr, char* name)
+s32 NuFilePakGetItem(struct nupakhdr_s* hdr, char* name)
 {
     u32 i;
     struct nupakitem_s* items;
@@ -186,7 +186,7 @@ void fn_80009858(s32 unused, char* fmt, ...)
     va_end(args);
 }
 
-void fn_80008CD8(struct nufileheap_s* heap, void* data)
+void NuHeapFree(struct nufileheap_s* heap, void* data)
 {
     struct nufreeblock_s* head = (struct nufreeblock_s*)(heap->base + 16);
     struct nufreeblock_s* block;
@@ -215,8 +215,8 @@ void fn_80008CD8(struct nufileheap_s* heap, void* data)
     }
 }
 
-s32 fn_80005894(char*, char**, char**);
-void (*fn_80009970(char*, s32))(char*, ...);
+s32 NuFileLoadBufferVP(char*, char**, char**);
+void (*NuDebugMsgProlog(char*, s32))(char*, ...);
 static inline u32 checksum(void* data, s32 size)
 {
     u8* bytes = data;
@@ -242,7 +242,7 @@ static inline void decrypt(struct nupakhdr_s* hdr, u32 size, u8* key, s32 keySiz
     hdr->flags &= ~1;
 }
 
-struct nupakhdr_s* fn_80008E78(char* name, char** buffer, char** end, s32 alignment, u8* key, s32 keySize)
+struct nupakhdr_s* NuFilePakLoadKey(char* name, char** buffer, char** end, s32 alignment, u8* key, s32 keySize)
 {
     char* limit = *end;
     struct nupakhdr_s* hdr;
@@ -251,7 +251,7 @@ struct nupakhdr_s* fn_80008E78(char* name, char** buffer, char** end, s32 alignm
     s32 error;
     lbl_80407AD8 = 0;
     if (alignment > 0x800) {
-        fn_80009970(lbl_8018E034, 0x9c)(lbl_8018E064);
+        NuDebugMsgProlog(lbl_8018E034, 0x9c)(lbl_8018E064);
         error = 5;
         goto failed;
     }
@@ -262,11 +262,11 @@ struct nupakhdr_s* fn_80008E78(char* name, char** buffer, char** end, s32 alignm
         *buffer = (char*)(aligned & -alignment);
     }
     hdr = (struct nupakhdr_s*)*buffer;
-    size = fn_80005894(name, buffer, &limit);
+    size = NuFileLoadBufferVP(name, buffer, &limit);
     error = 1;
     if (!size) goto failed;
     if (size != hdr->size) {
-        fn_80009970(lbl_8018E034, 0xac)(lbl_8018E094);
+        NuDebugMsgProlog(lbl_8018E034, 0xac)(lbl_8018E094);
         error = 5;
         goto failed;
     }
@@ -276,7 +276,7 @@ struct nupakhdr_s* fn_80008E78(char* name, char** buffer, char** end, s32 alignm
             hdr->checksum = 0;
             do {
                 if (sum != checksum(hdr, size)) {
-                fn_80009970(lbl_8018E034, 0xba)(lbl_8018E0C4);
+                NuDebugMsgProlog(lbl_8018E034, 0xba)(lbl_8018E0C4);
                 error = 3;
                 goto failed;
                 }
@@ -287,13 +287,13 @@ struct nupakhdr_s* fn_80008E78(char* name, char** buffer, char** end, s32 alignm
             sum = hdr->checksum;
             hdr->checksum = 0;
             if (sum != checksum(hdr, size)) {
-                fn_80009970(lbl_8018E034, 0xc5)(lbl_8018E0C4);
+                NuDebugMsgProlog(lbl_8018E034, 0xc5)(lbl_8018E0C4);
                 error = 3;
                 goto failed;
             }
             if (hdr->flags & 1) {
                 if (!key) {
-                    fn_80009970(lbl_8018E034, 0xcc)(lbl_8018E0D4);
+                    NuDebugMsgProlog(lbl_8018E034, 0xcc)(lbl_8018E0D4);
                     error = 6;
                     goto failed;
                 }
@@ -301,14 +301,14 @@ struct nupakhdr_s* fn_80008E78(char* name, char** buffer, char** end, s32 alignm
                 sum = hdr->decodedChecksum;
                 hdr->decodedChecksum = 0;
                 if (sum != checksum(hdr, size)) {
-                    fn_80009970(lbl_8018E034, 0xd5)(lbl_8018E0FC);
+                    NuDebugMsgProlog(lbl_8018E034, 0xd5)(lbl_8018E0FC);
                     error = 6;
                     goto failed;
                 }
             }
             return hdr;
         default:
-            fn_80009970(lbl_8018E034, 0xde)(lbl_8018E10C, hdr->type);
+            NuDebugMsgProlog(lbl_8018E034, 0xde)(lbl_8018E10C, hdr->type);
             error = 4;
             goto failed;
     }

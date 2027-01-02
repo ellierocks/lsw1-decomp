@@ -37,7 +37,7 @@ s32 fn_800472F0(s32);
 s32 fn_80048528(s32);
 extern s32 lbl_80407F34;
 extern s32 lbl_80407F38;
-void (*fn_80009970(s32 *, s32))(s32 *, ...);
+void (*NuDebugMsgProlog(s32 *, s32))(s32 *, ...);
 void fn_80034FD4(s32, f32, f32);
 void fn_80034FD4(s32, f32, f32);
 void fn_80034FD4(s32, f32, f32);
@@ -57,7 +57,7 @@ struct nusound_node_s {
 };
 extern s32 strcmp(const char *, const char *);
 extern u32 lbl_804082D4, lbl_80408310;
-extern void fn_80043128(s32 *);
+extern void NuFadeObjUpdateArray(s32 *);
 extern void fn_800434C8(s32 *);
 extern s32 lbl_8040A4A8;
 extern s32 lbl_8040A4AC;
@@ -105,7 +105,7 @@ void fn_80043484(s32 value)
     for (i = 1; i < 8; i++)
         args[i] = 0;
     args[0] = value;
-    fn_80043128(args);
+    NuFadeObjUpdateArray(args);
 }
 
 void fn_80043F1C(void)
@@ -133,9 +133,9 @@ void fn_80043F9C(void)
 {
 }
 
-s32 (*fn_8000995C(s32 *, s32))();
+s32 (*NuWarningProlog(s32 *, s32))();
 
-/* Pool of asm-only fn_80043128, fn_80043328, fn_800434C8, fn_80043D8C (retail .rodata 0x80193D68..0x80193E34). */
+/* Pool of asm-only NuFadeObjUpdateArray, fn_80043328, fn_800434C8, fn_80043D8C (retail .rodata 0x80193D68..0x80193E34). */
 static const u32 unk_80193D68[4] = { 0x40800000, 0, 0x2D2FEBFF, 0 };
 static const char unk_80193D78[] = "../nu2api.legogc/numath/ngc/VuMath.h";
 static const char unk_80193DA0[] = "VuMtxInitRot NOT fully implemented!";
@@ -159,16 +159,16 @@ void NuSoundSetRequestTable(s32 arg0, s32 arg1) {
     s32 count;
 
     count = arg1;
-    fn_8000995C((s32 *)lbl_80193F2C, 0x9A)((s32 *)"NuSoundSetRequestTable called");
+    NuWarningProlog((s32 *)lbl_80193F2C, 0x9A)((s32 *)"NuSoundSetRequestTable called");
     if ((s32) (count * 0x10) > (s32) lbl_8040A4A8) {
-        fn_80009970((s32 *)lbl_80193F2C, 0x9E)((s32 *)"************************************WARNING***************************************");
-        fn_80009970((s32 *)lbl_80193F2C, 0x9F)((s32 *)"************************************WARNING***************************************");
-        fn_80009970((s32 *)lbl_80193F2C, 0xA0)((s32 *)"************************************WARNING***************************************");
-        fn_80009970((s32 *)lbl_80193F2C, 0xA1)((s32 *)"NuSoundSetRequestTable - tablesize x 16 exceeds max samples passed to NuSoundInitV");
-        fn_80009970((s32 *)lbl_80193F2C, 0xA2)((s32 *)"truncating from %d to %d", count, lbl_8040A4A8 / 16);
-        fn_80009970((s32 *)lbl_80193F2C, 0xA3)((s32 *)"************************************WARNING***************************************");
-        fn_80009970((s32 *)lbl_80193F2C, 0xA4)((s32 *)"************************************WARNING***************************************");
-        fn_80009970((s32 *)lbl_80193F2C, 0xA5)((s32 *)"************************************WARNING***************************************");
+        NuDebugMsgProlog((s32 *)lbl_80193F2C, 0x9E)((s32 *)"************************************WARNING***************************************");
+        NuDebugMsgProlog((s32 *)lbl_80193F2C, 0x9F)((s32 *)"************************************WARNING***************************************");
+        NuDebugMsgProlog((s32 *)lbl_80193F2C, 0xA0)((s32 *)"************************************WARNING***************************************");
+        NuDebugMsgProlog((s32 *)lbl_80193F2C, 0xA1)((s32 *)"NuSoundSetRequestTable - tablesize x 16 exceeds max samples passed to NuSoundInitV");
+        NuDebugMsgProlog((s32 *)lbl_80193F2C, 0xA2)((s32 *)"truncating from %d to %d", count, lbl_8040A4A8 / 16);
+        NuDebugMsgProlog((s32 *)lbl_80193F2C, 0xA3)((s32 *)"************************************WARNING***************************************");
+        NuDebugMsgProlog((s32 *)lbl_80193F2C, 0xA4)((s32 *)"************************************WARNING***************************************");
+        NuDebugMsgProlog((s32 *)lbl_80193F2C, 0xA5)((s32 *)"************************************WARNING***************************************");
         count = lbl_8040A4A8 / 16;
     }
     lbl_8040A4AC = arg0;
@@ -245,7 +245,7 @@ void fn_80044C30(s32 arg0, s32 arg1) {
     }
 }
 
-extern s32 (*fn_80009948(s32 *, s32))(s32 *, ...);
+extern s32 (*NuErrorProlog(s32 *, s32))(s32 *, ...);
 /* Pool of asm-only NuRndrWaterRip, fn_800450C0, fn_80044668 (retail .rodata 0x80194080..0x801940C4). */
 static const char unk_80194080[] = "Aborting load\n";
 static const char unk_80194090[] = "Too many SFX for sort\n";
@@ -268,7 +268,7 @@ s32 fn_80044C78(s32 id) {
     case 3:
         return 1;
     default:
-        return fn_80009948((s32 *)lbl_80193F2C, 0x3b8)((s32 *)"Unknown music state.");
+        return NuErrorProlog((s32 *)lbl_80193F2C, 0x3b8)((s32 *)"Unknown music state.");
     }
 }
 
@@ -398,7 +398,7 @@ void fn_80045000(void)
 
 
 s32 fn_80045004(void) {
-    fn_80009970((s32 *)lbl_80193F2C, 0x3F7)((s32 *)lbl_801940DC);
+    NuDebugMsgProlog((s32 *)lbl_80193F2C, 0x3F7)((s32 *)lbl_801940DC);
     return 1;
 }
 
@@ -447,7 +447,7 @@ struct nusnd_tree_s {
 void fn_800450C0(struct nusnd_tree_s *node)
 {
     if (fn_800385BC() != 0) {
-        fn_80009970((s32 *)lbl_80193F2C, 0xE2)((s32 *)unk_80194080);
+        NuDebugMsgProlog((s32 *)lbl_80193F2C, 0xE2)((s32 *)unk_80194080);
         return;
     }
     if (node->left != NULL) {

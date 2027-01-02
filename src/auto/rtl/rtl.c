@@ -30,26 +30,26 @@ s32 fn_80071D90(s32 a)
 
 extern void* lbl_804087D8;
 extern s32 lbl_804087DC;
-extern u8* fn_80040DE8(void*, s32);
+extern u8* NuLstGetByIdx(void*, s32);
 
 struct RtlVec { u32 x, y, z; };
 
-s32 fn_80071AEC(s32 index, struct RtlVec* value)
+s32 rtlDynamicSetPos(s32 index, struct RtlVec* value)
 {
     struct RtlVec* p;
     if (lbl_804087D8 && index >= 0 && index < lbl_804087DC &&
-        (p = (struct RtlVec*)fn_80040DE8(lbl_804087D8, index)) && value) {
+        (p = (struct RtlVec*)NuLstGetByIdx(lbl_804087D8, index)) && value) {
         *p = *value;
         return 1;
     }
     return 0;
 }
 
-s32 fn_80071B78(s32 index, f32 a, f32 b)
+s32 rtlDynamicSetRadii(s32 index, f32 a, f32 b)
 {
     u8* p;
     if (lbl_804087D8 && index >= 0 && index < lbl_804087DC &&
-        (p = fn_80040DE8(lbl_804087D8, index))) {
+        (p = NuLstGetByIdx(lbl_804087D8, index))) {
         *(f32*)(p + 0x3c) = a;
         if (a > b) *(f32*)(p + 0x40) = a;
         else *(f32*)(p + 0x40) = b;
@@ -58,11 +58,11 @@ s32 fn_80071B78(s32 index, f32 a, f32 b)
     return 0;
 }
 
-s32 fn_80071C04(s32 index, struct RtlVec* a, struct RtlVec* b)
+s32 rtlDynamicSetColours(s32 index, struct RtlVec* a, struct RtlVec* b)
 {
     u8* p;
     if (lbl_804087D8 && index >= 0 && index < lbl_804087DC &&
-        (p = fn_80040DE8(lbl_804087D8, index)) && (a || b)) {
+        (p = NuLstGetByIdx(lbl_804087D8, index)) && (a || b)) {
         if (a) *(struct RtlVec*)(p + 0x24) = *a;
         if (b) *(struct RtlVec*)(p + 0x30) = *b;
         return 1;
@@ -76,7 +76,7 @@ extern s32 lbl_804087CC;
 extern void* memcpy(void*, const void*, ...);
 extern s32 NuFileRead(s32, void*, s32);
 
-f32 fn_8006F28C(void)
+f32 EdFileReadFloat(void)
 {
     f32 value;
     u8* dest = (u8*)&value;
@@ -108,7 +108,7 @@ f32 fn_8006F28C(void)
     return value;
 }
 
-s32 fn_8006F37C(void)
+s32 EdFileReadInt(void)
 {
     s32 value;
     u8* dest = (u8*)&value;
@@ -140,7 +140,7 @@ s32 fn_8006F37C(void)
     return value;
 }
 
-s16 fn_8006F55C(void)
+s16 EdFileReadShort(void)
 {
     s16 value;
     u8* dest = (u8*)&value;
@@ -169,7 +169,7 @@ s16 fn_8006F55C(void)
     return value;
 }
 
-u16 fn_8006F63C(void)
+u16 EdFileReadUnsignedShort(void)
 {
     u16 value;
     u8* dest = (u8*)&value;
@@ -198,7 +198,7 @@ u16 fn_8006F63C(void)
     return value;
 }
 
-s8 fn_8006F71C(void)
+s8 EdFileReadChar(void)
 {
     s8 value;
     u8* dest = (u8*)&value;
@@ -221,7 +221,7 @@ s8 fn_8006F71C(void)
     return value;
 }
 
-void fn_8006F7E8(u8* dest, s32 remaining)
+void EdFileRead(u8* dest, s32 remaining)
 {
     while (remaining > 0) {
         s32 n = 0x1000 - lbl_8040AEF8;
@@ -242,9 +242,9 @@ void fn_8006F7E8(u8* dest, s32 remaining)
 
 extern s32 lbl_804087D0;
 extern s32 fn_800059A0(s32, void*, s32);
-extern s32 fn_80005764(s32);
+extern s32 NuFileClose(s32);
 
-s32 fn_8006F1D8(void)
+s32 EdFileClose(void)
 {
     if (lbl_804087CC != -1) {
         if (lbl_804087D0 && lbl_8040AEF8) {
@@ -256,7 +256,7 @@ s32 fn_8006F1D8(void)
         }
         switch (lbl_804087C8) {
         case 1:
-            fn_80005764(lbl_804087CC);
+            NuFileClose(lbl_804087CC);
             lbl_804087CC = -1;
             lbl_804087C8 = 0;
             return 1;
@@ -271,7 +271,7 @@ extern s32 lbl_80408758;
 extern u32 lbl_802C4EC8[];
 extern void fn_80027694(s32, s32, s32, s32, u32, u32);
 
-void fn_8006EBC4(u8* item, s32 x, s32 y, s32 w, s32 h)
+void eduiDrawDisabled(u8* item, s32 x, s32 y, s32 w, s32 h)
 {
     s32 a, b, c;
     if (*(u32*)(item + 0x10) & 0x40000000) {
@@ -291,15 +291,15 @@ void fn_8006EBC4(u8* item, s32 x, s32 y, s32 w, s32 h)
 
 extern s32 lbl_804087E0;
 extern char lbl_801990A8[], lbl_801990D0[];
-extern void* fn_80040B4C(s32, s32, void*, void*, s32);
-extern void (*fn_80009948(char*, s32))();
+extern void* NuLstCreateBuff(s32, s32, void*, void*, s32);
+extern void (*NuErrorProlog(char*, s32))();
 
-s32 fn_80071E0C(void* arg, s32* data, s32 count)
+s32 rtlInitDynamic(void* arg, s32* data, s32 count)
 {
     s32 local = *data;
-    lbl_804087D8 = fn_80040B4C(count, 0x8c, arg, &local, 0x10);
+    lbl_804087D8 = NuLstCreateBuff(count, 0x8c, arg, &local, 0x10);
     if (!lbl_804087D8)
-        (*fn_80009948(lbl_801990A8, 0x26f))(lbl_801990D0, count);
+        (*NuErrorProlog(lbl_801990A8, 0x26f))(lbl_801990D0, count);
     lbl_804087E0 = 0;
     lbl_804087DC = count;
     return count;
@@ -332,11 +332,11 @@ void fn_800716D4(s32 arg0) {
 
 extern s32 lbl_804087DC;
 
-s32 fn_80071A70(s32 arg0, s8 arg1) {
+s32 rtlDynamicSetType(s32 arg0, s8 arg1) {
     void *temp_r3;
 
     if (((s32) lbl_804087D8 != 0) && (arg0 >= 0) && (arg0 < (s32) lbl_804087DC) && ((u32) (arg1 - 1) <= 7U)) {
-        temp_r3 = fn_80040DE8(lbl_804087D8, arg0);
+        temp_r3 = NuLstGetByIdx(lbl_804087D8, arg0);
         if (temp_r3 != NULL) {
             (*(s8 *)((s8 *)(temp_r3) + (0x58))) = arg1;
             return 1;
@@ -345,7 +345,7 @@ s32 fn_80071A70(s32 arg0, s8 arg1) {
     return 0;
 }
 
-s32 fn_80071CC8(s32 arg0, u32 arg1, s32 *arg2) {
+s32 rtlGetDirection(s32 arg0, u32 arg1, s32 *arg2) {
     if ((arg0 != 0) && (arg2 != NULL)) {
         if (arg1 > 0x80U) {
             return 0;
@@ -369,38 +369,38 @@ s32 fn_8006EB98(void) {
     return var_r3;
 }
 
-void fn_8007042C(void *, s32);
+void rtlResetEx(void *, s32);
 
 void fn_800716B0(void *arg0) {
-    fn_8007042C(arg0, 0);
+    rtlResetEx(arg0, 0);
 }
 
-extern void fn_80040D00(void*);
-void fn_800718FC(s32 id)
+extern void NuLstFree(void*);
+void rtlDynamicFree(s32 id)
 {
     u8* light;
 
     if (lbl_804087D8 && id >= 0 && id < lbl_804087DC) {
-        light = fn_80040DE8(lbl_804087D8, id);
+        light = NuLstGetByIdx(lbl_804087D8, id);
         if (light) {
-            fn_80040D00(light);
+            NuLstFree(light);
             lbl_804087E0 -= 1;
         }
     }
 }
 
-extern void* fn_80040E14(void*, void*);
-s32 fn_80071DA0(void)
+extern void* NuLstGetNext(void*, void*);
+s32 rtlResetDynamic(void)
 {
     void* next;
     void* light;
 
     if (lbl_804087D8) {
-        light = fn_80040E14(lbl_804087D8, NULL);
+        light = NuLstGetNext(lbl_804087D8, NULL);
         if (light) {
             do {
-                next = fn_80040E14(lbl_804087D8, light);
-                fn_80040D00(light);
+                next = NuLstGetNext(lbl_804087D8, light);
+                NuLstFree(light);
                 light = next;
             } while (light);
         }
@@ -409,7 +409,7 @@ s32 fn_80071DA0(void)
     return lbl_804087DC;
 }
 
-s32 fn_80071668(u8* set, s32 id)
+s32 rtlFindByUserId(u8* set, s32 id)
 {
     s32 i;
     if (set) {
@@ -422,7 +422,7 @@ s32 fn_80071668(u8* set, s32 id)
 }
 
 extern f32 lbl_804087FC;
-extern void fn_800712E4(void*, f32);
+extern void rtlProcessLight(void*, f32);
 void fn_80071848(u8* set, f32 dt)
 {
     void* p;
@@ -430,10 +430,10 @@ void fn_80071848(u8* set, f32 dt)
     s32 i;
     lbl_804087FC = dt;
     if (lbl_804087D8) {
-        p = fn_80040E14(lbl_804087D8, 0);
+        p = NuLstGetNext(lbl_804087D8, 0);
         while (p) {
-            fn_800712E4(p, dt);
-            p = fn_80040E14(lbl_804087D8, p);
+            rtlProcessLight(p, dt);
+            p = NuLstGetNext(lbl_804087D8, p);
         }
     }
     if (set) {
@@ -441,7 +441,7 @@ void fn_80071848(u8* set, f32 dt)
         i = 0;
         if (light[0x58]) {
             do {
-                fn_800712E4(light, dt);
+                rtlProcessLight(light, dt);
                 ++i;
                 light += 0x8c;
             } while (i <= 127 && light[0x58]);
@@ -450,7 +450,7 @@ void fn_80071848(u8* set, f32 dt)
 }
 
 extern s32 lbl_804087F4;
-void fn_8007057C(struct rtl_s* light, struct rtldata_s* data, f32 strength)
+void InsertLight(struct rtl_s* light, struct rtldata_s* data, f32 strength)
 {
     s32 i, j;
     if (light->type != 1) {
@@ -481,9 +481,9 @@ void fn_8007057C(struct rtl_s* light, struct rtldata_s* data, f32 strength)
     lbl_804087F4 = 1;
 }
 
-extern void fn_80070690(void*, void*, struct rtldata_s*, f32);
-extern void fn_80070C0C(void*, struct rtldata_s*, void*, void*, s32, f32);
-extern void fn_80071128(struct rtldata_s*);
+extern void rtlCalcLights(void*, void*, struct rtldata_s*, f32);
+extern void rtlApplySetScaleLoop(void*, struct rtldata_s*, void*, void*, s32, f32);
+extern void rtlCalcShadow(struct rtldata_s*);
 extern const f32 lbl_80199898[];
 void fn_80071720(void* set, struct rtldata_s* data, void* pos, void* rot, s32 identity, f32 scale)
 {
@@ -493,12 +493,12 @@ void fn_80071720(void* set, struct rtldata_s* data, void* pos, void* rot, s32 id
     if (!data) {
         p = &local;
         p->field140 = lbl_80199898[0];
-        fn_8007042C(p, 1);
+        rtlResetEx(p, 1);
     } else {
         p = data;
         zero = lbl_80199898[0];
         p->field140 = zero;
-        fn_8007042C(p, 0);
+        rtlResetEx(p, 0);
         if (p->cachedLight && p->cachedLight->uid != p->cachedUid) {
             p->cachedLight = 0;
             p->cachedUid = 0;
@@ -508,16 +508,16 @@ void fn_80071720(void* set, struct rtldata_s* data, void* pos, void* rot, s32 id
     /* Separate passes preserve ProDG's floating-point register lifetimes. */
     do {
         if (lbl_804087D8 && lbl_804087E4)
-            fn_80070C0C(0, p, pos, rot, identity, scale);
+            rtlApplySetScaleLoop(0, p, pos, rot, identity, scale);
     } while (0);
     do {
-        if (set) fn_80070C0C(set, p, pos, rot, identity, scale);
+        if (set) rtlApplySetScaleLoop(set, p, pos, rot, identity, scale);
     } while (0);
-    fn_80070690(pos, rot, p, scale);
-    fn_80071128(p);
+    rtlCalcLights(pos, rot, p, scale);
+    rtlCalcShadow(p);
 }
 
-s32 fn_8006F46C(void)
+s32 EdFileReadUnsignedInt(void)
 {
     s32 value;
     u8* dest = (u8*)&value;
@@ -553,7 +553,7 @@ s32 fn_8006F46C(void)
 extern void* memset(void*, s32, ...);
 extern const f32 lbl_80199134[], lbl_80199138[];
 extern struct nuvec_s lbl_801B0EF0[];
-void fn_8007042C(void* arg, s32 reset)
+void rtlResetEx(void* arg, s32 reset)
 {
     struct rtldata_s* p = arg;
     struct nuvec_s black;
@@ -582,13 +582,13 @@ void fn_8007042C(void* arg, s32 reset)
     }
 }
 
-s32 fn_80071D08(s32 id, s32 enabled)
+s32 rtlDynamicEnable(s32 id, s32 enabled)
 {
     struct rtl_s* p;
     s32 previous;
     u32 oldDisabled;
     if (!lbl_804087D8 || id < 0 || id >= lbl_804087DC ||
-        !(p = (struct rtl_s*)fn_80040DE8(lbl_804087D8, id))) return 0;
+        !(p = (struct rtl_s*)NuLstGetByIdx(lbl_804087D8, id))) return 0;
     previous = p->disabled;
     oldDisabled = previous;
     previous = ~oldDisabled;
@@ -596,15 +596,15 @@ s32 fn_80071D08(s32 id, s32 enabled)
     return previous & 1;
 }
 
-extern void* fn_80040C24(void*);
+extern void* NuLstAllocTail(void*);
 extern const f32 lbl_80199094[], lbl_80199098[], lbl_8019909C[], lbl_801990A0[], lbl_801990A4[];
 extern struct nuvec_s lbl_801B0ECC[];
 extern u16 lbl_80408804;
-s32 fn_8006F8B0(void)
+s32 rtlDynamicAlloc(void)
 {
     struct rtl_s* p;
     if (!lbl_804087D8) return -1;
-    p = fn_80040C24(lbl_804087D8);
+    p = NuLstAllocTail(lbl_804087D8);
     if (p) {
         p->type = 4;
         p->position = lbl_801B0ECC[0];
@@ -658,15 +658,15 @@ static inline s32 rtlFindTemplate(u8* set, s32 id)
     }
     return -1;
 }
-s32 fn_8007195C(u8* set, s32 id)
+s32 rtlDynamicAllocTemplate(u8* set, s32 id)
 {
     u8* source;
     s32 alloc;
     s32 found = rtlFindTemplate(set, id);
     if (found >= 0) {
-        alloc = fn_8006F8B0();
+        alloc = rtlDynamicAlloc();
         if (alloc >= 0) {
-            struct rtl_s* light = (struct rtl_s*)fn_80040DE8(lbl_804087D8, alloc);
+            struct rtl_s* light = (struct rtl_s*)NuLstGetByIdx(lbl_804087D8, alloc);
             source = set + found * 0x8c;
             *light = *(struct rtl_s*)(source + 4);
             return alloc;
@@ -680,7 +680,7 @@ extern struct nuvec_s lbl_801BB46C[];
 extern f32 lbl_804087FC, lbl_80408800;
 extern f32 fn_8000C038(void);
 extern void fn_8000CE8C(struct nuvec_s*, struct nuvec_s*, struct nuvec_s*, f32);
-void fn_80071128(struct rtldata_s* p)
+void rtlCalcShadow(struct rtldata_s* p)
 {
     f32 half, zero, one;
     if (p->cachedLight && lbl_804087FC != lbl_80199154[0] &&
@@ -904,7 +904,7 @@ s32 fn_8006ECF0(struct rtl_menu_s *menu)
             if (selected) {
                 fn_80027A48((ix + 1) << 4, y << 3, (lbl_8040A614 - 1) << 4, (ih - 1) << 3, 0x80FFFFFF, lbl_802C4EC8[0]);
             }
-            fn_8006EBC4((u8 *)item, ix, y, iw, ih);
+            eduiDrawDisabled((u8 *)item, ix, y, iw, ih);
             y += ih;
             item = item->next;
             if (item != NULL) {

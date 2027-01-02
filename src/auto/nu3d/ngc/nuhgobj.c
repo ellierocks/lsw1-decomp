@@ -1,7 +1,7 @@
 #include "types.h"
 
 extern void NuStrCatW(char *dst, char *name, char *fmt, s32 max);
-extern s32 NuFileClose(char *name);
+extern s32 NuFileSize(char *name);
 extern s32 NuFileLoadBuffer(char *name, void *buf, s32 size);
 extern s32 fn_80029EC8(void);
 extern void fn_80011864(void *p);
@@ -41,7 +41,7 @@ void fn_8002A5D8(void)
 struct numtl_s;
 
 extern void NuMemFree(void *p, char *file, s32 line);
-extern void fn_80015E48(void *texanims);
+extern void NuTexAnimRemoveList(void *texanims);
 extern void fn_80015D60(void *texanim);
 extern void fn_80024D44(struct numtl_s *mtl);
 extern void fn_80024C64(struct numtl_s *mtl);
@@ -195,7 +195,7 @@ void fn_8002A5DC(struct nuhgobj_s *hgobj)
     s32 i;
 
     if (hgobj->texanims != NULL) {
-        fn_80015E48(hgobj->texanims);
+        NuTexAnimRemoveList(hgobj->texanims);
     }
     if (hgobj->lists != NULL) {
         for (l = hgobj->lists; l->term != 0xFF; l++) {
@@ -248,7 +248,7 @@ void fn_8002A5DC(struct nuhgobj_s *hgobj)
         NuMemFree(hgobj->tids, lbl_80191AC4, 0x8F);
     }
     if (hgobj->texanims != NULL) {
-        fn_80015E48(hgobj->texanims);
+        NuTexAnimRemoveList(hgobj->texanims);
     }
     for (i = 0; i < hgobj->numtexanims; i++) {
         fn_80015D60(&hgobj->texanims[i]);
@@ -274,16 +274,16 @@ void fn_8002A5DC(struct nuhgobj_s *hgobj)
     NuMemFree(hgobj, lbl_80191AC4, 0xA9);
 }
 
-extern void (*fn_80009948(char *file, s32 line))(char *fmt, ...);
-extern void (*fn_80009970(char *file, s32 line))(char *fmt, ...);
+extern void (*NuErrorProlog(char *file, s32 line))(char *fmt, ...);
+extern void (*NuDebugMsgProlog(char *file, s32 line))(char *fmt, ...);
 extern void *memset(void *p, s32 c, u32 n);
 extern s16 fn_80024F44(void *tex);
 extern void fn_80024D34(void *mtl);
 extern void NuTexSetTextureDirect(void);
 extern void NuTexGetDDS(void);
 extern void *NuTexAnimProgFind(char *name);
-extern void *fn_80015C88(u8 **buf, void *mtl, s16 *tids, void *prog);
-extern void fn_80015DD0(void *texanims);
+extern void *NuTexAnimEnvCreate(u8 **buf, void *mtl, s16 *tids, void *prog);
+extern void NuTexAnimAddList(void *texanims);
 extern void fn_8002963C(void *p, void *mtls, s32 a, s32 b);
 
 extern char lbl_80191B00[];
@@ -328,16 +328,16 @@ struct nuhgobj_s *NuGHGReadEx(char *name, u32 *bufp, u32 *endp)
     if (NuFileLoadBuffer(path, base, 0x7FFFFFFF) > 0) {
         hdr = (struct nughghdr_s *)buf[0];
         if (hdr->version < lbl_80407EB0) {
-            fn_80009948(lbl_80191AC4, 0x3BB)(lbl_80191B04, path);
+            NuErrorProlog(lbl_80191AC4, 0x3BB)(lbl_80191B04, path);
             for (;;) {
             }
         }
         if (hdr->version > lbl_80407EB0) {
-            fn_80009948(lbl_80191AC4, 0x3C0)(lbl_80191B2C);
+            NuErrorProlog(lbl_80191AC4, 0x3C0)(lbl_80191B2C);
             for (;;) {
             }
         }
-        fn_80009970(lbl_80191AC4, 0x3C4)(lbl_80191B60, path);
+        NuDebugMsgProlog(lbl_80191AC4, 0x3C4)(lbl_80191B60, path);
         obj = (struct nuhgobj_s *)((u32)(buf[0] + *(s32 *)buf[0] + 0xF) & ~0xF);
         buf[0] = (u8 *)(obj + 1);
         memset(obj, 0, sizeof(struct nuhgobj_s));
@@ -504,13 +504,13 @@ struct nuhgobj_s *NuGHGReadEx(char *name, u32 *bufp, u32 *endp)
                 ta->p18 += (u32)base;
                 prog = NuTexAnimProgFind(ta->prog);
                 buf[0] = (u8 *)(((u32)buf[0] + 0xF) & ~0xF);
-                ta->anim = fn_80015C88(buf, ta->mtl, ta->tids, prog);
+                ta->anim = NuTexAnimEnvCreate(buf, ta->mtl, ta->tids, prog);
             }
             for (j = 0; j < obj->numtexanims - 1; j++) {
                 obj->texanims[j].next = &obj->texanims[j] + 1;
                 obj->texanims[j + 1].prev = &obj->texanims[j];
             }
-            fn_80015DD0(obj->texanims);
+            NuTexAnimAddList(obj->texanims);
         }
         obj->lists = NULL;
         obj->nlists = 0;
@@ -540,7 +540,7 @@ struct nuhgobj_s *NuGHGReadEx(char *name, u32 *bufp, u32 *endp)
             obj->nlists = j;
         }
         buf[0] = (u8 *)(((u32)buf[0] + 0xF) & ~0xF);
-        fn_80009970(lbl_80191AC4, 0x4DD)(lbl_80191B6C, path, (u32)buf[0] - *bufp);
+        NuDebugMsgProlog(lbl_80191AC4, 0x4DD)(lbl_80191B6C, path, (u32)buf[0] - *bufp);
         *bufp = (u32)buf[0];
         obj->base = base;
         obj->end = (u32)buf[0];
@@ -550,7 +550,7 @@ struct nuhgobj_s *NuGHGReadEx(char *name, u32 *bufp, u32 *endp)
         }
     }
     if (*bufp > end) {
-        fn_80009948(lbl_80191AC4, 0x4F0)(str_NuGHGReadEx_BufferOverflow, *bufp - end);
+        NuErrorProlog(lbl_80191AC4, 0x4F0)(str_NuGHGReadEx_BufferOverflow, *bufp - end);
     }
     return obj;
 }

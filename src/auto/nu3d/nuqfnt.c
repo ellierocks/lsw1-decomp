@@ -100,7 +100,7 @@ extern void NuVecMin(NUVEC*, NUVEC*, NUVEC*);
 extern void NuVecSub(NUVEC*, NUVEC*, NUVEC*);
 extern void NuVecCross(NUVEC*, NUVEC*, NUVEC*);
 extern f32 NuVecNorm(NUVEC*, NUVEC*);
-extern NUFRUSTRUM* NuFrustrumAlloc(s16);
+extern NUFRUSTRUM* NuFrustrumAllocate(s16);
 extern void transposeClipPlanes(NUFRUSTRUM*);
 extern void drawClippedPortal(NUPORTAL*, NUROOM*, NUVEC*, NUVEC*, s32);
 extern NUFRUSTRUM* buildFrustrum(NUVEC*, NUVEC*, s16);
@@ -164,7 +164,7 @@ static const u32 unk_80190A50[19] = {
     0x6D706C65, 0x6D656E74, 0x65642100,
 };
 
-s32 fn_8001FBB0(u32 mode)
+s32 NuQFntSetCoordinateSystem(u32 mode)
 {
     s32 old = lbl_80407CC0;
     lbl_80407CC0 = mode;
@@ -201,7 +201,7 @@ s32 fn_8001FBB0(u32 mode)
     }
     return old;
 }
-void *fn_80009948(const char *, s32);
+void *NuErrorProlog(const char *, s32);
 void fn_8002C9E4(void *, VUFNT *, f32, f32);
 void fn_8002CAC8(void *, VUFNT *, f32, f32, f32);
 void fn_8002CB54(void *, VUFNT *, s32);
@@ -286,7 +286,7 @@ f32 fn_8001FD98(void *a, VUFNT *font, u16 *text, f32 x, f32 y, f32 z, f32 sx, f3
             }
 
             if (wordLen > 0x100) {
-                ((void (*)(const char *, ...))fn_80009948("../nu2api.legogc/nu3d/ngc_obj/../nuqfnt.c", 0x17A))("Wordbuff overflow");
+                ((void (*)(const char *, ...))NuErrorProlog("../nu2api.legogc/nu3d/ngc_obj/../nuqfnt.c", 0x17A))("Wordbuff overflow");
             }
 
             while (*text == 0x20) {
@@ -310,7 +310,7 @@ f32 fn_8001FD98(void *a, VUFNT *font, u16 *text, f32 x, f32 y, f32 z, f32 sx, f3
 line_done:
         do {
             if (wordStart - lineStart > 0x100) {
-                ((void (*)(const char *, ...))fn_80009948("../nu2api.legogc/nu3d/ngc_obj/../nuqfnt.c", 0x192))("Wordbuff overflow");
+                ((void (*)(const char *, ...))NuErrorProlog("../nu2api.legogc/nu3d/ngc_obj/../nuqfnt.c", 0x192))("Wordbuff overflow");
             }
         } while (0);
 
@@ -363,7 +363,7 @@ void fn_800203A4(f32 a)
     lbl_80407CC4 = a;
 }
 
-f32 fn_800203AC(u8* p)
+f32 NuQFntHeight(u8* p)
 {
     return **(f32**)(p + 0x30) * *(f32*)(p + 0x14) * lbl_80407CBC;
 }
@@ -372,7 +372,7 @@ f32 fn_800203AC(u8* p)
 
 
 
-f32 fn_800203C8(VUFNT* font, u16* text)
+f32 NuQFntPrintLen(VUFNT* font, u16* text)
 {
     f32 scale = *font->x_scale;
     f32 width = 0.0f;

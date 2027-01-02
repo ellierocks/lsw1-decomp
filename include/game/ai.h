@@ -30,7 +30,7 @@ struct NUAISCRIPTPROCESS_s {
 struct aisys_rr_script_s;
 struct aisys_rr_sys_s;
 
-struct aisys_rr_script_s *fn_80083754(struct aisys_rr_sys_s *sys, char *name,
+struct aisys_rr_script_s *AIScriptFind(struct aisys_rr_sys_s *sys, char *name,
                                       s32 useDefault, s32 searchLocal, s32 searchGlobal);
 
 #endif

@@ -79,7 +79,7 @@ static const u32 unk_80191630[114] = {
 
 extern s32 fn_8001394C();
 extern void fn_80014214(s32 x, s32 y);
-extern void fn_80013CDC();
+extern void NuFntPrintV();
 
 void fn_80027EA4(s32 x, s32 y, s32 align, char* fmt, ...)
 {
@@ -98,7 +98,7 @@ void fn_80027EA4(s32 x, s32 y, s32 align, char* fmt, ...)
         fn_80014214(x - (w >> 1), y);
         break;
     }
-    fn_80013CDC(fmt, args);
+    NuFntPrintV(fmt, args);
     va_end(args);
 }
 
@@ -137,9 +137,9 @@ extern s32 fn_80024DC8(char* name, VARIPTR* buf, VARIPTR* end);
 extern struct nufont_mtl_s* fn_80024BF0(s32 n);
 extern void fn_80024CD4(struct nufont_mtl_s* mtl);
 extern void NuFileWrite(s32 tid);
-extern void (*fn_80009970(char* file, s32 line))(char* fmt, ...);
+extern void (*NuDebugMsgProlog(char* file, s32 line))(char* fmt, ...);
 
-NUFONT_NGC* fn_80027FAC(char* name, VARIPTR* buf, VARIPTR* end)
+NUFONT_NGC* NuFntLoadPtr(char* name, VARIPTR* buf, VARIPTR* end)
 {
     char path[0x100];
     VARIPTR texend;
@@ -179,7 +179,7 @@ NUFONT_NGC* fn_80027FAC(char* name, VARIPTR* buf, VARIPTR* end)
             NuFileWrite(tid);
         }
     }
-    fn_80009970(lbl_8019167C, 0x214)(lbl_801917D8, name);
+    NuDebugMsgProlog(lbl_8019167C, 0x214)(lbl_801917D8, name);
     *buf = start;
     return NULL;
 }
@@ -198,11 +198,11 @@ void fn_80028138(char* path, s32* arg)
 
     if (lbl_80407E08 == 0 && lbl_80407BE8 == 0) {
         lbl_80407BE8 = 1;
-        lbl_80407E04 = fn_80027FAC(lbl_8019177C, path, &local);
+        lbl_80407E04 = NuFntLoadPtr(lbl_8019177C, path, &local);
         if (lbl_80407E04 == 0) {
-            lbl_80407E04 = fn_80027FAC(lbl_8019178C, path, &local);
+            lbl_80407E04 = NuFntLoadPtr(lbl_8019178C, path, &local);
             if (lbl_80407E04 == 0) {
-                lbl_80407E04 = fn_80027FAC(lbl_801917B4, path, &local);
+                lbl_80407E04 = NuFntLoadPtr(lbl_801917B4, path, &local);
             }
         }
         fn_800140EC(lbl_80407E04);

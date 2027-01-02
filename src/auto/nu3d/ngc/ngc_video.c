@@ -383,7 +383,7 @@ void fn_80035470(s32 *arg0, s32 *arg1)
         lbl_8040A3CC = GXMpal480IntDf;
         break;
     default:
-        fn_80009948("../nu2api.legogc/nu3d/ngc/ngc_obj/../ngc_video.c", 0x124)("Invalid TV format\n");
+        NuErrorProlog("../nu2api.legogc/nu3d/ngc/ngc_obj/../ngc_video.c", 0x124)("Invalid TV format\n");
         break;
     }
     lbl_8040ADEC = 0;
@@ -861,7 +861,7 @@ s32 fn_80037228(void) {
     if (((s32) lbl_8040A3CC == GXPal528IntDf) || ((s32) lbl_8040A3CC == GXPal264Int)) {
         return 0x32;
     }
-    fn_80009948("../nu2api.legogc/nu3d/ngc/ngc_obj/../ngc_video.c", 0x64E)("NgcVideo_GetCurrentRetraceRate: Unsupported video mode");
+    NuErrorProlog("../nu2api.legogc/nu3d/ngc/ngc_obj/../ngc_video.c", 0x64E)("NgcVideo_GetCurrentRetraceRate: Unsupported video mode");
     return 0;
 }
 

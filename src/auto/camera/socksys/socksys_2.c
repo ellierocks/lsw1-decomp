@@ -41,7 +41,7 @@ struct socksys_list_s {
     s32* present;
 };
 
-/* Sock (camera rail) node state; fn_80095558 initialises it and fn_80095630 picks the
+/* Sock (camera rail) node state; ResetAnimPacket initialises it and AnimPlaying picks the
  * sub-record whose id matches. */
 struct socksys_b_s {
     f32 f0;
@@ -65,7 +65,7 @@ struct socksys_b_s {
     s16 s52;
 };
 
-/* 0x14-byte effect records (lbl_80409410->unk1B8): fn_800958F8 spawns record idx. */
+/* 0x14-byte effect records (lbl_80409410->unk1B8): AddGameDebris spawns record idx. */
 struct socksys_fx_item_s {
     s32 id;
     u8 pad4[0x14 - 0x4];
@@ -131,7 +131,7 @@ void fn_80093D84(void *, void *, void *, void *, void *, f32, s32);
 
 void fn_80093D84(void *, void *, void *, void *, void *, f32, s32);
 
-extern void fn_80063E14(s32 *, s32, void *, s32);
+extern void AddFiniteShotDebrisEffect(s32 *, s32, void *, s32);
 
 
 
@@ -152,7 +152,7 @@ struct socksys_speed_s {
     f32 horizontal_speed;
 };
 
-extern void *fn_8008F0C8(u32 *, u32 *, u32);
+extern void *AISysBufferAlloc(u32 *, u32 *, u32);
 
 struct socksys_table_s {
     s32 stride;
@@ -178,7 +178,7 @@ struct socksys_joints_s {
     struct socksys_joint_list_s *list;
 };
 
-extern void fn_80063F80(s32, const struct nuvec_s *, const struct nuvec_s *, s32, s32, s32);
+extern void AddVariableShotDebrisEffectMtx3(s32, const struct nuvec_s *, const struct nuvec_s *, s32, s32, s32);
 
 struct socksys_anim_range_s {
     u8 unknown00[0xc];
@@ -351,7 +351,7 @@ struct socksys_pair_s {
 
 extern struct socksys_pair_s lbl_8040AF44;
 
-f32 fn_80097948(struct socksys_rails_s *system, struct nuvec_s *pos,
+f32 BestSockPosition(struct socksys_rails_s *system, struct nuvec_s *pos,
                 struct socksys_position_s *entry, s32 rail, s32 segment);
 
 static inline void socksys_segment_endpoints(struct socksys_rail_s *rail,
@@ -373,7 +373,7 @@ s32 fn_800055EC(s32);
 
 s32 fn_80038628(s32, s32 *, s32 *, s32);
 
-void Menu_InitDefinitions(void);
+void InitGame(void);
 
 s32 fn_8011A83C(s32 *, char ***);
 
@@ -381,13 +381,13 @@ s32 NuInitHardware();
 
 s32 NuCameraCreate(void);
 
-void fn_800D9784(void);
+void InitPanel(void);
 
-void fn_8009E174(void);
+void InitPauseRender(void);
 
-void fn_8011E864(void);
+void InitCutSceneSystem(void);
 
-void fn_8011EB70(void *);
+void DestroyCutScenes(void *);
 
 s32 fn_80027348(void);
 
@@ -436,77 +436,77 @@ void fn_80094F90(s32 a);
 
 s32 fn_80094F98(void);
 
-void fn_80094FA0(struct socksys_speed_s *object);
+void APIObjectVelocities(struct socksys_speed_s *object);
 
-struct socksys_table_s *fn_80095038(s32 stride, u32 *current, u32 *end);
+struct socksys_table_s *APIObjectSysInit(s32 stride, u32 *current, u32 *end);
 
-struct relation_object *fn_800950D0(struct relation_pool *pool);
+struct relation_object *APIObjectCreate(struct relation_pool *pool);
 
-void fn_80095128(struct relation_pool* pool, struct relation_object* object);
+void APIObjectDestroy(struct relation_pool* pool, struct relation_object* object);
 
-void fn_800951FC(void *arg0);
+void APIObjectDestroyAll(void *arg0);
 
 void fn_80095234(struct socksys_anim_state_s *state);
 
-s32 fn_800952D8(s32 idx);
+s32 APICharacterLoaded(s32 idx);
 
 s16 FindAnimIX(struct socksys_named_anims_s *list, const char *name);
 
-s32 fn_8009536C(struct socksys_joints_s *object, s16 *out, u32 selection);
+s32 MakeLayerList(struct socksys_joints_s *object, s16 *out, u32 selection);
 
-void fn_800953D4(struct socksys_pois_s *object, struct numtx_s *basis, struct numtx_s *joints, struct nuvec_s *positions, struct numtx_s *matrices);
+void StoreLocatorCoordinates(struct socksys_pois_s *object, struct numtx_s *basis, struct numtx_s *joints, struct nuvec_s *positions, struct numtx_s *matrices);
 
-f32 fn_80095510(struct socksys_anim_ranges_s *list, s32 first, s32 second);
+f32 BlendTimeBetweenAnims(struct socksys_anim_ranges_s *list, s32 first, s32 second);
 
-void fn_80095558(struct socksys_b_s *o, s32 id);
+void ResetAnimPacket(struct socksys_b_s *o, s32 id);
 
-void fn_800955A8(struct socksys_list_s* list, struct socksys_anim_s* anim);
+void SetAnimTimeRandom(struct socksys_list_s* list, struct socksys_anim_s* anim);
 
-struct socksys_b_s *fn_80095630(struct socksys_b_s *o, s32 id, s32 a, s32 b);
+struct socksys_b_s *AnimPlaying(struct socksys_b_s *o, s32 id, s32 a, s32 b);
 
-f32 fn_80095688(struct socksys_list_s* l, s32 idx);
+f32 AnimSpeed(struct socksys_list_s* l, s32 idx);
 
-s16 fn_800956C0(struct socksys_b_s* o);
+s16 CurrentAnim(struct socksys_b_s* o);
 
-f32 fn_800956DC(struct socksys_list_s *list, s32 item, s32 component);
+f32 AnimListFrame(struct socksys_list_s *list, s32 item, s32 component);
 
-f32* fn_80095724(struct socksys_list_s* l, s32 idx);
+f32* AnimListFrameArray(struct socksys_list_s* l, s32 idx);
 
 s32 ParticlesPerFrame(f32 rate, f32 time);
 
-s32 fn_800957E0(f32 rate, f32 time);
+s32 ParticlesPerSecond(f32 rate, f32 time);
 
 void fn_80095874(s32 a);
 
 s32 FindGameDebris(void *arg0, s32 arg1);
 
-s32 fn_800958F8(struct socksys_fx_s *l, s32 idx, void *pos);
+s32 AddGameDebris(struct socksys_fx_s *l, s32 idx, void *pos);
 
-s32 fn_8009595C(struct socksys_fx_s *effects, s32 index, f32 x, f32 y, f32 z);
+s32 AddGameDebrisXYZ(struct socksys_fx_s *effects, s32 index, f32 x, f32 y, f32 z);
 
-s32 fn_800959D4(struct socksys_fx_s *effects, s32 index, void *position, s32 count, s32 a, s32 b);
+s32 AddGameDebrisRot(struct socksys_fx_s *effects, s32 index, void *position, s32 count, s32 a, s32 b);
 
-s32 fn_80095A44(struct socksys_fx_s *effects, s32 index, const struct nuvec_s *position, s32 count, const struct nuvec_s *direction);
+s32 AddGameDebrisMom(struct socksys_fx_s *effects, s32 index, const struct nuvec_s *position, s32 count, const struct nuvec_s *direction);
 
-s32 fn_80095AF8(struct socksys_id_s *entries, s32 id, s32 *out);
+s32 InModelList(struct socksys_id_s *entries, s32 id, s32 *out);
 
 void fn_80095B58(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4, f32 farg0);
 
 void fn_80095B7C(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4, f32 farg0);
 
-void fn_8009758C(struct socksys_rails_s *system, struct socksys_position_s *position);
+void FillSockPosition(struct socksys_rails_s *system, struct socksys_position_s *position);
 
-void fn_80098190(struct socksys_rails_s *system, struct nuvec_s *pos, s32 rail, s32 segment, struct socksys_position_s *out);
+void ComplexSockPosition(struct socksys_rails_s *system, struct nuvec_s *pos, s32 rail, s32 segment, struct socksys_position_s *out);
 
 void MoveSockPosition(struct socksys_rails_s *system, const struct socksys_position_s *source, f32 distance, struct socksys_position_s *position);
 
-void fn_80098B70(struct socksys_rails_s *system, struct socksys_position_s *position, s32 rail_id, s32 segment, f32 fraction);
+void SetSockPostion(struct socksys_rails_s *system, struct socksys_position_s *position, s32 rail_id, s32 segment, f32 fraction);
 
-void fn_8009CAB4(s32 arg0, s32 arg1);
+void SetSockBit(s32 arg0, s32 arg1);
 
-s32 fn_8009CAEC(const struct socksys_rail_s *rail, s32 index);
+s32 SockBitSet(const struct socksys_rail_s *rail, s32 index);
 
-f32 fn_8009CB2C(s32 *arg0, void *arg1);
+f32 MidDistanceFromSockStart(s32 *arg0, void *arg1);
 
 void fn_8009CB88(s32 *arg0, s32 arg1);
 
@@ -567,7 +567,7 @@ extern f32 fn_800215F0(void *);
 
 
 
-f32 fn_80093428(struct socksys_model_full_s *model, struct socksys_b_s *state, s32 anim_idx,
+f32 UpdateAnimTimer(struct socksys_model_full_s *model, struct socksys_b_s *state, s32 anim_idx,
                 f32 time, f32 dt, f32 speed, f32 rev_scale,
                 s32 set_flags, u8 *reverse, s32 allow_reverse)
 {
@@ -654,7 +654,7 @@ f32 fn_80093428(struct socksys_model_full_s *model, struct socksys_b_s *state, s
     return time;
 }
 
-/* Pool of asm-only fn_80093654 (retail .rodata 0x8019DF84..0x8019DF90). */
+/* Pool of asm-only UpdateAnimPacket (retail .rodata 0x8019DF84..0x8019DF90). */
 static const u32 unk_8019DF84[3] = { 0, 0x3F800000, 0x3F000000 };
 
 void fn_80093D84(void *destination, void *motion, void *position, void *unused,
@@ -720,10 +720,10 @@ s32 fn_80094F98(void)
     return lbl_80408DE4;
 }
 
-/* Pool of asm-only fn_80093F68, fn_800944CC (retail .rodata 0x8019DF98..0x8019DFA8). */
+/* Pool of asm-only BlendRootFn, APIDrawCharacterModel (retail .rodata 0x8019DF98..0x8019DFA8). */
 static const u32 unk_8019DF98[4] = { 0, 0x7F7FFFFF, 0x2D2FEBFF, 0 };
 
-void fn_80094FA0(struct socksys_speed_s *object)
+void APIObjectVelocities(struct socksys_speed_s *object)
 {
     f32 horizontal_sq;
     f32 zero = 0.0f;
@@ -748,15 +748,15 @@ void fn_80094FA0(struct socksys_speed_s *object)
     object->speed = speed;
 }
 
-struct socksys_table_s *fn_80095038(s32 stride, u32 *current, u32 *end)
+struct socksys_table_s *APIObjectSysInit(s32 stride, u32 *current, u32 *end)
 {
-    struct socksys_table_s *table = fn_8008F0C8(current, end, sizeof(*table));
+    struct socksys_table_s *table = AISysBufferAlloc(current, end, sizeof(*table));
 
     if (table != NULL) {
         ((void *(*)())memset)(table, 0, sizeof(*table));
         if (stride != 0) {
             u32 size = stride << 6;
-            if ((table->items = fn_8008F0C8(current, end, size)) != NULL) {
+            if ((table->items = AISysBufferAlloc(current, end, size)) != NULL) {
                 table->stride = stride;
                 memset((s32)table->items, 0, size);
             }
@@ -765,7 +765,7 @@ struct socksys_table_s *fn_80095038(s32 stride, u32 *current, u32 *end)
     return table;
 }
 
-struct relation_object *fn_800950D0(struct relation_pool *pool)
+struct relation_object *APIObjectCreate(struct relation_pool *pool)
 {
     struct relation_object *object;
     u32 index;
@@ -785,7 +785,7 @@ struct relation_object *fn_800950D0(struct relation_pool *pool)
     return NULL;
 }
 
-void fn_80095128(struct relation_pool* pool, struct relation_object* object)
+void APIObjectDestroy(struct relation_pool* pool, struct relation_object* object)
 {
     u64* masks;
     struct relation_object* p;
@@ -807,7 +807,7 @@ void fn_80095128(struct relation_pool* pool, struct relation_object* object)
     }
 }
 
-void fn_800951FC(void *arg0) {
+void APIObjectDestroyAll(void *arg0) {
     if (arg0 != NULL) {
         memset((*(s32 *)((s8 *)(arg0) + (4))), 0, (*(s32 *)((s8 *)(arg0) + (0))) << 6);
     }
@@ -828,7 +828,7 @@ void fn_80095234(struct socksys_anim_state_s *state)
     ((void *(*)())memset)(state->unknown14, 0, sizeof(state->unknown14));
 }
 
-s32 fn_800952D8(s32 idx)
+s32 APICharacterLoaded(s32 idx)
 {
     if (lbl_80408DF0->ids[idx] != -1) {
         return 1;
@@ -852,7 +852,7 @@ s16 FindAnimIX(struct socksys_named_anims_s *list, const char *name)
     return -1;
 }
 
-s32 fn_8009536C(struct socksys_joints_s *object, s16 *out, u32 selection)
+s32 MakeLayerList(struct socksys_joints_s *object, s16 *out, u32 selection)
 {
     s32 count;
     u32 bit;
@@ -873,7 +873,7 @@ s32 fn_8009536C(struct socksys_joints_s *object, s16 *out, u32 selection)
     return count;
 }
 
-void fn_800953D4(struct socksys_pois_s *object, struct numtx_s *basis, struct numtx_s *joints,
+void StoreLocatorCoordinates(struct socksys_pois_s *object, struct numtx_s *basis, struct numtx_s *joints,
                  struct nuvec_s *positions, struct numtx_s *matrices)
 {
     struct numtx_s matrix;
@@ -894,7 +894,7 @@ void fn_800953D4(struct socksys_pois_s *object, struct numtx_s *basis, struct nu
     }
 }
 
-f32 fn_80095510(struct socksys_anim_ranges_s *list, s32 first, s32 second)
+f32 BlendTimeBetweenAnims(struct socksys_anim_ranges_s *list, s32 first, s32 second)
 {
     struct socksys_anim_range_s *a = list->ranges[first];
     struct socksys_anim_range_s *b;
@@ -915,7 +915,7 @@ missing:
     return duration;
 }
 
-void fn_80095558(struct socksys_b_s *o, s32 id) {
+void ResetAnimPacket(struct socksys_b_s *o, s32 id) {
     f32 z;
     if (o != NULL) {
         z = 1.0f;
@@ -934,7 +934,7 @@ void fn_80095558(struct socksys_b_s *o, s32 id) {
     }
 }
 
-void fn_800955A8(struct socksys_list_s* list, struct socksys_anim_s* anim)
+void SetAnimTimeRandom(struct socksys_list_s* list, struct socksys_anim_s* anim)
 {
     f32 time;
     if (list != NULL && anim != NULL && list->present[anim->index] != 0) {
@@ -944,7 +944,7 @@ void fn_800955A8(struct socksys_list_s* list, struct socksys_anim_s* anim)
     }
 }
 
-struct socksys_b_s *fn_80095630(struct socksys_b_s *o, s32 id, s32 a, s32 b) {
+struct socksys_b_s *AnimPlaying(struct socksys_b_s *o, s32 id, s32 a, s32 b) {
     if (o->flag != 0) {
         if (a != 0 && o->s40 == id) {
             return (struct socksys_b_s *)&o->f14;
@@ -958,7 +958,7 @@ struct socksys_b_s *fn_80095630(struct socksys_b_s *o, s32 id, s32 a, s32 b) {
     return NULL;
 }
 
-f32 fn_80095688(struct socksys_list_s* l, s32 idx)
+f32 AnimSpeed(struct socksys_list_s* l, s32 idx)
 {
     if (idx != -1 && l->present[idx] != 0) {
         return l->items[idx]->f20;
@@ -966,7 +966,7 @@ f32 fn_80095688(struct socksys_list_s* l, s32 idx)
     return 0.0f;
 }
 
-s16 fn_800956C0(struct socksys_b_s* o)
+s16 CurrentAnim(struct socksys_b_s* o)
 {
     if (o->flag != 0) {
         return o->s40;
@@ -974,7 +974,7 @@ s16 fn_800956C0(struct socksys_b_s* o)
     return o->s42;
 }
 
-f32 fn_800956DC(struct socksys_list_s *list, s32 item, s32 component)
+f32 AnimListFrame(struct socksys_list_s *list, s32 item, s32 component)
 {
     if (list->present[item] != 0 && component >= 0 && component < 4) {
         return list->items[item]->values[component];
@@ -982,7 +982,7 @@ f32 fn_800956DC(struct socksys_list_s *list, s32 item, s32 component)
     return 0.0f;
 }
 
-f32* fn_80095724(struct socksys_list_s* l, s32 idx)
+f32* AnimListFrameArray(struct socksys_list_s* l, s32 idx)
 {
     if (l->present[idx] != 0) {
         return &l->items[idx]->values[0];
@@ -1008,7 +1008,7 @@ s32 ParticlesPerFrame(f32 rate, f32 time)
     return count;
 }
 
-s32 fn_800957E0(f32 rate, f32 time)
+s32 ParticlesPerSecond(f32 rate, f32 time)
 {
     s32 scaled = (s32)(((rate / 6.0e+01f) * 65536.0f) * (time * 6.0e+01f));
     s32 count = 0;
@@ -1048,18 +1048,18 @@ block_5:
     return -1;
 }
 
-s32 fn_800958F8(struct socksys_fx_s *l, s32 idx, void *pos) {
+s32 AddGameDebris(struct socksys_fx_s *l, s32 idx, void *pos) {
     s32 sp8;
 
     if (idx >= 0 && idx < l->count && l->items[idx].id != -1) {
         sp8 = -1;
-        fn_80063E14(&sp8, l->items[idx].id, pos, 1);
+        AddFiniteShotDebrisEffect(&sp8, l->items[idx].id, pos, 1);
         return 1;
     }
     return 0;
 }
 
-s32 fn_8009595C(struct socksys_fx_s *effects, s32 index, f32 x, f32 y, f32 z)
+s32 AddGameDebrisXYZ(struct socksys_fx_s *effects, s32 index, f32 x, f32 y, f32 z)
 {
     struct nuvec_s pos;
     s32 handle;
@@ -1069,13 +1069,13 @@ s32 fn_8009595C(struct socksys_fx_s *effects, s32 index, f32 x, f32 y, f32 z)
         pos.y = y;
         pos.z = z;
         handle = -1;
-        fn_80063E14(&handle, effects->items[index].id, &pos, 1);
+        AddFiniteShotDebrisEffect(&handle, effects->items[index].id, &pos, 1);
         return 1;
     }
     return 0;
 }
 
-s32 fn_800959D4(struct socksys_fx_s *effects, s32 index, void *position, s32 count, s32 a, s32 b)
+s32 AddGameDebrisRot(struct socksys_fx_s *effects, s32 index, void *position, s32 count, s32 a, s32 b)
 {
     s32 id;
 
@@ -1086,7 +1086,7 @@ s32 fn_800959D4(struct socksys_fx_s *effects, s32 index, void *position, s32 cou
     return 0;
 }
 
-s32 fn_80095A44(struct socksys_fx_s *effects, s32 index, const struct nuvec_s *position, s32 count,
+s32 AddGameDebrisMom(struct socksys_fx_s *effects, s32 index, const struct nuvec_s *position, s32 count,
                 const struct nuvec_s *direction)
 {
     struct nuvec_s zero;
@@ -1097,13 +1097,13 @@ s32 fn_80095A44(struct socksys_fx_s *effects, s32 index, const struct nuvec_s *p
         if (direction == NULL) {
             direction = zero_direction;
         }
-        fn_80063F80(effects->items[index].id, position, direction, count, 0, 0);
+        AddVariableShotDebrisEffectMtx3(effects->items[index].id, position, direction, count, 0, 0);
         return 1;
     }
     return 0;
 }
 
-s32 fn_80095AF8(struct socksys_id_s *entries, s32 id, s32 *out)
+s32 InModelList(struct socksys_id_s *entries, s32 id, s32 *out)
 {
     if (entries != NULL) {
         s32 index = 0;
