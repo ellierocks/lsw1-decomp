@@ -381,31 +381,6 @@ function = "fn_8002C644"
 reason = "Best 122/232 (nustream, NONMATCHING candidate in source), up from the archived 107/232. A for(;;) loop that exits with return (not break/while) stops GCC's loop rotation and hoists the constants like retail. Remaining: retail keeps mode != 0 in cr4 (mr. r27,r5 / mcrf), recompares c == ' ' where mine reuses cr7, reloads 16.0f into f9 inside the loop, and FPR numbering differs. variant_search (6.5k variants), digit-first/local-flag/c-0x30<10/re-read-space variants and a 180 s permuter burst (best: hoisted z local, 86/232 strict) found nothing better. Next: give mode a lifetime that spans the calls (e.g. a copy used after the draw calls) so GCC keeps the test in a CR field; split the y*16 terms so one 16.0f load sits inside the loop."
 candidates = 6500
 
-[[parked]]
-function = "NuSpecialFind"
-reason = "retried: Best 100/101 (score [1, 2, 0, -100, 0], candidate in source, 115 distinct compiled bodies logged in this retry). Display-miss stores emit 4,8,0 instead of retail 8,0,4. Writing scene, special, display in both tails gives two separate 8,0,4 sequences in the ProDG sched2 dump, but final assembly shares the miss path (87 instructions, 82/101 exact). Aggregate clears, typed zero locals, volatile stores and empty barriers did not improve it. Next: trace the post-sched2 jump pass to identify the first shared suffix, then test an inline handle-clear helper with a distinct return-value lifetime at one call site."
-candidates = 119
-
-[[parked]]
-function = "NuAnimCurveCalcVal2"
-reason = "Best 85/105 (nuanim, PR 166, 29 distinct candidates); first 79 instructions match. Next: compare Hermite value/time live ranges and FMA scheduling."
-candidates = 29
-
-[[parked]]
-function = "NuAnimCurve2CalcValEx"
-reason = "Best 340/449 (nuanim, PR 166, 54 distinct candidates). Extra f31 save gives a 0x30 rather than 0x28 frame; diagnostic tails merge. Next: isolate polynomial temporaries from the shared return lifetime."
-candidates = 54
-
-[[parked]]
-function = "NuAnimCurve2SetApplyBlendToJoint2TransLoc"
-reason = "Best 441/605 (nuanim, PR 166, 579 distinct candidates), correct 0x130 frame. A speculative volatile inverse reached 449/605 and was rejected. Next: compare indexed second-output addressing and result/next-type load lifetime before saved-register tuning."
-candidates = 579
-
-[[parked]]
-function = "NuAnimCurve2SetApplyToJointTransLoc"
-reason = "Best 350/430 (nuanim, PR 166, 107 distinct candidates), correct 0xA0 frame and 430 instructions. Flags/joint saved registers differ. Next: recover the next-type load across the previous result store and the zero-store order."
-candidates = 107
-
 
 [[parked]]
 function = "fn_80026710"
@@ -413,48 +388,13 @@ reason = "Best 398/511 (nurndr, local typed draft, 114 distinct compiled candida
 candidates = 203
 
 [[parked]]
-function = "AIScriptInitConditions"
-reason = "Best 128/149 exact instructions (145 emitted, 63 distinct compiled candidates in this run). In both script loops the draft emits two instructions to form and pass each state and condition list address. Retail uses addi via r0 and copies it into r3 and a saved register. Next: use ProDG RTL to recover the first/next list accessor boundary that retains separate call-argument and loop lifetimes."
-candidates = 66
-
-[[parked]]
-function = "EvalModelAnim"
-reason = "Best 217/293. The layer-list entry guard and loop compare differ, and the draft emits extra animation availability checks. Recover the layer-count comparison and the inline helper that reuses the blend flag and table pointers."
-candidates = 107
-
-[[parked]]
-function = "UpdateAnimPacket"
-reason = "Best 308/460. The packet update spills an extra floating-point value and omits the saved condition field despite the recovered timer argument types. Recover the step value's live range across the timer calls and the packet null-test condition reused by later branches."
-candidates = 32
-
-[[parked]]
-function = "BlendRootFn"
-reason = "Best 322/345. The root-history copy and the zero and Y-coordinate stores interleave differently in the first two branches. Recover the temporary that carries either zero or the input Y coordinate while the saved position is updated."
-candidates = 80
-
-[[parked]]
-function = "APIDrawCharacterModel"
-reason = "Best 302/689. The draft allocates 0x128 bytes of stack against the retail 0x168 and passes different root-motion callback arguments. Map stack addresses through the root-motion and locator calls to recover the matrix and callback context declarations."
-candidates = 41
-
-[[parked]]
 function = "fn_80095BA0"
 reason = "Best 298/453. The 32-rail parser emits a 0x148-byte frame against the retail 0x140 and orders the buffer cursor check differently. Recover the lifetimes of the name buffer and the inlined corner-spline bounds helpers, then start with the cursor allocation block."
 candidates = 62
 
 [[parked]]
-function = "SockRailAngles"
-reason = "Best 190/348. The three samples and pitch and yaw arrays land at the expected offsets, but the draft saves an extra register and schedules a different endpoint block. Recover the shared first-and-last endpoint block and compare the vector-copy form after the spline null test."
-candidates = 30
-
-[[parked]]
-function = "SockSysGenerateData"
-reason = "Best 578/858. The segment generator allocates 0x58 bytes of stack against the retail 0x60, and the rail rotation cursor and plane calculations differ. Map the temporary vector passed to the plane helpers and type the buffer cursor and 0x80-byte segment record."
-candidates = 66
-
-[[parked]]
 function = "BestSockPosition"
-reason = "Best 266/530. The result rail byte is initialized too early, and the segment-search and projection blocks differ. Type the position and rail bounds at entry, then recover the signed bidirectional search indices."
+reason = "Verified, strict-only: 99.99% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 37
 
 [[parked]]
@@ -467,7 +407,7 @@ reason = "Score N/A (0 executable instructions): 20 zero alignment bytes after _
 
 [[parked]]
 function = "NuDatFileOpen"
-reason = "Best 125/157; register allocation and a retained index copy instead of retail byte offset. Tried typed table, retry-loop shape, byte-offset accessor and 180 variants. Next: use an inline handle allocator with the byte-offset lifetime spanning seek."
+reason = "Verified, strict-only: 99.43% in objdiff, all instructions match; the strings of nufile are named symbols of another unit here. Next: give nufile_1 its range of .rodata."
 candidates = 180
 
 [[parked]]
@@ -477,12 +417,7 @@ candidates = 180
 
 [[parked]]
 function = "NuFileOpen"
-reason = "Best 191/243; four instructions missing and different slot index allocation after lookup. Tried typed device lookup, archive-return lifetime/memorycard branch rewrite, 180 variants. Next: recover original slot initialization and inline asynchronous status helpers."
-candidates = 180
-
-[[parked]]
-function = "NuFilePakLoadKey"
-reason = "Best 151/204; compiler merges error blocks duplicated in retail; checksum/decrypt scheduling differs. Tried typed pak draft, checksum/decrypt helpers and 180 variants. Next: separate version-specific checksum validation helpers and error exits."
+reason = "Verified, strict-only: 99.61% in objdiff, all instructions match; the strings of nufile are named symbols of another unit here. Next: give nufile_1 its range of .rodata."
 candidates = 180
 
 [[parked]]
@@ -492,7 +427,7 @@ candidates = 180
 
 [[parked]]
 function = "NuDatOpenEx"
-reason = "Best 235/358; one instruction missing; retail saves r19 and retains a stack name pointer and parsing cursor. Tried typed draft, allocator prototype and parse/store ordering fixes, pointer-walk parsing and 180 variants. Next: recover allocation/name and file-tree parsing inline helpers."
+reason = "Verified, strict-only: 99.55% in objdiff, all instructions match; the strings of nufile are named symbols of another unit here. Next: give nufile_1 its range of .rodata."
 candidates = 180
 
 [[parked]]
@@ -506,34 +441,14 @@ reason = "best 13/21 (fn_80044F28(pad, (s32)(strength * k), c, c, strength)); re
 candidates = 1
 
 [[parked]]
-function = "DrawMenuEntryEx"
-reason = "best 113/120 (menu line draw, u32 alpha clamp, Text3DEx2 with floats-first prototype from the JP PC push order, s = sx copy in both call blocks); left: the anchor fmadds register pair (x leg uses f13/f0 swapped) and li r0,0 scheduled before the lbl_8019B10C load; next: a nuvec anchor offset helper or the PC body's x/y temporaries, then a permuter burst focused on the tail"
-candidates = 4
-
-[[parked]]
 function = "HitWallSpline"
-reason = "best 281/467: three vector locals recover the frame, but constant hoisting and condition layout differ; next: type the 16-byte endpoints and keep separately computed XZ distances around the normalizer"
+reason = "Verified, strict-only: 99.98% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 52
 
 [[parked]]
 function = "NewCast"
-reason = "best 321/811: typed batch traversal and four local vector copies recover the frame, but branch duplication and constant lifetimes differ; next: recover the inlined signed edge tests and preserve their shared floor and ceiling record paths"
+reason = "Verified, strict-only: 99.96% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 153
-
-[[parked]]
-function = "CheckCylinder"
-reason = "best 346/583: typed vertex and vector accesses recover the divide and cross-product calls, but the extra saved FPR and branch targets differ; next: reconstruct the two inlined rotation blocks with matching temporary lifetimes"
-candidates = 67
-
-[[parked]]
-function = "Debris"
-reason = "best 98/121: typed list walks and cleanup recover the instruction count, but the second loop hoists the float load and has different cursor and entry registers; next: keep separate cursor lifetimes and delay the threshold load until the guarded comparison."
-candidates = 41
-
-[[parked]]
-function = "DebrisProcessTriggers"
-reason = "best 55/74: typed slot walk and reset arithmetic match, but the byte-state switch collapses cases 0 and 1 into a range and schedules the marker stores differently; next: recover the case-label layout and one shared indexed state-table base."
-candidates = 64
 
 [[parked]]
 function = "fn_8005A470"
@@ -546,21 +461,11 @@ function = "fn_80008A60"
 reason = "42/54 exact (53 emitted): typed initializer, direct/common returns, integer footer addresses and inline block initialization do not reproduce the duplicate high-bit constant and r29 save. Next: model separate in-use/size setter helpers with signed and unsigned enum values; GC header is 12 bytes plus a variable footer."
 candidates = 0
 
-[[parked]]
-function = "NuHeapAllocAlignedNamed"
-reason = "65/104 exact: typed allocator, signed request, early error/search loop and grouped split arithmetic retain different register lifetimes and alignment arithmetic. Next: reconstruct the split-block helper with size/allocated/remainder out parameters; OpenSaga NuHeapAllocAlignedNamed is a semantic lead only."
-candidates = 1
-
-[[parked]]
-function = "NuPPLoadBuffer"
-reason = "167/195 exact in local timing-register variant: typed header, JP-guided common return and grouped overlap placement still differ in byteswap scheduling and pointer/register association. Retail passes an undefined r21 timing value; retained defined scaffold is 158/195. Next: recover the timing macro and two inline swap/cursor helper lifetimes before retaining that variant."
-candidates = 2
-
 
 
 [[parked]]
 function = "EdFileOpen"
-reason = "Best 39/71 (rtl, PR 136); SDA address formation, outer mode switch and shared failure block differ. Next: Recover the two address-taken small-data object types and reproduce the switch tree."
+reason = "Verified, strict-only: 99.93% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 6
 
 [[parked]]
@@ -572,31 +477,6 @@ candidates = 1
 function = "fn_800701F8"
 reason = "Best 98/141 (rtl, PR 136); Migration pointer induction and UID-loop aliasing differ. Next: Typed draft improves on sweep's 68/141; next use legacy/current set views with independent source/destination induction."
 candidates = 12
-
-[[parked]]
-function = "rtlCalcLights"
-reason = "Best 90/351 (rtl, PR 136); Guessed light/data temporaries and frame differ. Next: Replace raw pointer strides with the verified layouts before scheduling work."
-candidates = 26
-
-[[parked]]
-function = "rtlApplySetScaleLoop"
-reason = "Best 140/327 (rtl, PR 136); Dynamic/static traversal and branch flags differ. Next: Rebuild the inline get-next helper with stride `0x8c` and derive restriction flags from GC."
-candidates = 10
-
-[[parked]]
-function = "rtlProcessLight"
-reason = "Best 133/225 (rtl, PR 136); Clamp CR7/CR0 comparisons, unordered paths and vector scheduling differ. Next: Expand the lower/upper clamp control flow before register search."
-candidates = 6
-
-[[parked]]
-function = "NuFadeObjInit"
-reason = "Best 25/54 (nusound3, PR 137); record access widths, strides and call arguments still guessed. Next: type the 0x40-byte records and check the inner voice-release calls against GC."
-candidates = 6
-
-[[parked]]
-function = "NuFadeObjUpdateArray"
-reason = "Best 80/128 (nusound3, PR 137); register allocation and scaled pointer induction differ. Next: replace m2c word-pointer walks with typed 0x40-byte records and compare the 8-entry request scan."
-candidates = 9
 
 [[parked]]
 function = "fn_80043328"
@@ -764,25 +644,15 @@ reason = "Strict VERIFIED 204/204 (newlib; docs/sn_runtime.md); objdiff remains 
 
 
 [[parked]]
-function = "NuFntPrintChar"
-reason = "Best 90/109, score [1,24,2,-90,0] (glyph draw; NONMATCHING draft in src/auto/nu3d/nutexanm.c). The target loads colour word 0 of lbl_801B14D8 with lwz+clrlwi while the other three use lbz, and it keeps a copy of the font pointer in r27 across the call. A 180 s permuter burst (best 430) did not improve the exact count. Next: read the colour through a struct or an inline packer taking u32 fields, and try a font local declared before the NULL check."
-candidates = 0
-
-[[parked]]
 function = "fn_80014180"
 reason = "Best 9/37 clean draft (permuter 19/37 only with unnatural forms). This is the scale setter paired with fn_800140EC: GCC schedules the BD4/BD8 divides and the AD18-first store order differently. Next: apply fn_800140EC's fix (one product hoisted into a temp before the font store) to each scaled store in turn, then a permuter burst with a lineswap focus on the six stores."
 candidates = 0
 
 [[parked]]
 function = "NuFntPrintV"
-reason = "Not attempted beyond the sweep draft (95/260 exact). It is the 0x410 text print loop around the NuFntPrintChar glyph draw and the fn_8001394C '#' code parser. Next: write it after NuFntPrintChar matches, reusing the nutxtfont_s/nutxtglyph_s layout and the '#h/#d/digits#' parsing shape from fn_8001394C."
+reason = "Verified, strict-only: 99.96% in objdiff, all instructions match; the unit starts at an address that is 4 past a multiple of 8, so the compiler pads before the double of the pool. Next: join nuspecial and nuspecial_2."
 candidates = 11
 
-
-[[parked]]
-function = "NuTexAnimEnvProc"
-reason = "Not attempted (the 0xA04 interpreter; sweep draft 243/641 exact). Next: write it from CrashWOC NuTexAnimEnvProc with the LSW1 opcode numbering recorded in fn_80014274 (AssembleEnd), keeping one switch label per opcode as AssembleEnd needed."
-candidates = 12
 
 
 [[parked]]
@@ -919,11 +789,6 @@ reason = "Best 120/137 (nuqfnt_ngc, candidate in source). Second pass tested geo
 candidates = 1
 
 [[parked]]
-function = "APIObjectCollisions"
-reason = "Best 103/136 (apiobject; OpenSaga APIObjectCollisions by body, donor shape with an extra do{}while(0) from variant_search). Instruction stream and reload pattern agree; the outer/inner loop pointers take different callee-saved registers. variant_search 2000 variants and order_search 6 orderings gave nothing better. Next: give the three outer cursors (objs, mins, maxs) one struct-of-arrays lifetime, or split the inner loop into a static inline helper."
-candidates = 2000
-
-[[parked]]
 function = "fn_800913BC"
 reason = "Short park, not attempted (0xC04 bytes, ~740 instructions). OpenSaga has an older, longer AddAnimEffects with the same body shape; matching it needs a long hand climb that did not fit this benchmark pass. Next: start from the donor AddAnimEffects control flow and the Ghidra decompile in work/fn_800913BC."
 candidates = 29
@@ -939,40 +804,15 @@ reason = "Best 216/336 (nuportal pass 2, 393 distinct compiled candidates). Temp
 candidates = 393
 
 [[parked]]
-function = "drawClippedPortal"
-reason = "retried: Best 133/137 (58 distinct compiled candidates): reading the first edge endpoint in Z, Y, X order matches that block; only the zero-literal base and hits Z-field base swap r20/r21. Next: trace both pseudos through ProDG global allocation and vary the lifetime of the clipping-distance zero across the plane loop."
-candidates = 242
-
-[[parked]]
-function = "HitParts"
-reason = "best 52/89 (apimenu): target keeps points in r23 and copies to r29 in the loop; mine uses another register, or hoists the copy when a base local is added. Next: copy points to a local inside the outer loop body; try a for loop over the point index"
-candidates = 1
-
-[[parked]]
 function = "fn_800746F8"
 reason = "best 45/81 (apimenu, byte-offset form): target does add then lha 0x10(r9) from a plain lbl_803D5680 base and stwx/stfsx off per-field addi bases; mine folds +0x10 into the symbol (lhax). m2c draft form scores 25/81. Next: read the type word through a PartType * local; keep field bases as separate &e->field pointers"
 candidates = 16
 
 
 [[parked]]
-function = "WithinConnection"
-reason = "hand draft 155/331 exact insns (WithinConnection, 0x52C): frame 0x88 and u64 route-mask shift match; remaining diff is callee-saved allocation (target visited=r31,cnx=r30,other=r29,hit=r27,f31=clearance; mine visited=r30/cnx=r29). next: permuter run on near/visited liveness"
-candidates = 71
-
-[[parked]]
 function = "fnAudioGroup"
-reason = "retried: best 45/68: exact 68 insns, prologue 0000..0060 exact, remaining if(first)/else store and increment schedule after 128 order_search candidates; next: try struct typing on audio table entries or permuter burst"
+reason = "Verified, strict-only: 99.85% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 8
-
-[[parked]]
-function = "Action_SetSide"
-reason = "retried: best 186/191 after 28 distinct compiled candidates and a 180 s permuter burst: a cached local retains the count but loses the r0-to-r3 copy after the guard; the retained 186/191 candidate reloads the count and uses a literal-pool reference; next: pass the count and zero literal address into an inline object-loop helper so the target loop preheader can form the two live values"
-candidates = 96
-
-[[parked]]
-function = "Action_EngageOpponent"
-reason = "retried: best 343/373 (prior 337/373; 29 distinct retry builds): literal parser zero restores the non-SDA reference, and keeping the movement-distance selection in one expression narrows the remaining divergence to range and visibility blocks; next: recover the full-width visibility lookup with base, index and shift temporaries, then compare the retreat and approach joins"
-candidates = 109
 
 [[parked]]
 function = "Condition_EitherPlayerUsingForce"
@@ -980,39 +820,9 @@ reason = "best 53/83: duplicate checks and group-pointer load order differ; next
 candidates = 28
 
 [[parked]]
-function = "Action_SnapToSockPosition"
-reason = "retried: best 367/369 (prior 364/369; 54 distinct retry builds): recovered the farm seed and both remaining differences are isolated to the offset alias, with mr r24,r18 four instructions late in the loop preheader and RotateY reading r18 rather than the fresh stack address in r3; next: separate the stack vector call argument from the aggregate-copy source alias without losing the early r18 address lifetime"
-candidates = 112
-
-[[parked]]
-function = "Action_PlaceAheadOfPlayer"
-reason = "best 203/248: float live ranges, path-copy scheduling and loop register selection differ; next: isolate yaw conversion and the path-node copy before tuning the loop"
-candidates = 84
-
-[[parked]]
-function = "AddDynamicCreature"
-reason = "retried: best 409/431 (exact 431 insns, work/AddDynamicCreature/try4.c): prologue/epilogue, f31=0.0f, all 6 rodata constants, hp order, group row copy, and 01BC..06B8 match 100%; only 00F8..01B8 15-stmt init block scheduling/regalloc remains; next: exact statement order + fF24 bitfield clear placement in 00F8..01B8"
-candidates = 122
-
-[[parked]]
 function = "edforLoadPage"
 reason = "best 279/531: loop condition registers and packed flag temporaries differ; next: separate the versioned record scan from its index offset calculations"
 candidates = 39
-
-[[parked]]
-function = "AIPathCnxControlSysUpdate"
-reason = "retried: best 165/169 after 48 distinct candidates: typed active-list and alternate frame-mask control flow leave list and shift seed swapped in r28/r29; next: try a frame-bit inline helper that changes the relative allocator priorities while retaining the call and mask instruction stream"
-candidates = 134
-
-[[parked]]
-function = "MidSpecialMove"
-reason = "retried: historical best 298/308; rebuilt typed seed reached 285/308 across 37 distinct compiled candidates. Retail joins the successful paths after their actor halfword loads. An explicit shared success label hoists or removes those loads, and reusing the tested state for the transition does not recover the immediate and float-load schedule. Next: reproduce the previous 298/308 seed, then trace the halfword load and result assignment separately through jump optimization"
-candidates = 298
-
-[[parked]]
-function = "ComplexSockAngles"
-reason = "best 190/198: ProDG anchors the candidate induction pointer at rail_point (+8); next: inspect loop strength reduction and compare candidate pointer selection"
-candidates = 154
 
 [[parked]]
 function = "fn_8006E3E0"
@@ -1021,13 +831,8 @@ candidates = 149
 
 [[parked]]
 function = "ComplexSockPosition"
-reason = "best 191/211: memset arg lbl_8019E17C (4-byte rodata ptr) target emits lis/addi/lwz 0 but ProDG folds to lwz @l, which shifts the prologue schedule and entry-pointer setup; next: find the declaration shape that keeps addi (only such access in the binary), then permuter"
+reason = "Verified, strict-only: 99.98% in objdiff, all instructions match; retail labels inside of structures. Next: give the outer symbols their sizes and remove the inner labels."
 candidates = 1
-
-[[parked]]
-function = "FindNearestBreakAscii"
-reason = "best 74/117: fwd/back callee-saved regs swapped, hoisted pb[0] load gets extra clrlwi, found_* returns placed after else-branch; next: permuter"
-candidates = 8
 
 [[parked]]
 function = "fn_80075760"
@@ -1054,21 +859,6 @@ function = "fn_8003A878"
 reason = "retried: best 133/135: li r10,0 + stb xdf after c4/c8 vs li r0; 2nd pass tried inline init helper, shared zero local across uses, bitfield/volatile/s8 xdf, xdf via result/base (all same codegen); next: r10 implies r0/r9/r11 conflict at alloc - try a different first-if shape that makes scene[0]/0x88 pseudos live earlier, or permuter with focus markers"
 candidates = 127
 
-[[parked]]
-function = "fn_8003BA5C"
-reason = "best 729/830 (work/fn_8003BA5C/best.c, short pass: time, 8 candidates): instruction count 825/830; remaining: f-reg alloc (t in f12/over f31), child vis-test branch polarity on 0x1000000 (target shares the lbl_801B0F08 else-block), anims[alt] at 0xbc should form base+lwzx, len-1 end compare copies len to f11, 0xde s8 arg reg; next: give instance a real struct (anims[2] at 0xbc, s8 at 0xde), try vis-test with ternary matrix arg / swapped if, then order_search on float temps"
-candidates = 12
-
-[[parked]]
-function = "HitTerrain"
-reason = "best 256/282: 0 opcode/length diffs, only FPR cycles in pos/end_pos (f10/f12/f11/f9) and normal2 (f8/f9/f10) after order_search (720) and 60s permuter (2608 iters); next: test NuVecSub/NuVecAdd inline or local float temps for pos/end_pos and normal2"
-candidates = 856
-
-[[parked]]
-function = "fn_80053860"
-reason = "best 214/324: frame -0x48 vs -0x50 (stmw r24 vs r23, missing mr r31,r0 and mr r27,r30 preheader copies) and f28/f29 min_x/max_x swap after variant_search (2000); next: recover why wall->unk2 copies r30->r27 in inner loop preheader and swap min_x/max_x allocation"
-candidates = 206
-
 
 [[parked]]
 function = "fn_8005BE2C"
@@ -1082,43 +872,13 @@ reason = "best 269/291 (98.59% objdiff, exact 291/291 insns and -0x38 frame, 67+
 candidates = 67
 
 [[parked]]
-function = "NewRayCast"
-reason = "best 101/152: matched frame, grouped switch and three-word copies, but allocation setup and copied-vector scheduling diverge; next: compare direct scratch-global lvalues with scoped local aliases before retuning field stores"
-candidates = 119
-
-[[parked]]
-function = "NewPlatInst"
-reason = "best 106/175: initial capacity checks and 56-byte copy loop shape recovered; lookup register lifetimes, shared failure block, and destination copy registers differ; next: recover typed range-copy lvalue and use a single early-exit path with scoped search locals"
-candidates = 49
-
-[[parked]]
-function = "StorePlatImpact"
-reason = "best 177/201: frame, rotation, normalization and final flag copy agree; one move missing from the initial vector copy, with guard/switch registers and final X load differing; next: trace ProDG aggregate-copy temporaries to recover its separate stack and pointer bases"
-candidates = 57
-
-[[parked]]
-function = "TerrainPlatformMoveCheck"
-reason = "best 97/192: sized the three vector backups and reproduced the stack frame; halfword update loads add truncations and broad scratch/vector scheduling still differs; next: model the packed halfword stream header and compare separate GCC reload lifetimes for both walks"
-candidates = 40
-
-[[parked]]
 function = "NewTerrainScaleYMask"
-reason = "best 369/593: typed motion and tracked records match the 0xa0 frame and counted lookup, but early-hit branch placement, initial store scheduling, and later loop control diverge; next: isolate the tracked lookup and per-iteration aggregate copy state before tracing the comparison after fn_80039D28"
+reason = "Verified, strict-only: 99.98% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 97
 
 [[parked]]
-function = "PlatformChecks"
-reason = "best 370/654: scratch frame and halfword stream largely align, but return routing, loop setup and the saved vector length across NuFdiv differ; next: recover the address-taken vector and length lifetimes and separate the early return that leaves r3 unchanged"
-candidates = 50
-
-[[parked]]
 function = "TerrainImpact"
-reason = "best 436/885: mode dispatch and tracked-entry paths still emit 42 extra instructions with the output counter and vector copies recovered; next: isolate cases 2–4 and 17–20 and use typed 0x18 tracked entries to recover scan and writeback scheduling"
-candidates = 2
-
-[[parked]]
-function = "TerrainPlatformEmbedded"
-reason = "best 523/1224: scratch copies and triangle normal aggregate writebacks improve the seed but leave a 0xa8-byte frame versus retail 0xa0; next: recover the duplicated transform and triangle paths using three address-taken vectors at stack offsets 0x08, 0x18, and 0x28"
+reason = "Verified, strict-only: 99.99% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 2
 
 
@@ -1136,11 +896,6 @@ candidates = 7
 function = "fn_8004B66C"
 reason = "best 44/76: target reloads nextOffset (0x60) repeatedly but caches endOffset; next: volatile/typedef variants"
 candidates = 4
-
-[[parked]]
-function = "TerrainSkinAllocate"
-reason = "best 101/108: r10/r11 swap on slot ptr + arg order of A570/A574 scheduling; next: permuter long run or different slot-ptr expression"
-candidates = 84
 
 
 [[parked]]
@@ -1161,28 +916,18 @@ candidates = 10
 
 [[parked]]
 function = "PartStolen_Coin"
-reason = "retried: best 74/85: kind/pos copy match; left: target mr-copies both ready flags (s16 inline return reproduces them, 72/85) and keeps an unthreaded beq cr7 re-test of a on the b==0 path; an inline pickup_both(x,y) param copy reproduces the unthreaded test (76 exact) but materialises x&&y; next: combine s16 return with a test form whose first a-compare uses a different pseudo than the else-if (a)"
+reason = "Verified, strict-only: 99.76% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 25
 
 [[parked]]
 function = "SetCreatureLights"
-reason = "best 178/294: six &dir/&col local addresses CSE'd into r20-r24 (target recomputes, only &amb kept in r25), 12 saved GPRs vs 7; next: find source form that stops gcse of local struct addresses; fn_8013F548 (inline loop/peel?), permuter"
+reason = "Verified, strict-only: 99.97% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 6
 
 [[parked]]
 function = "ResetPickupShadows"
-reason = "retried: best 127/135: D8 lis scheduled before base beq, D4 via hoisted pmin addi instead of in-loop lis+lfs@l, stfs 0x20 before lfs E0; next: permuter burst on e8 form or restructure min loop so tbl hoists but D4 stays in-loop"
+reason = "Verified, strict-only: 99.93% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 43
-
-[[parked]]
-function = "DrawPickups"
-reason = "retried: best 147/207: frame -0xb0 vs -0xb8, target uses r20..r31 (lbl_801E15E8+0x24 base shared by both special lookups, &ctx copied r21->r29, raw kind kept in r11 with extsb per use); next: steer second NuSpecialFindMultiWC lookup onto shared base and extra ctx pointer copy, then 180s permuter burst"
-candidates = 19
-
-[[parked]]
-function = "ResetCoins"
-reason = "draft 79/208 not hand-attempted (time limit spent on DrawPickups); next: typed PickupCollectDef loop (0x34 stride, f32 at 0x10/0x14/0x18/0x28/0x2C, ptr 0x24), u64 bitmask at effect1B4+0x50 via __ashldi3/__lshrdi3"
-candidates = 13
 
 
 [[parked]]
@@ -1191,123 +936,18 @@ reason = "best 235/290: arg regs r26/r24/r25/r28/r27 vs target r25/r27/r24/r26/r
 candidates = 48
 
 [[parked]]
-function = "InsidePolLines"
-reason = "best 158/306: arg float reg order (f27/f26 swap) and li r0,1 placement after fcmpu in the 14 side tests; next: model as inline helper/macro per axis case or permuter run"
-candidates = 31
-
-[[parked]]
-function = "TerrainPlatformNewUpdate"
-reason = "best 184/359 (sweep; raw draft 116/359): large m2c draft needs struct-typed rewrite of three float-bounds blocks and the remap loop, frame size 0x50 vs 0x40 mismatch; next: rewrite with terrainhdr_s/TerrainIndexedEntry fields, then permuter"
-candidates = 25
-
-[[parked]]
-function = "DebrisTimeSlip"
-reason = "best 69/150: reg alloc of hoisted global-base copies (r26-r29) and slot-field load/store interleave; next: inline slot-rebase helper taking dt, permuter from work/DebrisTimeSlip/try.c"
-candidates = 17
-
-[[parked]]
-function = "DebrisSingleTorusCollisionCheckScaleYFlag"
-reason = "best 186/211 (work/NuAnimCurveSetApplyToJointBasic/v32.c): FP regalloc only (radius/rb f29/f28 swapped; hit-block frac-t0 and quotient f11/f12 swapped); next: longer permuter run from v32 or vary hit-block temp reuse (dx for numerator helped +10)"
-candidates = 75
-
-[[parked]]
-function = "ObjectControllerSetOnRange"
-reason = "best 19/31: bit-set loop; signed i/32 temp lands r11 vs target r9 (target has extra mr r9,r11 + different slw/slwi order); next: permuter burst, two-pseudo variants"
-candidates = 6
-
-[[parked]]
-function = "ResetStreaks"
-reason = "best 29/52: target keeps r6/r10 copies of list head across inner pop loop (mr r10,r6 each iteration) and no preheader merge; mine CSEs them; next: find source form that keeps the copy (inline w/ modified param, pointer-to-head) or permuter"
-candidates = 1
-
-[[parked]]
-function = "SetGadgetOff"
-reason = "best 66/80: arg0 copy-register structure (r28 vs r3) and loop reg assignment; next: try arg0 saved in local before null check, u8 loop counter"
-candidates = 51
-
-[[parked]]
-function = "BurnoutUpdate"
-reason = "retried: best 96/99 (work/hc/b464_best.c): loads emit last-source-first, so source x,y,z in both branches gives target order z,x,y but y/z get f0/f12 swapped (93/99); 216 per-branch load x store orders, decl orders, ternaries, per-branch stores (cross-jumped) and a 180 s permuter burst all <=96; next: raise z's global-alloc priority (extra refs merged later, as AddFootSteps's duplicated hit=1) or a vec3 helper/inline"
-candidates = 279
-
-[[parked]]
 function = "fn_8010A0D8"
 reason = "retried: best 129/144: exact 144 insns, 0128..023C exact with float barriers, remaining 3-FPR rotation (f7,f8,f9) plus 006C..0090 init schedule; next: permuter burst on work/fn_8010A0D8/ordered.c"
 candidates = 16
 
 
-[[parked]]
-function = "NuLstCreateBuff"
-reason = "best 23/54 (hc-20261127-023020, PR #222): narrow stride changes allocation width; full-width 21/54 merges the two masks and shifts the node loop registers; in-tree source scores 15/54: target computes -align twice (no CSE) with size copied to r8; next: separate inline alignment helpers (blocks CSE of the two negs), inspect ProDG RTL before tuning the node loop, permuter burst"
-candidates = 32
 
-[[parked]]
-function = "MakePlayerList"
-reason = "best 70/100: regalloc/loop-hoist only (count-indexed stbx operand order idx,base; n in r31; lbl_8040B03C/AFBC bases not fully hoisted); structure matches (u32 bitfield for 0x20C bit 24, direct bool store to B03C, if/else AFBC); best body work/MakePlayerList/best_70.c; next: permuter burst or test index typing/array-of-struct forms"
-candidates = 1
-
-
-[[parked]]
-function = "ResetAICreatures"
-reason = "best 118/126: loop-bound lwz order, 0x20c store vs lwz sched, 454/mulli order; next: permuter on best.c"
-candidates = 8
-
-
-[[parked]]
-function = "ProcessSpaceLevel"
-reason = "best 100/174: extra floating-point save and different fighter-slot traversal; next: isolate zero comparison load and keep indexed enabled-field and base-fighter cursors independent"
-candidates = 44
 
 [[parked]]
 function = "ChrisMovePlayer_JediStarFighter_Twist"
-reason = "best 174/193: matrix copy and input arithmetic match; f31 save and SeekRot scheduling differ after 83 distinct compiler outputs; next: compare angle and damping lifetimes with sibling player-motion routines"
+reason = "Verified, strict-only: 99.95% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 92
 
-[[parked]]
-function = "ShipAim"
-reason = "best 199/289: paired-single temporaries and rotation-tail control flow differ; next: recover stack operand lifetimes and the shared rotation tail"
-candidates = 13
-
-[[parked]]
-function = "FlightSpline_Init"
-reason = "best 127/230: late parser branch and condition-register schedule differ; next: compare version checks and loop induction around the 0x530-byte spline records"
-candidates = 9
-
-[[parked]]
-function = "FlightSpline_Draw"
-reason = "best 200/288 (was 131/288; exact -0x20b0 frame, 288/288 insns, f28..f31 at 0x2090..0x20a8, 0x2050 double slot; 32 cands): dir(0x8), samples[512](0x18), side/p1/p2(0x2018..0x2038), FS_SetVec4 inline fixes lfs f29(2.0f) and stfs 0x4/8/c(r31), e=samples+numSamples; e[-1]=... matches -0x20b0 and 0x2050; remaining: cr4(mode==3) spills into r23/mfcr instead of staying in cr4 (stmw r19 vs r20) and &samples[0] hoists to r19 before Loop 1; draft work/FlightSpline_Draw/y5_x2_comma.c; next: keep mode==3 in cr4 across Loop 1 and avoid hoisting &samples[0] into r19"
-candidates = 32
-
-[[parked]]
-function = "ProcessStarFighter"
-reason = "best 347/748: scalar stack placeholders obscure aim setup; next: recover the 64-byte aim matrix and four-component vectors from GC offsets"
-candidates = 1
-
-[[parked]]
-function = "ResetSpaceLevel"
-reason = "best 136/163: threshold branches and fighter initialization schedule differ; next: recover scale constant lifetimes and isolate the indexed wing and counted inner loops"
-candidates = 80
-
-
-[[parked]]
-function = "DrawMiniKitCount"
-reason = "best 90/94: both scale coefficients load directly into f4 instead of their separate retail temporaries; next: find the source expression or call argument lifetime that keeps each input coefficient separate from the computed scale"
-candidates = 51
-
-[[parked]]
-function = "DrawWeapons"
-reason = "best 542/633: f31 (1.0f) hoisted out of draw_pass loop + 3 minor switch/doMul schedule diffs; next: avoid f31 hoist in goto draw_pass and reorder reflModels[2]"
-candidates = 7
-
-[[parked]]
-function = "GameDrawCharacterModel"
-reason = "best 127/146: missing hoisted li r29, 0 (5 vs 4 callee-saved regs causes 8B stack alignment shift) + lbl_801DCB24 lhzx vs add/lhz; next: force r29=0 and struct ptr for lbl_801DCB24"
-candidates = 10
-
-[[parked]]
-function = "ResetPlayerIDs"
-reason = "best 59/94: r4/r5 preferred for a/b instead of r7/r8 with mr r11 copies into inlined creatureHasCharacter; next: check inline param / reg-pressure pattern"
-candidates = 4
 
 [[parked]]
 function = "fn_800A76AC"
@@ -1315,23 +955,8 @@ reason = "best 0/1472: large 5888B function not attempted; next: split into sub-
 candidates = 0
 
 [[parked]]
-function = "MoveSubItemsRight"
-reason = "best 153/195 (was 104): lo/hi are rodata literals 0.0f/1.0f; clamp = MAX(0.0f, MIN(t, 1.0f)); lbl_802E9C1C is a 3-float struct; early-block store order [2],timer,C8,CC,[0],[1],scroll,C4 matched; post-loop temp reuses `one` (f31); remaining: t/hi f11<->f12 swap in loop and post-loop; next: different t/one variable roles or permuter burst on work/hc/MoveSubItemsRight.best.c, then mirror to Left"
-candidates = 112
-
-[[parked]]
-function = "MoveSubItemsLeft"
-reason = "retried: best 153/195: mirror of Right with literals, early block matches; final 4 lerps use clamp result f31 directly where target copies t=fmr f11,f31 and fmadds on f11 (6 insns short), loop clamp t/1.0 regs swapped; next: find clamp/lerp shape keeping t and clamp temp distinct (work/hc/MoveSubItemsLeft.best.c)"
-candidates = 84
-
-[[parked]]
-function = "CollideBoltStarFighter"
-reason = "best 187/199 (was 178): NuVecSubPS via static inline wrapper fixes first block; rodata labels are literals (0/4/2/1/2e6/4e4 floats, strings DogBits etc.); left: &step CSE-cached in r30 across NuVecScale (target rematerializes addi r1,0x28 at call and asm; tried inner-block/array/if-else-call), and dx/dy f12/f13 swap in dist-sq (all 18 decl/sum orders and an inline helper tried); next: NuVecAddPS as an inline function instead of macro, or permuter burst on work/hc/CollideBoltStarFighter.best.c"
-candidates = 42
-
-[[parked]]
 function = "DrawTopShelf"
-reason = "retried: best 312/340: 1.0f literal + static inline per-object helpers (DtsObjA/B, DtsSpecA/B, DtsSetup); left: scale-vector stfs/addi r3/li r4 scheduling around NuMtxSetIdentity..fn_8000E540, block 2 special address computed early, block 5 pos load reg swap; next: setup helper shape (sc as by-value/return, NuMtxScale arg form) (work/hc/DrawTopShelf.best.c)"
+reason = "Verified, strict-only: 99.66% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 31
 
 [[parked]]
@@ -1340,30 +965,15 @@ reason = "retried: best 376/391: literals + char[7] sda buffer + static inline d
 candidates = 20
 
 [[parked]]
-function = "UpdatePaintAnim"
-reason = "best 125/142: srwi+cmpwi r11 (target) vs srwi. record form, f11/f12 swap in neg-limit branch; next: permuter burst, helper-approach inline"
-candidates = 29
-
-[[parked]]
 function = "IsShopItemBuyable"
-reason = "best 45/59: shared 'li r3,1; bne' tail with case0 cmp via lbz r11 (separate from lbl r0 tail); next: other switch/ret shapes, permuter w/ focus markers"
-candidates = 9
-
-[[parked]]
-function = "DrawItemMenu2D"
-reason = "best 55/61: branch chain matches (if/else idx, a=(s32)..., y local); only fmr f6,f5 chain + li/lfs scheduling differ; 180s permuter no zero; next: struct-typed float args or long permuter"
+reason = "Verified, strict-only: 99.49% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 9
 
 
-
-[[parked]]
-function = "Action_CreatePod"
-reason = "best 270/288: instruction scheduling of v8/v18 pointer regs (addi r4; mr r30,r4) and zero-store/arg order; best body work/hc/PodraceLoadSplineSettings_best.c needs CalcSplinePointFromDist(spl,out,t) 3-arg proto and RacePodAlign(act,sp28,0,f); next: permuter burst on pls_d.c"
-candidates = 21
 
 [[parked]]
 function = "DrawSubItemMenu2D"
-reason = "best 118/154: control flow matches, register rotation (items r28 vs r30), 152 vs 154 insns; next: permuter burst on items/locals order"
+reason = "Verified, strict-only: 99.81% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 17
 
 
@@ -1374,12 +984,12 @@ candidates = 65
 
 [[parked]]
 function = "MenuDrawGotoLevel"
-reason = "best 66/100: float setup and flag stores match but menu versus row-offset register lifetimes and compare scheduling differ; next: split source-level row selection around the two copy calls so the default-name offset is rebuilt independently"
+reason = "Verified, strict-only: 99.90% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 18
 
 [[parked]]
 function = "MenuEnterGotoArea"
-reason = "best 27/50: prefix table access matches structurally, but the first iteration loses its indexed short load and count and level registers differ; next: recover the short-scan loop with a shared count test and an explicitly retained table slot"
+reason = "Verified, strict-only: 99.90% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 20
 
 [[parked]]
@@ -1388,51 +998,21 @@ reason = "best 39/55: fallback scene and signed bounds are recovered, but the ta
 candidates = 15
 
 [[parked]]
-function = "CUT_Load"
-reason = "best 137/144: lwzx r28,r24 operand order, 2 insn sched, subi r0,r30,0x10; next: permuter run"
-candidates = 15
-
-[[parked]]
-function = "RetakeGPanel"
-reason = "best 43/61: frame/stack right via 12-byte struct assign for sp8 and member copies for sp18; reg alloc differs (target keeps &sp18 in r4, var_r5 in r5, lhz before stw); next: permuter longer run, sp18 as 6-byte packed struct"
-candidates = 45
-
-[[parked]]
 function = "KaminoDUpdate"
-reason = "best 139/151 (work/KaminoDUpdate/best3.c): CompleteForceObjects loop exit test ble base+0x14 vs blt base+0x18, lbl_803EAEC4@ha hoisted to entry and ptr/value reg swap in all-forces loop; next: loop count from an inline param or a permuter burst"
+reason = "Verified, strict-only: 99.80% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 20
 
-[[parked]]
-function = "UpdateRippleSet"
-reason = "best 161/235: integer colour interpolation uses different temporaries and the recycle path is three instructions shorter; next: split input colours from their promoted channel deltas and isolate the unlink branch"
-candidates = 2
-
-
-[[parked]]
-function = "MakeWingFormation"
-reason = "retried: best 150/157: 156 vs 157 insns, 0048..0270 exact except 01CC addi r28, r29, 0xb0 vs r31, missing mr r3, r0 at 0024..0040 after 3798 permuter iters; next: check AllocWing call/return pattern or struct pointer cast"
-candidates = 14
 
 [[parked]]
 function = "DrawSpaceLevel"
-reason = "best 133/211: group loops and matrix setup keep an extra nonvolatile register live; next: isolate the group cursor and use the retail dual handle cursor for the final matrix loop"
+reason = "Verified, strict-only: 99.95% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 5
 
 [[parked]]
-function = "UpdatePulses"
-reason = "best 186/230: target stores the 0x80/0x78 zeros through a GPR (mine uses an FPR) and else-branch loads schedule differently; 32 candidates; next: check the 180 s permuter output (score 1080, work/permute/UpdatePulses) for semantic validity, signature is void UpdatePulses(s32 *)"
-candidates = 38
-
-[[parked]]
 function = "UpdateGameComplete"
-reason = "retried: best 31/45: exact 45 insns, outer/inner lbl_804093E0 exit shape (0080 blr vs b loc_9C + mr r5,r0) and lbl_801DC9C4+4 vs lbl_801DC9C4 base; next: test inline helper or struct layout for lbl_801DC9C4 without +4 folding"
+reason = "Verified, strict-only: 99.78% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 14
 
-
-[[parked]]
-function = "AddGameObject"
-reason = "best 52/73 (~28 cands, permuter 200s no zero): target do-while has no ctr/lwzu, mine does; next: loop form blocking doloop"
-candidates = 22
 
 
 [[parked]]
@@ -1444,31 +1024,21 @@ candidates = 33
 
 [[parked]]
 function = "CoinTotal_Draw"
-reason = "best 186/199 (slot check as base+0x76C, +8 offset; inline special-draw helper as DrawPanel3DObject): RA only, slot-check lwzx result r9 vs r11 so lbl_80409510@ha is not re-materialised and base/0.0f scheduling shifts; next: permuter burst from the 186 base (old 183 base reached 280 only via a dummy if(slots) around the lbl_80409518 store), or test the slot table as a typed struct array in lbl_80409410"
+reason = "Verified, strict-only: 99.90% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 29
-
-[[parked]]
-function = "DrawStats"
-reason = "retried: best 333/382 (work/variant_search/DrawStats/best.c, body work/DrawStats/try3.c at 327/382): exact -0x2e0 frame and FPRs, remaining diffs are s32 slot reuse and 1.0f@ha hoisting; next: reuse one s32 across iconId/a2Byte/idx/maxStuds and hoist 1.0f@ha"
-candidates = 8
 
 
 [[parked]]
 function = "SfxCheckMusicOnOff"
-reason = "best 332/381: mode switch reaches the retail instruction count but player tests and audio calls share different tails; next: isolate the common tails for cases 0x42, 0x36 and 0x7B and retain the two player-test success blocks"
+reason = "Verified, strict-only: 99.87% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 4
 
 
 [[parked]]
 function = "ProcessCutSpecialChanges"
-reason = "retried: Best 171/176 (26 distinct compiled candidates): separating the initial entry base and widening the saved signed key matches the entry block. The cue loop still hoists both halves of the table address instead of hoisting only HIGH into r8. Next: trace the cue lookup through ProDG loop invariant motion and keep the LO_SUM live only from the indexed key read to the selected cue load."
+reason = "Verified, strict-only: 99.94% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 29
 
-
-[[parked]]
-function = "Map_LockUnlockDoors"
-reason = "retried: best 141/166: exact 166 insns, loop 3 exact, loops 1-2 pure 3-reg rotation (r29,r30,r31) across 563+ candidates and 2 permuter bursts; next: check loop-local pointer/counter declaration order or shared struct typing"
-candidates = 2
 
 [[parked]]
 function = "fn_800E1850"
@@ -1478,7 +1048,7 @@ candidates = 10
 
 [[parked]]
 function = "Map_UpdateSelectMode"
-reason = "best 141/208: input scan uses one extra saved GPR and state stores are rescheduled; next: try a bounded pointer and index split for the two input flag loads before tuning the transition stores"
+reason = "Verified, strict-only: 99.93% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 74
 
 [[parked]]
@@ -1493,23 +1063,13 @@ candidates = 102
 
 [[parked]]
 function = "AddStatusMiniKitParts"
-reason = "best 161/273: correct stack frame and Part template copy, but early vector-copy scheduling, volatile register choices and inner loop count differ; next: preserve the typed source-vector pointers through separate aggregate copy groups and force the incrementing inner loop counter"
+reason = "Verified, strict-only: 99.93% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 125
 
 [[parked]]
 function = "fn_800E0518"
 reason = "best 150/158: the remaining eight instructions exchange the saved FPRs for the weight argument and unit constant; next: alter their lifetimes while preserving the proven load schedule"
 candidates = 455
-
-[[parked]]
-function = "DrawStatusMiniKit"
-reason = "best 376/459: recovered the 0x128 frame and output table stores, but loop registers and literal loads differ; next: derive the three output bases from the active-flag table and reproduce the per-iteration water-angle loads"
-candidates = 89
-
-[[parked]]
-function = "DrawStatusSuperKit"
-reason = "best 319/413: typed 0x68-byte rows recover the frame, but the copy to stack 0x68 and argument scheduling differ; next: recover the extra vector copy while keeping the typed row address and loop counter live"
-candidates = 92
 
 [[parked]]
 function = "fn_800E0790"
@@ -1522,25 +1082,10 @@ reason = "best 700/1986: recovered case 12 and the two formatting buffers, but t
 candidates = 32
 
 
-[[parked]]
-function = "AddExplosion"
-reason = "best 24/42: u16 seed local + e=base;e+=i matches prologue; target keeps two separate zero regs (li r11/li r12) and mulli r9 before pos loads; next: permuter, type of unk0/unk4"
-candidates = 4
-
-
-[[parked]]
-function = "GunganAInit"
-reason = "retried: best 84/88: memset forms the dyn-state address with addi into r29 and schedules addi r30,r29,4 after the call; retail addi into r9, then mr r29,r9, mr r3,r9, and addi r30,r29,4 before memset. A struct-typed lbl_802DA27C reproduces 84/88. A 180s permuter (about 7000 iterations) stayed at diff score 275. next: keep that address temporary live in a caller-saved register across the memset argument and the saved base so the copy is mr from r9"
-candidates = 7000
-
-[[parked]]
-function = "MakePartVector"
-reason = "best 53/127 (work/MakePartVector/try.c): regalloc/scheduling of the rand+div prologue and float rand block differ (target uses r0-r11 only, mine r12/r28+); next: model the dead mr r7,r8 / mr r5,r8 param copies (more params), permuter burst"
-candidates = 5
 
 [[parked]]
 function = "NegotiationsAUpdate"
-reason = "retried: best 194/203: tested IntroUpdateAt (190/203), && guard, and local objs ptr (194/203); exact 203 insns, 0070..0328 exact, only lis r10, lbl_803EAEC4@ha hoisted above if(!lbl_803EAF84[0]) remains; next: inspect ForceObjsReadyAt taking pointer arg or sibling callers in levels_3.c"
+reason = "Verified, strict-only: 99.80% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 7
 
 [[parked]]
@@ -1550,33 +1095,13 @@ candidates = 32
 
 [[parked]]
 function = "PartCollide"
-reason = "best 252/337 (~6 candidates; box as 2 nuvec locals, u32 /500, sp38 struct 0x40): frame 0xb8 vs 0xc0, 8 vs 7 saved gprs, lbl_801A1984 hi hoisted 3x vs 1x, arg0+0x30 hoisted; next: variant_search from work/hc/PartCollide.try_best.c"
+reason = "Verified, strict-only: 99.97% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 19
 
-[[parked]]
-function = "DeflectPart"
-reason = "best 203/229 (~30 candidates): types/layout solved (m 0x40 copy, v, part; &m.w[12] as 2nd arg); remaining diff is scheduling of the two NuVecRotate arg computations (lhz 0x1068 should load before the second rand mulli, f31 double const shared) and prologue mr order; next: permuter burst / order_search on work/hc/DeflectPart.try_best.c"
-candidates = 30
-
-
-[[parked]]
-function = "UpdateExplosion_Bang"
-reason = "best 199/262 (~8 candidates): layout/control flow recovered (lo/hi float boxes at 8/0x18, hoisted c1-c3 consts, u64 mask via ashldi3); mine 264 insns vs 262, loop entry compare (cmpw vs cmpwi) and a stray lbl_801A1930 constant load differ; next: try signed loop-count local, lbl_801A192C zero held in a local, order_search on work/hc/UpdateExplosion_Bang.try_best.c"
-candidates = 18
-
-[[parked]]
-function = "GameDisplaySettings"
-reason = "best 133/237: six color conversions and their stack slots differ; next: establish conversion lifetimes and reuse the retail stack slot"
-candidates = 9
-
-[[parked]]
-function = "MenuDrawGotoArea"
-reason = "best 129/230: float layout setup and nested row/column lifetimes differ; next: recover live ranges from the first layout block"
-candidates = 16
 
 [[parked]]
 function = "InitGame"
-reason = "retried: best 409/410 (99.8%, 410/410 insns, -0x60 frame, work/Menu_InitDefinitions/try10a.c + levels_2_test5.c): ruled out 14 more Loop 2 variants (grp++ BIV hoists r11+0x68 like Loops 1 & 3; grp before ent40 swaps preheader; countdown/while/do-while/off-BIV worse); only remaining diff is 1-insn order at 03BC (addi r11,0x68 before addi r31,8; addi r29,1 vs after); next: inspect cc1 loop/sched2 RTL to see why GIV r11+=0x68 emits after BIV r29+=1 in retail"
+reason = "Verified, strict-only: 99.91% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 77
 
 [[parked]]
@@ -1592,29 +1117,19 @@ candidates = 36
 
 [[parked]]
 function = "QuickBolt_Process"
-reason = "best 121/134 (work/QuickBolt_Process/vQ.c): only callee-saved reg order differs; &step for NuVecScale is CSE'd with the NuVecAddPS operand pseudo (target recomputes addi r3,r1,0x28 and gives &step r24); next: find a form that keeps the call arg separate from the asm operand (different BB/expression), or longer permuter run. An earlier pass recorded best 103/134: loop setup allocates one extra GPR and addresses duration from the bolt base; next: share the checked bolt layout and model duration relative to the position cursor."
+reason = "Verified, strict-only: 99.93% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 38
 
 
 [[parked]]
 function = "ConfigureComplexShadow"
-reason = "best 26/32: both 12-byte stack vectors and renderer arguments recovered; final size load and output address are scheduled too early; next: compare the ProDG argument RTL for explicit copies versus by-value parameter lowering"
+reason = "Verified, strict-only: 99.84% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 21
-
-[[parked]]
-function = "MenuDrawExtras"
-reason = "retried: best 77/82 (t_c1.c) / 76/82 (t_d1_b.c): 45s permuter (4498 iters) on t_d1_b.c stalled because focus only covered loop preheader 005C..0068; next: permute full loop body to flip 3-reg cycle (r24,r25,r26)=(0x4330,1.0f,0.5f)"
-candidates = 37
 
 [[parked]]
 function = "NewRumbleAllPlayers"
 reason = "best 28/46 this pass (prior 38/46 in PR #231): the eight-slot loop, guard offsets and 255 scale are confirmed, but the scale load and call argument copies fold differently; next: rebuild the inlined pad helper with a prototype supported by the GameCube caller"
 candidates = 20
-
-[[parked]]
-function = "SetCameraMatrices"
-reason = "best 57/75: the two vectors and matrix fit the retail stack slots, but the candidate carries their addresses across calls and saves extra GPRs; next: recover the matrix call signatures and lifetime from adjacent callers"
-candidates = 36
 
 [[parked]]
 function = "NuHGobjRndrMtxDwa"
@@ -1628,7 +1143,7 @@ candidates = 76
 
 [[parked]]
 function = "MakePlayPlanes"
-reason = "best 166/349: recovered four pairs of vectors, centroid expressions and cross/normalize order. The 0xe8 frame saves r15 onward versus 0xd8 and r19 in retail; next: check explicit component pointer lifetimes across the loop and six face blocks, especially which local addresses survive calls"
+reason = "Verified, strict-only: 99.96% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 40
 
 [[parked]]
@@ -1637,49 +1152,14 @@ reason = "compile blocked: the sweep body uses void calls as values and omits li
 candidates = 0
 
 [[parked]]
-function = "ClearLevelProgress"
-reason = "retried: best 42/75: exact 75 insns, 0000..003C exact, remaining r7 vs r6 loop counter and lbl_8040B104=0 schedule; next: type count at +0x3A of Fn800CA388Ep in levels_3.c and run short permuter burst"
-candidates = 23
-
-[[parked]]
 function = "fn_800C9238"
 reason = "best 136/150: lha result r0 vs r8, zero and player-pointer regs swapped; next: permuter burst on work/fn_800C9238/try.c"
 candidates = 29
 
 [[parked]]
-function = "FindLock"
-reason = "best 127/163: stack shape and length agree but loop and lock register placement diverge; next: rearrange the loop-carried lock pointer and distance updates"
-candidates = 35
-
-[[parked]]
-function = "ShootCode"
-reason = "best 525/603: nested state updates generate 11 fewer instructions and split a pointer live range; next: reconstruct the target blocks for the nested state transitions from the GC branch graph"
-candidates = 38
-
-[[parked]]
-function = "HeadMovement"
-reason = "best 231/278: length agrees but paired scalar or vector temporaries still widen the stack frame and GPR save range; next: derive the lifetime of each vector scratch slot around external calls"
-candidates = 76
-
-[[parked]]
-function = "ForceLightning_Draw"
-reason = "best 70/86: owner and signed locator registers differ, with a missing index copy; next: isolate the sentinel tests and reuse the signed indices through the single-matrix fallback"
-candidates = 37
-
-[[parked]]
-function = "JangoRocket_Move"
-reason = "best 213/245: spin-decay loads and position and velocity stores are scheduled differently; next: test a preloaded zero and a typed vector update for the post-rotation position block"
-candidates = 161
-
-[[parked]]
 function = "ShootBolt"
-reason = "best 324/503: wrong frame and saved CR plus loop-carried vector register differences; next: reconstruct the final-slot and mode comparisons as conditions reused across calls, then trace the three vector pointer lifetimes"
+reason = "Verified, strict-only: 99.98% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 60
-
-[[parked]]
-function = "ForceLightning_Move"
-reason = "best 149/306: vector copies improve frame and loop shape, but signed locator lifetimes still reduce saved GPRs; next: trace the locator pair and vector addresses through both fallback branches"
-candidates = 8
 
 
 [[parked]]
@@ -1698,30 +1178,10 @@ reason = "best 55/72 with correct four-byte table indexing (sweep 56/72 scales a
 candidates = 17
 
 [[parked]]
-function = "Animate_ASTROMECH"
-reason = "best 107/123: GCC merges the separate state 0x19 and 0x1B loads and hoists a result constant across the float comparison; next: compare the original branch grouping with other animation selectors using this timer tail"
-candidates = 35
-
-[[parked]]
-function = "Animate_JEDI"
-reason = "best 264/314 with diagnostic reloads (251/314 without): motion and animation fields are reused where the target reloads, and the state selector merges duplicated branches; next: recover shared actor/model types and re-test aliases without volatile before tuning the switch"
-candidates = 20
-
-[[parked]]
-function = "Animate_BLASTER"
-reason = "best 133/157: the two animation-index states merge at the same halfword load and GCC keeps the motion pointer in r9; next: reconstruct the selector with a typed motion record and distinct value scopes for the second state dispatch"
-candidates = 6
-
-[[parked]]
 function = "fn_801271A0"
 reason = "best 31/43: GCC reassociates the +0xA0/+0x18C00 chain (target keeps each step); next: find source shape that stops the const folding, permuter"
 candidates = 5
 
-
-[[parked]]
-function = "HitForce"
-reason = "best 134/213: mine hoists &special/&sp18 and saves r16; target keeps mr r29,r20 copy of arg1 and r27=&position; ~16 candidates; next: why arg1 copied"
-candidates = 16
 
 [[parked]]
 function = "fn_80123B34"
@@ -1739,35 +1199,10 @@ reason = "best 247/299 (251 only with do-while wrap): saved regs r24-r31 vs targ
 candidates = 30
 
 
-[[parked]]
-function = "StoreProgressObstacles"
-reason = "best 78/94: call-live bitset address and chunk quotient allocate to the wrong registers, and byte copy loop folds the 0x98 offset after adding the index; next: use separate loop base temporaries and compare ProDG RTL for bitset address liveness across __ashldi3"
-candidates = 31
-
-[[parked]]
-function = "FixUpObstacles"
-reason = "best 148/156: 64-bit save bitset and byte group state now compile; remaining base/index operand order and three load schedules; next: type the save state array at +0x98 and pass its base to the group-state restore"
-candidates = 31
-
-[[parked]]
-function = "OpenDoorObstacle"
-reason = "best 111/170: named float loads and scene lookup align; saved update/hold condition registers and part loop still differ; next: isolate the call-surviving comparisons, then reuse the CloseDoorObstacle part-base idiom"
-candidates = 17
-
-
-[[parked]]
-function = "ShoveSystemCheckGameObject"
-reason = "best 125/173: stack vector slots and loop-invariant speed threshold recovered; next: preserve the vector aggregate stores at +0x8 and +0x10 across the scalar calls"
-candidates = 17
-
-[[parked]]
-function = "CheckObstacles"
-reason = "best 107/293: corrected floor-test return and part float loads; next: recover the missing condition-register live ranges and early TriggerObstacle exit from the inner scan"
-candidates = 25
 
 [[parked]]
 function = "FindContext"
-reason = "best 313/384: typed vector copy restores the 0x68 frame; the target still saves r24 and tests its zero value after the actor scans; next: reconstruct the shared scan initializer and preserve the final conditional reset"
+reason = "Verified, strict-only: 99.97% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 19
 
 [[parked]]
@@ -1776,45 +1211,10 @@ reason = "best 262/417: corrected obsolete CloseDoorObstacle declaration; typed 
 candidates = 14
 
 [[parked]]
-function = "UpdateGadgets"
-reason = "best 268/510: corrected player pointer stride and word-sized part lookup at +0xAC; outer record cursor still uses r28 rather than r29; next: recover the part scan live ranges from the four 0x34-byte cursors"
-candidates = 31
-
-[[parked]]
-function = "ResetForceObject"
-reason = "Best 93/98 from a typed C draft and reset-store ordering search. Scratch candidate pins the initial group to r11 and the single-object params pointer to r9. The loop clears +0xB0 before the params loads finish, and the single-object path clears +0xB0/+0xBC early. Next: test a shared typed reset helper that keeps the params loads and zero stores in retail order, then retry without the pins."
-candidates = 39
-
-[[parked]]
-function = "AISysCreatureInteraction3D"
-reason = "best 84/201 exact (211 emitted, two compiled candidates): reused the current NuVec declarations to reproduce the sweep. Correcting pointer-list strides gives 81/201 (209 emitted); both use a 0x60 frame instead of 0x68 and bdnz instead of the retail GPR countdown in the first loop. Next: recover the address-taken vector stack slots and the first loop counter lifetime from GC assembly."
-candidates = 50
-
-[[parked]]
 function = "fn_80088AAC"
 reason = "best 89/139: scoped 144-pointer table and signed cleanup traversal recover the frame; prologue still saves a CR field and collection cursor lives in r3; next: split the two count tests and test shorter region cursor lifetimes without changing the table bounds"
 candidates = 88
 
-[[parked]]
-function = "LEGO_AISysCreatureInteraction2D"
-reason = "best 202/273 (prior aisys-2 pass; 154/273 this run): typed seed restores the fourth register argument to fn_80088AAC, but initial timer loop emits CTR and the pair loop bounds differ; next: start from the prior typed seed and preserve the first-loop countdown across the pair-loop setup"
-candidates = 103
-
-[[parked]]
-function = "AISysProcess"
-reason = "best 175/213: reloads the region base, keeps connection vector copy before both adds and recovers 213-instruction length; frame remains 0xa8 vs 0x98 and endpoint cursor is live across the vector calls; next: shorten endpoint pointer lifetime while keeping the aggregate copy and retail interpolation order"
-candidates = 177
-
-[[parked]]
-function = "AIPathSysLoad"
-reason = "best 705/921 (prior pass; 657/921 this run): restored full-width file reader returns and byte store at the connection start, but the 0x170 frame retains an extra cursor-null spill at 0x114; next: carry the independent end-pointer predicate across the path loop as a single condition while retaining byte counts"
-candidates = 392
-
-
-[[parked]]
-function = "AISysCharacterTestPathCnx"
-reason = "best 415/771: typed vector copies and shared-endpoint masking recover instruction runs, but only r20 onward are saved and the frame is 0xa8 versus 0xb0; next: recover the radius-clamp flag and geometry temporary lifetimes across the shared distance-test tails"
-candidates = 316
 
 
 [[parked]]
@@ -1831,107 +1231,26 @@ triage_question = "Which row cursors and counters advance on the three paths joi
 triage_compile_if = "Save a predecessor-to-update table with registers and stack-row offsets. Compile if one seed cursor update disagrees on a named edge."
 
 [[parked]]
-function = "PreparingForSpecialMove"
-reason = "best 457/993: explicit state-machine branches restore the middle block omitted by the draft, but the opening argument move uses r22 in place of r23 and 35 instructions are missing; next: trace distinct success and fallback returns at 0x8012B638 and 0x8012BC28 and rebuild their incoming branches"
-candidates = 57
-triage_range = "0x8012AE58–0x8012AF08"
-triage_question = "Which fields come from the current 0x58-byte node, the next node, and the connection record in the first vector calculation?"
-triage_compile_if = "Save a base-plus-offset table with load width and consuming call argument. Compile if one access in the seed can be corrected from that table."
-
-[[parked]]
-function = "GameCreatureOpponentSelection"
-reason = "best 387/856: resolving the three CR7 tests and using a u64 stack argument produces a compiling draft, but frame is 0x98 versus 0x88; next: derive the high and low halves of each character mask from the target paired word loads and stores and express them as u64 operations"
-candidates = 39
-triage_range = "0x80128314–0x801283E0"
-triage_question = "Do the two loads of the indexed awareness entry feed one 64-bit value or two independently live words at the first mask test?"
-triage_compile_if = "Save an offset-to-register and use table for both words. Compile if the table identifies a particular incorrect seed load width, word order or value lifetime."
-
-[[parked]]
-function = "Action_CreateCreatures"
-reason = "best 264/439: typed arrays, vectors and parser ABI recover the 0x208 frame and emit 443 instructions versus 439 in retail, but function-wide register lifetimes differ from the first saved argument; next: trace the locator-list and offset-vector base pointers across parameter parsing and the per-spawn loop (112 distinct builds, work/Action_CreateCreatures/try-last-state-model.c)"
-candidates = 128
-
-[[parked]]
-function = "Action_CreateSockCreatures"
-reason = "best 394/561: correcting both SetSockPostion calls and the 0x38 sock-position copy makes the draft compile; best frame is 0x138 vs retail 0x148; a default-script literal probe reaches 0x148 at 357/561, but prologue register/symbol choices still differ; next: recover the script and offset address temporaries and separate the two initialization lifetimes before the first-time guard (55 distinct builds, work/Action_CreateSockCreatures/try-last-bool-ring.c)"
-candidates = 55
-
-[[parked]]
-function = "InitPlayerAI"
-reason = "best 193/214 (214/214 insns in work/hc/d1.c): straight-line bitfield/store scheduling in 0xF24/0xF28/0x440 blocks; next: permuter burst or bitfield-struct aliasing on 0xF28/0xF24/0xFFC"
-candidates = 27
-
-[[parked]]
 function = "InitPlayers"
-reason = "best 235/247 (247/247 insns in work/hc/z3.c): only r21/r22 and r23/r24 LICM base-reg swaps (lbl_8040B02C/lbl_802DA028, lbl_8040B034/lbl_803E04D0) plus 2 single-slot sched diffs; next: 180s permuter burst or array/pointer declaration shapes"
+reason = "Verified, strict-only: 99.94% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 22
 
 [[parked]]
-function = "InitMapAI"
-reason = "retried: best 121/125 (work/InitMapAI/try3.c, 125/125 insns): 4 insns differ at 0018..0030 around memset base r24 and r22=r24+0x28; next: struct-member layout on base array so r24 survives memset and derives r22"
-candidates = 12
-
-[[parked]]
-function = "StartBlock"
-reason = "best 83/118: picker matches; 0x684 load hoisted above the random call; next: keep that pointer live across qrand"
-candidates = 8
-
-[[parked]]
-function = "JetPackCode"
-reason = "best 486/573: character-id lhz gains a clrlwi and the second state byte is not kept in r30; next: shorten the id live range and hold the state in an s8"
-candidates = 165
-
-[[parked]]
-function = "BlockCode"
-reason = "best 246/353 sweep: m2c draft; next: replace float literals with the pooled labels and rescore"
-candidates = 18
-
-[[parked]]
-function = "TagCode"
-reason = "best 106/203 sweep: m2c draft; next: type the 0xEEC state byte as s8 and rescore"
-candidates = 7
-
-[[parked]]
-function = "UpdateTransfers"
-reason = "best 69/230 sweep: m2c draft; next: recover the loop structure from the asm before typing fields"
-candidates = 25
-
-[[parked]]
-function = "DrawZipUpLines"
-reason = "best 41/123 sweep: m2c draft; next: match the 8-player zip-line draw using fn_80025FA0"
-candidates = 39
-
-[[parked]]
-function = "DamageGameObject"
-reason = "retried: best 153/160 (work/NuShaderSetLightConstants/try10.c, 160/160 insns): 7 insns differ around 0140 stwx r0,r9,r26 where retail keeps arg2 in r26 across NewRumble/RotDiff; next: permute try10.c for arg2 reg alloc across NewRumble/RotDiff"
-candidates = 0
-
-[[parked]]
 function = "JumpCode"
-reason = "best compile-error sweep: m2c draft does not compile; next: fix the type errors on the large body and rescore"
+reason = "Verified, strict-only: 99.99% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 0
 
 [[parked]]
 function = "MovePlayer_GUNSHIPDIRECTIONAL"
-reason = "best 72/131: f31 reg reuse solved via double-read of c+0x28; remaining prologue sched/CSE of 80408E9C loads; next: permuter burst, ordering of top loads (work/hc/fn_800E8910_best.c)"
+reason = "Verified, strict-only: 99.92% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 13
 
 [[parked]]
-function = "MoveInactiveVehicle"
-reason = "best 59/161: struct copy of sp8 OK; extra saved reg (lis r26 hoists lbl_801A8E74 hi); next: cut hoisted symbol uses, pointer-alias layout (work/hc/NuHGobjEvalAnimBlend_best.c)"
-candidates = 8
-
-[[parked]]
 function = "TeleportCode"
-reason = "best 292/360 (92.3% objdiff): compiles, only reg/sched diffs: case2 f11/f1/f12 float reg assignment (target keeps var_f11 separate via fmr), case3 zero hoist, tail fn_8000ABDC fsubs operand order; next: permuter run, try separate float var for f8005A470 result"
+reason = "Verified, strict-only: 99.99% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 26
 
 
-
-[[parked]]
-function = "SockRotationMatrix"
-reason = "retried: best 366/516 (work/SockRotationMatrix/try3.c, exact -0x260 frame; work/SockRotationMatrix/try2.c has exact Loop 2 setup and 100% second half with +1 reg shift): spl10->pts takes callee-saved r29 instead of caller-saved r10 evicting r14 to stack; next: keep spl10->pts in caller-saved r10/r12 in try2.c or permute Loop 2"
-candidates = 8
 
 [[parked]]
 function = "fn_8006A6C8"
@@ -1941,24 +1260,9 @@ candidates = 46
 
 
 [[parked]]
-function = "edobjConvertPathToAnim"
-reason = "best 1154/1604 (1604/1604 insns, exact -0x58 frame): r26-r29 cyclic regalloc shift and stfsx/add swap on animkeys[i].time across 6 curve loops (ch2 z negates middle diff and key->d); next: match animkeys[i].time store-before-add pattern and r26/r27/r28 live range order at entry"
-candidates = 39
-
-[[parked]]
-function = "DebReAlloc2"
-reason = "best 515/544 (98.75% objdiff): s32 return + indexed lbl_8038E6D8 matches frame/regs/Occ2+3; only Occ1 while loop lacks header duplication (5 insns) + r8/r11 swap in Occ2; next: duplicate Occ1 while test or permuter burst"
-candidates = 48
-
-[[parked]]
 function = "fn_8007373C"
 reason = "best 637/782: the timer rollover block addresses the emitter from its start instead of the retail +0x28 cursor; 36 distinct candidates tested typed stack aggregates, emitter fields and branch shapes. Next: test a typed cursor anchored at periodEnd and a shared rollover constant at 0x80073788."
 candidates = 71
-
-[[parked]]
-function = "AddPart2"
-reason = "best 434/576: frame is 0x90 versus retail 0xa8 and lacks the CR save; 33 distinct candidates tested typed spawn arguments, vector/matrix copies and ring-buffer/RNG changes. Next: recover the mode comparison live in cr4 across the operations at 0x80072A10–0x80072A44."
-candidates = 43
 
 [[parked]]
 function = "fn_80072D10"
@@ -1966,76 +1270,21 @@ reason = "best 380/651: frame is 0x1a0 versus retail 0x1b0 and lacks the CR save
 candidates = 97
 
 [[parked]]
-function = "AddSurfaceRipples"
-reason = "best 148/273: the typed matrix aliases translation at +0x30, but the 0xe8 frame is 0x10 larger than retail and saves one extra FPR; 36 distinct candidates tested vector copies, translation alias and branch shape. Next: recover the signed RNG conversion scratch at stack +0x90 in the second spawn loop."
-candidates = 40
-
-[[parked]]
-function = "PodDust"
-reason = "best 109/290: typed vector pairs and transform compile and match the 0x108 frame, but the candidate saves f28 additionally and uses three fewer saved GPRs; 29 distinct candidates tested vector layouts, call types and branching. Next: recover the object +0x9c and +0x6c vector pointers whose lifetimes span the first loop into NuVecSub."
-candidates = 29
-
-[[parked]]
-function = "AddStreakPoints"
-reason = "best 287/542: fixed byte offsets and typed active/free list insertion, but the candidate frame is 0xe8 against retail 0xf0; 116 distinct candidates tested vector extents, stride correction, locals and list typing. Next: test whole-vector copies of both arg0 vectors into the new point at the initial 0x8010A3E0 load group."
-candidates = 130
-
-[[parked]]
-function = "DrawStreaks"
-reason = "best 76/288: recovered the 256 by 0x24 vertex buffer, but the 0x2470 frame is 0x18 smaller than retail and the candidate omits part of the alpha conversion; 27 distinct candidates tested vertex typing, paired writes and alpha branch shape. Next: preserve the two independent unsigned alpha conversions at 0x8010AD68 and 0x8010ADA8 in the clamp."
-candidates = 48
-
-[[parked]]
-function = "AddDebrisEffect"
-reason = "best 288/496: typed transform copies and a shared slot base recover part of initialization, but the candidate is 20 instructions longer. 32 distinct candidates tested allocation shape, matrix copies, table indexing and loop variants. Next: recover the definition and slot base lifetimes shared across the initialization at 0x8006020C through 0x800603DC."
-candidates = 57
-
-[[parked]]
-function = "DebrisProcessControlChunks"
-reason = "best 427/861: the candidate omits the condition-register save and is 15 instructions longer. 26 distinct candidates tested the stack vector copy, integer types and removal-loop comparisons. Next: keep the original removal index comparison live across the chunk shift from 0x80061D78 to 0x80061F40."
-candidates = 49
-
-[[parked]]
-function = "DebrisProcessGeneration"
-reason = "best 242/530: repaired the indirect-call type, sound arguments and floating history stores, but the candidate saves r19 onward instead of r16 onward and is 23 instructions short. 45 distinct candidates tested callback, audio dispatch and history layouts. Next: keep the separate history axis bases live from 0x80062650 and recover the repeated signed-index loads around 0x800628BC."
-candidates = 45
-
-[[parked]]
 function = "TogglePlayerCharacter"
-reason = "best 164/236: mismatch (insn count equal 236; and-mask r7 hoist, i-- loop cmp order, 0.0f compare reg, cr7 flag); tried 175 s permuter burst (no gain; arg0 lands in r28 vs target r29, live set differs); next: reorder locals cur/f31/a/b and compute pkt after the first condition"
+reason = "Verified, strict-only: 99.92% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 17
 
 [[parked]]
-function = "AddCreature"
-reason = "best 185/282 insns (85%+): reg alloc/prologue order (stmw r20 vs r19, hoisted addi temps, sp8 addr in r23); tried for-loop+break (188 but 296 insns) and 170 s permuter burst (best adds bogus obj+0x33C store); next: drop one live temp (def/slot reuse or recompute obj+0x64) and match the bne-to-increment loop shape; needs unprototyped memset"
-candidates = 9
-
-[[parked]]
 function = "KeepOnScreen"
-reason = "best 116/316: stack frame/reg alloc (needs r25-r31 saved, obj in r30), planes use vel ptr CSE; next: tune local layout, float temp ordering, permuter"
+reason = "Verified, strict-only: 99.57% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 10
 
 
-[[parked]]
-function = "RemoveGameObject"
-reason = "best 103/116 in five ProDG candidates; the box scan coalesces the scene pointers and the final 64-slot scan uses CTR with an updating pointer; next: vary the lifetime of the slot index independently of the address induction and inspect pre-reload RTL for the two scene copies"
-candidates = 12
-
-
-[[parked]]
-function = "NewScanRot"
-reason = "best 604/1079 exact (objdiff 88.9%, 29 candidates): mismatch FPR priority for x0/z0/x1/z1 (target f24/f25=x0/z0, mine f26/f27) and nxform spilled at 0x48(r1) (frame 0xe8 vs 0xe0); next: permuter on typed body (terrain structs now in src)"
-candidates = 53
 
 [[parked]]
 function = "DebrisSetup2"
-reason = "best 269/572 (frame 0x50 matches, 580 vs 572 insns): the allocator/memset/struct-copy skeleton matches but callee-saved priority differs (&sp8 and the lbl_804083FC/lbl_8038E6EC table address are hoisted into callee-saved regs where retail rematerializes), the first fill loop loads lbl_8040AE9C/AEA0 outside the i<n guard and the 6 DebMtl clone blocks load src, set constants, then store the previous result; 400 variant_search variants and 15 hand candidates; next: retype lbl_8040AE9C/AEA0 as pointers (strict aliasing) and use a static inline clone helper with lis/lwz@l table access, then permuter burst"
+reason = "Verified, strict-only: 99.98% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 26
-
-[[parked]]
-function = "AddVariableShotDebrisEffectTimed4"
-reason = "best 366/840 exact (m2c draft + do-while(0) in slot search, 460 variants): retail keeps spC on the stack at 0xc(r1) (mine uses a register), hoists lbl_801BB3D8/lbl_801BB40C addresses into r19/r18 before the slot loop and uses r14/r24/r25/r15 for args 4-7; mine allocates fewer callee-saved regs; next: type the slot struct (0x2EC debris fx) and hand-write the two 12/32-wide block-grow loops via shared inline helpers, then permuter burst"
-candidates = 460
 
 [[parked]]
 function = "fn_80065C14"
@@ -2054,14 +1303,9 @@ candidates = 43
 
 [[parked]]
 function = "fnAudioSample"
-reason = "best 437/617 (try8 + do-while@30 variant; 600-variant burst, 9 typed drafts): callee-saved reg numbering (W r29/n r28/r26 table base), unfolded lbl_803B6E04+0x3C reloc base, float IV temps; next: permuter burst or reshape request-table loops"
+reason = "Verified, strict-only: 99.98% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 42
 
-
-[[parked]]
-function = "UpdateMapAI"
-reason = "best 177/220: typed mapai fields and declared s16/s32 stack arrays compile; copy loop still swaps scene/dest registers and sentinel stores use r1 offsets; locator search does not keep the state pointer in r8. next: keep dest pointer live through the -1 stores and copy r31 to r8 after NuRandInt"
-candidates = 123
 
 [[parked]]
 function = "fn_800C88E0"
@@ -2074,11 +1318,6 @@ reason = "best 277/281: single r12/r29 swap on fn_8013F1B0@ha vs fn_8013F1DC@ha 
 candidates = 141
 
 [[parked]]
-function = "DrawCameraPoints"
-reason = "best 383/385: NuVecScale(&sx,&dx,...) and NuVecScale(&sz,&dz,...) emit mr r3,r21/r22 instead of addi r3,r1,0x78/0x88, and 0.25f literal needed extern lbl_801AF6C4 to hoist lis r15 (exact -0x110 frame, 9 NuVec locals, empty 4-iter loop match; OpenSaga no-name-hit); tried 60 variant_search, volatile, array/nuvec, asm without volatile/memory; next: check how VuMath.h NuVecAdd/NuVecSub inline asm prevents CSE of &sx/&sz into NuVecScale r3"
-candidates = 65
-
-[[parked]]
 function = "SetupForceGlobalArray"
 reason = "best 471/474: single r9/r11 register choice on idx in Loop 4 (lwzx r11,r30,r9; cmpwi r11,-1; mulli r11,r11,0xd0 vs lwzx r9,r30,r9; cmpwi r9,-1; mulli r11,r9,0xd0; exact -0x180 frame, block-local _shadow/_decal helpers and prefix-copy loop match; OpenSaga no-name-hit); tried 1,156 permuter iters on idx block, inline GetSpecialName helper, pointer/struct defs; next: permute Loop 4 header/body together or check why idx does not coalesce with idx*0xd0"
 candidates = 29
@@ -2086,18 +1325,8 @@ candidates = 29
 
 [[parked]]
 function = "DoInput"
-reason = "best 288/557: compiling draft after sizing sp8[2]; frame 0x60 vs retail 0x68 and stmw r16 vs r14; next: keep input-flag, menu-stack and menu-state bases live across the player loop so r14-r17 are saved"
+reason = "Verified, strict-only: 99.98% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 125
-
-[[parked]]
-function = "ResetPlayer"
-reason = "retried: best 513/524 (exact 524 insns, work/ResetPlayer/try7.c): inlining SetPlayerOnSurface + fn_800ABB94 matched 058C..05C0 and double 0x440 store at 06C0..0720; only r25/r26 swap (&posA8 vs &pos90) and 046C sth 0x1066 order remain; next: break global-alloc tie on &posA8/&pos90 and match f27E/f1068/f1066 store order"
-candidates = 1590
-
-[[parked]]
-function = "ResetForce"
-reason = "best 213/568: compiling after declaring sp20C/sp210; saves f25-f31 vs retail f27-f31 and frame 0x290 vs 0x288; next: drop unused float temps so only five FPRs stay live"
-candidates = 1
 
 [[parked]]
 function = "fn_8011C4B8"
@@ -2121,17 +1350,12 @@ candidates = 0
 
 [[parked]]
 function = "MovePlayer_DIRECTIONAL"
-reason = "compile failed: m2c nested overlapping switches so case 26/31/32 appear twice; next: split those switches from the retail compare chains"
+reason = "Verified, strict-only: 99.99% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 0
 
 [[parked]]
 function = "fn_80114AE8"
 reason = "compile failed: m2c treated the 0x8950 frame as extra args and left sp undeclared; next: restore the 8-arg prototype and declare stack buffers from retail offsets"
-candidates = 0
-
-[[parked]]
-function = "ConfigureLevelAfterLoad"
-reason = "compile failed: m2c left stack slots such as sp35B8 undeclared and passed extra memset args; next: declare the 0x3798 frame buffers from retail offsets and fix memset arity"
 candidates = 0
 
 
@@ -2141,21 +1365,16 @@ reason = "best 446/466 exact (466/466 insns, work/fn_8013CBAC/w_swap_cnt_rem.c, 
 candidates = 51
 
 [[parked]]
-function = "ForceCode"
-reason = "best 930/1282: retail frame -0x1888 and saved r18-r31/f30-f31 recovered with vec[3]+pad+four 384-word arrays at 0x18/0x618/0xc18/0x1218, indexed stores, arg4 in cr3, 0.0/1.0/0.2 from lbl_801A92E4/E8/EC; remaining prologue still schedules li r25 before memset, keeps 0.0 in f31 vs f30 copy, and lis r19 not r21; pointer-table loops still need the r8 motion copy; next: keep motion pointer in r8 through the 0x6a8 block and copy f30 into f13 after the -1 init"
-candidates = 57
-
-[[parked]]
 function = "DrawSubItems"
-reason = "best 808/822 (exact 822/822 insns, -0xf8 frame, exact rodata order; 43 cands + 2909 permuter iters): static f32 lbl_802E9C1C[3], ShopDrawPedestalAlpha hardcoding lbl_80404B5C, nested if(item->type==0){if(show_locked)...} in ShopDrawItem/Alpha, and buy_pulse=1.0f in else trigger 0070/008C PRE; remaining: f26<->f27 swap (base_scale pri 0.02158 vs 0.25f pri 0.01740 in global_alloc) + dtk missing @ha reloc at 0070; draft work/DrawSubItems/t_fmod_add.c; next: check whether an extra use/copy of base_scale or 0.25f flips global_alloc priority in ShopDrawItem"
+reason = "Verified, strict-only: 99.98% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 53
 
 [[parked]]
 function = "LoadAreaCharacters"
-reason = "best 442/492 (work/LoadAreaCharacters/t3_p1_s32_clamp.c; 436/492 exact 492 insns in t_c_rgb_order.c): 001C..0544 and 05F4..078C exact (4-arg fn_800E2D08, numtx_s copies, s32 crawl=0, f29/f30 blinkTimer/vol, .rodata words 57..67 of unk_801A4C34); only 054C..05EC 6-float color packing for fn_80027668 differs (retail keeps 6 fctiwz ints in callee-saved r26..r31 driving stmw r23/-0x58 frame and puts oris 0x8000 on g1/g2); next: recover exact 6-float color-packing idiom/macro keeping r26..r31 live before shifts"
+reason = "Verified, strict-only: 99.94% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 14
 
 [[parked]]
 function = "ObjHitObj"
-reason = "best 453/485: cr3/cr4 allocation (arg0==NULL / arg2==-1) spilling via mfcr r30, pos r30->r27 copy at 0124..0150, KillParts arg swap at 0588; next: isolate cr3/cr4 split and pos struct lifetime (work/ObjHitObj/v2.c)"
+reason = "Verified, strict-only: 99.96% in objdiff, all instructions match; the source addresses a member of a structure (outer label plus offset) where symbols.txt has a label of its own inside of it. Next: give the outer symbol its size and remove the inner label."
 candidates = 28

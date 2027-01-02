@@ -267,3 +267,20 @@ without renaming the global. These are sparse views, not complete object sizes.
 `AveragePlayerPos` takes a vector output: it clears 12 bytes and uses `NuVecAdd`
 and `NuVecScale`. Its second output remains opaque. Header types feed the
 sweep's m2c context; strict matches of the consumers validate their code generation.
+
+## Full layouts from lsw-decomp
+
+[`include/lsw`](../include/lsw) holds the engine and game types of
+[lsw-decomp](https://github.com/Byrgenwerth-Labs/lsw-decomp), the matching
+decompilation of the PlayStation 2 version of this game (CC0), with the
+GameCube layout of the members that differ. The functions that came with them
+pass `verify_fn.py --strict-symbols`. A comment that begins with `guess:` marks
+what no function proves. These headers name the same records as the sparse
+views in `include/game`, so a unit uses one of the two for a given type.
+
+`docs/symbol_donors/lsw_decomp_names.tsv` lists the functions that got their
+names with this import, and the evidence of each.
+
+`SmartTextEx` (0x8007B298) has a matching source there as well, but its
+constants stand at 0x8019BC34..0x8019BC48, just before the `.rodata` range of
+`auto/ai/aisys/aiscript`. It can go in when that split begins at 0x8019BC34.
