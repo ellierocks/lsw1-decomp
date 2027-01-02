@@ -80,6 +80,10 @@ add_relocations:
 - source: .text:0x8006D43C
   type: ha
   target: lbl_801BB44C
+# rtlApplySetScaleLoop: @l use(s) 0x80070DB4, 0x80070DD0, 0x80070E94, 0x80070EB8, 0x80070F8C, 0x80071028, 0x80071044
+- source: .text:0x80070E98
+  type: ha
+  target: lbl_80199148
 # fn_800783B8: @l use(s) 0x800784CC
 - source: .text:0x80078440
   type: ha
@@ -92,6 +96,10 @@ add_relocations:
 - source: .text:0x80088868
   type: ha
   target: lbl_8019C804
+# DoInput: @l use(s) 0x8009F3D8, 0x8009F45C, 0x8009F7EC, 0x8009F950
+- source: .text:0x8009F6AC
+  type: ha
+  target: lbl_8019EAFC
 # UpdateLocatorShadows: @l use(s) 0x800A29B8
 - source: .text:0x800A280C
   type: ha
@@ -144,6 +152,14 @@ add_relocations:
 - source: .text:0x800C6768
   type: ha
   target: lbl_8040B060
+# LightGameObject: @l use(s) 0x800D17B0
+- source: .text:0x800D1514
+  type: ha
+  target: lbl_801A5090
+# LightGameObject: @l use(s) 0x800D17B0
+- source: .text:0x800D1524
+  type: ha
+  target: lbl_801A5090
 # DrawHitPoints: @l use(s) 0x800D7D4C
 - source: .text:0x800D7D34
   type: ha
@@ -236,6 +252,14 @@ add_relocations:
 - source: .text:0x8010C6BC
   type: ha
   target: lbl_801AA300
+# ProcessForceObject: @l use(s) 0x80125168, 0x80125184, 0x8012519C, 0x8012547C, 0x801255E0, 0x801256F8, 0x80125730
+- source: .text:0x8012516C
+  type: ha
+  target: lbl_801ACD04
+# ProcessForceObject: @l use(s) 0x80125168, 0x80125184, 0x8012519C, 0x8012547C, 0x801255E0, 0x801256F8, 0x80125730
+- source: .text:0x80125188
+  type: ha
+  target: lbl_801ACD04
 # CodeMenu: @l use(s) 0x80149E88
 - source: .text:0x80149DC8
   type: ha
@@ -252,3 +276,7 @@ add_relocations:
 - source: .text:0x8009D61C
   type: ha
   target: lbl_8019E7E8
+# DrawSubItems: @l use(s) 0x8014AC68, 0x8014B110, 0x8014B1B4, 0x8014B254, 0x8014B2F8
+- source: .text:0x8014AC1C
+  type: ha
+  target: lbl_801AF948
