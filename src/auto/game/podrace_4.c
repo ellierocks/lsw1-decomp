@@ -1,5 +1,21 @@
 #include "types.h"
 
+#include "lsw/nudlisttypes.h"
+#include "lsw/nuhgobjtypes.h"
+
+/* Retail .rodata 0x801AFB20..0x801AFC24 (stripped/unmatched pool). */
+static const u32 unk_801AFB20[65] = {
+    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
+    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
+    0x6D706C65, 0x6D656E74, 0x65642100, 0x70757270, 0x6C650000, 0x67726565, 0x6E310000, 0x6F72616E,
+    0x67653100, 0x626C7565, 0, 0x79656C6C, 0x6F770000, 0x72656400, 0x626C7565, 0x5F6A7569,
+    0x63650000, 0x79656C6C, 0x6F775F6A, 0x75696365, 0, 0x7265645F, 0x6A756963, 0x65000000,
+    0x6275745F, 0x70757270, 0x6C650000, 0x6275745F, 0x67726565, 0x6E000000, 0x6275745F, 0x6F72616E,
+    0x67650000, 0x6F66665F, 0x6F72616E, 0x67650000, 0x6F66665F, 0x67726565, 0x6E000000, 0x6F66665F,
+    0x70757270, 0x6C650000, 0x6D696E69, 0x5F747562, 0x65000000, 0x67726565, 0x6E5F6C69, 0x6768745F,
+    0x6F6E3200,
+};
+
 extern s32 lbl_8040B2BC;
 
 extern s32 lbl_8040B2B8;
@@ -406,7 +422,8 @@ extern s32 lbl_8040B108;
 s32 CloseDoorObstacle(s32, s32);
 s32 ProcessForceObject(s32);
 s32 LockDoor(s32, s32);
-s32 UpdatePaintAnim();
+void UpdatePaintAnim(void);
+
 extern s8 lbl_801AFC2C[];
 extern s8 lbl_801AFC3C[];
 extern f32 lbl_801AFC4C[];
@@ -541,419 +558,17 @@ struct pod_bank_s {
     s32 yaw;
 };
 
-
-
 extern s32 (*gShopDrawAltCallback)();
 
 extern s32 (*gShopDrawCallback)();
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-s32 (*NuErrorProlog(s32 *, s32))();
-
-
-
-s32 memset();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 s32 (*NuErrorProlog(s32 *, s32))();
 
 s32 memset();
 
+s32 (*NuErrorProlog(s32 *, s32))();
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+s32 memset();
 
 void InitPaintPuzzle(void *arg0) {
     s32 i;
@@ -980,6 +595,91 @@ void InitPaintPuzzle(void *arg0) {
     lbl_8040B2BC = 0;
     lbl_80409C8C = 0;
 }
+
+extern float paintspeed asm("lbl_80409C78");
+extern NUINSTANIM *anim asm("lbl_8040B2C8");
+extern float paintseek asm("lbl_80409C7C");
+extern float paintanimspeed asm("lbl_80409C80");
+extern float FRAMETIME asm("lbl_80408E9C");
+extern int animatepaint asm("lbl_8040B2CC");
+extern int animdone asm("lbl_8040B2B8");
+extern float PAINTANIMDELAY asm("lbl_80409C84");
+extern float painttargetdelay asm("lbl_80409C88");
+extern int paintdir asm("lbl_8040B2C0");
+extern int painttarget asm("lbl_8040B2AC");
+extern NUHSPECIAL paintcolour[6] asm("lbl_8040710C");
+extern int plrmix asm("lbl_8040B2C4");
+extern NUINSTANIM *NuSpecialGetInstAnim(NUHSPECIAL *handle);
+
+void UpdatePaintAnim(void) {
+    float length;
+
+    if (painttargetdelay > 0.0f) {
+        painttargetdelay -= FRAMETIME;
+        if (painttargetdelay <= 0.0f) {
+            paintdir = 1;
+        }
+        return;
+    }
+    anim = NuSpecialGetInstAnim(&paintcolour[plrmix]);
+    if (!anim) {
+        return;
+    }
+    length = paintcolour[painttarget].scene->instanimdata[anim->anim_ix]->time;
+
+    if (!paintdir) {
+        if (!anim->playing && anim->ltime > 1.0f) {
+            paintspeed = 0.0f;
+            painttargetdelay = PAINTANIMDELAY;
+            return;
+        }
+        if (anim->ltime < length) {
+            anim->playing = 1;
+            if (paintspeed > paintseek) {
+                paintspeed -= FRAMETIME * paintanimspeed;
+                if (paintspeed < paintseek) {
+                    paintspeed = paintseek;
+                }
+            } else if (paintspeed < paintseek) {
+                paintspeed += FRAMETIME * paintanimspeed;
+                if (paintspeed > paintseek) {
+                    paintspeed = paintseek;
+                }
+            }
+            anim->tfactor = anim->load_tfactor * paintspeed;
+            animdone = 0;
+        }
+    } else {
+
+        if (!anim->playing && anim->ltime <= 1.0f) {
+            paintspeed = 0.0f;
+            animdone = 1;
+            animatepaint = 0;
+            return;
+        }
+        if (anim->ltime > 0.0f) {
+            anim->playing = 1;
+            if (paintspeed > -paintseek) {
+                paintspeed -= FRAMETIME * paintanimspeed;
+                if (paintspeed < -paintseek) {
+                    paintspeed = -paintseek;
+                }
+            } else if (paintspeed < -paintseek) {
+                paintspeed += FRAMETIME * paintanimspeed;
+                if (paintspeed > -paintseek) {
+                    paintspeed = -paintseek;
+                }
+            }
+            anim->tfactor = anim->load_tfactor * paintspeed;
+        }
+    }
+}
+
+/* Retail .rodata 0x801AFC2C..0x801AFC50 (stripped/unmatched pool). */
+static const u32 unk_801AFC2C[9] = {
+    0x4661635F, 0x426F6E75, 0x73426565, 0x70000000, 0x4661635F, 0x426F6E75, 0x7343796C, 0x55700000,
+    0,
+};
 
 void UpdatePaintPuzzle(void) {
     s32 hit = 0;
@@ -1160,18 +860,5 @@ void TurnOnPaintPanel(u32 arg0) {
         }
     }
 }
-
-static const u32 unk_801AFB20[76] = {
-    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
-    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
-    0x6D706C65, 0x6D656E74, 0x65642100, 0x70757270, 0x6C650000, 0x67726565, 0x6E310000, 0x6F72616E,
-    0x67653100, 0x626C7565, 0, 0x79656C6C, 0x6F770000, 0x72656400, 0x626C7565, 0x5F6A7569,
-    0x63650000, 0x79656C6C, 0x6F775F6A, 0x75696365, 0, 0x7265645F, 0x6A756963, 0x65000000,
-    0x6275745F, 0x70757270, 0x6C650000, 0x6275745F, 0x67726565, 0x6E000000, 0x6275745F, 0x6F72616E,
-    0x67650000, 0x6F66665F, 0x6F72616E, 0x67650000, 0x6F66665F, 0x67726565, 0x6E000000, 0x6F66665F,
-    0x70757270, 0x6C650000, 0x6D696E69, 0x5F747562, 0x65000000, 0x67726565, 0x6E5F6C69, 0x6768745F,
-    0x6F6E3200, 0, 0x3F800000, 0x4661635F, 0x426F6E75, 0x73426565, 0x70000000, 0x4661635F,
-    0x426F6E75, 0x7343796C, 0x55700000, 0,
-};
 
 extern void *memset(void *, s32, u32);

@@ -2,6 +2,20 @@
 
 #include "numath/numath.h"
 
+#include "lsw/debris.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/nuhgobjtypes.h"
+#include "lsw/nutrig.h"
+
+/* Retail .rodata 0x80195408..0x801954A4 (stripped/unmatched pool). */
+static const u32 unk_80195408[39] = {
+    0x49F42400, 0x3F800000, 0x49F42400, 0x3F800000, 0, 0, 0, 0x399D4952,
+    0x3F800000, 0, 0x399D4952, 0x399D4952, 0, 0, 0x3F400000, 0x3E800000,
+    0, 0, 0, 0, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763,
+    0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69,
+    0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100,
+};
+
 extern u8 lbl_802B1504[];
 
 extern f32 lbl_80195760[];
@@ -90,7 +104,7 @@ s32 DebFreeInstantly(s32 *);
 
 extern const f32 lbl_80195420[];
 
-s32 DebrisSingleTorusCollisionCheckScaleYFlag(s32, s32, f32, f32, s32);
+int DebrisSingleTorusCollisionCheckScaleYFlag(int key, NUVEC *position, float radius, float scale, unsigned char bits);
 
 extern s32 lbl_8040AEA0;
 
@@ -104,7 +118,8 @@ extern s32 lbl_8040AEA8;
 
 s32 fn_80027348();
 
-s32 AddVariableShotDebrisEffectTimed4(s32, s32, s32, s32, s32, s32, s32, s32, f32);
+void AddVariableShotDebrisEffectTimed4(int kind, NUVEC *position, NUVEC *velocity, int count, float time, NUMTX *mtx,
+    NUMTX *mtx2, unsigned short priority, char dynamic);
 
 extern f32 lbl_8019570C[];
 
@@ -155,7 +170,7 @@ struct deb_effect_kind {
     s8 kind;
 };
 
-s32 DebReAlloc2(void *);
+void DebReAlloc2(debkeydatatype *instance);
 
 extern s32 lbl_8038E714[];
 
@@ -301,7 +316,7 @@ typedef struct debrisinfo_s {
     s16 unk3c8[8];
 } debrisinfo_s;
 
-s32 AddDebrisEffect(void *, s32, f32, f32, f32);
+void AddDebrisEffect(int *key, int effect, float x, float y, float z);
 
 extern f32 lbl_804083BC;
 
@@ -894,7 +909,7 @@ extern void *fn_80039FAC(void *, s32 *);
 
 extern void *fn_8003A134(void *, s32 *);
 
-extern void *memset(void *, s32, u32);
+extern void *memset();
 
 extern const char lbl_80195548[];
 
@@ -1253,15 +1268,6 @@ void fn_8005A8DC(f32 x)
     lbl_804083AC = x;
 }
 
-/* Retail .rodata 0x80195408..0x801954A4 (stripped/unmatched pool). */
-static const u32 unk_80195408[39] = {
-    0x49F42400, 0x3F800000, 0x49F42400, 0x3F800000, 0, 0, 0, 0x399D4952,
-    0x3F800000, 0, 0x399D4952, 0x399D4952, 0, 0, 0x3F400000, 0x3E800000,
-    0, 0, 0, 0, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763,
-    0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69,
-    0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100,
-};
-
 void *fn_8005A8E4(void *arg0, void *arg1, f32 time) {
     debinst_s *inst = (debinst_s *)arg0;
     debdef_s *def = (debdef_s *)arg1;
@@ -1510,8 +1516,6 @@ debparticle_s *fn_8005B0BC(debinst_s *inst, debdef_s *def, f32 time) {
     return p;
 }
 
-
-
 debparticle_s *fn_8005B56C(debinst_s *inst, debdef_s *def, f32 time) {
     struct nuvec_s v;
     struct nuvec_s base;
@@ -1674,7 +1678,6 @@ debparticle_s *fn_8005B9DC(debinst_s *inst, debdef_s *def, f32 time) {
     }
     return p;
 }
-
 
 /* Retail .rodata 0x80195508..0x80195518 (stripped/unmatched pool). */
 static const u32 unk_80195508[4] = {
@@ -1851,6 +1854,14 @@ debparticle_s *fn_8005C6C8(debinst_s *inst, debdef_s *def, f32 time) {
     return p;
 }
 
+/* Retail .rodata 0x80195548..0x801955B8 (stripped/unmatched pool). */
+static const u32 unk_80195548[28] = {
+    0x2E2E2F67, 0x616D6561, 0x70692E6C, 0x65676F67, 0x632F6761, 0x6D656C69, 0x622F6E67, 0x635F6F62,
+    0x6A2F2E2E, 0x2F646562, 0x7269732E, 0x63000000, 0x44656272, 0x69735472, 0x61736861, 0x626C6553,
+    0x65747570, 0x202D2074, 0x72617368, 0x20627566, 0x66657220, 0x69732074, 0x6F6F2073, 0x6D616C6C,
+    0x20627920, 0x25642062, 0x79746573, 0,
+};
+
 void DebrisTrashableSetup(deb_variptr_u *arg0, deb_variptr_u *arg1, s32 arg2) {
     s32 size;
     s32 i;
@@ -1920,14 +1931,190 @@ void DebrisTrashableSetup(deb_variptr_u *arg0, deb_variptr_u *arg1, s32 arg2) {
     }
 }
 
-/* Retail .rodata 0x80195548..0x801955D4 (stripped/unmatched pool). */
-static const u32 unk_80195548[35] = {
-    0x2E2E2F67, 0x616D6561, 0x70692E6C, 0x65676F67, 0x632F6761, 0x6D656C69, 0x622F6E67, 0x635F6F62,
-    0x6A2F2E2E, 0x2F646562, 0x7269732E, 0x63000000, 0x44656272, 0x69735472, 0x61736861, 0x626C6553,
-    0x65747570, 0x202D2074, 0x72617368, 0x20627566, 0x66657220, 0x69732074, 0x6F6F2073, 0x6D616C6C,
-    0x20627920, 0x25642062, 0x79746573, 0, 0x3F800000, 0x3F7FBE77, 0x3E800000, 0,
-    0x43300000, 0x80000000, 0x49000000,
-};
+extern int debris_emitter_stack_index asm("lbl_8040AEB0");
+extern debkeydatatype *debris_emitter_stack[] asm("lbl_8038E714");
+extern debkeydatatype *debkeydata asm("lbl_80408404");
+extern int maxdebkeys asm("lbl_804083F0");
+extern short *freedebkeys asm("lbl_804083E0");
+extern void DebrisTrashableSetup_(variptr_t *heap, variptr_t end, int count) asm("DebrisTrashableSetup");
+extern int freeDmaDebType asm("lbl_8040AEAC");
+extern debinftype *effecttypes asm("lbl_80408400");
+extern int EDPP_MAX_TYPES asm("lbl_804083F4");
+extern debinftype **debtab asm("lbl_804083FC");
+extern NUMTL *DebMat[9] asm("lbl_8038E6EC");
+extern void NuMtlUpdate(NUMTL *mtl) asm("fn_80024CD4");
+extern NUMTL *NuMtlCreateEx(int count, int plane) asm("fn_80024C40");
+extern NUMTL *CreateAlphaBlendTexture(variptr_t *buff, variptr_t end, char *filename, int uvmode, int alpha,
+    int sort_pri, int zmode) asm("fn_80040A88");
+extern int numspherecolldata asm("lbl_8040AEA8");
+extern int numtoruscolldata asm("lbl_8040AEA4");
+extern int edpp_types_used asm("lbl_804085D8");
+extern debinftype nulleffecttype asm("lbl_801BAFC0");
+extern DEBRIS_COLLIDE *toruscolldata asm("lbl_8040AEA0");
+extern DEBRIS_COLLIDE *spherecolldata asm("lbl_8040AE9C");
+extern int max_dma_types asm("lbl_804083F8");
+extern PartHeader **DmaDebTypes asm("lbl_804083EC");
+extern int debrischunksglass asm("lbl_804083D0");
+extern int debrischunks asm("lbl_804083CC");
+extern PARTICLE_CHUNK_TO_RENDER_TYPE *ParticleChunkToRender asm("lbl_8040AE90");
+extern uv1debdata **freedebchunksglass asm("lbl_8040AE8C");
+extern uv1debdata **freedebchunks asm("lbl_8040AE88");
+extern DebChunkControl **freechunkcontrols asm("lbl_8040AE78");
+extern DebChunkControl *debris_chunk_controls asm("lbl_8040AE84");
+extern int Debris_Init asm("lbl_804083D8");
+extern NUMTL *NuMtlCreate(int count) asm("fn_80024C18");
+
+static inline NUMTL *CreateCopyMat(NUMTL *other, int uvmode, int alpha, int zmode, int filter) {
+    NUMTL *mtl;
+
+    if (!other) {
+        return 0;
+    }
+    mtl = NuMtlCreate(1);
+    mtl->diffuse.r = 1.0f;
+    mtl->diffuse.g = 1.0f;
+    mtl->diffuse.b = 1.0f;
+    mtl->attrib.cull = PS2_CULLMODE_CCW;
+    mtl->attrib.zmode = zmode;
+    mtl->attrib.filter = filter;
+    mtl->alpha = MTL_OPAQUE;
+    mtl->attrib.alpha = alpha;
+    if (uvmode) {
+        mtl->attrib.uvmode = 1;
+    }
+    mtl->attrib.utc = MTL_CLAMP;
+    mtl->attrib.vtc = MTL_CLAMP;
+    mtl->tid = other->tid;
+    mtl->sort_pri = other->sort_pri;
+    mtl->attrib.afail = MTL_FAIL_FRAME;
+    NuMtlUpdate(mtl);
+    return mtl;
+}
+
+void DebrisSetup2(variptr_t *heap, variptr_t heap_end, variptr_t *trash, variptr_t end, char *name, int count,
+    int instances, int kinds) {
+    int i;
+    int j;
+
+    debrischunks = count;
+    maxdebkeys = instances;
+    EDPP_MAX_TYPES = kinds;
+    Debris_Init = 1;
+    if (!trash) {
+        trash = heap;
+    }
+
+    debris_chunk_controls = (DebChunkControl *)heap->bytes;
+    heap->bytes += (debrischunks + debrischunksglass) * 2 * sizeof(DebChunkControl);
+    freechunkcontrols = (DebChunkControl **)heap->bytes;
+    heap->bytes += (debrischunks + debrischunksglass) * 2 * sizeof(DebChunkControl *);
+    freedebchunks = (uv1debdata **)heap->bytes;
+    heap->bytes += debrischunks * sizeof(uv1debdata *);
+    freedebchunksglass = (uv1debdata **)heap->bytes;
+    heap->bytes += debrischunksglass * sizeof(uv1debdata *);
+    ParticleChunkToRender = (PARTICLE_CHUNK_TO_RENDER_TYPE *)heap->bytes;
+    heap->bytes += (debrischunks + debrischunksglass) * sizeof(PARTICLE_CHUNK_TO_RENDER_TYPE);
+    debkeydata = (debkeydatatype *)heap->bytes;
+    heap->bytes += maxdebkeys * sizeof(debkeydatatype);
+    freedebkeys = (short *)heap->bytes;
+    heap->bytes += maxdebkeys * sizeof(short);
+    effecttypes = (debinftype *)heap->bytes;
+    heap->bytes += EDPP_MAX_TYPES * sizeof(debinftype);
+    debtab = (debinftype **)heap->bytes;
+    heap->bytes += EDPP_MAX_TYPES * sizeof(debinftype *);
+    DmaDebTypes = (PartHeader **)heap->bytes;
+    heap->bytes += max_dma_types * sizeof(PartHeader *);
+    spherecolldata = (DEBRIS_COLLIDE *)heap->bytes;
+    heap->bytes += maxdebkeys * sizeof(DEBRIS_COLLIDE);
+    toruscolldata = (DEBRIS_COLLIDE *)heap->bytes;
+    heap->bytes += maxdebkeys * sizeof(DEBRIS_COLLIDE);
+    memset(freedebkeys, 0, maxdebkeys * sizeof(short));
+    memset(debkeydata, 0, maxdebkeys * sizeof(debkeydatatype));
+    memset(effecttypes, 0, EDPP_MAX_TYPES * sizeof(debinftype));
+    memset(debtab, 0, EDPP_MAX_TYPES * sizeof(debinftype *));
+
+    for (i = 0; i < maxdebkeys; i++) {
+        spherecolldata[i].key = i;
+        spherecolldata[i].damage_flags = DEBRIS_DAMAGE_GOOD | DEBRIS_DAMAGE_EVIL;
+        toruscolldata[i].key = i;
+        toruscolldata[i].damage_flags = DEBRIS_DAMAGE_GOOD | DEBRIS_DAMAGE_EVIL;
+    }
+
+    effecttypes[0] = nulleffecttype;
+    debtab[0] = &effecttypes[0];
+    edpp_types_used = 1;
+    numtoruscolldata = numspherecolldata = maxdebkeys;
+
+    DebMat[DEBMAT_ADDITIVE] = CreateAlphaBlendTexture(heap, heap_end, name, 1, MTL_ALPHA_ADD, 0x100, PS2_ZMODE_CMPUPD);
+    DebMat[DEBMAT_ADDITIVE]->attrib.zmode = PS2_ZMODE_CMP;
+    DebMat[DEBMAT_ADDITIVE]->attrib.atst = MTL_TEST_ALWAYS;
+    NuMtlUpdate(DebMat[DEBMAT_ADDITIVE]);
+    DebMat[1] = CreateCopyMat(DebMat[DEBMAT_ADDITIVE], 0, MTL_ALPHA_NONE, PS2_ZMODE_DISABLED, MTL_FILTER_NEAREST);
+    DebMat[DEBMAT_MODULATIVE] = CreateCopyMat(DebMat[DEBMAT_ADDITIVE], 1, MTL_ALPHA_BLEND, PS2_ZMODE_CMP,
+        MTL_FILTER_LINEAR);
+    DebMat[DEBMAT_SUBTRACTIVE] = CreateCopyMat(DebMat[DEBMAT_ADDITIVE], 1, MTL_ALPHA_SUB, PS2_ZMODE_CMP,
+        MTL_FILTER_LINEAR);
+    DebMat[DEBMAT_FOOTPRINT] = CreateCopyMat(DebMat[DEBMAT_ADDITIVE], 0, MTL_ALPHA_BLEND, PS2_ZMODE_CMP,
+        MTL_FILTER_LINEAR);
+    DebMat[5] = CreateCopyMat(DebMat[DEBMAT_ADDITIVE], 0, MTL_ALPHA_ADD, PS2_ZMODE_CMP, MTL_FILTER_LINEAR);
+    DebMat[6] = CreateCopyMat(DebMat[DEBMAT_ADDITIVE], 0, MTL_ALPHA_NONE, PS2_ZMODE_CMPUPD, MTL_FILTER_LINEAR);
+    DebMat[DEBMAT_GLASS] = NuMtlCreateEx(1, 1);
+    DebMat[DEBMAT_GLASS]->diffuse.r = 1.0f;
+    DebMat[DEBMAT_GLASS]->diffuse.g = 1.0f;
+    DebMat[DEBMAT_GLASS]->diffuse.b = 1.0f;
+    DebMat[DEBMAT_GLASS]->attrib.cull = PS2_CULLMODE_CCW;
+    DebMat[DEBMAT_GLASS]->attrib.zmode = PS2_ZMODE_CMP;
+    DebMat[DEBMAT_GLASS]->attrib.filter = MTL_FILTER_NEAREST;
+    DebMat[DEBMAT_GLASS]->attrib.lighting = MTL_UNLIT;
+    DebMat[DEBMAT_GLASS]->attrib.colour = 1;
+    DebMat[DEBMAT_GLASS]->attrib.utc = MTL_CLAMP;
+    DebMat[DEBMAT_GLASS]->attrib.vtc = MTL_CLAMP;
+    DebMat[DEBMAT_GLASS]->alpha = MTL_OPAQUE;
+    DebMat[DEBMAT_GLASS]->attrib.alpha = MTL_ALPHA_BLEND;
+    DebMat[DEBMAT_GLASS]->attrib.afail = MTL_FAIL_FRAME;
+    DebMat[DEBMAT_GLASS]->tid = -1;
+    DebMat[DEBMAT_GLASS]->sort_pri = 0x80;
+    DebMat[DEBMAT_GLASS]->fx1 = 0.25f;
+    DebMat[DEBMAT_GLASS]->fxid = NU_MTL_FX_GLASS_COPY;
+    NuMtlUpdate(DebMat[DEBMAT_GLASS]);
+    DebMat[8] = CreateCopyMat(DebMat[DEBMAT_ADDITIVE], 0, MTL_ALPHA_SCALE_DST, PS2_ZMODE_CMPUPD, MTL_FILTER_LINEAR);
+
+    for (i = 0; debtab[i]; i++) {
+        if (debtab[i]->rate == 0) {
+            debtab[i]->rate = 1;
+        }
+        debtab[i]->uvanim = debtab[i]->uw * 60 / debtab[i]->rate;
+
+        *(int *)&debtab[i]->uvanim = (*(int *)&debtab[i]->uvanim & 0xFFFFF800) + (debtab[i]->uw * (debtab[i]->frames -
+        1) & 0x3FF);
+        debtab[i]->alpslot[0].value /= debtab[i]->etime;
+        debtab[i]->u1 += DEBRIS_UV_BASE;
+        debtab[i]->u2 += DEBRIS_UV_BASE;
+        debtab[i]->v1 += DEBRIS_UV_BASE;
+        debtab[i]->v2 += DEBRIS_UV_BASE;
+    }
+    for (i = 0; i < EDPP_MAX_TYPES; i++) {
+        effecttypes[i].DmaDebTypePointer = 0;
+    }
+    freeDmaDebType = 0;
+    DebrisTrashableSetup_(trash, end, count);
+
+    for (j = 0; j < maxdebkeys; j++) {
+        freedebkeys[j] = j;
+    }
+    for (j = 0; j < maxdebkeys; j++) {
+        debkeydata[j].active = 0;
+        debkeydata[j].pointer = 0;
+        debkeydata[j].rotory = 0;
+        debkeydata[j].rotorz = 0;
+        debkeydata[j].instances = 0;
+        debkeydata[j].type = 0;
+    }
+    for (j = 0; j < DEBRIS_CONTROL_FRAMES; j++) {
+        debris_emitter_stack[j] = 0;
+    }
+    debris_emitter_stack_index = 0;
+}
 
 void SortDebrisRenderStack(void) {
     debrisnode_s *null_next;
@@ -2061,6 +2248,194 @@ s16 DebAlloc(void) {
     ((struct deb_slot_d9c0 *)lbl_80408404)[slot].unk276 = 1;
     ((struct deb_slot_d9c0 *)lbl_80408404)[slot].unk277 = 1;
     return slot;
+}
+
+#define DEBRIS_FRAME_RATE 60.0f
+#define DEBRIS_ETIME_UNUSED 32768.0f
+
+extern void LinkDmaParticalSets(uv1debdata **sets, int count) asm("fn_8003A0E0");
+extern PARTICLE_CHUNK_TO_RENDER_TYPE *ParticleChunkRenderStack[DEBRIS_RENDER_STACKS] asm("lbl_8038E6D8");
+extern int freechunkcontrolsptr asm("lbl_8040AE74");
+extern int debris_chunk_control_stack_index[2] asm("lbl_8040AE7C");
+extern DebChunkControl *debris_chunk_control_stack[2][32] asm("lbl_8038E5D8");
+extern void AddChunkControlToStack_(DebChunkControl *chunk, DebChunkControl **list) asm("AddChunkControlToStack");
+extern int freedebchkptr asm("lbl_8040AE98");
+extern int freedebchkptrg asm("lbl_8040AE94");
+
+static inline void AddChunkToRenderStack(PARTICLE_CHUNK_TO_RENDER_TYPE *entry, PARTICLE_CHUNK_TO_RENDER_TYPE **list) {
+    PARTICLE_CHUNK_TO_RENDER_TYPE *other;
+    PARTICLE_CHUNK_TO_RENDER_TYPE *next;
+
+    entry->next = 0;
+    entry->prev = 0;
+    if (!*list) {
+        *list = entry;
+    } else {
+        other = *list;
+        next = other->next;
+        if (other->priority < entry->priority) {
+            entry->next = other;
+            other->prev = entry;
+            *list = entry;
+        } else {
+            while (next && next->priority > entry->priority) {
+                other = next;
+                next = next->next;
+            }
+            other->next = entry;
+            entry->prev = other;
+            if (next) {
+                entry->next = next;
+                next->prev = entry;
+            }
+        }
+    }
+}
+
+void DebReAlloc2(debkeydatatype *instance) {
+    debinftype *kind;
+    int count;
+    DebChunkControl *control;
+    int lane;
+    int i;
+    int j;
+
+    kind = debtab[instance->type];
+    count = instance->reqcount - instance->count;
+    if (count == 0) {
+        return;
+    }
+
+    if (count > 0) {
+        if (kind->mat == DEBMAT_GLASS) {
+            if (count + freedebchkptrg >= debrischunksglass) {
+                return;
+            }
+            for (i = 0; i < count; i++) {
+                instance->chunk[i + instance->count] = freedebchunksglass[i + freedebchkptrg];
+                for (j = 0; j < DEBRIS_GLASS_PIECES; j++) {
+                    instance->chunk[i + instance->count]->debris[j].time = 0.0f;
+                    instance->chunk[i + instance->count]->debris[j].etime = DEBRIS_ETIME_UNUSED;
+                }
+            }
+
+            if (instance->count == 0) {
+                for (i = 0; i < debrischunks + debrischunksglass; i++) {
+                    if (!ParticleChunkToRender[i].chunk) {
+                        ParticleChunkToRender[i].chunk = instance->chunk[0];
+                        ParticleChunkToRender[i].debinfo = kind;
+                        ParticleChunkToRender[i].debdata = instance;
+                        ParticleChunkToRender[i].priority = instance->priority;
+                        if (instance->rendered != 0) {
+                            AddChunkToRenderStack(&ParticleChunkToRender[i], &ParticleChunkRenderStack[kind->drawflag]);
+                        }
+                        break;
+                    }
+                }
+            }
+            instance->count += count;
+            if (instance->count == instance->reqcount) {
+                instance->debcount = instance->reqdebcount;
+            } else {
+                instance->debcount += DEBRIS_GLASS_PIECES;
+            }
+            freedebchkptrg += count;
+            LinkDmaParticalSets(instance->chunk, instance->count);
+        } else {
+            if (count + freedebchkptr >= debrischunks) {
+                return;
+            }
+            for (i = 0; i < count; i++) {
+                instance->chunk[i + instance->count] = freedebchunks[i + freedebchkptr];
+                for (j = 0; j < DEBRIS_PIECES; j++) {
+                    instance->chunk[i + instance->count]->debris[j].time = 0.0f;
+                    instance->chunk[i + instance->count]->debris[j].etime = DEBRIS_ETIME_UNUSED;
+                }
+            }
+            if (instance->count == 0) {
+                for (i = 0; i < debrischunks + debrischunksglass; i++) {
+                    if (!ParticleChunkToRender[i].chunk) {
+                        ParticleChunkToRender[i].chunk = instance->chunk[0];
+                        ParticleChunkToRender[i].debinfo = kind;
+                        ParticleChunkToRender[i].debdata = instance;
+                        ParticleChunkToRender[i].priority = instance->priority;
+                        if (instance->rendered != 0) {
+                            AddChunkToRenderStack(&ParticleChunkToRender[i], &ParticleChunkRenderStack[kind->drawflag]);
+                        }
+                        break;
+                    }
+                }
+            }
+            instance->count += count;
+            if (instance->count == instance->reqcount) {
+                instance->debcount = instance->reqdebcount;
+            } else {
+                instance->debcount += DEBRIS_PIECES;
+            }
+            freedebchkptr += count;
+            LinkDmaParticalSets(instance->chunk, instance->count);
+        }
+    } else {
+
+        if (freechunkcontrolsptr - count > (debrischunks + debrischunksglass) * 2) {
+            return;
+        }
+        for (i = count; i < 0; i++) {
+            freechunkcontrols[freechunkcontrolsptr]->chunk = instance->chunk[i + instance->count];
+            freechunkcontrols[freechunkcontrolsptr]->frames = (debtab[instance->type]->etime +
+                debtab[instance->type]->numghosts * debtab[instance->type]->ghosttime) * DEBRIS_FRAME_RATE;
+            if (kind->mat == DEBMAT_GLASS) {
+                freechunkcontrols[freechunkcontrolsptr]->type = CHUNK_STOP_DRAWING_GLASS;
+            } else {
+                freechunkcontrols[freechunkcontrolsptr]->type = CHUNK_STOP_DRAWING;
+            }
+            lane = kind->drawflag == DRAWFLAG_PANEL;
+            control = freechunkcontrols[freechunkcontrolsptr];
+            AddChunkControlToStack_(control,
+                &debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]);
+            freechunkcontrolsptr++;
+            LinkDmaParticalSets(&instance->chunk[i + instance->count], 1);
+
+            if (i == -instance->count) {
+                for (j = 0; j < debrischunks + debrischunksglass; j++) {
+                    if (ParticleChunkToRender[j].chunk == instance->chunk[0]) {
+                        ParticleChunkToRender[j].debinfo = debtab[instance->type];
+                        ParticleChunkToRender[j].debdata = 0;
+                        ParticleChunkToRender[j].rotmtx = instance->rotmtx;
+                        ParticleChunkToRender[j].pos.x = instance->pos.x;
+                        ParticleChunkToRender[j].pos.y = instance->pos.y;
+                        ParticleChunkToRender[j].pos.z = instance->pos.z;
+                        ParticleChunkToRender[j].priority = instance->priority;
+                        break;
+                    }
+                }
+            } else {
+                for (j = 0; j < debrischunks + debrischunksglass; j++) {
+                    if (!ParticleChunkToRender[j].chunk) {
+                        ParticleChunkToRender[j].chunk = instance->chunk[i + instance->count];
+                        ParticleChunkToRender[j].debinfo = debtab[instance->type];
+                        ParticleChunkToRender[j].debdata = 0;
+                        ParticleChunkToRender[j].rotmtx = instance->rotmtx;
+                        ParticleChunkToRender[j].pos.x = instance->pos.x;
+                        ParticleChunkToRender[j].pos.y = instance->pos.y;
+                        ParticleChunkToRender[j].pos.z = instance->pos.z;
+                        ParticleChunkToRender[j].priority = instance->priority;
+                        if (instance->rendered != 0) {
+                            AddChunkToRenderStack(&ParticleChunkToRender[j],
+                                &ParticleChunkRenderStack[debtab[instance->type]->drawflag]);
+                        }
+                        break;
+                    }
+                }
+            }
+            instance->chunk[i + instance->count] = 0;
+        }
+        instance->count = instance->reqcount;
+        instance->debcount = instance->reqdebcount;
+        if (instance->debcount != 0) {
+            LinkDmaParticalSets(instance->chunk, instance->count);
+        }
+    }
 }
 
 void DebFreeChunksInstantly(s32 *arg0) {
@@ -2243,11 +2618,6 @@ void DebFreeOrphansInstantly(void *arg0) {
         }
     }
 }
-
-/* Retail .rodata 0x801955E4..0x80195600 (stripped/unmatched pool). */
-static const u32 unk_801955E4[7] = {
-    0, 0x47000000, 0, 0x43300000, 0x80000000, 0x42700000, 0,
-};
 
 typedef struct debris_e2ec_s {
     void *objs[32];
@@ -2442,6 +2812,329 @@ s32 AddFiniteShotDebrisEffect2(void *arg0, s32 arg1, void *arg2, void *arg3, voi
     }
 }
 
+#define DEBRIS_MAX_CATCH_UP 100
+
+extern DEBRIS_CODE_FN gencodetab[] asm("lbl_801BB40C");
+extern DEBRIS_GEN_FN gensorttab[] asm("lbl_801BB3D8");
+extern int DebAlloc_(void) asm("DebAlloc");
+extern int freedebkeyptr asm("lbl_8040AEB4");
+extern float CameraEmitterDistance_(NUVEC *pos) asm("CameraEmitterDistance");
+extern float globaltime asm("lbl_804083BC");
+extern float panelglobaltime asm("lbl_804083C0");
+extern NUMTX numtx_identity asm("lbl_801B0F08");
+extern int render_debris_enabled asm("lbl_804083B8");
+
+static inline void AddChunkControlToStack_inline(DebChunkControl *chunk, DebChunkControl **list) {
+    while (*list) {
+        list = &(*list)->next;
+    }
+    *list = chunk;
+    chunk->next = 0;
+}
+
+static inline void UnlinkChunkControl(DebChunkControl *chunk, DebChunkControl **list) {
+    while (*list) {
+        if (*list == chunk) {
+            *list = chunk->next;
+            break;
+        }
+        list = &(*list)->next;
+    }
+    chunk->next = 0;
+}
+
+static inline void DebrisProcessSpheres(uv1deb *start, float time, debinftype *kind, debkeydatatype *instance,
+    int follow) {
+    if (time >= instance->sphere_time) {
+        if (instance->sphere_next_emit > 0) {
+            instance->sphere_next_emit--;
+        } else {
+            instance->spheres[instance->sphere_next].t = time;
+            instance->spheres[instance->sphere_next].pos.x = start->pos.x + instance->pos.x;
+            instance->spheres[instance->sphere_next].pos.y = start->pos.y + instance->pos.y;
+            instance->spheres[instance->sphere_next].pos.z = start->pos.z + instance->pos.z;
+            instance->spheres[instance->sphere_next].vel = start->vel;
+            instance->sphere_next++;
+            if (instance->sphere_next >= kind->numspheres) {
+                instance->sphere_next = 0;
+            }
+            if (follow) {
+                instance->sphere_next_emit = instance->sphere_next;
+            }
+            instance->sphere_time = time + kind->etime / kind->numspheres;
+        }
+    }
+}
+
+static inline void DebrisEmitterOrientationMtx(int key, NUMTX *mtx) {
+    if (key != -1) {
+        debkeydata[key].emitrotmtx = *mtx;
+        debkeydata[key].emitrotmtx.m[3][0] = 0.0f;
+        debkeydata[key].emitrotmtx.m[3][1] = 0.0f;
+        debkeydata[key].emitrotmtx.m[3][2] = 0.0f;
+        debkeydata[key].reach = 0.0f;
+    }
+}
+
+static inline void DebrisEmitterPos_(int handle, float x, float y, float z) {
+    if (handle != -1) {
+        debkeydata[handle].pos.x = x;
+        debkeydata[handle].pos.y = y;
+        debkeydata[handle].pos.z = z;
+        debkeydata[handle].reach = 0;
+    }
+}
+
+void AddVariableShotDebrisEffectTimed4(int kind, NUVEC *position, NUVEC *velocity, int count, float time, NUMTX *mtx,
+    NUMTX *mtx2, unsigned short priority, char dynamic) {
+    debinftype *definition;
+    debkeydatatype *instance;
+    uv1deb *start;
+    DebChunkControl *chunk;
+    DebChunkControl *control;
+    DebChunkControl *found = 0;
+    float step = 1.0f / count;
+    float now;
+    float end;
+    float begin;
+    float when;
+    float distance;
+    int stack_idx = 0;
+    int chosen;
+    int lane;
+    int shots;
+    int wanted;
+    int more;
+    int made;
+    int i;
+    int j;
+
+    if (render_debris_enabled == 0) {
+        return;
+    }
+    if (kind == -1 || kind == 0) {
+        return;
+    }
+    definition = debtab[kind];
+    if (!definition) {
+        return;
+    }
+    if (!mtx) {
+        mtx = &numtx_identity;
+    }
+    if (!mtx2) {
+        mtx2 = &numtx_identity;
+    }
+    if (definition->drawflag == DRAWFLAG_PANEL) {
+        now = panelglobaltime;
+        lane = 1;
+    } else {
+        now = globaltime;
+        lane = 0;
+    }
+    end = now + time;
+    distance = CameraEmitterDistance_(position);
+    if (distance < definition->cuton) {
+        return;
+    }
+    if (definition->cutoff > 0.0f && distance >= definition->cutoff) {
+        return;
+    }
+
+    begin = step * (int)(now / step);
+    shots = 0;
+    i = 0;
+    when = begin + step;
+    while (when < end && ++i < DEBRIS_MAX_CATCH_UP) {
+        shots++;
+        when += step;
+    }
+    shots *= definition->numghosts + 1;
+    instance = 0;
+
+    chosen = -1;
+    for (i = 0; i < DEBRIS_KIND_KEYS; i++) {
+        if (definition->variable_keys[i] != -1) {
+            instance = &debkeydata[definition->variable_keys[i]];
+            if (definition->mat == DEBMAT_GLASS) {
+                if (instance->debcount + shots <= DEBRIS_CHUNKS * DEBRIS_GLASS_PIECES) {
+                    chosen = i;
+                    break;
+                }
+            } else {
+                if (instance->debcount + shots <= DEBRIS_CHUNKS * DEBRIS_PIECES) {
+                    chosen = i;
+                    break;
+                }
+            }
+        } else if (freedebkeyptr < maxdebkeys) {
+            definition->variable_keys[i] = DebAlloc_();
+            instance = &debkeydata[definition->variable_keys[i]];
+            instance->type = kind;
+            instance->instances = 0;
+            instance->genptr = gensorttab[definition->gensort];
+            instance->gencode = gencodetab[definition->gencode];
+            instance->rotmtx = *mtx2;
+            instance->rotmtx.m[3][0] = 0.0f;
+            instance->rotmtx.m[3][1] = 0.0f;
+            instance->rotmtx.m[3][2] = 0.0f;
+            DebrisEmitterPos_(definition->variable_keys[i], 0.0f, 0.0f, 0.0f);
+            instance->priority = priority;
+            instance->dynamic_priority = dynamic;
+            chosen = i;
+            break;
+        }
+    }
+    if (!instance) {
+        return;
+    }
+
+    if (definition->mat == DEBMAT_GLASS) {
+        if (instance->debcount + shots > instance->count * DEBRIS_GLASS_PIECES) {
+            if (instance->count < 0) {
+                instance->count = 0;
+            }
+            wanted = (instance->debcount + shots + DEBRIS_GLASS_PIECES - 1) / DEBRIS_GLASS_PIECES;
+            more = wanted - instance->count;
+            if (freedebchkptrg + more >= debrischunksglass) {
+                return;
+            }
+            if (wanted > DEBRIS_CHUNKS) {
+                return;
+            }
+            for (i = 0; i < more; i++) {
+                instance->chunk[instance->count] = freedebchunksglass[freedebchkptrg++];
+                for (j = 0; j < DEBRIS_GLASS_PIECES; j++) {
+                    instance->chunk[instance->count]->debris[j].time = 0.0f;
+                    instance->chunk[instance->count]->debris[j].etime = DEBRIS_ETIME_UNUSED;
+                }
+                instance->count++;
+            }
+            instance->count = wanted;
+            LinkDmaParticalSets(instance->chunk, wanted);
+
+            if (wanted == more) {
+                for (i = 0; i < debrischunks + debrischunksglass; i++) {
+                    if (!ParticleChunkToRender[i].chunk) {
+                        ParticleChunkToRender[i].chunk = instance->chunk[0];
+                        ParticleChunkToRender[i].debinfo = definition;
+                        ParticleChunkToRender[i].debdata = instance;
+                        ParticleChunkToRender[i].priority = priority;
+                        AddChunkToRenderStack(&ParticleChunkToRender[i],
+                            &ParticleChunkRenderStack[definition->drawflag]);
+                        break;
+                    }
+                }
+            }
+        }
+    } else {
+        if (instance->debcount + shots > instance->count * DEBRIS_PIECES) {
+            if (instance->count < 0) {
+                instance->count = 0;
+            }
+            wanted = (instance->debcount + shots + DEBRIS_PIECES - 1) / DEBRIS_PIECES;
+            more = wanted - instance->count;
+            if (freedebchkptr + more >= debrischunks) {
+                return;
+            }
+            if (wanted > DEBRIS_CHUNKS) {
+                return;
+            }
+            for (i = 0; i < more; i++) {
+                instance->chunk[instance->count] = freedebchunks[freedebchkptr++];
+                for (j = 0; j < DEBRIS_PIECES; j++) {
+                    instance->chunk[instance->count]->debris[j].time = 0.0f;
+                    instance->chunk[instance->count]->debris[j].etime = DEBRIS_ETIME_UNUSED;
+                }
+                instance->count++;
+            }
+            instance->count = wanted;
+            LinkDmaParticalSets(instance->chunk, wanted);
+            if (wanted == more) {
+                for (i = 0; i < debrischunks + debrischunksglass; i++) {
+                    if (!ParticleChunkToRender[i].chunk) {
+                        ParticleChunkToRender[i].chunk = instance->chunk[0];
+                        ParticleChunkToRender[i].debinfo = definition;
+                        ParticleChunkToRender[i].debdata = instance;
+                        ParticleChunkToRender[i].priority = priority;
+                        AddChunkToRenderStack(&ParticleChunkToRender[i],
+                            &ParticleChunkRenderStack[definition->drawflag]);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    instance->debcount += shots;
+    instance->toff.x = position->x;
+    instance->toff.y = position->y;
+    instance->toff.z = position->z;
+    if (velocity) {
+        instance->toffm.x = velocity->x;
+        instance->toffm.y = velocity->y;
+        instance->toffm.z = velocity->z;
+    } else {
+        instance->toffm.x = 0.0f;
+        instance->toffm.y = 0.0f;
+        instance->toffm.z = 0.0f;
+    }
+    DebrisEmitterOrientationMtx(definition->variable_keys[chosen], mtx);
+
+    made = 0;
+    instance->emit_time = begin;
+    while ((when = instance->emit_time + step) < end && ++made < DEBRIS_MAX_CATCH_UP) {
+        start = instance->genptr(instance, definition, when);
+        if (definition->numspheres != 0 && made == 1 && start) {
+            DebrisProcessSpheres(start, when, definition, instance, 1);
+        }
+    }
+
+    if (instance->disposed < instance->count) {
+        for (i = instance->disposed; i < instance->count; i++) {
+            if (freechunkcontrolsptr < (debrischunks + debrischunksglass) * 2) {
+                freechunkcontrols[freechunkcontrolsptr]->chunk = instance->chunk[i];
+                freechunkcontrols[freechunkcontrolsptr]->frames = (definition->etime + definition->numghosts * definition->ghosttime) * DEBRIS_FRAME_RATE;
+                freechunkcontrols[freechunkcontrolsptr]->type = CHUNK_LEAVE_INSTANCE;
+                freechunkcontrols[freechunkcontrolsptr]->debdata = instance;
+                chunk = freechunkcontrols[freechunkcontrolsptr];
+                AddChunkControlToStack_inline(chunk,
+                    &debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]);
+                freechunkcontrolsptr++;
+                instance->disposed++;
+            }
+        }
+    }
+
+    if (instance->disposed == instance->count) {
+        for (j = 0; j < DEBRIS_CONTROL_FRAMES; j++) {
+            for (control = debris_chunk_control_stack[lane][j]; control; control = control->next) {
+                if (control->chunk == instance->chunk[instance->count - 1]) {
+                    found = control;
+                    stack_idx = j;
+                    break;
+                }
+            }
+            if (found) {
+                break;
+            }
+        }
+        if (found) {
+            found->frames = (definition->etime + definition->numghosts * definition->ghosttime) * DEBRIS_FRAME_RATE;
+            if (stack_idx != debris_chunk_control_stack_index[lane]) {
+                UnlinkChunkControl(found, &debris_chunk_control_stack[lane][stack_idx]);
+                AddChunkControlToStack_inline(found,
+                    &debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]);
+            }
+        }
+    }
+    instance->reqdebcount = instance->debcount;
+    instance->reqcount = instance->count;
+}
+
+/* Retail .rodata 0x80195640..0x8019564C (stripped/unmatched pool). */
+static const u32 unk_80195640[3] = { 0, 0x3CA3D70A, 0x3C888889 };
+
 void fn_8005FF74(s32 effect, void *arg1, s32 arg2, s16 angleZ, s16 angleY, void *arg5)
 {
     struct numtx_s matrix = lbl_801B0F08[0];
@@ -2476,20 +3169,201 @@ void fn_8005FF74(s32 effect, void *arg1, s32 arg2, s16 angleZ, s16 angleY, void 
             break;
         }
         if (fn_80027348() == 0) {
-            AddVariableShotDebrisEffectTimed4(effect, (s32)arg1, (s32)offset, arg2 * 50, (s32)transform, (s32)arg5,
-                        duration, 0, lbl_80195644[0]);
+            AddVariableShotDebrisEffectTimed4(effect, (s32)arg1, (s32)offset, arg2 * 50, lbl_80195644[0],
+                (s32)transform, (s32)arg5, duration, 0);
         } else {
-            AddVariableShotDebrisEffectTimed4(effect, (s32)arg1, (s32)offset, arg2 * 60, (s32)transform, (s32)arg5,
-                        duration, 0, lbl_80195648[0]);
+            AddVariableShotDebrisEffectTimed4(effect, (s32)arg1, (s32)offset, arg2 * 60, lbl_80195648[0],
+                (s32)transform, (s32)arg5, duration, 0);
         }
     }
 }
 
-/* Retail .rodata 0x80195624..0x8019565C (stripped/unmatched pool). */
-static const u32 unk_80195624[14] = {
-    0, 0x43300000, 0x80000000, 0x3F800000, 0, 0x47000000, 0x42700000, 0,
-    0x3CA3D70A, 0x3C888889, 0, 0xBF800000, 0x497423F0, 0x3F666666,
-};
+#define DEBRIS_FAR_AWAY 999999.0f
+
+extern void DebrisInstanceStartOffset(debkeydatatype *instance, float offset) asm("fn_8005EF6C");
+extern void NuMtxRotateY(NUMTX *m, int angle) asm("fn_8000E3C0");
+extern void NuMtxRotateZ(NUMTX *m, int angle) asm("fn_8000E540");
+extern void NuMtxRotateX(NUMTX *m, int angle) asm("fn_8000E250");
+
+static inline void AddDebrisEffectToStack(debkeydatatype *instance, debkeydatatype **list) {
+    if (*list) {
+        (*list)->prev = instance;
+    }
+    instance->next = *list;
+    *list = instance;
+}
+
+static inline void RemoveDebrisEffectFromStack_(debkeydatatype *instance, debkeydatatype **list) {
+    if (!instance->prev) {
+        *list = instance->next;
+        if (*list) {
+            (*list)->prev = 0;
+        }
+    } else {
+        instance->prev->next = instance->next;
+        if (instance->next) {
+            instance->next->prev = instance->prev;
+        }
+    }
+    instance->prev = 0;
+    instance->next = 0;
+}
+
+static inline debkeydatatype **FindDebrisEffectStack_(debkeydatatype *instance) {
+    debkeydatatype **link;
+    int i;
+
+    for (i = 0; i < DEBRIS_CONTROL_FRAMES; i++) {
+        for (link = &debris_emitter_stack[i]; *link; link = &(*link)->next) {
+            if (*link == instance) {
+                return &debris_emitter_stack[i];
+            }
+        }
+    }
+    return 0;
+}
+
+static inline void DebrisSetTrigger_(int key, int type, int id, float var) {
+    if (key != -1) {
+        debkeydata[key].trigger_type = type;
+        debkeydata[key].trigger_id = id;
+        debkeydata[key].trigger_var = var;
+    }
+}
+
+static inline void DebrisReflectionOrientation_(int key, short rotz, short roty, float refoff, float refbounce) {
+    if (key != -1) {
+        debkeydata[key].refrotz = rotz;
+        debkeydata[key].refroty = roty;
+        debkeydata[key].refoff = refoff;
+        debkeydata[key].refbounce = refbounce;
+    }
+}
+
+static inline void DebrisOrientation_(int key, short rotz, short roty) {
+    if (key != -1) {
+        debkeydata[key].rotmtx = numtx_identity;
+        NuMtxRotateZ(&debkeydata[key].rotmtx, rotz);
+        NuMtxRotateY(&debkeydata[key].rotmtx, roty);
+        debkeydata[key].reach = 0;
+    }
+}
+
+static inline void DebrisEmitterOrientation_(int key, short rotz, short roty, short rotx) {
+    if (key != -1) {
+        debkeydata[key].emitrotmtx = numtx_identity;
+        NuMtxRotateZ(&debkeydata[key].emitrotmtx, rotz);
+        NuMtxRotateY(&debkeydata[key].emitrotmtx, roty);
+        NuMtxRotateX(&debkeydata[key].emitrotmtx, rotx);
+        debkeydata[key].reach = 0;
+    }
+}
+
+void AddDebrisEffect(int *key, int effect, float x, float y, float z) {
+    debinftype *entry;
+    debkeydatatype **list;
+    float time;
+    int fresh;
+    int i;
+
+    fresh = 0;
+    if (effect == -1 || effect == 0) {
+        return;
+    }
+    entry = debtab[effect];
+    if (!entry) {
+        return;
+    }
+
+    if (*key == -1) {
+        *key = DebAlloc_();
+        fresh = 1;
+        if (*key == -1) {
+            return;
+        }
+    }
+    if (entry->drawflag == DRAWFLAG_PANEL) {
+        time = panelglobaltime;
+    } else {
+        time = globaltime;
+    }
+    debkeydata[*key].type = effect;
+    debkeydata[*key].active = 0;
+    DebrisInstanceStartOffset(&debkeydata[*key], entry->ival_offset);
+    debkeydata[*key].genptr = gensorttab[entry->gensort];
+    debkeydata[*key].gencode = gencodetab[entry->gencode];
+    debkeydata[*key].instances = 0;
+    debkeydata[*key].rotory = 0;
+    debkeydata[*key].rotorz = 0;
+    debkeydata[*key].sphere_next = 0;
+    debkeydata[*key].sphere_time = 0.0f;
+    for (i = 0; i < debtab[effect]->numspheres; i++) {
+        debkeydata[*key].spheres[i].t = -1.0f;
+    }
+    debkeydata[*key].toff.x = 0.0f;
+    debkeydata[*key].toff.y = 0.0f;
+    debkeydata[*key].toff.z = 0.0f;
+    debkeydata[*key].toffm.x = 0.0f;
+    debkeydata[*key].toffm.y = 0.0f;
+    debkeydata[*key].toffm.z = 0.0f;
+    debkeydata[*key].toff_vel.x = 0.0f;
+    debkeydata[*key].toff_vel.y = 0.0f;
+    debkeydata[*key].toff_vel.z = 0.0f;
+
+    debkeydata[*key].room_id = -1;
+    debkeydata[*key].gscene = 0;
+    debkeydata[*key].reach = 0.0f;
+    debkeydata[*key].distance = DEBRIS_FAR_AWAY;
+    debkeydata[*key].has_sound = 0;
+    debkeydata[*key].start_time = time;
+    debkeydata[*key].game_made = 1;
+    if (debkeydata[*key].off_time < time) {
+        debkeydata[*key].emit_time = debkeydata[*key].off_time;
+    } else {
+        debkeydata[*key].emit_time = time;
+    }
+    debkeydata[*key].delay = 0;
+
+    switch (entry->mat) {
+    case DEBMAT_MODULATIVE:
+        debkeydata[*key].priority = DEBRIS_PRIORITY_MODULATIVE;
+        break;
+    case DEBMAT_SUBTRACTIVE:
+        debkeydata[*key].priority = DEBRIS_PRIORITY_SUBTRACTIVE;
+        break;
+    case DEBMAT_GLASS:
+        debkeydata[*key].priority = DEBRIS_PRIORITY_GLASS;
+        break;
+    case 1:
+    default:
+        debkeydata[*key].priority = DEBRIS_PRIORITY;
+        break;
+    }
+
+    for (i = 0; i < DEBRIS_SOUNDS; i++) {
+        debkeydata[*key].sound_next[i] = DEBRIS_NO_SOUND;
+        if (entry->sounds[i].id != -1) {
+            if (entry->sounds[i].type == DEBRIS_SOUND_CONTINUOUS
+                || entry->sounds[i].type == DEBRIS_SOUND_PER_PARTICLE) {
+                debkeydata[*key].sound_next[i] = 1;
+            }
+            debkeydata[*key].has_sound = 1;
+        }
+    }
+    DebrisEmitterPos_(*key, x, y, z);
+    DebrisEmitterOrientation_(*key, 0, 0, 0);
+    DebrisOrientation_(*key, 0, 0);
+    DebrisReflectionOrientation_(*key, 0, 0, 0.0f, 0.9f);
+    DebrisSetTrigger_(*key, DEBRIS_TRIGGER_NONE, -1, 0.0f);
+
+    if (!fresh) {
+        list = FindDebrisEffectStack_(&debkeydata[*key]);
+        if (list) {
+            RemoveDebrisEffectFromStack_(&debkeydata[*key], list);
+        }
+    }
+    AddDebrisEffectToStack(&debkeydata[*key], &debris_emitter_stack[debris_emitter_stack_index]);
+}
 
 void DebrisPopulateInstance(s32 arg0, f32 farg0) {
     deb_trail_s *deb;
@@ -2558,6 +3432,9 @@ void DebrisPopulateInstance(s32 arg0, f32 farg0) {
         }
     }
 }
+
+/* Retail .rodata 0x8019566C..0x80195684 (stripped/unmatched pool). */
+static const u32 unk_8019566C[6] = { 0, 0, 0x461C4000, 0x3E4CCCCD, 0x64656200, 0 };
 
 void DebrisDrawCalculateClipBoxes(struct deb_bounds_def *def, struct deb_transform_slot *slot) {
     struct numtx_s mtx;
@@ -2708,8 +3585,527 @@ next:
     return fn_800166C4(0, 0xC);
 }
 
-void DebrisProcessStackUpdate(void) {
+#define DEBRIS_ETIME_FREED 128.0f
 
+extern void NuVecRotateY_(NUVEC *out, NUVEC *v, NUANG angle) asm("NuVecRotateY");
+extern NUVEC debris_wall_norm asm("lbl_80195518");
+extern DebChunkControl *g_current_chunk asm("lbl_8040AEB8");
+extern float NuFsqrt_(float x) asm("NuFsqrt");
+
+static inline void UnlinkRenderChunk(PARTICLE_CHUNK_TO_RENDER_TYPE *entry, PARTICLE_CHUNK_TO_RENDER_TYPE **list) {
+    if (*list == entry) {
+        *list = entry->next;
+        if (*list) {
+            (*list)->prev = 0;
+        }
+    } else if (entry->prev) {
+        entry->prev->next = entry->next;
+        if (entry->next) {
+            entry->next->prev = entry->prev;
+        }
+    }
+    entry->prev = 0;
+    entry->next = 0;
+}
+
+static inline int SolveQuadratic(float a, float b, float c, float *first, float *second) {
+    float square;
+    float product;
+    float root;
+
+    if (a == 0.0f) {
+        if (b == 0.0f) {
+            return 0;
+        }
+        *first = *second = -c / b;
+        return 1;
+    }
+    square = b * b;
+    product = 4.0f * a * c;
+    if (product > square) {
+        return 0;
+    }
+    if (product == square) {
+        *first = *second = -b / (2.0f * a);
+        return 1;
+    }
+    root = NuFsqrt_(square - product);
+    *first = (-b - root) / (2.0f * a);
+    *second = (-b + root) / (2.0f * a);
+    return 1;
+}
+
+void DebrisProcessControlChunks(int lane) {
+    DebChunkControl *chunk;
+    DebChunkControl *next;
+    debinftype *kind;
+    debinftype *thrown;
+    uv1deb *piece;
+    NUVEC normal;
+    float first;
+    float second;
+    float fall;
+    float speed;
+    float before;
+    float across;
+    float along;
+    float x;
+    float z;
+    int again;
+    int chunk_idx;
+    int i;
+
+    for (chunk = debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]; chunk; chunk = next) {
+        g_current_chunk = chunk;
+        next = chunk->next;
+        if (chunk->frames == 0) {
+
+            if (chunk->type == CHUNK_BOUNCE_Y) {
+                thrown = debtab[chunk->debtype];
+                piece = &chunk->chunk->debris[chunk->index];
+                again = 0;
+                fall = chunk->time * thrown->grav * 2.0f;
+                before = piece->vel.y * chunk->time;
+                piece->vel.y = -chunk->refbounce * (piece->vel.y + fall) - fall;
+                piece->pos.y -= piece->vel.y * chunk->time - before;
+
+                if (SolveQuadratic(thrown->grav, piece->vel.y, piece->pos.y - chunk->refoff, &first, &second)) {
+                    if (MAX(first, second) < thrown->etime) {
+                        chunk->frames = (MAX(first, second) - chunk->time) * DEBRIS_FRAME_RATE;
+                        chunk->time = MAX(first, second);
+                        if (chunk->frames == 0) {
+                            if (first != second) {
+                                piece->pos.y = chunk->refoff;
+                                piece->vel.y = 0.0f;
+                            }
+                        } else {
+                            if (chunk->frames >= DEBRIS_CONTROL_FRAMES) {
+                                chunk->frames -= DEBRIS_CONTROL_FRAMES;
+                            } else {
+                                UnlinkChunkControl(chunk,
+                                    &debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]);
+                                AddChunkControlToStack_inline(chunk,
+                                    &debris_chunk_control_stack[lane][(debris_chunk_control_stack_index[lane] + chunk->frames) & (DEBRIS_CONTROL_FRAMES - 1)]);
+                                chunk->frames = 0;
+                            }
+                            again = 1;
+                        }
+                    }
+                }
+                if (!again) {
+                    UnlinkChunkControl(chunk,
+                        &debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]);
+                    freechunkcontrols[--freechunkcontrolsptr] = chunk;
+                    chunk->chunk = 0;
+                }
+            } else if (chunk->type == CHUNK_BOUNCE_XZ) {
+
+                normal = debris_wall_norm;
+                piece = &chunk->chunk->debris[chunk->index];
+                NuVecRotateY_(&normal, &normal, chunk->refroty);
+                x = piece->vel.x * chunk->time;
+                z = piece->vel.z * chunk->time;
+                speed = (piece->vel.x * normal.x + piece->vel.z * normal.z) * -(chunk->refbounce + 1.0f);
+                piece->vel.x += speed * normal.x;
+                piece->vel.z += speed * normal.z;
+                across = piece->vel.x * chunk->time;
+                along = piece->vel.z * chunk->time;
+                piece->pos.x -= across - x;
+                piece->pos.z -= along - z;
+                UnlinkChunkControl(chunk, &debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]);
+                freechunkcontrols[--freechunkcontrolsptr] = chunk;
+                chunk->chunk = 0;
+            } else if (chunk->type == CHUNK_FREE) {
+
+                freedebchunks[--freedebchkptr] = chunk->chunk;
+                for (i = 0; i < DEBRIS_PIECES; i++) {
+                    chunk->chunk->debris[i].time = 1.0e10f;
+                    chunk->chunk->debris[i].etime = DEBRIS_ETIME_FREED;
+                }
+                UnlinkChunkControl(chunk, &debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]);
+                freechunkcontrols[--freechunkcontrolsptr] = chunk;
+                chunk->chunk = 0;
+            } else if (chunk->type == CHUNK_FREE_GLASS) {
+                freedebchunksglass[--freedebchkptrg] = chunk->chunk;
+                for (i = 0; i < DEBRIS_GLASS_PIECES; i++) {
+                    chunk->chunk->debris[i].time = 1.0e10f;
+                    chunk->chunk->debris[i].etime = DEBRIS_ETIME_FREED;
+                }
+                UnlinkChunkControl(chunk, &debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]);
+                freechunkcontrols[--freechunkcontrolsptr] = chunk;
+                chunk->chunk = 0;
+            } else if (chunk->type == CHUNK_UNLINK) {
+
+                LinkDmaParticalSets(&chunk->chunk, 1);
+                UnlinkChunkControl(chunk, &debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]);
+                AddChunkControlToStack_inline(chunk,
+                    &debris_chunk_control_stack[lane][(debris_chunk_control_stack_index[lane] + 4) & (DEBRIS_CONTROL_FRAMES - 1)]);
+                chunk->frames = 0;
+                chunk->type = CHUNK_FREE;
+            } else if (chunk->type == CHUNK_UNLINK_GLASS) {
+                LinkDmaParticalSets(&chunk->chunk, 1);
+                UnlinkChunkControl(chunk, &debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]);
+                AddChunkControlToStack_inline(chunk,
+                    &debris_chunk_control_stack[lane][(debris_chunk_control_stack_index[lane] + 4) & (DEBRIS_CONTROL_FRAMES - 1)]);
+                chunk->frames = 0;
+                chunk->type = CHUNK_FREE_GLASS;
+            } else if (chunk->type == CHUNK_STOP_DRAWING || chunk->type == CHUNK_STOP_DRAWING_GLASS) {
+
+                for (i = 0; i < debrischunks + debrischunksglass; i++) {
+                    if (ParticleChunkToRender[i].chunk == chunk->chunk) {
+                        UnlinkRenderChunk(&ParticleChunkToRender[i],
+                            &ParticleChunkRenderStack[ParticleChunkToRender[i].debinfo->drawflag]);
+                        ParticleChunkToRender[i].chunk = 0;
+                        ParticleChunkToRender[i].debinfo = 0;
+                        ParticleChunkToRender[i].debdata = 0;
+                        break;
+                    }
+                }
+                UnlinkChunkControl(chunk, &debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]);
+                AddChunkControlToStack_inline(chunk,
+                    &debris_chunk_control_stack[lane][(debris_chunk_control_stack_index[lane] + 4) & (DEBRIS_CONTROL_FRAMES - 1)]);
+                chunk->frames = 0;
+                if (chunk->type == CHUNK_STOP_DRAWING) {
+                    chunk->type = CHUNK_UNLINK;
+                } else if (chunk->type == CHUNK_STOP_DRAWING_GLASS) {
+                    chunk->type = CHUNK_UNLINK_GLASS;
+                }
+            } else if (chunk->type == CHUNK_LEAVE_INSTANCE) {
+
+                kind = debtab[chunk->debdata->type];
+                chunk_idx = 0;
+                for (i = 0; i < chunk->debdata->count; i++) {
+                    if (chunk->debdata->chunk[i] == chunk->chunk) {
+                        chunk_idx = i;
+                        break;
+                    }
+                }
+                for (i = chunk_idx; i < chunk->debdata->count - 1; i++) {
+                    chunk->debdata->chunk[i] = chunk->debdata->chunk[i + 1];
+                }
+                chunk->debdata->chunk[chunk->debdata->count - 1] = 0;
+                chunk->debdata->count--;
+                chunk->debdata->reqcount--;
+                chunk->debdata->disposed--;
+                if (chunk->debdata->count > 0) {
+                    if (kind->mat == DEBMAT_GLASS) {
+                        chunk->debdata->debcount -= DEBRIS_GLASS_PIECES;
+                        chunk->debdata->reqdebcount -= DEBRIS_GLASS_PIECES;
+                        if (chunk->debdata->pointer > (chunk_idx + 1) * DEBRIS_GLASS_PIECES) {
+                            chunk->debdata->pointer -= DEBRIS_GLASS_PIECES;
+                        }
+                    } else {
+                        chunk->debdata->debcount -= DEBRIS_PIECES;
+                        chunk->debdata->reqdebcount -= DEBRIS_PIECES;
+                        if (chunk->debdata->pointer > (chunk_idx + 1) * DEBRIS_PIECES) {
+                            chunk->debdata->pointer -= DEBRIS_PIECES;
+                        }
+                    }
+                } else {
+                    chunk->debdata->debcount = 0;
+                    chunk->debdata->reqdebcount = 0;
+                }
+
+                if (chunk->debdata->count > 0) {
+                    LinkDmaParticalSets(chunk->debdata->chunk, chunk->debdata->count);
+                } else {
+                    for (i = 0; i < DEBRIS_KIND_KEYS; i++) {
+                        if (kind->variable_keys[i] != -1 && &debkeydata[kind->variable_keys[i]] == chunk->debdata) {
+                            chunk->debdata->type = 0;
+                            freedebkeys[--freedebkeyptr] = kind->variable_keys[i];
+                            kind->variable_keys[i] = -1;
+                        }
+                    }
+                    chunk->debdata->chunk[0] = 0;
+                }
+
+                if (chunk_idx == 0) {
+                    for (i = 0; i < debrischunks + debrischunksglass; i++) {
+                        if (ParticleChunkToRender[i].chunk == chunk->chunk) {
+                            ParticleChunkToRender[i].chunk = chunk->debdata->chunk[0];
+                            if (chunk->debdata->count == 0) {
+                                UnlinkRenderChunk(&ParticleChunkToRender[i], &ParticleChunkRenderStack[kind->drawflag]);
+                                ParticleChunkToRender[i].debinfo = 0;
+                                ParticleChunkToRender[i].debdata = 0;
+                            }
+                            break;
+                        }
+                    }
+                }
+                UnlinkChunkControl(chunk, &debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]);
+                AddChunkControlToStack_inline(chunk,
+                    &debris_chunk_control_stack[lane][(debris_chunk_control_stack_index[lane] + 4) & (DEBRIS_CONTROL_FRAMES - 1)]);
+                chunk->frames = 0;
+                if (kind->mat == DEBMAT_GLASS) {
+                    chunk->type = CHUNK_UNLINK_GLASS;
+                } else {
+                    chunk->type = CHUNK_UNLINK;
+                }
+            }
+        } else if (chunk->frames >= DEBRIS_CONTROL_FRAMES) {
+
+            chunk->frames -= DEBRIS_CONTROL_FRAMES;
+        } else {
+            UnlinkChunkControl(chunk, &debris_chunk_control_stack[lane][debris_chunk_control_stack_index[lane]]);
+            AddChunkControlToStack_inline(chunk,
+                &debris_chunk_control_stack[lane][(debris_chunk_control_stack_index[lane] + chunk->frames) & (DEBRIS_CONTROL_FRAMES - 1)]);
+            chunk->frames = 0;
+        }
+    }
+    debris_chunk_control_stack_index[lane] = (debris_chunk_control_stack_index[lane] + 1) & (DEBRIS_CONTROL_FRAMES - 1);
+}
+
+extern unsigned char object_switches[] asm("lbl_8038E7A0");
+
+void DebrisProcessTriggers(void) {
+    debkeydatatype *instance;
+    debkeydatatype *next;
+    float passed;
+
+    for (instance = debris_emitter_stack[debris_emitter_stack_index]; instance; instance = next) {
+        next = instance->next;
+        switch (instance->trigger_type) {
+        case DEBRIS_TRIGGER_NONE:
+            break;
+        case DEBRIS_TRIGGER_SWITCH:
+            if (instance->active == DEBRIS_ACTIVE_ONCE) {
+                break;
+            }
+            if (instance->trigger_id != -1) {
+                switch (object_switches[instance->trigger_id]) {
+                case DEBRIS_SWITCH_OFF:
+                    instance->active = 0;
+                    break;
+                case DEBRIS_SWITCH_ON:
+                    instance->active = 1;
+                    break;
+                case DEBRIS_SWITCH_START:
+                    instance->active = DEBRIS_ACTIVE_ONCE;
+                    object_switches[instance->trigger_id] = DEBRIS_SWITCH_STARTED;
+                    break;
+                case DEBRIS_SWITCH_RESTART:
+                    instance->active = DEBRIS_ACTIVE_ONCE;
+                    object_switches[instance->trigger_id] = DEBRIS_SWITCH_OFF;
+                    break;
+                case DEBRIS_SWITCH_STARTED:
+                    object_switches[instance->trigger_id] = DEBRIS_SWITCH_OFF;
+                    break;
+                }
+            }
+
+            if (instance->active == DEBRIS_ACTIVE_ONCE) {
+                DebrisInstanceStartOffset(instance, 0.0f);
+                instance->emit_time = globaltime;
+                instance->delay = 0;
+                passed = instance->on_time - globaltime;
+                instance->on_time -= passed;
+                instance->off_time -= passed;
+            }
+            break;
+        }
+    }
+}
+
+extern int debris_render_group asm("lbl_8040840C");
+extern int PlaySfxByIdEx(int sfx, NUVEC *position, float volume, float pitch) asm("fn_8006B328");
+extern unsigned long debrisseed asm("lbl_80408410");
+extern float NuRandFloatSeeded(unsigned long *seed) asm("NuRandIntSeeded");
+extern float timeincrement asm("lbl_804083C8");
+extern void SetSfxBit_On(int sfx) asm("fn_8006DA58");
+extern void DebReAlloc2_(debkeydatatype *instance) asm("DebReAlloc2");
+extern void DebFree_(int *key) asm("DebFree");
+
+static inline void DebReAlloc_(debkeydatatype *instance, int debcount) {
+    debinftype *debinfo;
+
+    debinfo = debtab[instance->type];
+    instance->reqdebcount = debcount;
+    if (debinfo->mat == DEBMAT_GLASS) {
+        instance->reqcount = (debcount + DEBRIS_GLASS_PIECES - 1) / DEBRIS_GLASS_PIECES;
+    } else {
+        instance->reqcount = (debcount + DEBRIS_PIECES - 1) / DEBRIS_PIECES;
+    }
+    if (instance->reqcount > DEBRIS_CHUNKS) {
+        instance->reqcount = DEBRIS_CHUNKS;
+        if (debinfo->mat == DEBMAT_GLASS) {
+            instance->reqdebcount = DEBRIS_CHUNKS * DEBRIS_GLASS_PIECES;
+        } else {
+            instance->reqdebcount = DEBRIS_CHUNKS * DEBRIS_PIECES;
+        }
+    }
+    if (instance->reqcount == instance->count) {
+        instance->debcount = instance->reqdebcount;
+    } else {
+        DebReAlloc2_(instance);
+    }
+}
+
+static inline void DebFreeWithoutKey(debkeydatatype *instance) {
+    int handle;
+    int i;
+
+    for (i = 0; i < maxdebkeys; i++) {
+        if (&debkeydata[i] == instance) {
+            handle = i;
+            DebFree_(&handle);
+            break;
+        }
+    }
+}
+
+void DebrisProcessGeneration(void) {
+    debkeydatatype *instance;
+    debkeydatatype *next;
+    debinftype *kind;
+    uv1deb *start;
+    float time;
+    float now;
+    float step;
+    float wait;
+    float reach;
+    float loud;
+    int count;
+    int i;
+
+    for (instance = debris_emitter_stack[debris_emitter_stack_index]; instance; instance = next) {
+        step = 0.0f;
+        count = 0;
+        loud = 1.0f;
+        next = instance->next;
+        kind = debtab[instance->type];
+        if (kind->drawflag == DRAWFLAG_PANEL) {
+            time = panelglobaltime;
+        } else {
+            time = globaltime;
+        }
+
+        if (instance->delay != 0) {
+            continue;
+        }
+        instance->distance = CameraEmitterDistance_(&instance->pos);
+
+        if (instance->active != 0) {
+            if ((instance->distance < kind->cuton || (kind->cutoff > 0.0f && instance->distance > kind->cutoff))
+                && kind->repeat == 0 &&
+                kind->drawflag != 4) {
+                instance->active = 0;
+            }
+            if (debris_render_group != 0 && instance->group_id != 0 && instance->group_id != debris_render_group) {
+                instance->active = 0;
+            }
+        }
+
+        if (kind->soundcutoff == 0.0f) {
+            if (kind->drawcutoff == 0.0f) {
+                reach = kind->cutoff;
+            } else {
+                reach = kind->drawcutoff;
+            }
+        } else {
+            reach = kind->soundcutoff;
+        }
+        if (instance->distance < reach) {
+            for (i = 0; i < DEBRIS_SOUNDS; i++) {
+                if (kind->sounds[i].id != -1) {
+                    SetSfxBit_On(kind->sounds[i].id);
+                }
+            }
+            loud = (reach - instance->distance) / reach;
+        }
+        if (instance->has_sound != 0 && instance->active != 0 && instance->distance < reach) {
+            for (i = 0; i < DEBRIS_SOUNDS; i++) {
+                if (kind->sounds[i].id != -1 && kind->sounds[i].type == DEBRIS_SOUND_CONTINUOUS) {
+                    PlaySfxByIdEx(kind->sounds[i].id, &instance->pos, loud, 1.0f);
+                }
+            }
+        }
+
+        if (instance->status == DEBRIS_ALWAYS_OFF) {
+            instance->active = 0;
+        }
+        if (instance->status == DEBRIS_ACTIVE) {
+            instance->active = 1;
+        }
+        if (instance->active != 0 && instance->reqcount == 0) {
+            DebReAlloc_(instance, kind->debnum);
+        }
+        instance->toff.x = instance->toff_vel.x * (time - instance->start_time);
+        instance->toff.y = instance->toff_vel.y * (time - instance->start_time);
+        instance->toff.z = instance->toff_vel.z * (time - instance->start_time);
+
+        if (kind->generate > 0.0f) {
+            step = 1.0f / kind->generate;
+        }
+        now = instance->emit_time + step;
+        while (now < time + timeincrement && ++count < DEBRIS_MAX_CATCH_UP) {
+            wait = 0.0f;
+
+            if (now > instance->off_time && now > instance->on_time) {
+                if (instance->on_time >= instance->off_time) {
+                    instance->off_time = instance->on_time + kind->ival_on + NuRandFloatSeeded(&debrisseed) * kind->ival_on_ran;
+                    if (instance->has_sound != 0 && instance->active != 0 && instance->distance < reach) {
+                        for (i = 0; i < DEBRIS_SOUNDS; i++) {
+                            if (kind->sounds[i].id != -1 && kind->sounds[i].type == DEBRIS_SOUND_ON_EDGE) {
+                                PlaySfxByIdEx(kind->sounds[i].id, &instance->pos, loud, 1.0f);
+                            }
+                        }
+                    }
+
+                    if (instance->instances != 0 && --instance->instances == 0) {
+                        DebFreeWithoutKey(instance);
+                        instance->delay = 33;
+                        now += 99999.0f;
+                    }
+                } else {
+                    instance->last_on_time = instance->on_time;
+                    wait = kind->ival_off + NuRandFloatSeeded(&debrisseed) * kind->ival_off_ran;
+                    instance->on_time = instance->off_time + wait;
+                    if (instance->active == DEBRIS_ACTIVE_ONCE) {
+                        instance->active = 0;
+                    }
+                    if (instance->has_sound != 0 && instance->active != 0 && instance->distance < reach) {
+                        for (i = 0; i < DEBRIS_SOUNDS; i++) {
+                            if (kind->sounds[i].id != -1 && kind->sounds[i].type == DEBRIS_SOUND_OFF_EDGE) {
+                                PlaySfxByIdEx(kind->sounds[i].id, &instance->pos, loud, 1.0f);
+                            }
+                        }
+                    }
+                }
+            }
+            if (wait > 0.0f) {
+                now += wait;
+            } else if (instance->count > 0 && instance->active != 0) {
+
+                start = instance->genptr(instance, kind, now);
+                if (kind->numspheres != 0 && count == 1 && start) {
+                    DebrisProcessSpheres(start, now, kind, instance, 0);
+                }
+                if (instance->has_sound != 0 && instance->distance < reach) {
+                    for (i = 0; i < DEBRIS_SOUNDS; i++) {
+                        if (kind->sounds[i].id != -1 && kind->sounds[i].type == DEBRIS_SOUND_PER_PARTICLE) {
+                            PlaySfxByIdEx(kind->sounds[i].id, &instance->pos, loud, 1.0f);
+                        }
+                    }
+                }
+            }
+            instance->emit_time = now;
+            now += step;
+        }
+
+        if (instance->active == 0) {
+            if (instance->trigger_id == -1 && instance->distance >= kind->cuton
+                && (kind->cutoff == 0.0f || instance->distance <= kind->cutoff) &&
+                (debris_render_group == 0 || instance->group_id == 0 || instance->group_id == debris_render_group)) {
+                instance->active = 1;
+            }
+            if (instance->active == 0 && instance->reqcount != 0) {
+                DebReAlloc_(instance, 0);
+            }
+        }
+    }
+}
+
+void DebrisProcessStackUpdate(void) {
 
     deb_ring_s *node = ((deb_ring_s **)lbl_8038E714)[lbl_8040AEB0];
     if (node != NULL) {
@@ -2755,6 +4151,138 @@ void DebrisProcessStackUpdate(void) {
     }
     lbl_8040AEB0 = (lbl_8040AEB0 + 1) & 0x1F;
 }
+
+void DebrisTimeSlip(int panel) {
+    int i;
+    int j;
+    int k;
+    int glass;
+
+    if (panel == 0) {
+        globaltime -= DEBRIS_CLOCK_SLIP;
+    } else if (panel == 1) {
+        panelglobaltime -= DEBRIS_CLOCK_SLIP;
+    }
+    for (i = 0; i < maxdebkeys; i++) {
+        if ((debtab[debkeydata[i].type]->drawflag == DRAWFLAG_PANEL && panel == 1) ||
+            (debtab[debkeydata[i].type]->drawflag != DRAWFLAG_PANEL && panel == 0)) {
+            if (debtab[debkeydata[i].type]->mat == DEBMAT_GLASS) {
+                glass = 1;
+            } else {
+                glass = 0;
+            }
+            debkeydata[i].start_time -= DEBRIS_CLOCK_SLIP;
+            debkeydata[i].emit_time -= DEBRIS_CLOCK_SLIP;
+            debkeydata[i].on_time -= DEBRIS_CLOCK_SLIP;
+            debkeydata[i].last_on_time -= DEBRIS_CLOCK_SLIP;
+            debkeydata[i].off_time -= DEBRIS_CLOCK_SLIP;
+            for (j = 0; j < DEBRIS_CHUNKS; j++) {
+                if (debkeydata[i].chunk[j] != 0) {
+                    if (glass) {
+                        for (k = 0; k < DEBRIS_GLASS_PIECES; k++) {
+                            debkeydata[i].chunk[j]->debris[k].time -= DEBRIS_CLOCK_SLIP;
+                        }
+                    } else {
+                        for (k = 0; k < DEBRIS_PIECES; k++) {
+                            debkeydata[i].chunk[j]->debris[k].time -= DEBRIS_CLOCK_SLIP;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for (i = 1; i < EDPP_MAX_TYPES; i++) {
+        if (debtab[i]) {
+            if ((debtab[i]->drawflag == DRAWFLAG_PANEL && panel == 1)
+                || (debtab[i]->drawflag != DRAWFLAG_PANEL && panel == 0)) {
+                if (debtab[i]->DmaDebTypePointer) {
+                    debtab[i]->DmaDebTypePointer->gtime -= DEBRIS_CLOCK_SLIP;
+                }
+            }
+        }
+    }
+}
+
+extern void DebrisProcessControlChunks(int lane);
+extern void DebrisProcessStackUpdate_(void) asm("DebrisProcessStackUpdate");
+extern void DebrisProcessGeneration(void);
+extern void DebrisProcessTriggers(void);
+extern int globalframes asm("lbl_804083C4");
+extern void DebrisTimeSlip(int panel);
+extern int dma_type_next asm("lbl_80408420");
+extern int dma_type_wait asm("lbl_8040841C");
+
+static inline void DebrisFreeUnusedTypes(void) {
+    if (++dma_type_wait > 5) {
+        dma_type_wait = 0;
+        if (debtab[dma_type_next] && debtab[dma_type_next]->DmaDebTypePointer) {
+            DmaDebTypes[--freeDmaDebType] = debtab[dma_type_next]->DmaDebTypePointer;
+            debtab[dma_type_next]->DmaDebTypePointer = 0;
+        }
+        if (++dma_type_next >= EDPP_MAX_TYPES) {
+            dma_type_next = 0;
+        }
+    }
+}
+
+static inline void DebrisProcessTimings(void) {
+    debkeydatatype *instance;
+    debkeydatatype *next;
+    debinftype *kind;
+
+    for (instance = debris_emitter_stack[debris_emitter_stack_index]; instance; instance = next) {
+        next = instance->next;
+        kind = debtab[instance->type];
+        if (instance->delay == 0) {
+            if (instance->active != 0) {
+                instance->delay = 1;
+            } else if (kind->ival_off != 0.0f && kind->ival_off_ran == 0.0f) {
+                instance->delay = 1;
+            } else {
+                instance->delay = 1;
+            }
+        }
+    }
+}
+
+static inline void DebrisProcessAllocation(void) {
+    debkeydatatype *instance;
+    debkeydatatype *next;
+
+    for (instance = debris_emitter_stack[debris_emitter_stack_index]; instance; instance = next) {
+        next = instance->next;
+        if (instance->reqdebcount != instance->debcount) {
+            DebReAlloc2_(instance);
+        }
+    }
+}
+
+void Debris(int paused) {
+    if (render_debris_enabled != 0) {
+        panelglobaltime += timeincrement;
+        if (panelglobaltime > DEBRIS_CLOCK_MAX) {
+            DebrisTimeSlip(1);
+        }
+        DebrisProcessControlChunks(1);
+        if (paused == 0) {
+            globaltime += timeincrement;
+            if (globaltime > DEBRIS_CLOCK_MAX) {
+                DebrisTimeSlip(0);
+            }
+            globalframes++;
+            DebrisProcessTriggers();
+            DebrisProcessAllocation();
+            DebrisProcessGeneration();
+            DebrisProcessTimings();
+            DebrisProcessStackUpdate_();
+            DebrisProcessControlChunks(0);
+            DebrisFreeUnusedTypes();
+        }
+    }
+}
+
+/* Retail .rodata 0x801956C0..0x801956D8 (stripped/unmatched pool). */
+static const u32 unk_801956C0[6] = { 0, 0x3F800000, 0, 0x3F800000, 0x3F000000, 0x40333333 };
 
 s32 LookupDebrisEffectPageIgnore(char *name, s8 group, s32 skip) {
     s32 i;
@@ -2811,6 +4339,105 @@ s32 LookupDebrisEffectPageOnly(char *name, s8 group) {
     }
     return -1;
 }
+
+extern NUVEC debris_collide_pt asm("lbl_8038E794");
+extern void NuVecScale_(NUVEC *out, NUVEC *v, float scale) asm("NuVecScale");
+extern float NuVecNorm_(NUVEC *out, NUVEC *v) asm("NuVecNorm");
+
+int DebrisSingleTorusCollisionCheckScaleYFlag(int key, NUVEC *position, float radius, float scale, unsigned char bits) {
+    debinftype *kind;
+    float time;
+    float t;
+    float ring;
+    float width;
+    float height;
+    float x;
+    float y;
+    float z;
+    int i;
+    float past;
+    float span;
+    float change;
+
+    if (debkeydata[key].type == 0 || debkeydata[key].type == -1) {
+        return 0;
+    }
+    kind = debtab[debkeydata[key].type];
+    if (!kind) {
+        return 0;
+    }
+    if ((kind->damage_flags & bits) == 0) {
+        return 0;
+    }
+    if (kind->torus_life == 0.0f) {
+        return 0;
+    }
+    ring = 0.0f;
+    width = 0.0f;
+    height = 0.0f;
+
+    if (globaltime > debkeydata[key].on_time) {
+        time = globaltime - debkeydata[key].on_time;
+    } else {
+        time = globaltime - debkeydata[key].last_on_time;
+    }
+    if (time > 0.0f) {
+        if (time < kind->torus_life) {
+
+            t = time / kind->torus_life;
+            for (i = 0; i < DEBRIS_SLOTS - 1; i++) {
+                if (kind->torus_major_slot[i].t <= t && kind->torus_major_slot[i + 1].t >= t) {
+                    span = kind->torus_major_slot[i + 1].t - kind->torus_major_slot[i].t;
+                    past = t - kind->torus_major_slot[i].t;
+                    ring = kind->torus_major_slot[i].value + (past / span) * (kind->torus_major_slot[i + 1].value - kind->torus_major_slot[i].value);
+                    break;
+                }
+            }
+            for (i = 0; i < DEBRIS_SLOTS - 1; i++) {
+                if (kind->torus_minor1_slot[i].t <= t && kind->torus_minor1_slot[i + 1].t >= t) {
+                    span = kind->torus_minor1_slot[i + 1].t - kind->torus_minor1_slot[i].t;
+                    past = t - kind->torus_minor1_slot[i].t;
+                    width = kind->torus_minor1_slot[i].value + (past / span) * (kind->torus_minor1_slot[i + 1].value - kind->torus_minor1_slot[i].value);
+                    break;
+                }
+            }
+            for (i = 0; i < DEBRIS_SLOTS - 1; i++) {
+                if (kind->torus_minor2_slot[i].t <= t && kind->torus_minor2_slot[i + 1].t >= t) {
+                    span = kind->torus_minor2_slot[i + 1].t - kind->torus_minor2_slot[i].t;
+                    past = t - kind->torus_minor2_slot[i].t;
+                    height = kind->torus_minor2_slot[i].value + (past / span) * (kind->torus_minor2_slot[i + 1].value - kind->torus_minor2_slot[i].value);
+                    break;
+                }
+            }
+            ring *= kind->torus_major;
+            width *= kind->torus_minor;
+            height *= kind->torus_minor;
+
+            debris_collide_pt.x = position->x - debkeydata[key].pos.x;
+            debris_collide_pt.y = 0.0f;
+            debris_collide_pt.z = position->z - debkeydata[key].pos.z;
+            NuVecNorm_(&debris_collide_pt, &debris_collide_pt);
+            NuVecScale_(&debris_collide_pt, &debris_collide_pt, ring);
+            debris_collide_pt.x += debkeydata[key].pos.x;
+            debris_collide_pt.y += debkeydata[key].pos.y;
+            debris_collide_pt.z += debkeydata[key].pos.z;
+            x = position->x - debris_collide_pt.x;
+            y = position->y - debris_collide_pt.y;
+            z = position->z - debris_collide_pt.z;
+
+            if (scale != 1.0f || width != height) {
+                y *= (width + radius) / (height + radius * scale);
+            }
+            if (x * x + y * y + z * z < (width + radius) * (width + radius)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+/* Retail .rodata 0x801956E0..0x801956F0 (stripped/unmatched pool). */
+static const u32 unk_801956E0[4] = { 0, 0x3F800000, 0x3F800000, 0 };
 
 s32 DebrisSingleCollisionCheckScaleYFlag(s32 slot, void *arg1, f32 radius, f32 yscale, u8 mask)
 {
@@ -2901,15 +4528,6 @@ s32 DebrisPreCheckCollisions(void *query, f32 value)
     return lbl_8040AEA8 + lbl_8040AEA4;
 }
 
-/* Retail .rodata 0x8019566C..0x801956F0 (alignment pad + stripped/unmatched pool). */
-static const u32 unk_8019566C[33] = {
-    0,
-    0, 0x461C4000, 0x3E4CCCCD, 0x64656200, 0, 0, 0x40800000, 0x42700000,
-    0x3F800000, 0x501502F9, 0x43000000, 0, 0, 0x3F800000, 0x43300000, 0x80000000,
-    0x47C34F80, 0x44480000, 0x44610000, 0, 0, 0x3F800000, 0, 0x3F800000,
-    0x3F000000, 0x40333333, 0, 0x3F800000, 0, 0x3F800000, 0x3F800000, 0,
-};
-
 void fn_80063BCC(void)
 {
     struct DebTexDesc tex;
@@ -2948,6 +4566,14 @@ void fn_80063BCC(void)
     }
     lbl_80408428 = 1;
 }
+
+/* Retail .rodata 0x801956F8..0x80195778 (stripped/unmatched pool). */
+static const u32 unk_801956F8[32] = {
+    0x3F800000, 0x3F7FBE77, 0, 0x3CA3D70A, 0x3C888889, 0x3CA3D70A, 0x3C888889, 0x3CA3D70A,
+    0x3C888889, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000,
+    0, 0x40800000, 0x40ACCCCD, 0x40800000, 0x41800000, 0xBF19999A, 0x3ECCCCCD, 0,
+};
 
 void DebrisStatusAlwaysOff(s32 *arg0) {
     s32 temp_r3;
@@ -3008,10 +4634,11 @@ void AddVariableShotDebrisEffectMtx2(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32
             break;
         }
         if (fn_80027348() == 0) {
-            AddVariableShotDebrisEffectTimed4(arg0, arg1, (s32)pv, arg2 * 0x32, arg3, arg4, var_r31, 0, lbl_80195704[0]);
+            AddVariableShotDebrisEffectTimed4(arg0, arg1, (s32)pv, arg2 * 0x32, lbl_80195704[0], arg3, arg4, var_r31,
+                0);
             return;
         }
-        AddVariableShotDebrisEffectTimed4(arg0, arg1, (s32)pv, arg2 * 0x3C, arg3, arg4, var_r31, 0, lbl_80195708[0]);
+        AddVariableShotDebrisEffectTimed4(arg0, arg1, (s32)pv, arg2 * 0x3C, lbl_80195708[0], arg3, arg4, var_r31, 0);
     }
 }
 
@@ -3038,10 +4665,10 @@ void AddVariableShotDebrisEffectMtx3(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32
             break;
         }
         if (fn_80027348() == 0) {
-            AddVariableShotDebrisEffectTimed4(arg0, arg1, arg2, arg3 * 0x32, arg4, arg5, var_r31, 0, lbl_8019570C[0]);
+            AddVariableShotDebrisEffectTimed4(arg0, arg1, arg2, arg3 * 0x32, lbl_8019570C[0], arg4, arg5, var_r31, 0);
             return;
         }
-        AddVariableShotDebrisEffectTimed4(arg0, arg1, arg2, arg3 * 0x3C, arg4, arg5, var_r31, 0, lbl_80195710[0]);
+        AddVariableShotDebrisEffectTimed4(arg0, arg1, arg2, arg3 * 0x3C, lbl_80195710[0], arg4, arg5, var_r31, 0);
     }
 }
 
@@ -3150,7 +4777,7 @@ void AddVariableShotDebrisEffectTimed2(s32 effect, s32 arg1, s32 arg2, s32 arg3,
             amount = 30000;
             break;
         }
-        AddVariableShotDebrisEffectTimed4(effect, arg1, (s32)offsetPtr, arg2, arg3, arg4, amount, 0, value);
+        AddVariableShotDebrisEffectTimed4(effect, arg1, (s32)offsetPtr, arg2, value, arg3, arg4, amount, 0);
     }
 }
 
@@ -3525,14 +5152,6 @@ void GenDebMomAdjFromAshRock(s32 a, s32 b, f32* c)
     c[6] = c[2] * k;
 }
 
-/* Retail .rodata 0x801956F8..0x80195778 (stripped/unmatched pool). */
-static const u32 unk_801956F8[32] = {
-    0x3F800000, 0x3F7FBE77, 0, 0x3CA3D70A, 0x3C888889, 0x3CA3D70A, 0x3C888889, 0x3CA3D70A,
-    0x3C888889, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000,
-    0, 0x40800000, 0x40ACCCCD, 0x40800000, 0x41800000, 0xBF19999A, 0x3ECCCCCD, 0,
-};
-
 void GenDebMomAdjFromPosRevTree(void *key, struct deb_lifetime_params *effect,
                                struct deb_particle_motion *particle)
 {
@@ -3551,64 +5170,6 @@ void GenDebMomAdjFromPosRevTree(void *key, struct deb_lifetime_params *effect,
     random = (f32)rand();
     lifetime = effect->lifetime;
     particle->inverseLifetime = lbl_80195784[0] / (lifetime + lifetime * random / lbl_80195780[0]);
-}
-
-void fn_80065820(f32 minDist)
-{
-    s32 i;
-    f32 dist;
-
-    if (lbl_80408488 == NULL) {
-        return;
-    }
-    if (lbl_8040AEC8 != -1) {
-        dist = DebSetDistSq(lbl_8040AEC8);
-        if (dist == lbl_80195808[0]) {
-            return;
-        }
-    }
-    lbl_8040AEC8 = -1;
-    lbl_8040AEBC = -1;
-    for (i = 0; i < lbl_80408488->numspecial; i++) {
-        dist = DebSetDistSq(i);
-        if (minDist < lbl_80195808[0] || dist < minDist) {
-            lbl_8040AEC8 = i;
-            minDist = dist;
-        }
-    }
-    if (lbl_8040AEC8 != -1) {
-        for (i = 0; i < 64; i++) {
-            if (lbl_8038E840[i].unk0 == lbl_8040AEC8) {
-                lbl_8040AEBC = i;
-                break;
-            }
-        }
-    }
-}
-
-void fn_800659B8(s32 set, s32 index) {
-    s32 i;
-
-    for (i = index; i < lbl_8038E840[set].count1 - 1; i++) {
-        lbl_8038E840[set].x1[i] = lbl_8038E840[set].x1[i + 1];
-        lbl_8038E840[set].f1[i] = lbl_8038E840[set].f1[i + 1];
-        lbl_8038E840[set].v1[i] = lbl_8038E840[set].v1[i + 1];
-        strcpy(lbl_8038E840[set].names1[i], lbl_8038E840[set].names1[i + 1]);
-    }
-    lbl_8038E840[set].count1--;
-}
-
-void fn_80065AE0(s32 set, s32 index) {
-    s32 i;
-
-    for (i = index; i < lbl_8038E840[set].count2 - 1; i++) {
-        lbl_8038E840[set].a2[i] = lbl_8038E840[set].a2[i + 1];
-        lbl_8038E840[set].b2[i] = lbl_8038E840[set].b2[i + 1];
-        lbl_8038E840[set].c2[i] = lbl_8038E840[set].c2[i + 1];
-        lbl_8038E840[set].v2[i] = lbl_8038E840[set].v2[i + 1];
-        strcpy(lbl_8038E840[set].names2[i], lbl_8038E840[set].names2[i + 1]);
-    }
-    lbl_8038E840[set].count2--;
 }
 
 /* Retail .rodata 0x80195780..0x801969F8 (stripped/unmatched pool). */
@@ -3762,3 +5323,61 @@ static const u32 unk_80195780[1182] = {
     0, 0x42756666, 0x6572204F, 0x76657266, 0x6C6F7700, 0x3F000000, 0x3F800000, 0x47726173,
     0x73204564, 0x69746F72, 0, 0x3F000000, 0x3F800000, 0,
 };
+
+void fn_80065820(f32 minDist)
+{
+    s32 i;
+    f32 dist;
+
+    if (lbl_80408488 == NULL) {
+        return;
+    }
+    if (lbl_8040AEC8 != -1) {
+        dist = DebSetDistSq(lbl_8040AEC8);
+        if (dist == lbl_80195808[0]) {
+            return;
+        }
+    }
+    lbl_8040AEC8 = -1;
+    lbl_8040AEBC = -1;
+    for (i = 0; i < lbl_80408488->numspecial; i++) {
+        dist = DebSetDistSq(i);
+        if (minDist < lbl_80195808[0] || dist < minDist) {
+            lbl_8040AEC8 = i;
+            minDist = dist;
+        }
+    }
+    if (lbl_8040AEC8 != -1) {
+        for (i = 0; i < 64; i++) {
+            if (lbl_8038E840[i].unk0 == lbl_8040AEC8) {
+                lbl_8040AEBC = i;
+                break;
+            }
+        }
+    }
+}
+
+void fn_800659B8(s32 set, s32 index) {
+    s32 i;
+
+    for (i = index; i < lbl_8038E840[set].count1 - 1; i++) {
+        lbl_8038E840[set].x1[i] = lbl_8038E840[set].x1[i + 1];
+        lbl_8038E840[set].f1[i] = lbl_8038E840[set].f1[i + 1];
+        lbl_8038E840[set].v1[i] = lbl_8038E840[set].v1[i + 1];
+        strcpy(lbl_8038E840[set].names1[i], lbl_8038E840[set].names1[i + 1]);
+    }
+    lbl_8038E840[set].count1--;
+}
+
+void fn_80065AE0(s32 set, s32 index) {
+    s32 i;
+
+    for (i = index; i < lbl_8038E840[set].count2 - 1; i++) {
+        lbl_8038E840[set].a2[i] = lbl_8038E840[set].a2[i + 1];
+        lbl_8038E840[set].b2[i] = lbl_8038E840[set].b2[i + 1];
+        lbl_8038E840[set].c2[i] = lbl_8038E840[set].c2[i + 1];
+        lbl_8038E840[set].v2[i] = lbl_8038E840[set].v2[i + 1];
+        strcpy(lbl_8038E840[set].names2[i], lbl_8038E840[set].names2[i + 1]);
+    }
+    lbl_8038E840[set].count2--;
+}

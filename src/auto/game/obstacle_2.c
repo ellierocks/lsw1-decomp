@@ -2,6 +2,25 @@
 
 #include "game/gamemenu.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/audio.h"
+#include "lsw/gametypes.h"
+#include "lsw/world.h"
+#include "lsw/game.h"
+#include "lsw/gameflags.h"
+#include "lsw/gameids.h"
+#include "lsw/main.h"
+#include "lsw/map.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/pad_buttons.h"
+
+/* Retail .rodata 0x801A5838..0x801A5884 (stripped/unmatched pool). */
+static const u32 unk_801A5838[19] = {
+    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
+    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
+    0x6D706C65, 0x6D656E74, 0x65642100,
+};
+
 extern s32 lbl_80409700;
 
 extern s32 lbl_8040B204;
@@ -2559,14 +2578,135 @@ struct ObstacleActivationPart {
     u8 pad2D[7];
 };
 
-/* Retail .rodata 0x801A5838..0x801A58C0 (stripped/unmatched pool). */
-static const u32 unk_801A5838[34] = {
-    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
-    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
-    0x6D706C65, 0x6D656E74, 0x65642100, 0x4D656E75, 0x53656C65, 0x63740000, 0x4D656E75, 0x4261636B,
-    0, 0x4D656E75, 0x4D6F7665, 0, 0xBDCCCCCD, 0, 0x3F19999A, 0x3F800000,
-    0xBE4CCCCD, 0x3F000000,
-};
+extern float selectmodeduration asm("lbl_8040A6E4");
+extern float selectmodetime asm("lbl_8040A6E0");
+extern float FRAMETIME asm("lbl_80408E9C");
+extern int no_drawfade asm("lbl_80408F1C");
+extern int NextFadeUp_Snap asm("lbl_80408F18");
+extern int NoFinishLoop asm("lbl_80408ED4");
+extern int loadareacharacters_no_starfield_reset asm("lbl_804093FC");
+extern float Fade asm("lbl_80408F00");
+extern int map_new_level asm("lbl_8040B1B0");
+extern int new_level asm("lbl_804093B0");
+extern int NextArea_FreePlay asm("lbl_804091FC");
+extern int FreePlay asm("lbl_804091F8");
+extern int map_selectmode asm("lbl_8040B1FC");
+extern int PlaySfx(char *name, NUVEC *position) asm("fn_8006DCD4");
+extern LEVELDATA LData[LEVEL_COUNT] asm("lbl_801D68E0");
+extern GAMESAVE Game asm("lbl_803E0298");
+extern void NewMenu(int id, int y, int x) asm("Menu_Open");
+extern void Map_InitFreePlaySelect(void) asm("fn_800E283C");
+extern GAMEPAD_s GamePad[MAX_GAMEPADS] asm("lbl_803D9A58");
+extern AREADATA AData[22] asm("lbl_801DC074");
+extern MAPPACKET_s MapPacket asm("lbl_8040B0D8");
+extern int selectmodemode asm("lbl_8040A6DC");
+extern float MainRenderTime asm("lbl_8040AF74");
+extern int grab_screen_image asm("lbl_80408F2C");
+extern int GameMode asm("lbl_8040AFF4");
+extern void NewGameMode(int mode);
+extern int StartDoorPositions(void);
+extern char *last_door asm("lbl_8040B190");
+extern char DoorExitName[0x60] asm("lbl_801DC964");
+extern int NuStrCpy_(char *out, char *in) asm("NuStrCpy");
+extern float JoinInTime asm("lbl_8040AFA0");
+
+static inline void WipeBackToMap(void) {
+    NewMenu(MENU_NONE, -1, -1);
+    JoinInTime = 0.0f;
+    NuStrCpy_(DoorExitName, last_door);
+    StartDoorPositions();
+    NewGameMode(GameMode);
+    grab_screen_image = 1;
+}
+
+static inline void leave_select_mode(int mode) {
+    selectmodemode = mode;
+    selectmodetime = 0.0f;
+    selectmodeduration = 0.6f;
+}
+
+void Map_UpdateSelectMode(void) {
+    int next;
+    int back;
+    int cancel;
+    int select;
+    int i;
+
+    if (Fade > FADE_NONE || MainRenderTime > 0.0f) {
+        return;
+    }
+    switch (selectmodemode) {
+    case SELECTMODE_CHOOSE:
+        next = 0;
+        back = 0;
+        cancel = 0;
+        select = 0;
+
+        for (i = 0; i < 2 && !select && !cancel; i++) {
+            if (MapPacket.active[i]) {
+                if (GamePad[i].pressed & PAD_CROSS) {
+                    select = 1;
+                } else if (GamePad[i].pressed & PAD_CANCEL) {
+                    cancel = 1;
+                } else if (!(AData[LData[map_new_level].area].flags & AREAFLAG_VEHICLES)) {
+                    if ((GamePad[i].stick_pressed & PAD_UP) || (GamePad[i].pressed & PAD_UP)) {
+                        back = 1;
+                    } else if ((GamePad[i].stick_pressed & PAD_DOWN) || (GamePad[i].pressed & PAD_DOWN)) {
+                        next = 1;
+                    }
+                }
+            }
+        }
+        if (select) {
+            PLAY_SFX("MenuSelect", 0);
+            switch (map_selectmode) {
+            case SELECTMODE_STORY:
+                leave_select_mode(SELECTMODE_START);
+                break;
+            case SELECTMODE_FREE_PLAY:
+                Map_InitFreePlaySelect();
+                NewMenu(MENU_FREE_PLAY, -1, -1);
+                break;
+            }
+        } else if (cancel) {
+            PLAY_SFX("MenuBack", 0);
+            leave_select_mode(SELECTMODE_LEAVE);
+        } else if (back) {
+            if (map_selectmode > SELECTMODE_STORY) {
+                PLAY_SFX("MenuMove", 0);
+                map_selectmode--;
+            }
+        } else if (next) {
+            if (map_selectmode < SELECTMODE_FREE_PLAY && Game.areas[LData[map_new_level].area].complete) {
+                PLAY_SFX("MenuMove", 0);
+                map_selectmode++;
+            }
+        }
+        break;
+
+    case SELECTMODE_START:
+        selectmodetime += FRAMETIME;
+        if (selectmodetime >= selectmodeduration) {
+            FreePlay = NextArea_FreePlay = 0;
+            new_level = map_new_level;
+            Fade = 1.0f;
+            loadareacharacters_no_starfield_reset = 1;
+            NoFinishLoop = 1;
+            NextFadeUp_Snap = 1;
+            no_drawfade = 1;
+        }
+        break;
+    case SELECTMODE_LEAVE:
+        selectmodetime += FRAMETIME;
+        if (selectmodetime >= selectmodeduration) {
+            WipeBackToMap();
+        }
+        break;
+    }
+}
+
+/* Retail .rodata 0x801A58B8..0x801A58C0 (stripped/unmatched pool). */
+static const u32 unk_801A58B8[2] __attribute__((section(".rodata"))) = { 0xBE4CCCCD, 0x3F000000 };
 
 void Map_DrawSelectModeMenu(s32 highlight, f32 weight)
 {
@@ -2645,6 +2785,16 @@ void Map_DrawSelectModeMenu(s32 highlight, f32 weight)
         } while (line < lineCount);
     }
 }
+
+/* Retail .rodata 0x801A58D4..0x801A598C (stripped/unmatched pool). */
+static const u32 unk_801A58D4[46] = {
+    0, 0xBDCCCCCD, 0x3F800000, 0x3F000000, 0x46800000, 0x4D656E75, 0x4E6F456E, 0x74727900,
+    0, 0x43300000, 0x80000000, 0x37800080, 0x48800000, 0x48000000, 0x3F800000, 0x3F19999A,
+    0x3FC00000, 0, 0x80000000, 0x3B23D70A, 0x3F800000, 0x47000000, 0x3F000000, 0x3C23D70A,
+    0xBDCCCCCD, 0x3F000000, 0x3F800000, 0, 0x3DCCCCCD, 0x47000000, 0x43000000, 0x3F400000,
+    0x46800000, 0x3F4CCCCD, 0, 0x43300000, 0x80000000, 0x3CA3D70A, 0x3F600000, 0x3E800000,
+    0x6D696E69, 0x5F72756E, 0x6E657200, 0x25735F25, 0x735F252E, 0x32690000,
+};
 
 void Map_DrawSelectMode(void)
 {
@@ -2757,16 +2907,6 @@ void Map_FixUpMiniKits(struct NUMINIKITMAP_s *map, u8 **cursor)
     } while (levelIndex < 22);
 }
 
-/* Retail .rodata 0x801A58D4..0x801A598C (stripped/unmatched pool). */
-static const u32 unk_801A58D4[46] = {
-    0, 0xBDCCCCCD, 0x3F800000, 0x3F000000, 0x46800000, 0x4D656E75, 0x4E6F456E, 0x74727900,
-    0, 0x43300000, 0x80000000, 0x37800080, 0x48800000, 0x48000000, 0x3F800000, 0x3F19999A,
-    0x3FC00000, 0, 0x80000000, 0x3B23D70A, 0x3F800000, 0x47000000, 0x3F000000, 0x3C23D70A,
-    0xBDCCCCCD, 0x3F000000, 0x3F800000, 0, 0x3DCCCCCD, 0x47000000, 0x43000000, 0x3F400000,
-    0x46800000, 0x3F4CCCCD, 0, 0x43300000, 0x80000000, 0x3CA3D70A, 0x3F600000, 0x3E800000,
-    0x6D696E69, 0x5F72756E, 0x6E657200, 0x25735F25, 0x735F252E, 0x32690000,
-};
-
 struct numtx_s;
 s32 NuSpecialDrawAt(struct nuhspecial_s *, struct numtx_s *);
 void fn_8000E250(struct numtx_s *, s32);
@@ -2875,6 +3015,99 @@ void Map_DrawMiniKits(void)
 }
 #undef SPECIAL_ANIM_LISTS
 
+extern void LockDoor_(char *name, OBSTACLE_s *obstacle) asm("LockDoor");
+extern void SetDoorClosedObstacle_(OBSTACLE_s *obstacle, char *name) asm("SetDoorClosedObstacle");
+extern void UnLockDoor_(char *name, OBSTACLE_s *obstacle) asm("UnLockDoor");
+extern void NuSpecialSetVisibility_(NUHSPECIAL *handle, int visible) asm("NuSpecialSetVisibility");
+extern int NuSpecialExists_(NUHSPECIAL *handle) asm("NuSpecialExists");
+extern NUHSPECIAL LevHSpecial[24] asm("lbl_803EAD24");
+extern OBSTACLE_s *LevObst[32] asm("lbl_803EAE44");
+extern int CountOpenEpisodeAreas(int episode);
+
+void Map_LockUnlockDoors(void) {
+    int shown[2];
+    AREADATA *area;
+    int i;
+    int n;
+
+    for (i = 0; i < 3; i++) {
+        shown[0] = 0;
+        if (LevObst[i]) {
+            if (CountOpenEpisodeAreas(i) > 0) {
+                shown[0] = 1;
+                if (LevObst[i]->flags & OBST_LOCKED) {
+                    SetDoorClosedObstacle_(LevObst[i], 0);
+                    UnLockDoor_(0, LevObst[i]);
+                }
+            } else {
+                if (!(LevObst[i]->flags & OBST_LOCKED)) {
+                    SetDoorClosedObstacle_(LevObst[i], 0);
+                    LockDoor_(0, LevObst[i]);
+                }
+            }
+        }
+        if (i > 0) {
+            if (shown[0]) {
+                shown[1] = 0;
+            } else {
+                shown[0] = 0;
+                shown[1] = 1;
+            }
+            n = (i - 1) * 2;
+            if (NuSpecialExists_(&LevHSpecial[n])) {
+                NuSpecialSetVisibility_(&LevHSpecial[n], shown[0]);
+            }
+            if (NuSpecialExists_(&LevHSpecial[n + 1])) {
+                NuSpecialSetVisibility_(&LevHSpecial[n + 1], shown[1]);
+            }
+        }
+    }
+
+    area = AData;
+    for (i = 0; i < AREA_COUNT; i++, area++) {
+        if (area->door) {
+            if (Game.areas[i].open) {
+                if (area->door->flags & OBST_LOCKED) {
+                    SetDoorClosedObstacle_(area->door, 0);
+                    UnLockDoor_(0, area->door);
+                }
+                shown[0] = 1;
+                shown[1] = 0;
+            } else {
+                if (!(area->door->flags & OBST_LOCKED)) {
+                    SetDoorClosedObstacle_(area->door, 0);
+                    LockDoor_(0, area->door);
+                }
+                shown[0] = 0;
+                shown[1] = 1;
+            }
+            if (NuSpecialExists_(&area->lock[0])) {
+                NuSpecialSetVisibility_(&area->lock[0], shown[0]);
+            }
+            if (NuSpecialExists_(&area->lock[1])) {
+                NuSpecialSetVisibility_(&area->lock[1], shown[1]);
+            }
+        }
+    }
+
+    area = AData;
+    for (i = 0; i < AREA_COUNT; i++, area++) {
+        if (area->control) {
+            if (i == AREA_BONUS && Game.super_kit_pieces > 0 || i != AREA_BONUS && Game.areas[i].mini_kit_pieces > 0) {
+                if (area->control->flags & OBST_LOCKED) {
+                    SetDoorClosedObstacle_(area->control, 0);
+                    UnLockDoor_(0, area->control);
+                }
+            } else {
+                if (!(area->control->flags & OBST_LOCKED)) {
+                    SetDoorClosedObstacle_(area->control, 0);
+                    LockDoor_(0, area->control);
+                }
+            }
+        }
+    }
+}
+
 void fn_800E2220(s32 current, s32 total, f32 x, f32 fade)
 {
     char text[128];
@@ -2895,6 +3128,12 @@ void fn_800E2220(s32 current, s32 total, f32 x, f32 fade)
     DrawPanel3DObjectNoAlpha(x, lbl_80409380 + lbl_80409AD0 - lbl_80409AD8, 1.0f, scale, scale, scale,
                 tilt, angle, 0, lbl_80409410 + 0x160C, 2);
 }
+
+/* Retail .rodata 0x801A59EC..0x801A5A14 (stripped/unmatched pool). */
+static const u32 unk_801A59EC[10] = {
+    0x25732025, 0x69000000, 0x43000000, 0, 0x3F800000, 0x46800000, 0x28257329, 0,
+    0x43000000, 0,
+};
 
 void Map_DrawAreaStats(s32 index, f32 fade)
 {
@@ -2932,12 +3171,6 @@ void Map_DrawAreaStats(s32 index, f32 fade)
                     lbl_8040939B, (u8)(s32)alpha);
     }
 }
-
-/* Retail .rodata 0x801A59EC..0x801A5A14 (stripped/unmatched pool). */
-static const u32 unk_801A59EC[10] = {
-    0x25732025, 0x69000000, 0x43000000, 0, 0x3F800000, 0x46800000, 0x28257329, 0,
-    0x43000000, 0,
-};
 
 void Map_DrawMiniKitPanel(s32 index, f32 fade)
 {
@@ -3033,6 +3266,11 @@ void fn_800E283C(void) {
     lbl_8040A704[0] = 0;
 }
 
+/* Retail .rodata 0x801A5A24..0x801A5DDC (stripped/unmatched pool). */
+static const u32 unk_801A5A24[3] = {
+    0x3F800000, 0, 0,
+};
+
 void Map_UpdateKit(void) {
     s32 i;
     s32 reset;
@@ -3057,8 +3295,3 @@ void Map_UpdateKit(void) {
         lbl_8040B178 = lbl_801A5A28[0];
     }
 }
-
-/* Retail .rodata 0x801A5A24..0x801A5DDC (stripped/unmatched pool). */
-static const u32 unk_801A5A24[3] = {
-    0x3F800000, 0, 0,
-};

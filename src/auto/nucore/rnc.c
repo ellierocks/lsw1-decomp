@@ -1,6 +1,12 @@
 #include "types.h"
 #include "nucore/nufile.h"
 
+#include "lsw/nu2compiler.h"
+#include "lsw/nu2types.h"
+#include "lsw/nufiletypes.h"
+#include "lsw/nufile.h"
+#include "lsw/rnc.h"
+
 /* NuPPLoadBuffer reads three 32-bit header words before byte-swapping sizes. */
 struct rnc_header_s {
     u32 signature;
@@ -13,77 +19,80 @@ void NuPPUnpack(void* packed, s8* output);
 
 void (*NuErrorProlog(char* file, s32 line))();
 void (*NuDebugMsgProlog(char* file, s32 line))();
-static const char lbl_8018DD64[] = "../nu2api.legogc/nucore/ngc_obj/../rnc.c";
-static const char str_NuPPLoadBuffer1_SeekFailureRetrying[] = "NuPPLoadBuffer1 - recoverable seek failure, retrying";
-static const char str_NuPPLoadBuffer2_ReadFailureRetrying[] = "NuPPLoadBuffer2 - recoverable read failure, retrying";
-static const char lbl_8018DE00[] __attribute__((section(".rodata"))) = "Seeking";
-static const char str_NuPPLoadBuffer3_SeekFailureRetrying[] = "NuPPLoadBuffer3 - recoverable seek failure, retrying";
-static const char lbl_8018DE40[] __attribute__((section(".rodata"))) = "Reading";
-static const char str_NuPPLoadBuffer4_ReadFailureRetrying[] = "NuPPLoadBuffer4 - recoverable read failure, retrying (err%d)";
-static const char lbl_8018DE88[] = "Loaded %d bytes and unpacked to %d bytes in %d ticks";
-static const char lbl_8018DEC0[] = "given buffer (%d) too small for (%d)";
-static const char str_NuPPLoadBuffer5_SeekFailureRetrying[] = "NuPPLoadBuffer5 - recoverable seek failure, retrying";
-static const char str_NuPPLoadBuffer6_ReadFailureRetrying[] = "NuPPLoadBuffer6 - recoverable read failure, retrying";
 
 static inline u32 RncSwap(u32 word)
 {
     return (word >> 24) | ((word >> 8) & 0xff00) | ((word << 8) & 0xff0000) | (word << 24);
 }
 
-s32 NuPPLoadBuffer(s32 handle, u8* output, s32 capacity)
-{
-    struct rnc_header_s header;
-    s32 result;
-    u8* packed;
-    u8* source;
-    /* Retail passes an uninitialized timing register to the final diagnostic.
-     * Keep this nonmatching scaffold defined while that source shape is unresolved. */
-    s32 unusedTime = 0;
+/* RNC method-2 unpacker using register/pointer unions matching ProDG big-endian codegen. */
+#define FILE_NAME "../nu2api.legogc/nucore/ngc_obj/../rnc.c"
+#define MARGIN 0x100
+#define HEADER_READ 12
+#define TICKS ticks
+#define ERROR_(line) NuErrorProlog_(FILE_NAME, line)
+#define MESSAGE_(line) NuDebugMsgProlog_(FILE_NAME, line)
+
+extern ErrorFunction *NuDebugMsgProlog_(char *file, int line) asm("NuDebugMsgProlog");
+extern int NuFileRead_(NUFILE file, void *data, int size) asm("NuFileRead");
+extern int NuFileSeek_(NUFILE file, int offset, int origin) asm("NuFileSeek");
+extern ErrorFunction *NuErrorProlog_(char *file, int line) asm("NuErrorProlog");
+extern int NuFileOpenSize_(NUFILE file) asm("NuFileOpenSize");
+extern void NuPPUnpack_(unsigned char *source, unsigned char *target) asm("NuPPUnpack");
+
+int NuPPLoadBuffer(int file, char *buffer, int size) {
+    NuPPHeader header;
+    int ticks;
+    char *packed;
+    int read;
+    int result;
+
     do {
-        while (NuFileSeek(handle, 0, 0) < 0) {
-            NuDebugMsgProlog(lbl_8018DD64, 0x96)(str_NuPPLoadBuffer1_SeekFailureRetrying);
+        while (NuFileSeek_(file, 0, NUFILE_SEEK_START) < 0) {
+            MESSAGE_(150)("NuPPLoadBuffer1 - recoverable seek failure, retrying");
         }
-        result = NuFileRead(handle, &header, 12);
+        result = NuFileRead_(file, (char *)&header, HEADER_READ);
         if (result < 0) {
-            NuDebugMsgProlog(lbl_8018DD64, 0x9a)(str_NuPPLoadBuffer2_ReadFailureRetrying);
+            MESSAGE_(154)("NuPPLoadBuffer2 - recoverable read failure, retrying");
         }
     } while (result < 0);
-    if (header.signature == 0x02434e52) {
-        header.unpackedSize = RncSwap(header.unpackedSize);
-        header.packedSize = RncSwap(header.packedSize) + 18;
-        packed = (u8*)((u32)output + (header.unpackedSize + 0x100) - header.packedSize);
-        source = packed - 4;
+    if (header.magic == PACKED_FILE) {
+        header.unpacked = SWAP_BYTES(header.unpacked);
+        header.packed = SWAP_BYTES(header.packed) + PACKED_HEADER_SIZE;
+        packed = buffer + (header.unpacked + MARGIN);
+        packed -= header.packed;
         do {
-            NuDebugMsgProlog(lbl_8018DD64, 0xaa)(lbl_8018DE00);
-            while (NuFileSeek(handle, 4, 0) < 0) {
-                NuDebugMsgProlog(lbl_8018DD64, 0xac)(str_NuPPLoadBuffer3_SeekFailureRetrying);
+            MESSAGE_(170)("Seeking");
+            while (NuFileSeek_(file, sizeof(header.magic), NUFILE_SEEK_START) < 0) {
+                MESSAGE_(172)("NuPPLoadBuffer3 - recoverable seek failure, retrying");
             }
-            NuDebugMsgProlog(lbl_8018DD64, 0xaf)(lbl_8018DE40);
-            result = NuFileRead(handle, packed, header.packedSize - 4);
-            if (result < 0) {
-                NuDebugMsgProlog(lbl_8018DD64, 0xb2)(str_NuPPLoadBuffer4_ReadFailureRetrying, result);
+            MESSAGE_(175)("Reading");
+            read = NuFileRead_(file, packed, header.packed - sizeof(header.magic));
+            if (read < 0) {
+                MESSAGE_(178)("NuPPLoadBuffer4 - recoverable read failure, retrying (err%d)", read);
             }
-        } while (result < 0);
-        NuPPUnpack(source, (s8*)output);
-        NuDebugMsgProlog(lbl_8018DD64, 0xba)(lbl_8018DE88, header.packedSize, header.unpackedSize, unusedTime);
-        result = header.unpackedSize;
+        } while (read < 0);
+        NuPPUnpack_(packed - sizeof(header.magic), buffer);
+        MESSAGE_(186)("Loaded %d bytes and unpacked to %d bytes in %d ticks", header.packed, header.unpacked, TICKS);
+        read = header.unpacked;
     } else {
-        result = NuFileOpenSize(handle);
-        if (result > capacity) {
-            NuErrorProlog(lbl_8018DD64, 0xc0)(lbl_8018DEC0, capacity, result);
+        read = NuFileOpenSize_(file);
+        if (read > size) {
+            ERROR_(192)("given buffer (%d) too small for (%d)", size, read);
         }
         do {
-            while (NuFileSeek(handle, 0, 0) < 0) {
-                NuDebugMsgProlog(lbl_8018DD64, 0xc6)(str_NuPPLoadBuffer5_SeekFailureRetrying);
+            while (NuFileSeek_(file, 0, NUFILE_SEEK_START) < 0) {
+                MESSAGE_(198)("NuPPLoadBuffer5 - recoverable seek failure, retrying");
             }
-            if (NuFileRead(handle, output, result) >= 0) break;
-            NuDebugMsgProlog(lbl_8018DD64, 0xca)(str_NuPPLoadBuffer6_ReadFailureRetrying);
-        } while (1);
+            result = NuFileRead_(file, buffer, read);
+            if (result < 0) {
+                MESSAGE_(202)("NuPPLoadBuffer6 - recoverable read failure, retrying");
+            }
+        } while (result < 0);
     }
-    return result;
+    return read;
 }
 
-/* RNC method-2 unpacker using register/pointer unions matching ProDG big-endian codegen. */
 void NuPPUnpack(void* packed, s8* output)
 {
     typedef union {

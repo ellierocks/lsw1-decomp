@@ -2,6 +2,16 @@
 #include "numath/VuMath.h"
 #include "nu3dx/nu3dx.h"
 
+#include "lsw/nufpartypes.h"
+#include "lsw/soundlib.h"
+#include "lsw/nusound.h"
+#include "lsw/audio.h"
+#include "lsw/edobj.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/nuhgobjtypes.h"
+#include "lsw/numath.h"
+#include "lsw/numemcpy.h"
+
 /* Defined below fn_80066524, which retail .text order puts first. */
 void fn_80066494(struct nuvec_s *pos, s32 id);
 void fn_80068CB8(s32 index, s32 i);
@@ -19,33 +29,16 @@ extern s32 lbl_80408490;
 extern s32 lbl_804085C0;
 extern f32 lbl_8040870C;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 extern s32 fn_800076E4(const char*, const char*, s32);
-
 
 extern s32 lbl_804086EC, lbl_804086E8, lbl_80408298;
 extern void fn_80044BF4(s32);
-
 
 extern s32 lbl_804086DC;
 extern f32 lbl_804086FC;
 extern void fn_80044C30(s32, s32);
 
-
 extern void fn_80044BB8(s32);
-
 
 /* 0x40-byte sound table entry: `next` chains a name-hash bucket (PauseMenu_HandleEntry1). */
 struct AudioNameEntry {
@@ -81,77 +74,51 @@ extern struct AudioNameEntry lbl_803B6E04[];
 
 extern void (*NuDebugMsgProlog(char*, s32))();
 
-
 extern s32 fn_80044C78(s32);
-
 
 extern s32 GroupBuffer_GetNumInGroup(s32);
 extern s32 GroupBuffer_GetSampleByIndex(s32, s32);
 
-
 s32 fn_8000759C(s32 *, s32, s32);
 extern s32 lbl_803D45B8[];
-
 
 s32 fn_80044F04();
 s32 fn_80044F24(s32);
 extern s32 lbl_804086E8;
 
-
 extern s32 lbl_80408298;
 extern s32 lbl_804086E8;
 extern s32 lbl_804086EC;
 
-
 extern s32 lbl_80408298;
 extern s32 lbl_804086E8;
 extern s32 lbl_804086EC;
-
 
 f32 NuFParGetFloat();
 extern f32 lbl_804086E4;
 
-
 extern s32 lbl_803D45B8[];
 extern s32 lbl_803D461C[];
 
-
 extern f32 lbl_801BB460[];
 
-
-
-
 void *memset(void *, s32, u32);
-
 
 extern u32 lbl_803C3B24[];
 extern s16 *lbl_8040AEEC;
 
-
 extern void fn_8006B328(s32 id, void *pos, f32 a, f32 b);
-
-
-
-
-
-
-
-
 
 extern void fn_80021738(struct nuhspecial_s *, struct nugscn_s *, s32);
 extern s32 NuSpecialExists(struct nuhspecial_s *);
 extern s32 NuSpecialGetInstanceix(struct nuhspecial_s *);
 
-
 extern s32 fn_8002171C(struct nugscn_s *);
 extern char *NuSpecialGetName(struct nuhspecial_s *);
-
 
 extern s32 lbl_80399D8C[8];
 extern s32 lbl_80399D60[8];
 extern s32 lbl_80399D40[8];
-
-
 
 struct AudioSceneObject {
     s32 id;
@@ -228,11 +195,8 @@ extern struct AudioSceneObject lbl_8038E840[64];
 extern struct AudioPath lbl_8039B1AC[64];
 extern struct AudioPathSlot lbl_80399DAC[64];
 
-
 extern s32 lbl_8040846C;
 extern s32 lbl_8040AECC;
-
-
 
 struct AudioInstEntry {
     u8 pad0[0xb4];
@@ -251,10 +215,7 @@ struct AudioInstOwner {
     struct AudioInstList *list;
 };
 
-
 extern char *strcpy(char *, const char *);
-
-
 
 extern s32 lbl_804086E0;
 
@@ -262,7 +223,6 @@ struct AudioTrackEntry {
     s32 id;
     s32 fields[4];
 };
-
 
 struct AudioIndexRange {
     s16 start;
@@ -272,13 +232,9 @@ struct AudioIndexRange {
 };
 extern struct AudioIndexRange lbl_803C3604[];
 
-
 extern s16 lbl_803C3924[];
 
-
-
 extern s16 lbl_801BB458[];
-
 
 struct AudioVoice {
     struct nuvec_s pos;
@@ -310,7 +266,6 @@ extern s32 lbl_8038E820[8];
 extern s32 lbl_803B6DD8[8];
 extern s32 lbl_804085E4;
 
-
 #include "nucore/nufpar.h"
 
 struct AudioRequestEntry {
@@ -328,8 +283,6 @@ extern struct nufpcom_s lbl_801BB42C[];
 extern struct AudioRequestEntry lbl_803D0724[];
 extern s32 lbl_804086C8;
 
-
-
 extern void fn_80044B7C(s32);
 extern void fn_80044D20(void);
 extern void fn_80044D8C(void);
@@ -341,20 +294,14 @@ struct AudioStreamInit {
     f32 fade;
 };
 
-
-
 extern s32 lbl_8040AEDC;
-
-
 
 extern void NuVecSub(struct nuvec_s *, struct nuvec_s *, struct nuvec_s *);
 extern struct nuvec_s lbl_803AADAC;
 extern s32 lbl_8040AED8;
 
-
 extern struct nuvec_s lbl_803B6DF8;
 extern s32 lbl_8040AEE8;
-
 
 struct AudioEntry2EC {
     u8 pad0[0x102];
@@ -383,7 +330,6 @@ struct AudioEmitter {
     s16 unk408;
 };
 
-
 extern f32 NuFsqrt(f32);
 extern s32 fn_80027688(void *, void *);
 
@@ -411,7 +357,6 @@ static inline s32 audio_in_range(struct nuvec_s *pos, f32 maxDist)
     return 1;
 }
 
-
 /* .bss: retail range, address order (tools/bss_promote.py) */
 struct nuvec_s lbl_802B15D8 __attribute__((section(".bss")));
 char lbl_802B15E4[0xC840 / sizeof(char[64])][64] __attribute__((section(".bss")));
@@ -419,7 +364,6 @@ static u8 lbl_802BDE24[0xC84] __attribute__((section(".bss")));
 char lbl_802BEAA8[0x6420 / sizeof(char[32])][32] __attribute__((section(".bss")));
 extern struct AudioNameEntry lbl_803C3F24[];
 extern s32 lbl_804086D0;
-
 
 extern void AddDebrisEffect(s32 *, s32, f32, f32, f32);
 extern void DebrisOrientation(s32, s16, s16);
@@ -432,7 +376,6 @@ extern void DebrisSetRoomID(s32, s32);
 extern s32 fn_80064A04(u8 *, s32);
 extern s32 lbl_803B6DB8[];
 
-
 extern void DebFreeInstantly(s32 *);
 extern void DebFreeOrphansInstantly(void *);
 extern s32 *lbl_804083EC;
@@ -440,9 +383,6 @@ extern s32 lbl_804083F0;
 extern s32 lbl_804083F4;
 extern s32 lbl_804085D8;
 extern s32 lbl_8040AEAC;
-
-
-
 
 extern void fn_80044668(s32, ...);
 extern s32 lbl_801BB468[];
@@ -464,10 +404,6 @@ struct AudioStreamState {
     u8 *obj;
 };
 
-
-
-
-
 extern s32 NuFileSize(char *);
 extern void NuStrCat(char *, const char *);
 extern void NuStrCatW(char *, const char *, const char *, s32);
@@ -478,9 +414,6 @@ extern s32 fn_8009D320();
 extern s32 fn_8009D414(void);
 extern s32 lbl_804086CC;
 extern s32 lbl_80408710;
-
-
-
 
 extern s32 NuRandInt(void);
 extern u32 NuRandIntPtr(u32 *);
@@ -495,7 +428,6 @@ extern struct nuvec_s lbl_80313298;
 extern f32 lbl_80408284;
 extern f32 lbl_80408288;
 extern u32 lbl_80408708;
-
 
 extern f32 EdFileReadFloat(void);
 extern s32 EdFileReadInt(void);
@@ -617,14 +549,13 @@ struct ParticleDef {
     f32 unk414;
 };
 
-
 extern void fn_8006F7E0(s32);
 extern s32 EdFileOpen(const char *, s32);
 extern void EdFileClose(void);
-extern void edobjConvertPathToAnim(s32);
+int edobjConvertPathToAnim(int idx);
+
 extern s32 lbl_8040AEE0;
 extern s32 lbl_8040AEE4;
-
 
 struct AudioAnimTime {
     f32 time;
@@ -661,7 +592,6 @@ extern struct AudioAnimData *lbl_803AACAC[];
 extern u8 lbl_8038E7A0[];
 extern struct numtx_s lbl_801B0F08;
 extern f32 lbl_804085D0;
-
 
 /* Prototypes: definitions follow in retail .text order. */
 void fn_80066524(f32 dt);
@@ -1165,6 +1095,270 @@ void fn_80067294(f32 bestDist)
         }
     }
 }
+
+/* Retail .rodata 0x80196A60..0x80196A6C (stripped/unmatched pool). */
+static const u32 unk_80196A60[3] = { 0, 0, 0 };
+
+#define WAYPOINT_FRAME 1.0f
+#define WAYPOINT_CURVES ObjectAnim[idx]->chunks[0]->animcurvesets[0]
+#define WAYPOINT_DIFFERENCE(points, axis, from, to) (ObjectPath[idx].points[to].axis - ObjectPath[idx].points[from].axis)
+#define MAKE_WAYPOINT_CURVE(curve, points, axis, middle, value)                                                                 \
+    WAYPOINT_CURVES->constants[curve] = FLT_MAX;                                                                                \
+    if (!WAYPOINT_CURVES->set[curve]) {                                                                                         \
+        WAYPOINT_CURVES->set[curve] = NuAnimCurveCreate(count);                                                                 \
+    }                                                                                                                           \
+    if (WAYPOINT_CURVES->set[curve]->numkeys != count) {                                                                        \
+        NuAnimCurveDestroy(WAYPOINT_CURVES->set[curve]);                                                                        \
+        WAYPOINT_CURVES->set[curve] = NuAnimCurveCreate(count);                                                                 \
+    }                                                                                                                           \
+    WAYPOINT_CURVES->set[curve]->mask = mask;                                                                                   \
+    for (i = 0; i < count; i++) {                                                                                               \
+        key = &WAYPOINT_CURVES->set[curve]->animkeys[i];                                                                        \
+        key->time = 1.0f;                                                                                                       \
+        for (j = 0; j < i; j++) {                                                                                               \
+            key->time += (float)ObjectPath[idx].waypoint_times[j];                                                        \
+        }                                                                                                                       \
+        if (i == count - 1) {                                                                                                   \
+            key->dtime = 0.0f;                                                                                                  \
+        } else {                                                                                                                \
+            key->dtime = 1.0f / ((float)ObjectPath[idx].waypoint_times[i] * WAYPOINT_FRAME);                              \
+        }                                                                                                                       \
+        if (i == 0) {                                                                                                           \
+            key->grad = WAYPOINT_DIFFERENCE(points, axis, i, i + 1) / 2.0f * ObjectPath[idx].waypoint_speeds[i];          \
+        } else if (i == count - 1) {                                                                                            \
+            key->grad = WAYPOINT_DIFFERENCE(points, axis, i - 1, i) / 2.0f * ObjectPath[idx].waypoint_speeds[i];          \
+        } else {                                                                                                                \
+            key->grad = middle * ObjectPath[idx].waypoint_speeds[i];                                                      \
+        }                                                                                                                       \
+        key->val = value;                                                                                                       \
+    }
+#define CLEAR_WAYPOINT_CURVE(curve, value)                                                                                      \
+    WAYPOINT_CURVES->constants[curve] = value;                                                                                  \
+    if (WAYPOINT_CURVES->set[curve]) {                                                                                          \
+        NuAnimCurveDestroy(WAYPOINT_CURVES->set[curve]);                                                                        \
+        WAYPOINT_CURVES->set[curve] = 0;                                                                                        \
+    }
+
+extern EDOBJECT ObjectPath[] asm("lbl_8039B1AC");
+extern NUINSTANIM ObjectInstAnim[] asm("lbl_803AADB8");
+extern void PlatInstRotate(int plat_idx, int rotates);
+extern NUINSTANCE ObjectInstance[] asm("lbl_80399DAC");
+extern void UpdatePlatinst(int plat_idx, NUMTX *mtx);
+extern NUANIMDATA *ObjectAnim[] asm("lbl_803AACAC");
+extern void NuAnimCurveDestroy(NUANIMCURVE *curve);
+extern NUANIMCURVE *NuAnimCurveCreate(int numkeys);
+extern NUANIMCURVESET *NuAnimCurveSetCreate(int ncurves);
+extern NUANIMDATACHUNK *NuAnimDataChunkCreate(int numnodes);
+extern NUANIMDATA *NuAnimDataCreate(int nchunks);
+extern void PlatInstBounce(int plat_idx, float gravity, float tension, float damping);
+extern int NewPlatInst(NUMTX *mtx, int inst_id);
+extern void NuMtxSetIdentity_(NUMTX *m) asm("NuMtxSetIdentity");
+extern NUGSCENE *edobj_base_scene asm("lbl_804085C0");
+
+static inline int edobjLookupInstanceIndex(int special) {
+    int i;
+
+    if (!edobj_base_scene) {
+        return -1;
+    }
+    for (i = 0; i < edobj_base_scene->numinstance; i++) {
+        if (&edobj_base_scene->instances[i] == edobj_base_scene->specials[special].instance) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int edobjConvertPathToAnim(int idx) {
+    NUANIMKEY *key;
+    int mask;
+    int i;
+    int j;
+    int count;
+    int changed;
+    int turning;
+    int total;
+
+    ObjectInstance[idx].anim = 0;
+    NuMtxSetIdentity_(&ObjectInstance[idx].mtx);
+    ObjectInstance[idx].mtx._30 = ObjectPath[idx].waypoints[0].x;
+    ObjectInstance[idx].mtx._31 = ObjectPath[idx].waypoints[0].y;
+    ObjectInstance[idx].mtx._32 = ObjectPath[idx].waypoints[0].z;
+    count = ObjectPath[idx].nwaypoints;
+
+    if (ObjectPath[idx].platinst == -1) {
+        ObjectPath[idx].platinst = NewPlatInst(&ObjectInstance[idx], edobjLookupInstanceIndex(ObjectPath[idx].special));
+    } else {
+        UpdatePlatinst(ObjectPath[idx].platinst, &ObjectInstance[idx]);
+        PlatInstRotate(ObjectPath[idx].platinst, 0);
+    }
+    PlatInstBounce(ObjectPath[idx].platinst, ObjectPath[idx].player_grav, ObjectPath[idx].tension,
+        ObjectPath[idx].damping);
+    if (count > 1) {
+
+        if (!ObjectAnim[idx]) {
+            ObjectAnim[idx] = NuAnimDataCreate(1);
+            ObjectAnim[idx]->chunks[0] = NuAnimDataChunkCreate(1);
+            ObjectAnim[idx]->nchunks = 1;
+            ObjectAnim[idx]->chunks[0]->animcurvesets[0] = NuAnimCurveSetCreate(9);
+            ObjectAnim[idx]->chunks[0]->animcurvesets[0]->flags = 1;
+        }
+        ObjectAnim[idx]->time = 1.0f;
+
+        total = 0;
+        mask = 1;
+        for (i = 0; i < count - 1; i++) {
+            ObjectAnim[idx]->time += (float)ObjectPath[idx].waypoint_times[i];
+            total += ObjectPath[idx].waypoint_times[i];
+            mask |= 1 << total;
+        }
+
+        changed = 0;
+        for (i = 1; i < count; i++) {
+            if (ObjectPath[idx].waypoints[i].x != ObjectPath[idx].waypoints[0].x) {
+                changed = 1;
+                break;
+            }
+        }
+        if (changed) {
+            MAKE_WAYPOINT_CURVE(0, waypoints, x, WAYPOINT_DIFFERENCE(waypoints, x, i - 1, i + 1),
+                WAYPOINT_DIFFERENCE(waypoints, x, 0, i));
+        } else {
+            CLEAR_WAYPOINT_CURVE(0, 0.0f);
+        }
+
+        changed = 0;
+        for (i = 1; i < count; i++) {
+            if (ObjectPath[idx].waypoints[i].y != ObjectPath[idx].waypoints[0].y) {
+                changed = 1;
+                break;
+            }
+        }
+        if (changed) {
+            MAKE_WAYPOINT_CURVE(1, waypoints, y, WAYPOINT_DIFFERENCE(waypoints, y, i - 1, i + 1),
+                WAYPOINT_DIFFERENCE(waypoints, y, 0, i));
+        } else {
+            CLEAR_WAYPOINT_CURVE(1, 0.0f);
+        }
+
+        changed = 0;
+        for (i = 1; i < count; i++) {
+            if (ObjectPath[idx].waypoints[i].z != ObjectPath[idx].waypoints[0].z) {
+                changed = 1;
+                break;
+            }
+        }
+        if (changed) {
+            MAKE_WAYPOINT_CURVE(2, waypoints, z, -WAYPOINT_DIFFERENCE(waypoints, z, i - 1, i + 1),
+                -WAYPOINT_DIFFERENCE(waypoints, z, 0, i));
+        } else {
+            CLEAR_WAYPOINT_CURVE(2, 0.0f);
+        }
+
+        turning = 0;
+        changed = 0;
+        for (i = 1; i < count; i++) {
+            if (ObjectPath[idx].waypoint_rots[i].x != ObjectPath[idx].waypoint_rots[0].x) {
+                changed = 1;
+                turning = 1;
+                break;
+            }
+        }
+        if (changed) {
+            MAKE_WAYPOINT_CURVE(3, waypoint_rots, x, WAYPOINT_DIFFERENCE(waypoint_rots, x, i - 1, i + 1),
+                ObjectPath[idx].waypoint_rots[i].x);
+        } else {
+            CLEAR_WAYPOINT_CURVE(3, ObjectPath[idx].waypoint_rots[0].x);
+        }
+
+        changed = 0;
+        for (i = 1; i < count; i++) {
+            if (ObjectPath[idx].waypoint_rots[i].y != ObjectPath[idx].waypoint_rots[0].y) {
+                changed = 1;
+                turning = 1;
+                break;
+            }
+        }
+        if (changed) {
+            MAKE_WAYPOINT_CURVE(4, waypoint_rots, y, WAYPOINT_DIFFERENCE(waypoint_rots, y, i - 1, i + 1),
+                ObjectPath[idx].waypoint_rots[i].y);
+        } else {
+            CLEAR_WAYPOINT_CURVE(4, ObjectPath[idx].waypoint_rots[0].y);
+        }
+
+        changed = 0;
+        for (i = 1; i < count; i++) {
+            if (ObjectPath[idx].waypoint_rots[i].z != ObjectPath[idx].waypoint_rots[0].z) {
+                changed = 1;
+                turning = 1;
+                break;
+            }
+        }
+        if (changed) {
+            MAKE_WAYPOINT_CURVE(5, waypoint_rots, z, WAYPOINT_DIFFERENCE(waypoint_rots, z, i - 1, i + 1),
+                ObjectPath[idx].waypoint_rots[i].z);
+        } else {
+            CLEAR_WAYPOINT_CURVE(5, ObjectPath[idx].waypoint_rots[0].z);
+        }
+
+        if (ObjectPath[idx].waypoint_rots[0].x != 0.0f || ObjectPath[idx].waypoint_rots[0].y != 0.0f
+            || ObjectPath[idx].waypoint_rots[0].z != 0.0f) {
+            turning = 1;
+        }
+
+        ObjectInstance[idx].anim = &ObjectInstAnim[idx];
+        if (ObjectPath[idx].platinst != -1) {
+            UpdatePlatinst(ObjectPath[idx].platinst, ObjectInstance[idx].anim);
+            if (turning) {
+                PlatInstRotate(ObjectPath[idx].platinst, 1);
+            }
+        }
+        ObjectInstAnim[idx].tfactor = ObjectPath[idx].anim_speed;
+        ObjectInstAnim[idx].playing = 0;
+        ObjectInstAnim[idx].repeating = ObjectPath[idx].repeating;
+        ObjectInstAnim[idx].oscillate = ObjectPath[idx].oscillate;
+        if (!ObjectPath[idx].oscillate) {
+            ObjectInstAnim[idx].backwards = 0;
+        }
+        ObjectInstAnim[idx].anim_ix = idx;
+        ObjectInstAnim[idx].tinterval = ObjectPath[idx].anim_pause;
+    }
+}
+
+/* Retail .rodata 0x80196A84..0x80196AAC (stripped/unmatched pool). */
+static const u32 unk_80196A84[10] = {
+    0x42480000, 0, 0x3E800000, 0x3C23D70A, 0, 0xBF800000, 0x3E800000, 0x43300000,
+    0x80000000, 0x3F000000,
+};
+
+static const char unk_80196AAC[] = "Info Box";
+
+static const char unk_80196AB8[] = "Curr Inst: <none>";
+
+static const char unk_80196ACC[] = "Curr Inst: %s";
+
+static const char unk_80196ADC[] = "Highlight: <none>";
+
+static const char unk_80196AF0[] = "Locked to: %s";
+
+static const char unk_80196B00[] = "Waypoints: %d (Max %d)";
+
+static const char unk_80196B18[] = "HiLite WP: <none>";
+
+static const char unk_80196B2C[] = "HiLite WP: %d";
+
+static const char unk_80196B3C[] = "Particles: %d (Max %d)";
+
+static const char unk_80196B54[] = "Select Type: <none>";
+
+static const char unk_80196B68[] = "Select Type: %s";
+
+static const char unk_80196B78[] = "Sounds: %d (Max %d)";
+
+static const char unk_80196B8C[] = "Highlight: %s";
+
+static const u32 unk_80196B9C[5] = { 0x25352E32, 0x66000000, 0x3F000000, 0, 0x3EC00000 };
+
 void fn_80068CB8(s32 index, s32 i)
 {
 
@@ -1190,23 +1384,6 @@ void fn_80068DE0(s32 index, s32 i)
     }
     --lbl_8039B1AC[index].unk1C;
 }
-/* Retail .rodata between fn_80067294's pool and fn_80068F14's: edobjConvertPathToAnim's
- * pool and stripped editor strings (rodata_layout.py placeholders). */
-static const u32 unk_80196A60[19] = { 0, 0, 0, 0x3F800000, 0x43300000, 0x80000000, 0x7F7FFFFF, 0, 0x3F000000, 0x42480000, 0, 0x3E800000, 0x3C23D70A, 0, 0xBF800000, 0x3E800000, 0x43300000, 0x80000000, 0x3F000000 };
-static const char unk_80196AAC[] = "Info Box";
-static const char unk_80196AB8[] = "Curr Inst: <none>";
-static const char unk_80196ACC[] = "Curr Inst: %s";
-static const char unk_80196ADC[] = "Highlight: <none>";
-static const char unk_80196AF0[] = "Locked to: %s";
-static const char unk_80196B00[] = "Waypoints: %d (Max %d)";
-static const char unk_80196B18[] = "HiLite WP: <none>";
-static const char unk_80196B2C[] = "HiLite WP: %d";
-static const char unk_80196B3C[] = "Particles: %d (Max %d)";
-static const char unk_80196B54[] = "Select Type: <none>";
-static const char unk_80196B68[] = "Select Type: %s";
-static const char unk_80196B78[] = "Sounds: %d (Max %d)";
-static const char unk_80196B8C[] = "Highlight: %s";
-static const u32 unk_80196B9C[5] = { 0x25352E32, 0x66000000, 0x3F000000, 0, 0x3EC00000 };
 
 s32 fn_80068F14(const char *path)
 {
@@ -1432,78 +1609,150 @@ s32 fn_80068F14(const char *path)
         fn_80067294(1.0f);
         return 1;
 }
+
 /* Retail .rodata before fn_80069810's pool: stripped editor menu strings (rodata_layout.py placeholders). */
 static const char unk_80196BC4[] = "%s\\Objects.dat";
+
 static const char unk_80196BD4[] = "Saved OK";
+
 static const char unk_80196BE0[] = "File Save Error";
+
 static const u32 unk_80196BF0[2] __attribute__((section(".rodata"))) = { 0x25732E6F, 0x626A0000 };
+
 static const char unk_80196BF8[] = "Loaded OK";
+
 static const char unk_80196C04[] = "File Load Error";
+
 static const u32 unk_80196C14[4] = { 0x80000000, 0x80FF0000, 0x80808080, 0x80404040 };
+
 static const char unk_80196C24[] = "Instance Select";
+
 static const u32 unk_80196C34[2] __attribute__((section(".rodata"))) = { 0x4E6F6E65, 0 };
+
 static const char unk_80196C3C[] = "Switch Type";
+
 static const u32 unk_80196C48[2] __attribute__((section(".rodata"))) = { 0x53776974, 0x63680000 };
+
 static const char unk_80196C50[] = "Switch One Cycle";
+
 static const char unk_80196C64[] = "Switch Continuous";
+
 static const char unk_80196C78[] = "Proximity";
+
 static const char unk_80196C84[] = "Proximity One Cycle";
+
 static const char unk_80196C98[] = "Proximity Continuous";
+
 static const u32 unk_80196CB0[2] __attribute__((section(".rodata"))) = { 0x54657272, 0x61696E00 };
+
 static const char unk_80196CB8[] = "Terrain One Cycle";
+
 static const char unk_80196CCC[] = "Terrain Continuous";
+
 static const char unk_80196CE0[] = "Switch Menu";
+
 static const char unk_80196CEC[] = "Switch Type...";
+
 static const char unk_80196CFC[] = "Switch ID";
+
 static const char unk_80196D08[] = "Switch Delay";
+
 static const char unk_80196D18[] = "Switch Var";
+
 static const u32 unk_80196D24[2] __attribute__((section(".rodata"))) = { 0, 0x41A00000 };
+
 static const char unk_80196D2C[] = "Anim Properties";
+
 static const char unk_80196D3C[] = "Anim Speed";
+
 static const char unk_80196D48[] = "Anim Pause";
+
 static const char unk_80196D54[] = "Start Offset";
+
 static const char unk_80196D64[] = "Switch Menu...";
+
 static const char unk_80196D74[] = "Oscillate";
+
 static const u32 unk_80196D80[3] = { 0, 0x3DCCCCCD, 0x41200000 };
+
 static const char unk_80196D8C[] = "Waypoint Properties";
+
 static const u32 unk_80196DA0[4] = { 0x53706565, 0x64000000, 0x5820526F, 0x74000000 };
+
 static const char unk_80196DB0[] = "(%1.01f)";
+
 static const u32 unk_80196DBC[4] = { 0x5920526F, 0x74000000, 0x5A20526F, 0x74000000 };
+
 static const char unk_80196DCC[] = "Time to next WP";
+
 static const u32 unk_80196DDC[6] = { 0, 0x3F800000, 0x42652EE0, 0xC4B40000, 0x45340000, 0x3DCCCCCD };
+
 static const char unk_80196DF4[] = "Sound Type";
+
 static const u32 unk_80196E00[2] __attribute__((section(".rodata"))) = { 0x4E4F4E45, 0 };
+
 static const char unk_80196E08[] = "Highlighted Sound Type";
+
 static const char unk_80196E20[] = "Current Sound Settings";
+
 static const char unk_80196E38[] = "Highlighted Sound Type...";
+
 static const char unk_80196E54[] = "Repeating Sound";
+
 static const char unk_80196E64[] = "Repeat Every";
+
 static const char unk_80196E74[] = "Sound Trigger Time";
+
 static const u32 unk_80196E88[4] = { 0x43300000, 0x80000000, 0x3F800000, 0x3DCCCCCD };
+
 static const char unk_80196E98[] = "Particle Type";
+
 static const char unk_80196EA8[] = "Highlighted Particle Type";
+
 static const char unk_80196EC4[] = "Highlighted Particle Settings";
+
 static const char unk_80196EE4[] = "Highlighted Particle Type...";
+
 static const char unk_80196F04[] = "Particle Rate";
+
 static const char unk_80196F14[] = "Only On Moving";
+
 static const char unk_80196F24[] = "Attached Particles";
+
 static const char unk_80196F38[] = "Particle Type...";
+
 static const char unk_80196F4C[] = "Highlighted Ptle Settings...";
+
 static const char unk_80196F6C[] = "Attached Sounds";
+
 static const char unk_80196F7C[] = "Sound Type...";
+
 static const char unk_80196F8C[] = "Current Sound Settings...";
+
 static const char unk_80196FA8[] = "Bounciness";
+
 static const char unk_80196FB4[] = "Player Grav";
+
 static const u32 unk_80196FC0[10] = { 0x54656E73, 0x696F6E00, 0x44616D70, 0x696E6700, 0xBDCCCCCD, 0x3E4CCCCD, 0, 0x3F800000, 0x4F707469, 0x6F6E7300 };
+
 static const char unk_80196FE8[] = "Anim Properties...";
+
 static const char unk_80196FFC[] = "Waypoint Properties...";
+
 static const char unk_80197014[] = "Attached Particles...";
+
 static const char unk_8019702C[] = "Attached Sounds...";
+
 static const char unk_80197040[] = "Bounciness...";
+
 static const char unk_80197050[] = "Save Objects";
+
 static const char unk_80197060[] = "Load Objects";
+
 static const char unk_80197070[] = "Reset Anims";
+
 static const u32 unk_8019707C[10] = { 0x536E6170, 0x20590000, 0x536E6170, 0x20585A00, 0x3F000000, 0x3F800000, 0x3E800000, 0x3E800000, 0x3E800000, 0x3F000000 };
+
 static const char unk_801970A4[] = "Object Editor";
 
 void fn_80069810(void)
@@ -1525,6 +1774,70 @@ void fn_80069810(void)
         }
     }
 }
+
+/* Retail .rodata before fn_8006998C's pool: stripped data (rodata_layout.py placeholders). */
+static const u32 unk_801970C0[12] = { 0, 0x42200000, 0, 0, 0x43300000, 0x80000000, 0x3C8EFA35, 0x3C8EFA35, 0x3C8EFA35, 0x3F800000, 0x42480000, 0x3F800000 };
+
+static const char unk_801970F0[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+
+static const char unk_80197118[] = "VuMtxInitRot NOT fully implemented!";
+
+static const u32 unk_8019713C[12] = { 0, 0x3F666666, 0xBF800000, 0x43300000, 0, 0x459C4000, 0x3D4CCCCD, 0x40000000, 0x3C23D70A, 0, 0, 0 };
+
+static const char unk_8019716C[] = "WARNING: %d Orphan(s)";
+
+static const char unk_80197184[] = "Info Box";
+
+static const char unk_80197190[] = "Co-ordinates";
+
+static const char unk_801971A0[] = "Current List: Level";
+
+static const char unk_801971B4[] = "Current List: General";
+
+static const char unk_801971CC[] = "Current List: Character";
+
+static const char unk_801971E4[] = "Current Type: <none>";
+
+static const char unk_801971FC[] = "Current Type: %s";
+
+static const char unk_80197210[] = "Clipboard: <none>";
+
+static const char unk_80197224[] = "Clipboard: %d items";
+
+static const char unk_80197238[] = "Clipboard: %s";
+
+static const char unk_80197248[] = "Enclosed: %d";
+
+static const char unk_80197258[] = "Highlight: <none>";
+
+static const char unk_8019726C[] = "Highlight: %s";
+
+static const char unk_8019727C[] = "Particles:";
+
+static const u32 unk_80197288[2] __attribute__((section(".rodata"))) = { 0x25642028, 0x25642900 };
+
+static const char unk_80197290[] = "Multiple Copy Mode";
+
+static const char unk_801972A4[] = "Dpad Mode: Emit Rotate";
+
+static const char unk_801972BC[] = "Dpad Mode: Grav Rotate";
+
+static const char unk_801972D4[] = "Dpad Mode: Offset (%0.2f)";
+
+static const char unk_801972F0[] = "Dpad Mode: Reflections";
+
+static const char unk_80197308[] = "XYZ: %0.2f %0.2f %0.2f";
+
+static const char unk_80197320[] = "RotZ: %d";
+
+static const char unk_8019732C[] = "RotY: %d";
+
+static const char unk_80197338[] = "EmitRotZ: %d";
+
+static const char unk_80197348[] = "EmitRotY: %d";
+
+static const u32 unk_80197358[12] = { 0x3F000000, 0, 0x3F0CCCCD, 0x3D4CCCCD, 0x3F19999A, 0xBD4CCCCD, 0x3F266666, 0xBCCCCCCD, 0x3CCCCCCD, 0x3EC00000, 0x3E000000, 0x3E800000 };
+
 void fn_800698B0(s32 a)
 {
     lbl_804085C0 = a;
@@ -1552,38 +1865,6 @@ s32 fn_80069900(const char* name)
     }
     return -1;
 }
-/* Retail .rodata before fn_8006998C's pool: stripped data (rodata_layout.py placeholders). */
-static const u32 unk_801970C0[12] = { 0, 0x42200000, 0, 0, 0x43300000, 0x80000000, 0x3C8EFA35, 0x3C8EFA35, 0x3C8EFA35, 0x3F800000, 0x42480000, 0x3F800000 };
-static const char unk_801970F0[] = "../nu2api.legogc/numath/ngc/VuMath.h";
-static const char unk_80197118[] = "VuMtxInitRot NOT fully implemented!";
-static const u32 unk_8019713C[12] = { 0, 0x3F666666, 0xBF800000, 0x43300000, 0, 0x459C4000, 0x3D4CCCCD, 0x40000000, 0x3C23D70A, 0, 0, 0 };
-static const char unk_8019716C[] = "WARNING: %d Orphan(s)";
-static const char unk_80197184[] = "Info Box";
-static const char unk_80197190[] = "Co-ordinates";
-static const char unk_801971A0[] = "Current List: Level";
-static const char unk_801971B4[] = "Current List: General";
-static const char unk_801971CC[] = "Current List: Character";
-static const char unk_801971E4[] = "Current Type: <none>";
-static const char unk_801971FC[] = "Current Type: %s";
-static const char unk_80197210[] = "Clipboard: <none>";
-static const char unk_80197224[] = "Clipboard: %d items";
-static const char unk_80197238[] = "Clipboard: %s";
-static const char unk_80197248[] = "Enclosed: %d";
-static const char unk_80197258[] = "Highlight: <none>";
-static const char unk_8019726C[] = "Highlight: %s";
-static const char unk_8019727C[] = "Particles:";
-static const u32 unk_80197288[2] __attribute__((section(".rodata"))) = { 0x25642028, 0x25642900 };
-static const char unk_80197290[] = "Multiple Copy Mode";
-static const char unk_801972A4[] = "Dpad Mode: Emit Rotate";
-static const char unk_801972BC[] = "Dpad Mode: Grav Rotate";
-static const char unk_801972D4[] = "Dpad Mode: Offset (%0.2f)";
-static const char unk_801972F0[] = "Dpad Mode: Reflections";
-static const char unk_80197308[] = "XYZ: %0.2f %0.2f %0.2f";
-static const char unk_80197320[] = "RotZ: %d";
-static const char unk_8019732C[] = "RotY: %d";
-static const char unk_80197338[] = "EmitRotZ: %d";
-static const char unk_80197348[] = "EmitRotY: %d";
-static const u32 unk_80197358[12] = { 0x3F000000, 0, 0x3F0CCCCD, 0x3D4CCCCD, 0x3F19999A, 0xBD4CCCCD, 0x3F266666, 0xBCCCCCCD, 0x3CCCCCCD, 0x3EC00000, 0x3E000000, 0x3E800000 };
 
 void fn_8006998C(f32 bestDist)
 {
@@ -1612,11 +1893,16 @@ void fn_8006998C(f32 bestDist)
         }
     }
 }
+
 /* Retail .rodata before UpdateTotalPtls's pool: stripped data (rodata_layout.py placeholders). */
 static const u32 unk_8019738C[3] = { 0x3D4CCCCD, 0x3F000000, 0x437F0000 };
+
 static const char unk_80197398[] = "Name Duplicate";
+
 static const u32 unk_801973A8[4] = { 0x80000000, 0x80FF0000, 0x80808080, 0x80404040 };
+
 static const char unk_801973B8[] = "Type Name";
+
 static const u32 unk_801973C4[14] = { 0x3F800000, 0x4E657725, 0x64000000, 0x25732530, 0x33640000, 0x25730000, 0x43360B61, 0x43300000, 0x80000000, 0x43360B61, 0, 0x43300000, 0x80000000, 0x46800000 };
 
 void UpdateTotalPtls(struct AudioEmitter *arg0)
@@ -1658,192 +1944,378 @@ void UpdateTotalPtls(struct AudioEmitter *arg0)
         }
     }
 }
+
 /* Retail .rodata before FileLoadSingleEffectType's pool: stripped data (rodata_layout.py placeholders). */
 static const char unk_80197408[] = "Particles per Second";
+
 static const u32 unk_80197420[3] = { 0x43300000, 0x80000000, 0x44960000 };
+
 static const char unk_8019742C[] = "Particle Life";
+
 static const u32 unk_8019743C[15] = { 0, 0x41200000, 0x3F800000, 0x3DCCCCCD, 0x43360B61, 0x43300000, 0x80000000, 0x3F000000, 0, 0x800000C0, 0x80FF0000, 0x80808080, 0x80404040, 0x4D657373, 0x61676500 };
+
 static const char unk_80197478[] = "Effect List";
+
 static const u32 unk_80197484[6] = { 0x47656E65, 0x72616C00, 0x4C657665, 0x6C000000, 0x43686172, 0 };
+
 static const char unk_8019749C[] = "Switch Type";
+
 static const u32 unk_801974A8[2] __attribute__((section(".rodata"))) = { 0x4E6F6E65, 0 };
+
 static const char unk_801974B0[] = "Global Switch";
+
 static const char unk_801974C0[] = "Switch Menu";
+
 static const char unk_801974CC[] = "Switch Type...";
+
 static const char unk_801974DC[] = "Switch ID";
+
 static const char unk_801974E8[] = "Switch Var";
+
 static const u32 unk_801974F4[2] __attribute__((section(".rodata"))) = { 0, 0x41A00000 };
+
 static const char unk_801974FC[] = "Draw Flag";
+
 static const char unk_80197508[] = "Before Fog";
+
 static const char unk_80197514[] = "After Fog";
+
 static const char unk_80197520[] = "Super Early";
+
 static const char unk_8019752C[] = "Panel Mode";
+
 static const char unk_80197538[] = "Render Settings";
+
 static const char unk_80197548[] = "Draw Flag...";
+
 static const char unk_80197558[] = "Group ID";
+
 static const char unk_80197564[] = "Master Test Switch";
+
 static const char unk_80197578[] = "Test Page Menu";
+
 static const char unk_80197588[] = "Start Page 1";
+
 static const char unk_80197598[] = "Start Page 2";
+
 static const char unk_801975A8[] = "Stop Page 1";
+
 static const char unk_801975B4[] = "Stop Page 2";
+
 static const char unk_801975C0[] = "Clear Page 1";
+
 static const char unk_801975D0[] = "Clear Page 2";
+
 static const char unk_801975E0[] = "Dpad Mode";
+
 static const char unk_801975EC[] = "Emitter Rotate";
+
 static const char unk_801975FC[] = "Gravity Rotate";
+
 static const u32 unk_8019760C[2] __attribute__((section(".rodata"))) = { 0x4F666673, 0x65740000 };
+
 static const char unk_80197614[] = "Reflections";
+
 static const char unk_80197620[] = "Orphan List";
+
 static const char unk_8019762C[] = "Particle Type";
+
 static const char unk_8019763C[] = "Add Effect";
+
 static const char unk_80197648[] = "Quick Delete";
+
 static const char unk_80197658[] = "Particle Colour";
+
 static const char unk_80197668[] = "Colour Grad";
+
 static const char unk_80197674[] = "Distortion Grad";
+
 static const char unk_80197684[] = "Alpha Grad";
+
 static const char unk_80197690[] = "X-axis Distortion";
+
 static const char unk_801976A4[] = "Y-axis Distortion";
+
 static const u32 unk_801976B8[5] = { 0x43300000, 0, 0x437F0000, 0x3F800000, 0 };
+
 static const char unk_801976CC[] = "Particle Jibber";
+
 static const char unk_801976DC[] = "Jibber X Freq";
+
 static const char unk_801976EC[] = "Jibber X Amp";
+
 static const char unk_801976FC[] = "Jibber Y Freq";
+
 static const char unk_8019770C[] = "Jibber Y Amp";
+
 static const u32 unk_8019771C[3] = { 0, 0x42000000, 0x447A0000 };
+
 static const char unk_80197728[] = "Particle Bounce";
+
 static const char unk_80197738[] = "Plane Offset";
+
 static const char unk_80197748[] = "Bounce Factor";
+
 static const u32 unk_80197758[6] = { 0x43300000, 0x80000000, 0xC0000000, 0x40800000, 0, 0x40000000 };
+
 static const char unk_80197770[] = "Particle Ghosts";
+
 static const char unk_80197780[] = "Number of Ghosts";
+
 static const char unk_80197794[] = "Ghost Separation";
+
 static const u32 unk_801977A8[2] __attribute__((section(".rodata"))) = { 0, 0x3F800000 };
+
 static const char unk_801977B0[] = "Star Settings";
+
 static const char unk_801977C0[] = "Number of Points";
+
 static const char unk_801977D4[] = "Radius Ratio";
+
 static const u32 unk_801977E4[2] __attribute__((section(".rodata"))) = { 0x3DCCCCCD, 0x3F4CCCCD };
+
 static const char unk_801977EC[] = "Sound ID";
+
 static const u32 unk_801977F8[2] __attribute__((section(".rodata"))) = { 0x4E4F4E45, 0 };
+
 static const char unk_80197800[] = "Sound Control";
+
 static const u32 unk_80197810[3] = { 0x4F666600, 0x4F6E2045, 0x64676500 };
+
 static const char unk_8019781C[] = "Off Edge";
+
 static const char unk_80197828[] = "Per Particle";
+
 static const char unk_80197838[] = "Continuous";
+
 static const char unk_80197844[] = "Sound %d Menu";
+
 static const char unk_80197854[] = "Sound ID...";
+
 static const char unk_80197860[] = "Sound Control...";
+
 static const char unk_80197874[] = "Attached Sounds";
+
 static const char unk_80197884[] = "Sound %d...";
+
 static const char unk_80197890[] = "Collision Spheres";
+
 static const char unk_801978A4[] = "Collision Envelope";
+
 static const char unk_801978B8[] = "Num Spheres";
+
 static const char unk_801978C4[] = "Default Envelope";
+
 static const u32 unk_801978D8[2] __attribute__((section(".rodata"))) = { 0x3F800000, 0x461C4000 };
+
 static const char unk_801978E0[] = "Collision Torus";
+
 static const char unk_801978F0[] = "Torus Life";
+
 static const char unk_801978FC[] = "Base Major Radius";
+
 static const char unk_80197910[] = "Base Minor Radius";
+
 static const char unk_80197924[] = "Major Radius Envelope";
+
 static const char unk_8019793C[] = "Minor Radius Envelope 1";
+
 static const char unk_80197954[] = "Minor Radius Envelope 2";
+
 static const u32 unk_8019796C[7] = { 0, 0x43300000, 0x80000000, 0x40A00000, 0, 0x3C23D70A, 0x3F800000 };
+
 static const char unk_80197988[] = "Damage Flags";
+
 static const u32 unk_80197998[4] = { 0x476F6F64, 0, 0x4576696C, 0 };
+
 static const char unk_801979A8[] = "Particle Damage";
+
 static const char unk_801979B8[] = "Damage Flags...";
+
 static const char unk_801979C8[] = "Collision Spheres...";
+
 static const char unk_801979E0[] = "Collision Torus...";
+
 static const char unk_801979F4[] = "Particle Size";
+
 static const char unk_80197A04[] = "Width Envelope";
+
 static const char unk_80197A14[] = "Height Envelope";
+
 static const char unk_80197A24[] = "Min Size";
+
 static const char unk_80197A30[] = "(%1.01f)";
+
 static const char unk_80197A3C[] = "Max Size";
+
 static const char unk_80197A48[] = "Copy Width to Height";
+
 static const char unk_80197A60[] = "Copy Height to Width";
+
 static const u32 unk_80197A78[7] = { 0x3F800000, 0, 0x43300000, 0x80000000, 0x459C4000, 0, 0x3DCCCCCD };
+
 static const char unk_80197A94[] = "Particle Rotation";
+
 static const char unk_80197AA8[] = "Rotation Envelope";
+
 static const char unk_80197ABC[] = "Min Rotation";
+
 static const char unk_80197ACC[] = "Max Rotation";
+
 static const u32 unk_80197ADC[5] = { 0x3F800000, 0x3BB40000, 0xC4340000, 0x44B40000, 0x3DCCCCCD };
+
 static const char unk_80197AF0[] = "Repeat Box";
+
 static const u32 unk_80197AFC[2] __attribute__((section(".rodata"))) = { 0x585A204C, 0x6F636B00 };
+
 static const char unk_80197B04[] = "Repeat Box X";
+
 static const char unk_80197B14[] = "Repeat Box Y";
+
 static const char unk_80197B24[] = "Repeat Box Z";
+
 static const u32 unk_80197B34[5] = { 0, 0x43300000, 0x80000000, 0x40A00000, 0x3DCCCCCD };
+
 static const char unk_80197B48[] = "Repeat / Radii";
+
 static const u32 unk_80197B58[2] __attribute__((section(".rodata"))) = { 0x52657065, 0x61740000 };
+
 static const char unk_80197B60[] = "Repeat Box...";
+
 static const char unk_80197B70[] = "CutOff Rad";
+
 static const char unk_80197B7C[] = "CutOn Rad";
+
 static const char unk_80197B88[] = "DrawCutOff Rad";
+
 static const char unk_80197B98[] = "SoundCutOff Rad";
+
 static const char unk_80197BA8[] = "CameraCutOff Rad";
+
 static const u32 unk_80197BBC[6] = { 0, 0x43300000, 0x80000000, 0x41C80000, 0, 0x40A00000 };
+
 static const char unk_80197BD4[] = "Emitter Variation";
+
 static const char unk_80197BE8[] = "Rand Emit X";
+
 static const char unk_80197BF4[] = "Rand Emit Y";
+
 static const char unk_80197C00[] = "Rand Emit Z";
+
 static const char unk_80197C0C[] = "Rand Mag X";
+
 static const char unk_80197C18[] = "Rand Rot Y";
+
 static const char unk_80197C24[] = "Rand Rot Z";
+
 static const char unk_80197C30[] = "Rand Mag";
+
 static const char unk_80197C3C[] = "Step Rot Y";
+
 static const char unk_80197C48[] = "Step Rot Z";
+
 static const u32 unk_80197C54[10] = { 0, 0x43300000, 0x80000000, 0x40A00000, 0, 0x3BB40000, 0x43340000, 0x3DCCCCCD, 0xC2B40000, 0x42B40000 };
+
 static const char unk_80197C7C[] = "Random Start";
+
 static const char unk_80197C8C[] = "Base Emit Vector";
+
 static const char unk_80197CA0[] = "Rand Start X";
+
 static const char unk_80197CB0[] = "Rand Start Y";
+
 static const char unk_80197CC0[] = "Rand Start Z";
+
 static const char unk_80197CD0[] = "Base Mag";
+
 static const char unk_80197CDC[] = "Base Rot Y";
+
 static const char unk_80197CE8[] = "Base Rot Z";
+
 static const char unk_80197CF4[] = "Ramp Time";
+
 static const u32 unk_80197D00[10] = { 0x43300000, 0x80000000, 0x40A00000, 0, 0x3BB40000, 0xC3340000, 0x43B40000, 0x3DCCCCCD, 0x43340000, 0xC2B40000 };
+
 static const char unk_80197D28[] = "Start Velocity";
+
 static const char unk_80197D38[] = "Emit Point Velocity";
+
 static const char unk_80197D4C[] = "Start Vel X";
+
 static const char unk_80197D58[] = "Start Vel Y";
+
 static const char unk_80197D64[] = "Start Vel Z";
+
 static const char unk_80197D70[] = "Mag Velocity";
+
 static const char unk_80197D80[] = "Rot Y Vel";
+
 static const char unk_80197D8C[] = "Rot Z Vel";
+
 static const u32 unk_80197D98[12] = { 0x43300000, 0x80000000, 0x41200000, 0xC0A00000, 0x40A00000, 0, 0x3BB40000, 0xC3340000, 0x43B40000, 0x3DCCCCCD, 0x43340000, 0xC2B40000 };
+
 static const char unk_80197DC8[] = "Scale Effect";
+
 static const char unk_80197DD8[] = "Scale Factor";
+
 static const char unk_80197DE8[] = "Super Scale";
+
 static const char unk_80197DF4[] = "Instance Settings";
+
 static const char unk_80197E08[] = "Base Priority";
+
 static const char unk_80197E18[] = "Dynamic Priority";
+
 static const char unk_80197E2C[] = "Scale Effect...";
+
 static const char unk_80197E3C[] = "Texture Select";
+
 static const u32 unk_80197E4C[4] = { 0x49000000, 0x3B800000, 0x54657874, 0x75726500 };
+
 static const char unk_80197E5C[] = "Addative";
+
 static const char unk_80197E68[] = "Modulative";
+
 static const char unk_80197E74[] = "Subtractive";
+
 static const u32 unk_80197E80[2] __attribute__((section(".rodata"))) = { 0x476C6173, 0x73000000 };
+
 static const char unk_80197E88[] = "Texture Selector...";
+
 static const char unk_80197E9C[] = "Emitter Timing";
+
 static const u32 unk_80197EAC[2] __attribute__((section(".rodata"))) = { 0x4F6E2054, 0x696D6500 };
+
 static const char unk_80197EB4[] = "Random On Time";
+
 static const char unk_80197EC4[] = "Off Time";
+
 static const char unk_80197ED0[] = "Random Off Time";
+
 static const u32 unk_80197EE0[5] = { 0x43300000, 0x80000000, 0x40A00000, 0x3C23D70A, 0 };
+
 static const char unk_80197EF4[] = "Emitter Vel";
+
 static const u32 unk_80197F00[11] = { 0x43300000, 0x80000000, 0x41200000, 0x41A00000, 0x47726176, 0x69747900, 0x43300000, 0x80000000, 0xC1200000, 0x41A00000, 0x2E000000 };
+
 static const char unk_80197F2C[] = "particle";
+
 static const u32 unk_80197F38[1] __attribute__((section(".rodata"))) = { 0x70746C00 };
+
 static const char unk_80197F3C[] = "%s\\%s.%s";
+
 static const char unk_80197F48[] = "%s\\%s.bak";
+
 static const char unk_80197F54[] = "%s\\char.%s";
+
 static const char unk_80197F60[] = "%s\\char.bak";
+
 static const char unk_80197F6C[] = "Saved OK";
+
 static const char unk_80197F78[] = "Saved OK - Backup Failed";
+
 static const char unk_80197F94[] = "File Save Error";
+
 static const u32 unk_80197FA4[1] __attribute__((section(".rodata"))) = { 0 };
 
 void FileLoadSingleEffectType(struct ParticleDef *p, s32 version, s8 arg2)
@@ -2133,6 +2605,164 @@ void FileLoadSingleEffectType(struct ParticleDef *p, s32 version, s8 arg2)
         p->unk410 = 0.0f;
     }
 }
+
+/* Retail .rodata before fn_8006B328's pool: stripped debug-menu data, then GetSfxIdN's __FILE__ and message (rodata_layout.py placeholders). */
+static const u32 unk_80197FCC[8] = { 0, 0x43300000, 0x80000000, 0x42700000, 0, 0x3F666666, 0x3F800000, 0x3F800000 };
+
+static const char unk_80197FEC[] = "Loaded OK";
+
+static const char unk_80197FF8[] = "Clipboard Menu";
+
+static const char unk_80198008[] = "General List";
+
+static const char unk_80198018[] = "Level List";
+
+static const char unk_80198024[] = "Char List";
+
+static const char unk_80198030[] = "Paste %s into %s";
+
+static const char unk_80198044[] = "Empty Clipboard";
+
+static const char unk_80198054[] = "Cut %s from %s";
+
+static const char unk_80198064[] = "Info Box Style";
+
+static const u32 unk_80198074[2] __attribute__((section(".rodata"))) = { 0x4E6F726D, 0x616C0000 };
+
+static const char unk_8019807C[] = "Data Menu";
+
+static const char unk_80198088[] = "Type Name...";
+
+static const char unk_80198098[] = "Delete Effect";
+
+static const char unk_801980A8[] = "Copy Effect";
+
+static const char unk_801980B4[] = "Save General list";
+
+static const char unk_801980C8[] = "Save Level list";
+
+static const char unk_801980D8[] = "Save Char list";
+
+static const char unk_801980E8[] = "Load all from file";
+
+static const char unk_801980FC[] = "Clipboard...";
+
+static const char unk_8019810C[] = "List Orphans...";
+
+static const char unk_8019811C[] = "Delete Orphans";
+
+static const char unk_8019812C[] = "Quick Delete Types...";
+
+static const char unk_80198144[] = "Info Box Style...";
+
+static const u32 unk_80198158[4] = { 0x80303030, 0x80FF0000, 0x80808080, 0x80404040 };
+
+static const char unk_80198168[] = "Emitter Settings";
+
+static const char unk_8019817C[] = "Emitter Vel...";
+
+static const char unk_8019818C[] = "Gravity...";
+
+static const char unk_80198198[] = "Random Start...";
+
+static const char unk_801981A8[] = "Base Emit Vector...";
+
+static const char unk_801981BC[] = "Start Velocity...";
+
+static const char unk_801981D0[] = "Emit Point Velocity...";
+
+static const char unk_801981E8[] = "Emitter Variation...";
+
+static const char unk_80198200[] = "Particles per Sec...";
+
+static const char unk_80198218[] = "Particle Life...";
+
+static const char unk_8019822C[] = "Emitter Timing...";
+
+static const char unk_80198240[] = "Repeat / Radii...";
+
+static const char unk_80198254[] = "Particle Ghosts...";
+
+static const char unk_80198268[] = "Star Settings...";
+
+static const char unk_8019827C[] = "GenSort Type";
+
+static const u32 unk_8019828C[2] __attribute__((section(".rodata"))) = { 0x52616469, 0x616C0000 };
+
+static const char unk_80198294[] = "Radial Rotor";
+
+static const char unk_801982A4[] = "Spheroid";
+
+static const u32 unk_801982B0[2] __attribute__((section(".rodata"))) = { 0x426F756E, 0x63655900 };
+
+static const char unk_801982B8[] = "BounceXZ";
+
+static const char unk_801982C4[] = "Improved Radial";
+
+static const char unk_801982D4[] = "Star Radial";
+
+static const char unk_801982E0[] = "GenCode Type";
+
+static const u32 unk_801982F0[7] = { 0x506F7300, 0x506F7352, 0x65760000, 0x53706C61, 0x73680000, 0x41736852, 0x6F636B00 };
+
+static const char unk_8019830C[] = "PosRevTree";
+
+static const u32 unk_80198318[4] = { 0x506F7341, 0x6C6C0000, 0x4F707469, 0x6F6E7300 };
+
+static const char unk_80198328[] = "Effect List...";
+
+static const char unk_80198338[] = "Particle Type...";
+
+static const char unk_8019834C[] = "Data Menu...";
+
+static const char unk_8019835C[] = "GenSort Type...";
+
+static const char unk_8019836C[] = "Particle Colour...";
+
+static const char unk_80198380[] = "Particle Texture...";
+
+static const char unk_80198394[] = "Emitter Settings...";
+
+static const char unk_801983A8[] = "Particle Size...";
+
+static const char unk_801983BC[] = "Particle Rotation...";
+
+static const char unk_801983D4[] = "Particle Jibber...";
+
+static const char unk_801983E8[] = "Particle Bounces...";
+
+static const char unk_801983FC[] = "Attached Sounds...";
+
+static const char unk_80198410[] = "Particle Damage...";
+
+static const char unk_80198424[] = "Instance Settings...";
+
+static const char unk_8019843C[] = "Super Scale...";
+
+static const char unk_8019844C[] = "Dpad Mode...";
+
+static const char unk_8019845C[] = "Switch Menu...";
+
+static const char unk_8019846C[] = "Render Settings...";
+
+static const char unk_80198480[] = "Test Page Menu...";
+
+static const char unk_80198494[] = "Reset Particles";
+
+static const u32 unk_801984A4[2] __attribute__((section(".rodata"))) = { 0x536E6170, 0 };
+
+static const char unk_801984AC[] = "Jump To Game Location";
+
+static const u32 unk_801984C4[2] __attribute__((section(".rodata"))) = { 0x3F000000, 0x3F800000 };
+
+static const char unk_801984CC[] = "Particle Positioner";
+
+static const u32 unk_801984E0[8] = { 0x3F800000, 0x461C4000, 0x461C4000, 0x3DCCCCCD, 0x411E6666, 0x43800000, 0x49000000, 0 };
+
+static const char unk_80198500[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+
+static const char unk_80198528[] = "VuMtxInitRot NOT fully implemented!";
+
 void edppStartPage(s32 arg0)
 {
     s32 i;
@@ -2294,85 +2924,6 @@ next:
     } while (0);
     return id;
 }
-/* Retail .rodata before fn_8006B328's pool: stripped debug-menu data, then GetSfxIdN's __FILE__ and message (rodata_layout.py placeholders). */
-static const u32 unk_80197FCC[8] = { 0, 0x43300000, 0x80000000, 0x42700000, 0, 0x3F666666, 0x3F800000, 0x3F800000 };
-static const char unk_80197FEC[] = "Loaded OK";
-static const char unk_80197FF8[] = "Clipboard Menu";
-static const char unk_80198008[] = "General List";
-static const char unk_80198018[] = "Level List";
-static const char unk_80198024[] = "Char List";
-static const char unk_80198030[] = "Paste %s into %s";
-static const char unk_80198044[] = "Empty Clipboard";
-static const char unk_80198054[] = "Cut %s from %s";
-static const char unk_80198064[] = "Info Box Style";
-static const u32 unk_80198074[2] __attribute__((section(".rodata"))) = { 0x4E6F726D, 0x616C0000 };
-static const char unk_8019807C[] = "Data Menu";
-static const char unk_80198088[] = "Type Name...";
-static const char unk_80198098[] = "Delete Effect";
-static const char unk_801980A8[] = "Copy Effect";
-static const char unk_801980B4[] = "Save General list";
-static const char unk_801980C8[] = "Save Level list";
-static const char unk_801980D8[] = "Save Char list";
-static const char unk_801980E8[] = "Load all from file";
-static const char unk_801980FC[] = "Clipboard...";
-static const char unk_8019810C[] = "List Orphans...";
-static const char unk_8019811C[] = "Delete Orphans";
-static const char unk_8019812C[] = "Quick Delete Types...";
-static const char unk_80198144[] = "Info Box Style...";
-static const u32 unk_80198158[4] = { 0x80303030, 0x80FF0000, 0x80808080, 0x80404040 };
-static const char unk_80198168[] = "Emitter Settings";
-static const char unk_8019817C[] = "Emitter Vel...";
-static const char unk_8019818C[] = "Gravity...";
-static const char unk_80198198[] = "Random Start...";
-static const char unk_801981A8[] = "Base Emit Vector...";
-static const char unk_801981BC[] = "Start Velocity...";
-static const char unk_801981D0[] = "Emit Point Velocity...";
-static const char unk_801981E8[] = "Emitter Variation...";
-static const char unk_80198200[] = "Particles per Sec...";
-static const char unk_80198218[] = "Particle Life...";
-static const char unk_8019822C[] = "Emitter Timing...";
-static const char unk_80198240[] = "Repeat / Radii...";
-static const char unk_80198254[] = "Particle Ghosts...";
-static const char unk_80198268[] = "Star Settings...";
-static const char unk_8019827C[] = "GenSort Type";
-static const u32 unk_8019828C[2] __attribute__((section(".rodata"))) = { 0x52616469, 0x616C0000 };
-static const char unk_80198294[] = "Radial Rotor";
-static const char unk_801982A4[] = "Spheroid";
-static const u32 unk_801982B0[2] __attribute__((section(".rodata"))) = { 0x426F756E, 0x63655900 };
-static const char unk_801982B8[] = "BounceXZ";
-static const char unk_801982C4[] = "Improved Radial";
-static const char unk_801982D4[] = "Star Radial";
-static const char unk_801982E0[] = "GenCode Type";
-static const u32 unk_801982F0[7] = { 0x506F7300, 0x506F7352, 0x65760000, 0x53706C61, 0x73680000, 0x41736852, 0x6F636B00 };
-static const char unk_8019830C[] = "PosRevTree";
-static const u32 unk_80198318[4] = { 0x506F7341, 0x6C6C0000, 0x4F707469, 0x6F6E7300 };
-static const char unk_80198328[] = "Effect List...";
-static const char unk_80198338[] = "Particle Type...";
-static const char unk_8019834C[] = "Data Menu...";
-static const char unk_8019835C[] = "GenSort Type...";
-static const char unk_8019836C[] = "Particle Colour...";
-static const char unk_80198380[] = "Particle Texture...";
-static const char unk_80198394[] = "Emitter Settings...";
-static const char unk_801983A8[] = "Particle Size...";
-static const char unk_801983BC[] = "Particle Rotation...";
-static const char unk_801983D4[] = "Particle Jibber...";
-static const char unk_801983E8[] = "Particle Bounces...";
-static const char unk_801983FC[] = "Attached Sounds...";
-static const char unk_80198410[] = "Particle Damage...";
-static const char unk_80198424[] = "Instance Settings...";
-static const char unk_8019843C[] = "Super Scale...";
-static const char unk_8019844C[] = "Dpad Mode...";
-static const char unk_8019845C[] = "Switch Menu...";
-static const char unk_8019846C[] = "Render Settings...";
-static const char unk_80198480[] = "Test Page Menu...";
-static const char unk_80198494[] = "Reset Particles";
-static const u32 unk_801984A4[2] __attribute__((section(".rodata"))) = { 0x536E6170, 0 };
-static const char unk_801984AC[] = "Jump To Game Location";
-static const u32 unk_801984C4[2] __attribute__((section(".rodata"))) = { 0x3F000000, 0x3F800000 };
-static const char unk_801984CC[] = "Particle Positioner";
-static const u32 unk_801984E0[8] = { 0x3F800000, 0x461C4000, 0x461C4000, 0x3DCCCCCD, 0x411E6666, 0x43800000, 0x49000000, 0 };
-static const char unk_80198500[] = "../nu2api.legogc/numath/ngc/VuMath.h";
-static const char unk_80198528[] = "VuMtxInitRot NOT fully implemented!";
 static const char lbl_8019854C[] = "../gameapi.legogc/gamelib/ngc_obj/../audio.c";
 static const char lbl_8019857C[] = "Sfx \"%s\" not found!";
 
@@ -2534,6 +3085,291 @@ void fn_8006BA54(s32 arg0)
     lbl_803B6E04[arg0].flag21 = 0;
     lbl_803C3F24[arg0] = lbl_803B6E04[arg0];
 }
+#define SOUND_FILE_ENDING ".wav"
+
+extern int NumSfxInst asm("lbl_804086D0");
+extern SOUNDINFO g_soundInfo[] asm("lbl_803B6E04");
+extern SOUNDINFO g_revertSoundInfo[SFX_COUNT] asm("lbl_803C3F24");
+extern void (NuMemCpy)(void *out, void *in, int size) asm("fn_8000759C");
+extern int NuFParGetInt_(NUFPAR *fp) asm("NuFParGetInt");
+extern int NuStrICmp(char *a, char *b);
+extern float NuFParGetFloat_(NUFPAR *fp) asm("NuFParGetFloat");
+extern int NumSfx asm("lbl_804086C8");
+extern int sfx_refcount[] asm("lbl_802BDE24");
+extern nusound_filename_info_s SfxInfo[] asm("lbl_803D0724");
+extern int NumSfxNames asm("lbl_804086CC");
+extern char sfx_filename[][64] asm("lbl_802B15E4");
+extern int NuStrNCpy(char *out, char *in, int size);
+extern int SFX_MUSIC_COUNT asm("lbl_804086E0");
+extern void NuStrCat_(char *dst, char *src) asm("NuStrCat");
+extern int NuFParGetWord_(NUFPAR *fp) asm("NuFParGetWord");
+extern short *g_soundMap asm("lbl_8040AEEC");
+extern char sfx_name[][SFX_NAME_SIZE] asm("lbl_802BEAA8");
+extern void InitSoundInfo(int sfx) asm("fn_8006BA54");
+extern unsigned int g_crc_table[256] asm("lbl_803C3B24");
+extern void *memcpy();
+
+static inline unsigned int CRC_ProcessString(char *name) {
+    unsigned int hash = 0;
+    unsigned int top;
+    char letter;
+    int i;
+
+    for (i = 0; name[i];) {
+        letter = name[i++];
+        top = hash >> 24;
+        if (letter >= 'a' && letter <= 'z') {
+            letter -= 'a' - 'A';
+        }
+        top ^= letter;
+        hash = (hash << 8) ^ g_crc_table[top];
+    }
+    return hash;
+}
+
+void fnAudioSample(NUFPAR *fp) {
+    unsigned int hash;
+    int i;
+    float amount;
+    int first;
+    int big;
+
+    InitSoundInfo(NumSfxInst);
+    while (NuFParGetWord_(fp)) {
+        if (NuStrICmp(fp->wbuff.bytes, "disable") == 0) {
+            g_soundInfo[NumSfxInst].disabled = 1;
+        } else if (NuStrICmp(fp->wbuff.bytes, "comment") == 0) {
+            g_soundInfo[NumSfxInst].comment = 1;
+        } else if (NuStrICmp(fp->wbuff.bytes, "name") == 0) {
+            NuFParGetWord_(fp);
+            NuStrNCpy(sfx_name[NumSfxInst], fp->wbuff.bytes, SFX_NAME_SIZE);
+            g_soundInfo[NumSfxInst].name = sfx_name[NumSfxInst];
+
+            hash = CRC_ProcessString(g_soundInfo[NumSfxInst].name) & 0xFF;
+            if (g_soundMap[hash] != -1) {
+                g_soundInfo[NumSfxInst].next = g_soundMap[hash];
+                g_soundMap[hash] = NumSfxInst;
+            } else {
+                g_soundMap[hash] = NumSfxInst;
+                g_soundInfo[NumSfxInst].next = -1;
+            }
+        } else if (NuStrICmp(fp->wbuff.bytes, "fname") == 0) {
+            NuFParGetWord_(fp);
+            NuStrCat_(fp->wbuff.bytes, SOUND_FILE_ENDING);
+
+            if (g_soundInfo[NumSfxInst].disabled || g_soundInfo[NumSfxInst].comment) {
+                g_soundInfo[NumSfxInst].id = -1;
+                for (i = 0; i < NumSfx; i++) {
+                    if (NuStrICmp(SfxInfo[i].file, fp->wbuff.bytes) == 0) {
+                        g_soundInfo[NumSfxInst].file = SfxInfo[i].file;
+                        sfx_refcount[i]++;
+                        break;
+                    }
+                }
+                if (i == NumSfx) {
+                    NuStrNCpy(sfx_filename[NumSfxNames++], fp->wbuff.bytes, SFX_FILENAME_LETTERS);
+                    g_soundInfo[NumSfxInst].file = sfx_filename[NumSfxNames - 1];
+                }
+            } else {
+
+                for (i = 0; i < NumSfx; i++) {
+                    if (NuStrICmp(SfxInfo[i].file, fp->wbuff.bytes) == 0) {
+                        g_soundInfo[NumSfxInst].id = i;
+                        g_soundInfo[NumSfxInst].file = SfxInfo[i].file;
+                        sfx_refcount[i]++;
+                        break;
+                    }
+                }
+                if (i == NumSfx) {
+                    SfxInfo[NumSfx].file = sfx_filename[NumSfxNames];
+                    SfxInfo[NumSfx].pitch = 1882;
+                    first = SFX_MUSIC_COUNT - 0x1000;
+                    SfxInfo[NumSfx].id = i - first;
+                    SfxInfo[NumSfx].mode = 0;
+                    NuStrNCpy(sfx_filename[NumSfxNames++], fp->wbuff.bytes, SFX_FILENAME_LETTERS);
+                    g_soundInfo[NumSfxInst].file = SfxInfo[NumSfx].file;
+                    sfx_refcount[NumSfx] = 1;
+                    g_soundInfo[NumSfxInst].id = NumSfx++;
+                }
+            }
+        } else if (NuStrICmp(fp->wbuff.bytes, "pitch") == 0) {
+            g_soundInfo[NumSfxInst].frequency = NuFParGetInt_(fp);
+        } else if (NuStrICmp(fp->wbuff.bytes, "pan") == 0) {
+            float value = NuFParGetFloat_(fp);
+
+            if (value < -1.0f) {
+                value = -1.0f;
+            }
+            if (value > 1.0f) {
+                value = 1.0f;
+            }
+            g_soundInfo[NumSfxInst].pan = value;
+        } else if (NuStrICmp(fp->wbuff.bytes, "pri") == 0) {
+            int value = NuFParGetInt_(fp);
+
+            if (value < -128) {
+                value = -128;
+            }
+            if (value > 127) {
+                value = 127;
+            }
+            g_soundInfo[NumSfxInst].priority = value;
+        } else if (NuStrICmp(fp->wbuff.bytes, "loop") == 0) {
+            g_soundInfo[NumSfxInst].loop = 1;
+        } else if (NuStrICmp(fp->wbuff.bytes, "pitch_rnd") == 0) {
+            float value = NuFParGetFloat_(fp);
+
+            if (value < 0.0f) {
+                value = 0.0f;
+            }
+            if (value > 1.0f) {
+                value = 1.0f;
+            }
+            g_soundInfo[NumSfxInst].pitch_rnd = value;
+        } else if (NuStrICmp(fp->wbuff.bytes, "volume") == 0) {
+            int value = NuFParGetInt_(fp);
+
+            if (value < 0) {
+                value = 0;
+            }
+            if (value > SOUND_MAX_VOLUME) {
+                value = SOUND_MAX_VOLUME;
+            }
+            g_soundInfo[NumSfxInst].volume = value;
+        } else if (NuStrICmp(fp->wbuff.bytes, "volume_rnd") == 0) {
+            float value = NuFParGetFloat_(fp);
+
+            if (value < -1.0f) {
+                value = -1.0f;
+            }
+            if (value > 0.0f) {
+                value = 0.0f;
+            }
+            g_soundInfo[NumSfxInst].volume_rnd = value;
+        } else if (NuStrICmp(fp->wbuff.bytes, "near") == 0) {
+            float value = NuFParGetFloat_(fp);
+
+            if (value < 0.0f) {
+                value = 0.0f;
+            }
+            if (value > 250.0f) {
+                value = 250.0f;
+            }
+            g_soundInfo[NumSfxInst].near_dist = value;
+        } else if (NuStrICmp(fp->wbuff.bytes, "far") == 0) {
+            float value = NuFParGetFloat_(fp);
+
+            if (value < 0.0f) {
+                value = 0.0f;
+            }
+            if (value > 250.0f) {
+                value = 250.0f;
+            }
+            g_soundInfo[NumSfxInst].far_dist = value;
+        } else if (NuStrICmp(fp->wbuff.bytes, "global") == 0) {
+            g_soundInfo[NumSfxInst].global = 1;
+        } else if (NuStrICmp(fp->wbuff.bytes, "rumble") == 0) {
+            amount = NuFParGetFloat_(fp);
+            big = NuFParGetInt_(fp);
+            if (amount < 0.0f) {
+                amount = 0.0f;
+            }
+            if (amount > 5.0f) {
+                amount = 5.0f;
+            }
+            g_soundInfo[NumSfxInst].rumble_small = amount;
+            if (big < 0) {
+                big = 0;
+            }
+            if (big > 255) {
+                big = 255;
+            }
+            g_soundInfo[NumSfxInst].rumble_big = big;
+            amount = NuFParGetFloat_(fp);
+            if (amount < 0.0f) {
+                amount = 0.0f;
+            }
+            if (amount > 5.0f) {
+                amount = 5.0f;
+            }
+            g_soundInfo[NumSfxInst].rumble_time = amount;
+            amount = NuFParGetFloat_(fp);
+            if (amount < 0.0f) {
+                amount = 0.0f;
+            }
+            if (amount > 5.0f) {
+                amount = 5.0f;
+            }
+            g_soundInfo[NumSfxInst].rumble_fade = amount;
+        } else if (NuStrICmp(fp->wbuff.bytes, "fcat") == 0) {
+            int value = NuFParGetInt_(fp);
+
+            if (value < 0) {
+                value = 0;
+            }
+            if (value > 0xFFFF) {
+                value = 0xFFFF;
+            }
+            g_soundInfo[NumSfxInst].category = value;
+        }
+    }
+    g_soundInfo[NumSfxInst].unused4_20 = 0;
+
+    g_soundInfo[NumSfxInst].loaded = 1;
+    (NuMemCpy)(&g_revertSoundInfo[NumSfxInst], &g_soundInfo[NumSfxInst], sizeof(SOUNDINFO));
+    NumSfxInst++;
+}
+
+/* Retail .rodata 0x80198650..0x80198668 (stripped/unmatched pool). */
+static const u32 unk_80198650[6] = { 0x47726F75, 0x70000000, 0x53616D70, 0x6C650000, 0x41756469, 0x6F000000 };
+
+extern int GetSfxId(char *name) asm("PauseMenu_HandleEntry1");
+extern SOUNDGROUP g_groups[] asm("lbl_803C3604");
+extern int g_lenGroupBuffer asm("lbl_804086D4");
+extern short g_groupBuffer[] asm("lbl_803C3924");
+extern int g_numGroups asm("lbl_804086D8");
+
+static inline void GroupBuffer_AddToGroup(int group, int sfx) {
+    g_groupBuffer[g_lenGroupBuffer++] = sfx;
+    g_groups[group].count++;
+    g_groups[group].next = 0;
+
+}
+
+static inline int GroupBuffer_MakeGroup(int sfx) {
+    g_groups[g_numGroups].first = g_lenGroupBuffer;
+    g_groups[g_numGroups].count = 1;
+    g_groups[g_numGroups].next = 0;
+    g_soundInfo[sfx].group = g_numGroups;
+    g_groupBuffer[g_lenGroupBuffer++] = sfx;
+    return g_numGroups++;
+}
+
+void fnAudioGroup(NUFPAR *fp) {
+    int first;
+    int group;
+    int sfx;
+    int other;
+
+    first = 1;
+    group = -1;
+    while (NuFParGetWord_(fp)) {
+        sfx = GetSfxId(fp->wbuff.bytes);
+        if (first) {
+            if (sfx == -1) {
+                return;
+            }
+            group = GroupBuffer_MakeGroup(sfx);
+            first = 0;
+        } else {
+            other = GetSfxId(fp->wbuff.bytes);
+            if (other != -1) {
+                GroupBuffer_AddToGroup(group, other);
+            }
+        }
+    }
+}
+
 void LoadSfx(char *name)
 {
     s32 *mask;
@@ -2561,14 +3397,6 @@ void LoadSfx(char *name)
         NuSoundSetRequestTable((s32)mask, 0x32);
     fn_80044D4C();
 }
-/* Retail .rodata before InitSfx's pool: asm-only fnAudioSample's pool, which emits the shared ".wav" first, then stripped data (rodata_layout.py placeholders). */
-static const u32 unk_801985B8[8] = { 0x64697361, 0x626C6500, 0x636F6D6D, 0x656E7400, 0x6E616D65, 0, 0x666E616D, 0x65000000 };
-static const char lbl_801985D8[] __attribute__((section(".rodata"))) = ".wav";
-static const u32 unk_801985E0[6] = { 0x70697463, 0x68000000, 0x70616E00, 0x70726900, 0x6C6F6F70, 0 };
-static const char unk_801985F8[] = "pitch_rnd";
-static const u32 unk_80198604[2] __attribute__((section(".rodata"))) = { 0x766F6C75, 0x6D650000 };
-static const char unk_8019860C[] = "volume_rnd";
-static const u32 unk_80198618[20] = { 0x6E656172, 0, 0x66617200, 0x676C6F62, 0x616C0000, 0x72756D62, 0x6C650000, 0x66636174, 0, 0xBF800000, 0x3F800000, 0, 0x437A0000, 0x40A00000, 0x47726F75, 0x70000000, 0x53616D70, 0x6C650000, 0x41756469, 0x6F000000 };
 
 void InitSfx(u32 *arg0, u32 *arg1, char *arg2)
 {
@@ -2608,7 +3436,7 @@ void InitSfx(u32 *arg0, u32 *arg1, char *arg2)
         lbl_803D0724[count] = ((struct AudioRequestEntry *)lbl_804086DC)[count];
         lbl_803D0724[count].fields[3] = count;
         NuStrCpy(lbl_802B15E4[count], (const char *)lbl_803D0724[count].fields[0]);
-        NuStrCat(lbl_802B15E4[count], lbl_801985D8);
+        NuStrCat(lbl_802B15E4[count], ".wav");
         lbl_803D0724[count].fields[0] = (s32)lbl_802B15E4[count];
         lbl_804086C8++;
         lbl_804086CC++;
@@ -3108,6 +3936,10 @@ void fn_8006DE88(s32 id, void *pos, f32 a)
 {
     fn_8006B328(id, pos, a, 1.0f);
 }
+
+/* Retail .rodata before SetMusicVolume's pool: stripped data (rodata_layout.py placeholders). */
+static const u32 unk_801986DC[1] __attribute__((section(".rodata"))) = { 0x3F800000 };
+
 void fn_8006DEB0(f32 x)
 {
     lbl_8040870C = x;
@@ -3151,8 +3983,6 @@ s32 fn_8006DF5C(void)
 {
     return lbl_801BB456[0];
 }
-/* Retail .rodata before SetMusicVolume's pool: stripped data (rodata_layout.py placeholders). */
-static const u32 unk_801986DC[1] __attribute__((section(".rodata"))) = { 0x3F800000 };
 
 void SetMusicVolume(f32 volume)
 {
@@ -3165,6 +3995,10 @@ void SetMusicVolume(f32 volume)
         }
     }
 }
+
+/* Retail .rodata before SoundKillAll's pool: stripped data (rodata_layout.py placeholders). */
+static const u32 unk_801986E8[1] __attribute__((section(".rodata"))) = { 0 };
+
 void PauseGameMusic(void)
 {
     s32 minimum;
@@ -3199,8 +4033,6 @@ void RestoreGameCut(void) {
         fn_80044BB8(1 - (*(s16 *)((s8 *)(lbl_801BB44C) + (4))));
     }
 }
-/* Retail .rodata before SoundKillAll's pool: stripped data (rodata_layout.py placeholders). */
-static const u32 unk_801986E8[1] __attribute__((section(".rodata"))) = { 0 };
 
 void SoundKillAll(void)
 {
@@ -3268,22 +4100,6 @@ void ResetPreSeek(void)
     *((s16 *) (((s8 *) lbl_801BB44C) + 0xC)) = 0;
   }
   lbl_801BB460[0] = 0.0f;
-}
-void SetPreSeekStartPoint(f32 x)
-{
-    lbl_801BB460[0] = x;
-}
-s32 GroupBuffer_GetNumInGroup(s32 index)
-{
-    return lbl_803C3604[index].count;
-}
-s32 GroupBuffer_GetSampleByIndex(s32 index, s32 offset)
-{
-    return lbl_803C3924[lbl_803C3604[index].start + offset];
-}
-void fnAudioAudio(void) {
-    /* Retail calls it without loading a parser argument. */
-    lbl_804086E4 = ((f32 (*)())NuFParGetFloat)();
 }
 
 /* Retail .rodata 0x801986F4..0x80199094 (stripped/unmatched pool). */
@@ -3366,3 +4182,20 @@ static const u32 unk_801986F4[616] = {
     0x49442036, 0, 0x49442035, 0, 0x49442034, 0, 0x49442033, 0,
     0x49442032, 0, 0x49442031, 0, 0x49442030, 0, 0x4E4F2049, 0x44000000,
 };
+
+void SetPreSeekStartPoint(f32 x)
+{
+    lbl_801BB460[0] = x;
+}
+s32 GroupBuffer_GetNumInGroup(s32 index)
+{
+    return lbl_803C3604[index].count;
+}
+s32 GroupBuffer_GetSampleByIndex(s32 index, s32 offset)
+{
+    return lbl_803C3924[lbl_803C3604[index].start + offset];
+}
+void fnAudioAudio(void) {
+    /* Retail calls it without loading a parser argument. */
+    lbl_804086E4 = ((f32 (*)())NuFParGetFloat)();
+}

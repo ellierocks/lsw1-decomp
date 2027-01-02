@@ -1,5 +1,12 @@
 #include "types.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/world.h"
+#include "lsw/game.h"
+#include "lsw/gameids.h"
+#include "lsw/nucameratypes.h"
+#include "lsw/nudlisttypes.h"
+
 extern s32 lbl_8040B2BC;
 
 extern s32 lbl_8040B2B8;
@@ -129,7 +136,8 @@ extern s32 lbl_80409AF8;
 extern s32 lbl_801E1830[];
 void SetPreSeekStartPoint(f32);
 s32 DrawSpaceLevel(s32);
-s32 DrawCameraPoints(s32, s32, s32, s32, s32);
+void DrawCameraPoints(SOCKSYS *sys, SOCKSPOT *place, int spacing, int kind, int count);
+
 extern s32 lbl_80409AE0;
 extern s32 lbl_8040B27C;
 extern f32 lbl_801AFF50[];
@@ -245,7 +253,8 @@ extern ShopIcon atoz0to9icon[];
 extern char str_Format_ShopChar[];
 typedef struct { s32 x, y, z; } BoltVec;
 typedef struct { char pad0[0xE0]; char obj[5][0x130]; } BoltRow;
-extern s32 CollideBoltStarFighter(void *, void *, void *, void *);
+int CollideBoltStarFighter(bolt_s *bolt, starfighter_s *ship, VUVEC4 *pos, VUVEC4 *velocity);
+
 typedef struct { s16 count; s16 stride; s32 pad4; char *data; } ShopSpline;
 extern ShopSpline *NuSplineFind(void *, void *);
 extern s32 lbl_801AF754[];
@@ -545,419 +554,17 @@ void fn_801508F4(void)
 
 }
 
-
-
 extern s32 (*gShopDrawAltCallback)();
 
 extern s32 (*gShopDrawCallback)();
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-s32 (*NuErrorProlog(s32 *, s32))();
-
-
-
-s32 memset();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 s32 (*NuErrorProlog(s32 *, s32))();
 
 s32 memset();
 
+s32 (*NuErrorProlog(s32 *, s32))();
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+s32 memset();
 
 s32 ShipDropCoins(void *arg0) {
     s32 i;
@@ -971,13 +578,223 @@ s32 ShipDropCoins(void *arg0) {
     return 0;
 }
 
-/* Retail .rodata 0x801AF668..0x801AF6D4 (stripped/unmatched pool). */
-static const u32 unk_801AF668[27] = {
-    0x446F6742, 0x69747300, 0x446F675F, 0x44726F69, 0x64466967, 0x68746572, 0x48697400, 0x446F675F,
-    0x54726946, 0x69676874, 0x65724869, 0x74000000, 0x4570335F, 0x315F4578, 0x706C6F73, 0x696F6E58,
-    0x584C0000, 0, 0x40800000, 0x40000000, 0x3F800000, 0x49F42400, 0x471C4000, 0x3E800000,
-    0x3F800000, 0x3F733333, 0,
-};
+#define SHIP_SOUND_RANGE 200.0f
+#define IS_JEDI_LINE(line) ((line)->type == CHAR_JEDI_STARFIGHTER_RED_EP3 || (line)->type == CHAR_JEDI_STARFIGHTER_YELLOW_EP3)
+
+extern int PlaySfx(char *name, NUVEC *position) asm("fn_8006DCD4");
+extern NUCAMERA global_camera asm("lbl_80313268");
+extern int PARTLookupType_(char *name) asm("PARTLookupType");
+extern int AddFiniteShotPART(int type, NUVEC *position, int shots) asm("fn_80074D14");
+extern int ReleaseHearts(void);
+extern void AddCoins(int count, int hearts, NUVEC *position, NUVEC *direction, float unused, int player, float speed,
+    float floor, GameObject_s *target, int random) asm("fn_8013CBAC");
+extern int ShipDropCoins_(starfighter_s *ship) asm("ShipDropCoins");
+extern void BoltDebris(bolt_s *bolt, NUVEC *positions, int which, NUVEC *direction);
+extern float FRAMETIME asm("lbl_80408E9C");
+extern float NuFsqrt(float x);
+extern float STARFIGHTERRADIUS asm("lbl_80409B14");
+extern void NuVecScale(NUVEC *out, NUVEC *v, float scale);
+extern float NuVecMagSqr(NUVEC *v);
+extern float NuVecDot(NUVEC *a, NUVEC *b);
+
+static inline void vu_add(VUVEC4 *result, VUVEC4 *a, VUVEC4 *b) {
+    __asm__ __volatile__("psq_l 1,0(%1),0,0\n\tpsq_l 3,0(%2),0,0\n\tpsq_l 2,8(%1),1,0\n\tpsq_l 4,8(%2),1,0\n\t"
+        "ps_add 1,1,3\n\tps_add 2,2,4\n\tpsq_st 1,0(%0),0,0\n\tpsq_st 2,8(%0),1,0"
+        : : "b"(result), "b"(a), "b"(b) : "fr1", "fr2", "fr3", "fr4", "memory");
+}
+
+static inline void vu_scale(VUVEC4 *result, VUVEC4 *a, float s) {
+    NuVecScale((NUVEC *)result, (NUVEC *)a, s);
+}
+
+static inline float vu_square(VUVEC4 *a) {
+    return NuVecMagSqr((NUVEC *)a);
+}
+
+static inline float vu_dot(VUVEC4 *a, VUVEC4 *b) {
+    return NuVecDot((NUVEC *)a, (NUVEC *)b);
+}
+
+static inline void vu_sub(VUVEC4 *result, VUVEC4 *a, VUVEC4 *b) {
+    __asm__ __volatile__("psq_l 1,0(%1),0,0\n\tpsq_l 3,0(%2),0,0\n\tpsq_l 2,8(%1),1,0\n\tpsq_l 4,8(%2),1,0\n\t"
+        "ps_sub 1,1,3\n\tps_sub 2,2,4\n\tpsq_st 1,0(%0),0,0\n\tpsq_st 2,8(%0),1,0"
+        : : "b"(result), "b"(a), "b"(b) : "fr1", "fr2", "fr3", "fr4", "memory");
+}
+
+int CollideBoltStarFighter(bolt_s *bolt, starfighter_s *ship, VUVEC4 *pos, VUVEC4 *velocity) {
+    VUVEC4 offset;
+    VUVEC4 path;
+    VUVEC4 step;
+    float a;
+    float b;
+    float c;
+    float d;
+    float root;
+    float first;
+    float last;
+    int hit = 0;
+    int count;
+
+    vu_sub(&offset, pos, &ship->rows[3]);
+    vu_sub(&path, velocity, &ship->velocity);
+    a = vu_square(&path);
+    b = 2.0f * vu_dot(&path, &offset);
+    c = vu_square(&offset) - STARFIGHTERRADIUS;
+
+    if (a > 0.0f) {
+        d = b * b - 4.0f * a * c;
+        if (d >= 0.0f) {
+            root = NuFsqrt(d);
+            last = (-b + root) / (2.0f * a);
+            first = (-b - root) / (2.0f * a);
+            if (last >= -FRAMETIME && first <= 0.0f) {
+                if (first < -FRAMETIME) {
+                    first = -FRAMETIME;
+                }
+                vu_scale(&step, &path, first);
+                vu_add(pos, pos, &step);
+                hit = 1;
+            }
+        }
+    } else if (c <= 0.0f) {
+        hit = 1;
+    }
+    if (hit) {
+
+        if (!ship->spline || !IS_JEDI_LINE(ship->spline)) {
+            BoltDebris(bolt, pos, 0, &ship->velocity);
+            bolt->active = 0;
+            if (ShipDropCoins_(ship)) {
+                count = ship->type == -OBJ_DTF ? 500 : 1000;
+            } else {
+                count = 0;
+            }
+            AddCoins(count, ReleaseHearts(), (NUVEC *)&ship->rows[3], 0, 2.0f,
+                bolt->owner ? bolt->owner->api.player_number : -1, 1.0f,
+                NO_GROUND, 0, 1);
+            AddFiniteShotPART(PARTLookupType_("DogBits"), (NUVEC *)&ship->rows[3], 1);
+            if (((ship->rows[3].f[0] - global_camera.mtx.m[3][0]) * (ship->rows[3].f[0] - global_camera.mtx.m[3][0])) +
+                ((ship->rows[3].f[1] - global_camera.mtx.m[3][1]) * (ship->rows[3].f[1] - global_camera.mtx.m[3][1])) +
+                ((ship->rows[3].f[2] - global_camera.mtx.m[3][2]) * (ship->rows[3].f[2] - global_camera.mtx.m[3][2])) < SHIP_SOUND_RANGE * SHIP_SOUND_RANGE) {
+                if (ship->hit_points > 0) {
+                    switch (ship->type) {
+                    case -OBJ_BVD:
+                    case -OBJ_VD:
+                        PlaySfx("Dog_DroidFighterHit", (NUVEC *)&ship->rows[3]);
+                        break;
+                    case -OBJ_DTF:
+                        PlaySfx("Dog_TriFighterHit", (NUVEC *)&ship->rows[3]);
+                        break;
+                    }
+                } else {
+                    PlaySfx("Ep3_1_ExplosionXXL", (NUVEC *)&ship->rows[3]);
+                }
+            }
+        }
+        ship->hits++;
+        return 1;
+    }
+    return 0;
+}
+
+#define RAIL_POINT(line, number) PLACE_OF(line, number)
+
+extern float MovementY asm("lbl_80409B78");
+extern float MovementX asm("lbl_80409B74");
+extern float NuVecMag(NUVEC *v) asm("fn_8000CB50");
+
+static inline float vu_length(VUVEC4 *a) {
+    return NuVecMag((NUVEC *)a);
+}
+
+void DrawCameraPoints(SOCKSYS *sys, SOCKSPOT *place, int spacing, int kind, int count) {
+    VUVEC4 corner[4];
+    VUVEC4 centre;
+    VUVEC4 along;
+    VUVEC4 across;
+    VUVEC4 dx;
+    VUVEC4 dy;
+    SOCK *rail;
+    float first_width;
+    float first_height;
+    float width;
+    float height;
+    float shift_x;
+    float shift_y;
+    int i;
+    int k;
+    VUVEC4 *point;
+    float x;
+    int start;
+    int end;
+
+    if (place->rail != -1 && kind == 5) {
+        rail = &sys->rails[place->rail];
+        *(NUVEC *)&corner[0] = *(NUVEC *)rail->a->pts;
+        *(NUVEC *)&corner[1] = *(NUVEC *)rail->b->pts;
+        *(NUVEC *)&corner[2] = *(NUVEC *)rail->c->pts;
+        *(NUVEC *)&corner[3] = *(NUVEC *)rail->d->pts;
+
+        vu_add(&dx, &corner[1], &corner[2]);
+        vu_sub(&dx, &dx, &corner[0]);
+        vu_sub(&dx, &dx, &corner[3]);
+        first_width = vu_length(&dx);
+        vu_add(&dy, &corner[0], &corner[1]);
+        vu_sub(&dy, &dy, &corner[2]);
+        vu_sub(&dy, &dy, &corner[3]);
+        first_height = vu_length(&dy);
+        start = place->frame - spacing * (count >> 1);
+        end = start + spacing * count;
+
+        for (i = start; i < end; i++) {
+            *(NUVEC *)&corner[0] = *RAIL_POINT(rail->a, i);
+            *(NUVEC *)&corner[1] = *RAIL_POINT(rail->b, i);
+            *(NUVEC *)&corner[2] = *RAIL_POINT(rail->c, i);
+            *(NUVEC *)&corner[3] = *RAIL_POINT(rail->d, i);
+            vu_add(&centre, &corner[0], &corner[1]);
+            vu_add(&centre, &centre, &corner[2]);
+            vu_add(&centre, &centre, &corner[3]);
+            vu_scale(&centre, &centre, 0.25f);
+            vu_add(&along, &corner[1], &corner[2]);
+            vu_sub(&along, &along, &corner[0]);
+            vu_sub(&along, &along, &corner[3]);
+            width = vu_length(&along);
+            vu_scale(&along, &along, 1.0f / width);
+            vu_add(&across, &corner[0], &corner[1]);
+            vu_sub(&across, &across, &corner[2]);
+            vu_sub(&across, &across, &corner[3]);
+            height = vu_length(&across);
+            vu_scale(&across, &across, 1.0f / height);
+            width = rail->cam_lateral_ratio * width / first_width;
+            height = rail->cam_lateral_ratio * height / first_height;
+            if (width >= 0.95f) {
+                width = 0.95f;
+            }
+            if (height >= 0.95f) {
+                height = 0.95f;
+            }
+            shift_x = MovementX / (1.0f - width);
+            shift_y = MovementY / (1.0f - height);
+            vu_scale(&dx, &along, shift_x);
+            vu_scale(&dy, &across, shift_y);
+            vu_sub(&corner[0], &centre, &dx);
+            vu_add(&corner[0], &corner[0], &dy);
+            vu_add(&corner[1], &centre, &dx);
+            vu_add(&corner[1], &corner[1], &dy);
+            vu_add(&corner[2], &centre, &dx);
+            vu_sub(&corner[2], &corner[2], &dy);
+            vu_sub(&corner[3], &centre, &dx);
+            vu_sub(&corner[3], &corner[3], &dy);
+
+            for (k = 0; k < 4; k++) {
+                point = &corner[k];
+            }
+        }
+    }
+}
+
+/* Retail .rodata 0x801AF6D0..0x801AF6D4 (stripped/unmatched pool). */
+static const u32 unk_801AF6D0[1] __attribute__((section(".rodata"))) = { 0 };
 
 void CalcSplinePointFromDist(SplineKnots *s, f32 t) {
     s32 i;
@@ -1014,6 +831,11 @@ void SpaceResetAudioPoint(void)
         SetPreSeekStartPoint(0.0f);
     }
 }
+
+/* Retail .rodata 0x801AF6FC..0x801AF778 (stripped/unmatched pool). */
+static const u32 unk_801AF6FC[3] = {
+    0x40400000, 0, 0x4105C28F,
+};
 
 void fn_80146D34(void) {
     s32 i;
@@ -1116,10 +938,5 @@ void ChrisUnallocLevelStuff(void *arg0) {
 void DrawBlowUps(void) {
     volatile s32 pad[4];
 }
-
-/* Retail .rodata 0x801AF6FC..0x801AF778 (stripped/unmatched pool). */
-static const u32 unk_801AF6FC[3] = {
-    0x40400000, 0, 0x4105C28F,
-};
 
 extern void *memset(void *, s32, u32);

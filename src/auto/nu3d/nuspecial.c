@@ -1,5 +1,16 @@
 #include "nu3dx/nu3dx.h"
 
+#include "lsw/clib.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/nuhgobjtypes.h"
+#include "lsw/nutexanm.h"
+
+/* Retail .rodata 0x8018F914..0x8018F954 (stripped/unmatched pool). */
+static const u32 unk_8018F914[16] = {
+    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E7533, 0x642F6E67, 0x635F6F62, 0x6A2F2E2E,
+    0x2F6E7573, 0x70656369, 0x616C2E63, 0, 0x4F626A20, 0x25642920, 0x3C25733E, 0,
+};
+
 extern s32 lbl_80407BA8;
 extern s32 lbl_80407BAC;
 extern f32 lbl_80407BB0;
@@ -67,57 +78,88 @@ void fn_80012C44(u8** buffer, s32 unused, s32 count)
     }
 }
 
-s32 NuSpecialFind(struct nugscn_s* scene, struct nuhspecial_s* dest, char* name, s32 warn)
-{
-    struct nudisplayspecial_s* ds;
-    struct nuspecial_s* sp;
-    s32 i;
+#define FILE_NAME lbl_8018F914
 
-    if (scene == NULL) {
-        dest->scene = NULL;
-        dest->special = NULL;
-        dest->display = NULL;
+extern ErrorFunction *NuDebugMsgProlog_(char *file, int line) asm("NuDebugMsgProlog");
+extern int special_debug asm("lbl_80407BA8");
+
+static inline int SpecialFindDisplayList(NUGSCENE *scene, NUHSPECIAL *handle, char *name, int warn) {
+    int i;
+    NUDISPLAYSPECIAL *display;
+
+    if (!scene) {
         return 0;
-    found_display:
-        dest->scene = scene;
-        dest->display = ds;
-        dest->special = NULL;
-        return 1;
     }
-    if (scene->displayScene != NULL) {
-        ds = scene->displayScene->specials;
-        for (i = 0; i < scene->displayScene->numSpecials; i++, ds++) {
-            if (strcasecmp(name, ds->name) == 0) {
-                goto found_display;
-            }
-        }
-        if (lbl_80407BA8 != 0) {
-            (*NuDebugMsgProlog(lbl_8018F914, 0x154))(str_NuSpecialFind_NotFound, name);
-        }
-        dest->display = NULL;
-        dest->scene = NULL;
-        dest->special = NULL;
-        return 0;
-    found_special:
-        dest->scene = scene;
-        dest->special = sp;
-        dest->display = NULL;
-        return 1;
-    }
-    sp = scene->specials;
-    for (i = 0; i < scene->numSpecial; i++, sp++) {
-        if (strcasecmp(name, sp->name) == 0) {
-            goto found_special;
+    display = scene->display_scene->specials;
+    for (i = 0; i < scene->display_scene->nspecials; display++, i++) {
+        if (strcasecmp(name, display->name) == 0) {
+            handle->scene = scene;
+            handle->display = display;
+            handle->special = 0;
+            return 1;
         }
     }
-    if (warn != 0) {
-        (*NuDebugMsgProlog(lbl_8018F914, 0x18A))(str_NuSpecialFind_NotFound, name);
+    if (warn && special_debug) {
+        NuDebugMsgProlog_(FILE_NAME, 340)("NuSpecialFind: Unable to find special object <%s>", name);
     }
-    dest->scene = NULL;
-    dest->special = NULL;
-    dest->display = NULL;
+    handle->scene = 0;
+    handle->special = 0;
+    handle->display = 0;
     return 0;
 }
+
+int NuSpecialFind(NUGSCENE *scene, NUHSPECIAL *handle, char *name, int warn) {
+    int i;
+    NUSPECIAL *special;
+
+    if (!scene) {
+        handle->scene = 0;
+        handle->special = 0;
+        handle->display = 0;
+        return 0;
+    }
+    if (scene->display_scene) {
+        return SpecialFindDisplayList(scene, handle, name, 1);
+    }
+    special = scene->specials;
+    for (i = 0; i < scene->numspecial; special++, i++) {
+        if (strcasecmp(name, special->name) == 0) {
+            handle->scene = scene;
+            handle->special = special;
+            handle->display = 0;
+            return 1;
+        }
+    }
+    if (warn) {
+        NuDebugMsgProlog_(FILE_NAME, 394)("NuSpecialFind: Unable to find special object <%s>", name);
+    }
+    handle->scene = 0;
+    handle->special = 0;
+    handle->display = 0;
+    return 0;
+}
+
+/* Retail .rodata 0x8018F988..0x8018FBB4 (stripped/unmatched pool). */
+static const u32 unk_8018F988[139] = {
+    0x4E755370, 0x65636961, 0x6C46696E, 0x644D756C, 0x74692073, 0x63656E65, 0x20697320, 0x4E554C4C,
+    0, 0x4E755370, 0x65636961, 0x6C476574, 0x46697273, 0x743A2053, 0x63656E65, 0x20636F6E,
+    0x7461696E, 0x73206E6F, 0x20737065, 0x6369616C, 0x206F626A, 0x65637473, 0, 0,
+    0, 0, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F,
+    0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54,
+    0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100, 0x2E2E2F6E, 0x75326170, 0x692E6C65,
+    0x676F6763, 0x2F6E7533, 0x642F6E67, 0x635F6F62, 0x6A2F2E2E, 0x2F6E7573, 0x706C696E, 0x652E6300,
+    0x53706C69, 0x6E652025, 0x6429203C, 0x25733E00, 0x43300000, 0x80000000, 0x38000000, 0,
+    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
+    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
+    0x6D706C65, 0x6D656E74, 0x65642100, 0x4E6F726D, 0x616C6973, 0x65642048, 0x65696768, 0x743A2566,
+    0x0A000000, 0x48656967, 0x68743A25, 0x640A0000, 0x56657273, 0x696F6E3A, 0x25640A00, 0x4E75416C,
+    0x6C6F6365, 0x643A2564, 0x0A000000, 0x4E6F726D, 0x616C6973, 0x65642042, 0x61736520, 0x6C696E65,
+    0x206F6666, 0x7365743A, 0x25660A00, 0x42617365, 0x206C696E, 0x65206F66, 0x66736574, 0x3A25640A,
+    0, 0x496E7465, 0x72204368, 0x61722047, 0x61703A25, 0x640A0000, 0x4E756D20, 0x43686172,
+    0x733A2564, 0x0A000000, 0x41736369, 0x6920252E, 0x30326420, 0x28256329, 0x203D2025, 0x640A0000,
+    0x43686172, 0x20252E30, 0x3264203A, 0x20256478, 0x25640000, 0x2025642C, 0x25642074, 0x6F202564,
+    0x2C25640A, 0, 0x43800000,
+};
 
 s32 NuSpecialFindMulti(struct nugscn_s* scene, struct nuhspecial_s* dest, char* name, s32 max, s32 warn)
 {
@@ -456,28 +498,3 @@ void fn_80013184(s32 enable, f32 alpha)
         lbl_80407BB8 &= ~1;
     }
 }
-
-/* Retail .rodata 0x8018F914..0x8018FBB4. */
-static const u32 unk_8018F914[168] = {
-    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E7533, 0x642F6E67, 0x635F6F62, 0x6A2F2E2E,
-    0x2F6E7573, 0x70656369, 0x616C2E63, 0, 0x4F626A20, 0x25642920, 0x3C25733E, 0,
-    0x4E755370, 0x65636961, 0x6C46696E, 0x643A2055, 0x6E61626C, 0x6520746F, 0x2066696E, 0x64207370,
-    0x65636961, 0x6C206F62, 0x6A656374, 0x203C2573, 0x3E000000, 0x4E755370, 0x65636961, 0x6C46696E,
-    0x644D756C, 0x74692073, 0x63656E65, 0x20697320, 0x4E554C4C, 0, 0x4E755370, 0x65636961,
-    0x6C476574, 0x46697273, 0x743A2053, 0x63656E65, 0x20636F6E, 0x7461696E, 0x73206E6F, 0x20737065,
-    0x6369616C, 0x206F626A, 0x65637473, 0, 0, 0, 0, 0x2E2E2F6E,
-    0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68,
-    0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65,
-    0x6D656E74, 0x65642100, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E7533, 0x642F6E67,
-    0x635F6F62, 0x6A2F2E2E, 0x2F6E7573, 0x706C696E, 0x652E6300, 0x53706C69, 0x6E652025, 0x6429203C,
-    0x25733E00, 0x43300000, 0x80000000, 0x38000000, 0, 0x2E2E2F6E, 0x75326170, 0x692E6C65,
-    0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74,
-    0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100,
-    0x4E6F726D, 0x616C6973, 0x65642048, 0x65696768, 0x743A2566, 0x0A000000, 0x48656967, 0x68743A25,
-    0x640A0000, 0x56657273, 0x696F6E3A, 0x25640A00, 0x4E75416C, 0x6C6F6365, 0x643A2564, 0x0A000000,
-    0x4E6F726D, 0x616C6973, 0x65642042, 0x61736520, 0x6C696E65, 0x206F6666, 0x7365743A, 0x25660A00,
-    0x42617365, 0x206C696E, 0x65206F66, 0x66736574, 0x3A25640A, 0, 0x496E7465, 0x72204368,
-    0x61722047, 0x61703A25, 0x640A0000, 0x4E756D20, 0x43686172, 0x733A2564, 0x0A000000, 0x41736369,
-    0x6920252E, 0x30326420, 0x28256329, 0x203D2025, 0x640A0000, 0x43686172, 0x20252E30, 0x3264203A,
-    0x20256478, 0x25640000, 0x2025642C, 0x25642074, 0x6F202564, 0x2C25640A, 0, 0x43800000,
-};

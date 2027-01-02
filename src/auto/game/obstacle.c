@@ -2,6 +2,16 @@
 
 #include "game/gamemenu.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/gametypes.h"
+#include "lsw/nutrig.h"
+#include "lsw/world.h"
+#include "lsw/game.h"
+#include "lsw/gameflags.h"
+#include "lsw/gameids.h"
+#include "lsw/panel.h"
+#include "lsw/status.h"
+
 extern s32 lbl_80409700;
 
 extern s32 lbl_8040B204;
@@ -2560,6 +2570,319 @@ struct ObstacleActivationPart {
     u8 flags;
     u8 pad2D[7];
 };
+#define SIN16_(angle) NuSinApprox_((int)(angle))
+#define COS16_(angle) NuCosApprox_((int)(angle))
+
+extern worldinfo_s *WORLD asm("lbl_80409410");
+extern int DrawPanel3DObjectMtxNoAlpha(NUHSPECIAL *special, NUMTX *mtx);
+extern float PANEL3DMULY asm("lbl_8040B094");
+extern float PANEL3DMULX asm("lbl_8040B098");
+extern TIMER_s GameTimer asm("NuRndrHackWaterLevel");
+extern float NuFmod_(float x, float y) asm("NuFmod");
+extern float NuSinApprox_(int angle) asm("NuSinApprox");
+extern void NuMtxRotateX(NUMTX *m, int angle) asm("fn_8000E250");
+extern void NuMtxRotateZ(NUMTX *m, int angle) asm("fn_8000E540");
+extern void NuMtxRotateY(NUMTX *m, int angle) asm("fn_8000E3C0");
+extern int currentsuperkit asm("lbl_8040B1F0");
+extern void NuMtxScale(NUMTX *m, NUVEC *scale);
+extern float NuCosApprox_(int angle) asm("NuCosApprox");
+extern float slideseek asm("lbl_8040B1F8");
+extern NUVEC v000 asm("lbl_801D5964");
+extern int SUPERKITPIECES asm("lbl_8040B0FC");
+extern float jibberdist asm("lbl_80409644");
+
+void DrawStatusSuperKit(float x, float y, float z, float size, float new_size, int count, STATUSPACKET_s *packet,
+    float shake) {
+    NUMTX matrix;
+    NUVEC scale;
+    NUVEC new_scale;
+    NUVEC rest;
+    NUVEC offset;
+    float slide;
+    int i;
+
+    if (WORLD->superkit.scene) {
+        scale.x = scale.y = scale.z = size;
+        new_scale.x = new_scale.y = new_scale.z = new_size;
+
+        offset = v000;
+        switch (WORLD->superkit.parts[currentsuperkit].side) {
+        case KITSIDE_NEG_X:
+            offset.x += jibberdist * SIN16_(shake * NU_HALF_TURN);
+            break;
+        case KITSIDE_POS_X:
+            offset.x -= jibberdist * SIN16_(shake * NU_HALF_TURN);
+            break;
+        case KITSIDE_NEG_Y:
+            offset.y += jibberdist * SIN16_(shake * NU_HALF_TURN);
+            break;
+        case KITSIDE_POS_Y:
+            offset.y -= jibberdist * SIN16_(shake * NU_HALF_TURN);
+            break;
+        case KITSIDE_NEG_Z:
+            offset.z -= jibberdist * SIN16_(shake * NU_HALF_TURN);
+            break;
+        case KITSIDE_POS_Z:
+            offset.z += jibberdist * SIN16_(shake * NU_HALF_TURN);
+            break;
+        }
+        for (i = 0; i < SUPERKITPIECES; i++) {
+            if (i >= SUPERKITPIECES || i >= count) {
+                return;
+            }
+            matrix = WORLD->superkit.parts[i].mtx;
+
+            if (i >= currentsuperkit) {
+                NuMtxScale(&matrix, &new_scale);
+                rest = v000;
+                slide = i == currentsuperkit ? slideseek : 1.0f;
+                slide = COS16_(slide * NU_QUARTER_TURN + NU_THREE_QUARTERS);
+                switch (WORLD->superkit.parts[i].side) {
+                case KITSIDE_NEG_X:
+                    matrix._30 -= (WORLD->superkit.parts[i].number * 0.025f + 0.25f) * slide;
+                    break;
+                case KITSIDE_POS_X:
+                    matrix._30 += (WORLD->superkit.parts[i].number * 0.025f + 0.25f) * slide;
+                    break;
+                case KITSIDE_NEG_Y:
+                    matrix._31 -= (WORLD->superkit.parts[i].number * 0.025f + 0.25f) * slide;
+                    break;
+                case KITSIDE_POS_Y:
+                    matrix._31 += (WORLD->superkit.parts[i].number * 0.025f + 0.25f) * slide;
+                    break;
+                case KITSIDE_NEG_Z:
+                    matrix._32 += (WORLD->superkit.parts[i].number * 0.025f + 0.25f) * slide;
+                    break;
+                case KITSIDE_POS_Z:
+                    matrix._32 -= (WORLD->superkit.parts[i].number * 0.025f + 0.25f) * slide;
+                    break;
+                }
+            } else {
+                NuMtxScale(&matrix, &scale);
+            }
+            if (i <= currentsuperkit) {
+                matrix._30 += offset.x;
+                matrix._31 += offset.y;
+                matrix._32 += offset.z;
+            }
+
+            NuMtxRotateY(&matrix, (NuFmod_(GameTimer.time, 2.0f) / 2.0f) * NU_TURN);
+            NuMtxRotateZ(&matrix, SIN16_((NuFmod_(GameTimer.time, 2.24f) / 2.24f) * NU_TURN) * 2730.0f);
+            NuMtxRotateX(&matrix, SIN16_((NuFmod_(GameTimer.time, 1.87f) / 1.87f) * NU_TURN) * 2730.0f - 5461.0f);
+            matrix._30 += x * PANEL3DMULX;
+            matrix._31 += y * PANEL3DMULY;
+            matrix._32 += z;
+            DrawPanel3DObjectMtxNoAlpha(&WORLD->superkit.parts[i].obj, &matrix);
+        }
+    }
+}
+
+extern KITPART_s KitPart[MAX_KITPARTS] asm("lbl_802E0C94");
+extern int currentminikit asm("lbl_8040B1E8");
+
+void DrawStatusMiniKit(float x, float y, float z, float size, float new_size, int count, STATUSPACKET_s *packet,
+    float shake) {
+    NUMTX matrix;
+    NUVEC scale;
+    NUVEC new_scale;
+    NUVEC rest;
+    NUVEC offset;
+    float slide;
+    int i;
+
+    if (WORLD->minikit.scene) {
+        scale.x = scale.y = scale.z = size;
+        new_scale.x = new_scale.y = new_scale.z = new_size;
+
+        offset = v000;
+        switch (WORLD->minikit.parts[currentminikit].side) {
+        case KITSIDE_NEG_X:
+            offset.x += jibberdist * SIN16_(shake * NU_HALF_TURN);
+            break;
+        case KITSIDE_POS_X:
+            offset.x -= jibberdist * SIN16_(shake * NU_HALF_TURN);
+            break;
+        case KITSIDE_NEG_Y:
+            offset.y += jibberdist * SIN16_(shake * NU_HALF_TURN);
+            break;
+        case KITSIDE_POS_Y:
+            offset.y -= jibberdist * SIN16_(shake * NU_HALF_TURN);
+            break;
+        case KITSIDE_NEG_Z:
+            offset.z -= jibberdist * SIN16_(shake * NU_HALF_TURN);
+            break;
+        case KITSIDE_POS_Z:
+            offset.z += jibberdist * SIN16_(shake * NU_HALF_TURN);
+            break;
+        }
+        for (i = 0; i < packet->minikits; i++) {
+            if (i >= WORLD->minikit.nparts || i >= count) {
+                return;
+            }
+            matrix = WORLD->minikit.parts[i].mtx;
+
+            if (i >= currentminikit) {
+                NuMtxScale(&matrix, &new_scale);
+                rest = v000;
+                slide = i == currentminikit ? slideseek : 1.0f;
+                slide = COS16_(slide * NU_QUARTER_TURN + NU_THREE_QUARTERS);
+                switch (WORLD->minikit.parts[i].side) {
+                case KITSIDE_NEG_X:
+                    matrix._30 -= (WORLD->minikit.parts[i].number * 0.025f + 0.25f) * slide;
+                    break;
+                case KITSIDE_POS_X:
+                    matrix._30 += (WORLD->minikit.parts[i].number * 0.025f + 0.25f) * slide;
+                    break;
+                case KITSIDE_NEG_Y:
+                    matrix._31 -= (WORLD->minikit.parts[i].number * 0.025f + 0.25f) * slide;
+                    break;
+                case KITSIDE_POS_Y:
+                    matrix._31 += (WORLD->minikit.parts[i].number * 0.025f + 0.25f) * slide;
+                    break;
+                case KITSIDE_NEG_Z:
+                    matrix._32 += (WORLD->minikit.parts[i].number * 0.025f + 0.25f) * slide;
+                    break;
+                case KITSIDE_POS_Z:
+                    matrix._32 -= (WORLD->minikit.parts[i].number * 0.025f + 0.25f) * slide;
+                    break;
+                }
+            } else {
+                NuMtxScale(&matrix, &scale);
+            }
+            if (i <= currentminikit) {
+                matrix._30 += offset.x;
+                matrix._31 += offset.y;
+                matrix._32 += offset.z;
+            }
+
+            NuMtxRotateY(&matrix, (NuFmod_(GameTimer.time, 2.0f) / 2.0f) * NU_TURN);
+            NuMtxRotateZ(&matrix, SIN16_((NuFmod_(GameTimer.time, 2.24f) / 2.24f) * NU_TURN) * 2730.0f);
+            NuMtxRotateX(&matrix, SIN16_((NuFmod_(GameTimer.time, 1.87f) / 1.87f) * NU_TURN) * 2730.0f - 5461.0f);
+            matrix._30 += x * PANEL3DMULX;
+            matrix._31 += y * PANEL3DMULY;
+            matrix._32 += z;
+
+            if (i < MAX_KITPARTS) {
+                KitPart[i].mtx = matrix;
+                KitPart[i].special = &WORLD->minikit.parts[i].obj;
+                KitPart[i].active = 1;
+            }
+            DrawPanel3DObjectMtxNoAlpha(&WORLD->minikit.parts[i].obj, &matrix);
+        }
+    }
+}
+
+#define RANDOM_BELOW_(count) (qrand_() / (0xFFFF / (count) + 1))
+
+extern void SetPanelLights(void);
+extern int AddGameDebris_(APIDEBRISSYS *all, int index, NUVEC *position) asm("AddGameDebris");
+extern float COINMSGTIME asm("lbl_80409A0C");
+extern float COINTOTAL_COINSIZE asm("lbl_80409504");
+extern GAMEMESSAGE_s *AddGameMessage_(char *text, NUVEC *place, float size, NUVEC *goal, float goal_size,
+    unsigned char red, unsigned char green, unsigned char blue, unsigned short flags, float time) asm("AddGameMessage");
+extern int gamemsg_i_player asm("lbl_80409490");
+extern float cointotal_x[] asm("lbl_80409518");
+extern int qrand_(void) asm("qrand");
+extern float gamemsg_delay asm("lbl_8040B1D4");
+extern int gamemsg_score asm("lbl_80409494");
+extern int gamemsg_i_obj asm("lbl_8040948C");
+extern PART_s *AddPart2(ADDPART_s *how);
+extern float FRAMETIME asm("lbl_80408E9C");
+extern RTLIDATA KitPartRTL asm("lbl_803FFBE0");
+extern ADDPART_s Default_ADDPART asm("lbl_801BB478");
+extern void NuVecRotateZ(NUVEC *out, NUVEC *v, NUANG angle);
+extern NUVEC panelamb asm("lbl_801E1768");
+extern NUVEC paneldir[3] asm("lbl_801E1744");
+extern NUVEC panelcol[3] asm("lbl_801E1720");
+extern float STATSPOSY asm("lbl_804094D0");
+extern PICKUPTYPE pickuptable[] asm("lbl_801E15E8");
+extern STATUSPACKET_s StatusPacket asm("lbl_801DCF5C");
+
+static inline void NewStatusRumbleBuzz_(int player, float rumble, float buzz, int frames) {
+    PADSHAKE *p = StatusPacket.rumbles;
+    int i;
+
+    for (i = 0; i < 2; i++, p++) {
+        if (StatusPacket.is_player[i] && (player == -1 || i == player)) {
+            if (rumble > 0.0f && (p->rumble_time <= 0.0f ||
+                rumble > p->power * (p->rumble_time / p->rumble_length))) {
+                p->power = rumble;
+                p->rumble_time = p->rumble_length = rumble;
+            }
+            if (buzz > p->buzz_time) {
+                p->buzz_time = buzz;
+            }
+            if (frames > 0) {
+                frames++;
+                if (frames > p->buzz_frames) {
+                    p->buzz_frames = frames;
+                }
+            }
+        }
+    }
+}
+
+void AddStatusMiniKitParts(void) {
+    ADDPART_s object;
+    NUVEC speed;
+    NUVEC goal;
+    GAMEMESSAGE_s *message;
+    float time;
+    int i;
+    int j;
+    PICKUPTYPE *kind = &pickuptable[PICKUP_BLUE_COIN];
+
+    time = 0.0f;
+    goal.x = 0.0f;
+    goal.y = STATSPOSY;
+    goal.z = 1.0f;
+    KitPartRTL.colours[0] = panelcol[0];
+    KitPartRTL.dirs[0] = paneldir[0];
+    KitPartRTL.colours[1] = panelcol[1];
+    KitPartRTL.dirs[1] = paneldir[1];
+    KitPartRTL.colours[2] = panelcol[2];
+    KitPartRTL.dirs[2] = paneldir[2];
+    KitPartRTL.ambient = panelamb;
+    for (i = 0; i < MAX_KITPARTS; i++) {
+        if (KitPart[i].active) {
+
+            speed.x = speed.z = 0.0f;
+            speed.y = ((((float)qrand_()) * (1.0f / 65535.0f)) * 0.25f) + 0.25f;
+            NuVecRotateZ(&speed, &speed, qrand_());
+            object = Default_ADDPART;
+            object.mtx = &KitPart[i].mtx;
+            object.velocity = &speed;
+            object.lights = &KitPartRTL;
+            object.gravity = 0.0f;
+            object.gobj = 0;
+            object.special = KitPart[i].special;
+            object.flags = PART_ROTATE_RANDOMLY | PART_IGNORE_TERRAIN;
+            object.time = FRAMETIME;
+            AddPart2(&object);
+
+            for (j = 0; j < 5; j++) {
+                gamemsg_i_obj = kind->i_obj;
+                gamemsg_score = kind->value;
+                gamemsg_delay = time;
+                gamemsg_i_player = RANDOM_BELOW_(2);
+                goal.x = cointotal_x[gamemsg_i_player];
+                message = AddGameMessage_(0, (NUVEC *)KitPart[i].mtx.m[3], 0.75f, &goal, COINTOTAL_COINSIZE, 0, 0, 0,
+                    GAMEMSG_IN_LEVEL
+                    | GAMEMSG_LEVEL_SIZE | GAMEMSG_TO_GOAL | GAMEMSG_TO_GOAL_SIZE | GAMEMSG_EASE_IN | GAMEMSG_KEEP, COINMSGTIME);
+                if (message) {
+                    message->id = GAMEMSGID_COINS;
+                }
+                if (time == 0.0f) {
+                    NewStatusRumbleBuzz_(-1, 0.0f, 0.0f, 1);
+                    AddGameDebris_(WORLD->debris, GAMEDEB_BLUETRAIL, (NUVEC *)KitPart[i].mtx.m[3]);
+                }
+                time += 0.1f;
+            }
+        }
+    }
+    SetPanelLights();
+}
+
 void FinishStatusPacket(s32 arg0) {
     struct Fn800DF1ACData *d = &lbl_801DCF5C;
 
@@ -2585,15 +2908,6 @@ void FinishStatusPacket(s32 arg0) {
     }
     fn_80044FD4();
 }
-
-/* Retail .rodata 0x801A56C8..0x801A5768 (stripped/unmatched pool). */
-static const u32 unk_801A56C8[40] = {
-    0x47000000, 0x3F800000, 0x46800000, 0x47400000, 0x43300000, 0x80000000, 0x3CCCCCCD, 0x3E800000,
-    0x40000000, 0x3F000000, 0x47800000, 0x400F5C29, 0x452AA000, 0x3FEF5C29, 0x45AAA800, 0x47000000,
-    0x3F800000, 0x46800000, 0x47400000, 0, 0x43300000, 0x80000000, 0x3CCCCCCD, 0x3E800000,
-    0x40000000, 0x3F000000, 0x47800000, 0x400F5C29, 0x452AA000, 0x3FEF5C29, 0x45AAA800, 0,
-    0x3F800000, 0, 0x43300000, 0x80000000, 0x37800080, 0x3E800000, 0x3F400000, 0x3DCCCCCD,
-};
 
 extern void DrawHint(void);
 extern void SmartTextEx(char *text, f32 x, f32 y, f32 scale, f32 r, f32 g, f32 b, s32 a7, u8 u8_0, u8 u8_1, u8 u8_2, f32 f6, s32 i8, void *p, s32 i10, s32 i11);

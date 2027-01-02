@@ -4,6 +4,114 @@
 
 #include "nu3dx/nuanim.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/world.h"
+#include "lsw/effects.h"
+#include "lsw/game.h"
+#include "lsw/gameids.h"
+#include "lsw/levels.h"
+#include "lsw/main.h"
+#include "lsw/nualign.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/nutexanm.h"
+#include "lsw/pad_buttons.h"
+
+/* Retail .rodata 0x801ABE28..0x801AC99C (stripped/unmatched pool). */
+static const u32 unk_801ABE28[733] = {
+    0x3DCCCCCD, 0x42480000, 0, 0, 0, 0, 0, 0,
+    0, 0x40490FDB, 0x43340000, 0x40490FDB, 0x43340000, 0x40490FDB, 0x43340000, 0x40490FDB,
+    0x43340000, 0x40490FDB, 0x43340000, 0, 0, 0, 0x2E2E2F6E, 0x75326170,
+    0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0,
+    0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74,
+    0x65642100, 0x6375745C, 0x6570345F, 0x65706973, 0x6F64655F, 0x6F757472, 0x6F000000, 0x6375745C,
+    0x6570345F, 0x65706973, 0x6F64655F, 0x696E7472, 0x6F000000, 0x6375745C, 0x6570335F, 0x65706973,
+    0x6F64655F, 0x6F757472, 0x6F330000, 0x6375745C, 0x6570335F, 0x65706973, 0x6F64655F, 0x6F757472,
+    0x6F320000, 0x6375745C, 0x6570335F, 0x65706973, 0x6F64655F, 0x6F757472, 0x6F310000, 0x6375745C,
+    0x6570335F, 0x64617274, 0x68766164, 0x65725F6F, 0x7574726F, 0x32000000, 0x6375745C, 0x6570335F,
+    0x64617274, 0x68766164, 0x65725F6F, 0x7574726F, 0x31000000, 0x6375745C, 0x6570335F, 0x64617274,
+    0x68766164, 0x65725F66, 0x69676874, 0x32000000, 0x6375745C, 0x6570335F, 0x64617274, 0x68766164,
+    0x65725F66, 0x69676874, 0x31000000, 0x6375745C, 0x6570335F, 0x64617274, 0x68766164, 0x65725F69,
+    0x6E74726F, 0x32000000, 0x6375745C, 0x6570335F, 0x64617274, 0x68766164, 0x65725F69, 0x6E74726F,
+    0x31000000, 0x6375745C, 0x6570335F, 0x7275696E, 0x6F667468, 0x656A6564, 0x695F6F75, 0x74726F00,
+    0x6375745C, 0x6570335F, 0x7275696E, 0x6F667468, 0x656A6564, 0x695F696E, 0x74726F32, 0,
+    0x6375745C, 0x6570335F, 0x7275696E, 0x6F667468, 0x656A6564, 0x695F696E, 0x74726F31, 0,
+    0x6375745C, 0x6570335F, 0x6B617368, 0x7979796B, 0x5F6F7574, 0x726F0000, 0x6375745C, 0x6570335F,
+    0x6B617368, 0x7979796B, 0x5F6F7264, 0x65723636, 0, 0x6375745C, 0x6570335F, 0x6B617368,
+    0x7979796B, 0x5F696E74, 0x726F3200, 0x6375745C, 0x6570335F, 0x6B617368, 0x7979796B, 0x5F696E74,
+    0x726F3100, 0x6375745C, 0x6570335F, 0x67656E65, 0x72616C67, 0x72696576, 0x6F75735F, 0x6F757472,
+    0x6F000000, 0x6375745C, 0x6570335F, 0x67656E65, 0x72616C67, 0x72696576, 0x6F75735F, 0x696E7472,
+    0x6F320000, 0x6375745C, 0x6570335F, 0x67656E65, 0x72616C67, 0x72696576, 0x6F75735F, 0x696E7472,
+    0x6F310000, 0x6375745C, 0x6570335F, 0x63727569, 0x7365725F, 0x6F757472, 0x6F320000, 0x6375745C,
+    0x6570335F, 0x63727569, 0x7365725F, 0x6F757472, 0x6F310000, 0x6375745C, 0x6570335F, 0x63727569,
+    0x7365725F, 0x6D656574, 0x67726965, 0x766F7573, 0, 0x6375745C, 0x6570335F, 0x63727569,
+    0x7365725F, 0x64656665, 0x6174646F, 0x6F6B7500, 0x6375745C, 0x6570335F, 0x63727569, 0x7365725F,
+    0x656E7465, 0x72646F6F, 0x6B750000, 0x6375745C, 0x6570335F, 0x63727569, 0x7365725F, 0x696E7472,
+    0x6F000000, 0x6375745C, 0x6570335F, 0x62617474, 0x6C656F76, 0x6572636F, 0x72757363, 0x616E745F,
+    0x6F757472, 0x6F000000, 0x6375745C, 0x6570335F, 0x646F6766, 0x69676874, 0x5F646965, 0,
+    0x6375745C, 0x6570335F, 0x62617474, 0x6C656F76, 0x6572636F, 0x72757363, 0x616E745F, 0x696E7472,
+    0x6F000000, 0x6375745C, 0x6570325F, 0x65706973, 0x6F64655F, 0x6F757472, 0x6F320000, 0x6375745C,
+    0x6570325F, 0x65706973, 0x6F64655F, 0x6F757472, 0x6F310000, 0x6375745C, 0x6570325F, 0x636F756E,
+    0x74646F6F, 0x6B755F6F, 0x7574726F, 0, 0x6375745C, 0x6570325F, 0x636F756E, 0x74646F6F,
+    0x6B755F6D, 0x61737465, 0x72796F64, 0x61617272, 0x69766573, 0, 0x6375745C, 0x6570325F,
+    0x636F756E, 0x74646F6F, 0x6B755F64, 0x6F6F6B75, 0x66696768, 0x74000000, 0x6375745C, 0x6570325F,
+    0x636F756E, 0x74646F6F, 0x6B755F69, 0x6E74726F, 0, 0x6375745C, 0x6570325F, 0x67756E73,
+    0x68697063, 0x6176616C, 0x72795F6F, 0x7574726F, 0, 0x6375745C, 0x6570325F, 0x67756E73,
+    0x68697063, 0x6176616C, 0x72795F65, 0x78706C6F, 0x64650000, 0x6375745C, 0x6570325F, 0x67756E73,
+    0x68697063, 0x6176616C, 0x72795F6D, 0x696E6964, 0x65617468, 0x73746172, 0, 0x6375745C,
+    0x6570325F, 0x67756E73, 0x68697063, 0x6176616C, 0x72795F69, 0x6E74726F, 0, 0x6375745C,
+    0x6570325F, 0x6A656469, 0x62617474, 0x6C655F6F, 0x7574726F, 0, 0x6375745C, 0x6570325F,
+    0x6A656469, 0x62617474, 0x6C655F6D, 0x69647472, 0x6F000000, 0x6375745C, 0x6570325F, 0x6A656469,
+    0x62617474, 0x6C655F69, 0x6E74726F, 0, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163,
+    0x746F7279, 0x5F6F7574, 0x726F0000, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163, 0x746F7279,
+    0x5F636F6E, 0x7665796F, 0x72000000, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163, 0x746F7279,
+    0x5F696E74, 0x726F3300, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163, 0x746F7279, 0x5F696E74,
+    0x726F3200, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163, 0x746F7279, 0x5F696E74, 0x726F3100,
+    0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F6F, 0x7574726F, 0x32000000, 0x6375745C, 0x6570325F,
+    0x6B616D69, 0x6E6F5F6F, 0x7574726F, 0x31000000, 0x6375745C, 0x6570325F, 0x6A616E67, 0x6F5F696E,
+    0x74726F00, 0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F6A, 0x616E676F, 0x6D696E65, 0x73000000,
+    0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F64, 0x6973636F, 0x7665726A, 0x616E676F, 0,
+    0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F63, 0x6C6F6E65, 0x61726D79, 0, 0x6375745C,
+    0x6570325F, 0x64697363, 0x6F766572, 0x796F6E6B, 0x616D696E, 0x6F5F7461, 0x756E7765, 0,
+    0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F69, 0x6E74726F, 0x32000000, 0x6375745C, 0x6570325F,
+    0x6B616D69, 0x6E6F5F69, 0x6E74726F, 0x31000000, 0x6375745C, 0x6570315F, 0x65706973, 0x6F646563,
+    0x6F6D706C, 0x6574655F, 0x63656C65, 0x62726174, 0x696F6E73, 0, 0x6375745C, 0x6570315F,
+    0x64617274, 0x686D6175, 0x6C5F6F75, 0x74726F00, 0x6375745C, 0x6570315F, 0x64617274, 0x686D6175,
+    0x6C5F696E, 0x74726F00, 0x6375745C, 0x6570315F, 0x72657461, 0x6B657468, 0x65656470, 0x616C6163,
+    0x655F6F75, 0x74726F00, 0x6375745C, 0x6570315F, 0x72657461, 0x6B657468, 0x65656470, 0x616C6163,
+    0x655F696E, 0x74726F33, 0, 0x6375745C, 0x6570315F, 0x72657461, 0x6B657468, 0x65656470,
+    0x616C6163, 0x655F696E, 0x74726F32, 0, 0x6375745C, 0x6570315F, 0x72657461, 0x6B657468,
+    0x65656470, 0x616C6163, 0x655F696E, 0x74726F31, 0, 0x6375745C, 0x6570315F, 0x706F6472,
+    0x6163655F, 0x6F75746F, 0x6674696D, 0x65000000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F,
+    0x706F6465, 0x78706C6F, 0x64650000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x6F757472,
+    0x6F320000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x6F757472, 0x6F310000, 0x6375745C,
+    0x6570315F, 0x706F6472, 0x6163655F, 0x73656275, 0x6C626100, 0x6375745C, 0x6570315F, 0x706F6472,
+    0x6163655F, 0x7475736B, 0x656E7261, 0x69646572, 0x73000000, 0x6375745C, 0x4570315F, 0x506F6452,
+    0x6163655F, 0x6D757368, 0x726F6F6D, 0x32000000, 0x6375745C, 0x4570315F, 0x506F6452, 0x6163655F,
+    0x6D757368, 0x726F6F6D, 0x31000000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x6D757368,
+    0x726F6F6D, 0x30000000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x6176616C, 0x616E6368,
+    0x65000000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x696E7472, 0x6F000000, 0x6375745C,
+    0x6570315F, 0x706F6472, 0x6163655F, 0x61727269, 0x76616C34, 0, 0x6375745C, 0x6570315F,
+    0x706F6472, 0x6163655F, 0x61727269, 0x76616C33, 0, 0x6375745C, 0x6570315F, 0x706F6472,
+    0x6163655F, 0x61727269, 0x76616C32, 0, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F,
+    0x61727269, 0x76616C31, 0, 0x6375745C, 0x6570315F, 0x72657363, 0x75657468, 0x65717565,
+    0x656E5F6F, 0x7574726F, 0, 0x6375745C, 0x6570315F, 0x72657363, 0x75657468, 0x65717565,
+    0x656E5F69, 0x6E74726F, 0x34000000, 0x6375745C, 0x6570315F, 0x72657363, 0x75657468, 0x65717565,
+    0x656E5F69, 0x6E74726F, 0x32000000, 0x6375745C, 0x6570315F, 0x72657363, 0x75657468, 0x65717565,
+    0x656E5F69, 0x6E74726F, 0x31000000, 0x6375745C, 0x6570315F, 0x67756E67, 0x616E6369, 0x74795F6F,
+    0x7574726F, 0x32000000, 0x6375745C, 0x6570315F, 0x67756E67, 0x616E6369, 0x74795F6F, 0x7574726F,
+    0x31000000, 0x6375745C, 0x6570315F, 0x696E7661, 0x73696F6E, 0x6F666E61, 0x626F6F5F, 0x67756E67,
+    0x616E615F, 0x6F757472, 0x6F320000, 0x6375745C, 0x6570315F, 0x696E7661, 0x73696F6E, 0x6F666E61,
+    0x626F6F5F, 0x67756E67, 0x616E615F, 0x6F757472, 0x6F310000, 0x6375745C, 0x6570315F, 0x67756E67,
+    0x616E6369, 0x74795F69, 0x6E74726F, 0x32000000, 0x6375745C, 0x6570315F, 0x67756E67, 0x616E6369,
+    0x74795F69, 0x6E74726F, 0x31000000, 0x6375745C, 0x6570315F, 0x6661696C, 0x65646E65, 0x675F6F75,
+    0x74726F00, 0x6375745C, 0x6570315F, 0x6661696C, 0x65646E65, 0x675F696E, 0x74726F33, 0,
+    0x6375745C, 0x6570315F, 0x6661696C, 0x65646E65, 0x675F696E, 0x74726F32, 0x64000000, 0x6375745C,
+    0x6570315F, 0x6661696C, 0x65646E65, 0x675F696E, 0x74726F32, 0x63000000, 0x6375745C, 0x6570315F,
+    0x6661696C, 0x65646E65, 0x675F696E, 0x74726F32, 0x62000000, 0x6375745C, 0x6570315F, 0x6661696C,
+    0x65646E65, 0x675F696E, 0x74726F32, 0x61000000, 0x6375745C, 0x6570315F, 0x6661696C, 0x65646E65,
+    0x675F696E, 0x74726F31, 0, 0x626C6173, 0x74657200,
+};
+
 extern s32 lbl_80409970;
 
 extern s32 lbl_8040A758;
@@ -392,7 +500,7 @@ typedef struct CutSceneCommandList {
     s8 *commands;
 } CutSceneCommandList;
 
-void CUT_Load(CutSceneState *, s32);
+void CUT_Load(worldinfo_s *world, int cut);
 
 typedef struct CutSceneLocator {
     struct numtx_s matrix;
@@ -2201,6 +2309,74 @@ void fn_8011C13C(s32 arg0) {
     (*(s16 *)((s8 *)(lbl_8040A768) + (0xA))) = (s16) ((arg0 << 0x10) / 360);
 }
 
+extern float DEFAULTFRAMETIME asm("lbl_80408E98");
+extern int NuStrLen(char *s);
+extern instNUGCUTSCENE *instNuGCutSceneCreate(NUGCUTSCENE *scene, NUGSCENE *gscene, instNUTRIGGERSYS *trigger_sys,
+    char *name, unsigned int *buffer, int background) asm("fn_8003A878");
+extern NUGSCENE *things_scene asm("lbl_80408F60");
+extern void NuGCutSceneFixUpExtra(NUGCUTSCENE *scene, void *gscene) asm("instNuGCutSceneCreate");
+extern int DEBPAGE_CHARACTER asm("lbl_804098E4");
+extern void NuGCutSceneFixUp(NUGCUTSCENE *scene, void *gscene, NUTRIGGERSYS *trigger_sys, int page);
+extern void ConfigureCutScene(void *scene, int cut, void *inst, char *path, unsigned int *memory, unsigned int *limit);
+extern void NuStrCat(char *dst, char *src);
+extern int NuStrCpy_(char *out, char *in) asm("NuStrCpy");
+extern NUGCUTSCENE *NuGCutSceneLoad(char *name, unsigned int *buffer, unsigned int *end,
+    int streamed) asm("fn_8003A244");
+extern CUTDATA CutData[] asm("lbl_801DF4E0");
+extern int FreePlay asm("lbl_804091F8");
+
+void CUT_Load(worldinfo_s *world, int cut) {
+    char path[256];
+    CUTDATA *data;
+    CUTINFO *info;
+
+    if (FreePlay && !(world->level_data->flags & LEVELFLAG_STATUS) && (CutData[cut].flags & CUTDATA_STOP_GAME)) {
+        return;
+    }
+    if (world->ncutscenes < LEVEL_CUTSCENES) {
+        data = &CutData[cut];
+        info = &world->cutscenes[world->ncutscenes];
+        NuStrCpy_(path, data->file);
+        NuStrCat(path, ".cc2");
+        world->memory_pos = ALIGN64(world->memory_pos);
+        info->file = NuGCutSceneLoad(path, &world->memory_pos, &world->memory_end, 0);
+        if (!info->file) {
+            NuStrCpy_(path, data->file);
+            NuStrCat(path, ".cct");
+            info->file = NuGCutSceneLoad(path, &world->memory_pos, &world->memory_end, 0);
+        }
+        if (info->file) {
+            world->memory_pos = ALIGN16(world->memory_pos);
+            NuStrCpy_(path, data->file);
+            NuStrCat(path, ".txt");
+            ConfigureCutScene(world, cut, info, path, &world->memory_pos, &world->memory_end);
+            info->render_group = data->render_group;
+            NuGCutSceneFixUp(info->file, world->scene, 0,
+                (data->flags & CUTDATA_LEVEL_DEBRIS) ? world->debris_page : DEBPAGE_CHARACTER);
+            NuGCutSceneFixUpExtra(info->file, things_scene);
+            info->instance = instNuGCutSceneCreate(info->file, 0, 0,
+                data->file + ((NuStrLen(data->file) - 16 > 0) ? NuStrLen(data->file) - 16 : 0), &world->memory_pos, 0);
+            if (info->instance) {
+                world->memory_pos = ALIGN16(world->memory_pos);
+                info->info = data;
+                info->fps = data->fps;
+                info->instance->rate = info->fps * DEFAULTFRAMETIME;
+                world->cutscene_ix[cut] = world->ncutscenes;
+            }
+            info->cut = cut;
+            world->ncutscenes++;
+        }
+    }
+}
+
+/* Retail .rodata 0x801AC9B4..0x801ACA24 (stripped/unmatched pool). */
+static const u32 unk_801AC9B4[28] = {
+    0x6E67635F, 0x6F626A2F, 0x2E2E2F63, 0x75742E63, 0, 0x4355545F, 0x46696E64, 0x43686172,
+    0x61637465, 0x72733A20, 0x63616E6E, 0x6F742066, 0x69787570, 0x20637574, 0x7363656E, 0x65206368,
+    0x61726163, 0x74657220, 0x3C25733E, 0, 0, 0x3F800000, 0x42700000, 0x49F42400,
+    0x42C60000, 0x43300000, 0x80000000, 0x40A00000,
+};
+
 void *FindCutChar(void *scene, const char *name, s32 useCharacterTable)
 {
     if (useCharacterTable) {
@@ -2233,106 +2409,6 @@ void *FindCutChar(void *scene, const char *name, s32 useCharacterTable)
     }
     return NULL;
 }
-
-/* Retail .rodata 0x801ABE28..0x801ACA24 (stripped/unmatched pool). */
-static const u32 unk_801ABE28[767] = {
-    0x3DCCCCCD, 0x42480000, 0, 0, 0, 0, 0, 0,
-    0, 0x40490FDB, 0x43340000, 0x40490FDB, 0x43340000, 0x40490FDB, 0x43340000, 0x40490FDB,
-    0x43340000, 0x40490FDB, 0x43340000, 0, 0, 0, 0x2E2E2F6E, 0x75326170,
-    0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0,
-    0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74,
-    0x65642100, 0x6375745C, 0x6570345F, 0x65706973, 0x6F64655F, 0x6F757472, 0x6F000000, 0x6375745C,
-    0x6570345F, 0x65706973, 0x6F64655F, 0x696E7472, 0x6F000000, 0x6375745C, 0x6570335F, 0x65706973,
-    0x6F64655F, 0x6F757472, 0x6F330000, 0x6375745C, 0x6570335F, 0x65706973, 0x6F64655F, 0x6F757472,
-    0x6F320000, 0x6375745C, 0x6570335F, 0x65706973, 0x6F64655F, 0x6F757472, 0x6F310000, 0x6375745C,
-    0x6570335F, 0x64617274, 0x68766164, 0x65725F6F, 0x7574726F, 0x32000000, 0x6375745C, 0x6570335F,
-    0x64617274, 0x68766164, 0x65725F6F, 0x7574726F, 0x31000000, 0x6375745C, 0x6570335F, 0x64617274,
-    0x68766164, 0x65725F66, 0x69676874, 0x32000000, 0x6375745C, 0x6570335F, 0x64617274, 0x68766164,
-    0x65725F66, 0x69676874, 0x31000000, 0x6375745C, 0x6570335F, 0x64617274, 0x68766164, 0x65725F69,
-    0x6E74726F, 0x32000000, 0x6375745C, 0x6570335F, 0x64617274, 0x68766164, 0x65725F69, 0x6E74726F,
-    0x31000000, 0x6375745C, 0x6570335F, 0x7275696E, 0x6F667468, 0x656A6564, 0x695F6F75, 0x74726F00,
-    0x6375745C, 0x6570335F, 0x7275696E, 0x6F667468, 0x656A6564, 0x695F696E, 0x74726F32, 0,
-    0x6375745C, 0x6570335F, 0x7275696E, 0x6F667468, 0x656A6564, 0x695F696E, 0x74726F31, 0,
-    0x6375745C, 0x6570335F, 0x6B617368, 0x7979796B, 0x5F6F7574, 0x726F0000, 0x6375745C, 0x6570335F,
-    0x6B617368, 0x7979796B, 0x5F6F7264, 0x65723636, 0, 0x6375745C, 0x6570335F, 0x6B617368,
-    0x7979796B, 0x5F696E74, 0x726F3200, 0x6375745C, 0x6570335F, 0x6B617368, 0x7979796B, 0x5F696E74,
-    0x726F3100, 0x6375745C, 0x6570335F, 0x67656E65, 0x72616C67, 0x72696576, 0x6F75735F, 0x6F757472,
-    0x6F000000, 0x6375745C, 0x6570335F, 0x67656E65, 0x72616C67, 0x72696576, 0x6F75735F, 0x696E7472,
-    0x6F320000, 0x6375745C, 0x6570335F, 0x67656E65, 0x72616C67, 0x72696576, 0x6F75735F, 0x696E7472,
-    0x6F310000, 0x6375745C, 0x6570335F, 0x63727569, 0x7365725F, 0x6F757472, 0x6F320000, 0x6375745C,
-    0x6570335F, 0x63727569, 0x7365725F, 0x6F757472, 0x6F310000, 0x6375745C, 0x6570335F, 0x63727569,
-    0x7365725F, 0x6D656574, 0x67726965, 0x766F7573, 0, 0x6375745C, 0x6570335F, 0x63727569,
-    0x7365725F, 0x64656665, 0x6174646F, 0x6F6B7500, 0x6375745C, 0x6570335F, 0x63727569, 0x7365725F,
-    0x656E7465, 0x72646F6F, 0x6B750000, 0x6375745C, 0x6570335F, 0x63727569, 0x7365725F, 0x696E7472,
-    0x6F000000, 0x6375745C, 0x6570335F, 0x62617474, 0x6C656F76, 0x6572636F, 0x72757363, 0x616E745F,
-    0x6F757472, 0x6F000000, 0x6375745C, 0x6570335F, 0x646F6766, 0x69676874, 0x5F646965, 0,
-    0x6375745C, 0x6570335F, 0x62617474, 0x6C656F76, 0x6572636F, 0x72757363, 0x616E745F, 0x696E7472,
-    0x6F000000, 0x6375745C, 0x6570325F, 0x65706973, 0x6F64655F, 0x6F757472, 0x6F320000, 0x6375745C,
-    0x6570325F, 0x65706973, 0x6F64655F, 0x6F757472, 0x6F310000, 0x6375745C, 0x6570325F, 0x636F756E,
-    0x74646F6F, 0x6B755F6F, 0x7574726F, 0, 0x6375745C, 0x6570325F, 0x636F756E, 0x74646F6F,
-    0x6B755F6D, 0x61737465, 0x72796F64, 0x61617272, 0x69766573, 0, 0x6375745C, 0x6570325F,
-    0x636F756E, 0x74646F6F, 0x6B755F64, 0x6F6F6B75, 0x66696768, 0x74000000, 0x6375745C, 0x6570325F,
-    0x636F756E, 0x74646F6F, 0x6B755F69, 0x6E74726F, 0, 0x6375745C, 0x6570325F, 0x67756E73,
-    0x68697063, 0x6176616C, 0x72795F6F, 0x7574726F, 0, 0x6375745C, 0x6570325F, 0x67756E73,
-    0x68697063, 0x6176616C, 0x72795F65, 0x78706C6F, 0x64650000, 0x6375745C, 0x6570325F, 0x67756E73,
-    0x68697063, 0x6176616C, 0x72795F6D, 0x696E6964, 0x65617468, 0x73746172, 0, 0x6375745C,
-    0x6570325F, 0x67756E73, 0x68697063, 0x6176616C, 0x72795F69, 0x6E74726F, 0, 0x6375745C,
-    0x6570325F, 0x6A656469, 0x62617474, 0x6C655F6F, 0x7574726F, 0, 0x6375745C, 0x6570325F,
-    0x6A656469, 0x62617474, 0x6C655F6D, 0x69647472, 0x6F000000, 0x6375745C, 0x6570325F, 0x6A656469,
-    0x62617474, 0x6C655F69, 0x6E74726F, 0, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163,
-    0x746F7279, 0x5F6F7574, 0x726F0000, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163, 0x746F7279,
-    0x5F636F6E, 0x7665796F, 0x72000000, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163, 0x746F7279,
-    0x5F696E74, 0x726F3300, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163, 0x746F7279, 0x5F696E74,
-    0x726F3200, 0x6375745C, 0x6570325F, 0x64726F69, 0x64666163, 0x746F7279, 0x5F696E74, 0x726F3100,
-    0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F6F, 0x7574726F, 0x32000000, 0x6375745C, 0x6570325F,
-    0x6B616D69, 0x6E6F5F6F, 0x7574726F, 0x31000000, 0x6375745C, 0x6570325F, 0x6A616E67, 0x6F5F696E,
-    0x74726F00, 0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F6A, 0x616E676F, 0x6D696E65, 0x73000000,
-    0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F64, 0x6973636F, 0x7665726A, 0x616E676F, 0,
-    0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F63, 0x6C6F6E65, 0x61726D79, 0, 0x6375745C,
-    0x6570325F, 0x64697363, 0x6F766572, 0x796F6E6B, 0x616D696E, 0x6F5F7461, 0x756E7765, 0,
-    0x6375745C, 0x6570325F, 0x6B616D69, 0x6E6F5F69, 0x6E74726F, 0x32000000, 0x6375745C, 0x6570325F,
-    0x6B616D69, 0x6E6F5F69, 0x6E74726F, 0x31000000, 0x6375745C, 0x6570315F, 0x65706973, 0x6F646563,
-    0x6F6D706C, 0x6574655F, 0x63656C65, 0x62726174, 0x696F6E73, 0, 0x6375745C, 0x6570315F,
-    0x64617274, 0x686D6175, 0x6C5F6F75, 0x74726F00, 0x6375745C, 0x6570315F, 0x64617274, 0x686D6175,
-    0x6C5F696E, 0x74726F00, 0x6375745C, 0x6570315F, 0x72657461, 0x6B657468, 0x65656470, 0x616C6163,
-    0x655F6F75, 0x74726F00, 0x6375745C, 0x6570315F, 0x72657461, 0x6B657468, 0x65656470, 0x616C6163,
-    0x655F696E, 0x74726F33, 0, 0x6375745C, 0x6570315F, 0x72657461, 0x6B657468, 0x65656470,
-    0x616C6163, 0x655F696E, 0x74726F32, 0, 0x6375745C, 0x6570315F, 0x72657461, 0x6B657468,
-    0x65656470, 0x616C6163, 0x655F696E, 0x74726F31, 0, 0x6375745C, 0x6570315F, 0x706F6472,
-    0x6163655F, 0x6F75746F, 0x6674696D, 0x65000000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F,
-    0x706F6465, 0x78706C6F, 0x64650000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x6F757472,
-    0x6F320000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x6F757472, 0x6F310000, 0x6375745C,
-    0x6570315F, 0x706F6472, 0x6163655F, 0x73656275, 0x6C626100, 0x6375745C, 0x6570315F, 0x706F6472,
-    0x6163655F, 0x7475736B, 0x656E7261, 0x69646572, 0x73000000, 0x6375745C, 0x4570315F, 0x506F6452,
-    0x6163655F, 0x6D757368, 0x726F6F6D, 0x32000000, 0x6375745C, 0x4570315F, 0x506F6452, 0x6163655F,
-    0x6D757368, 0x726F6F6D, 0x31000000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x6D757368,
-    0x726F6F6D, 0x30000000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x6176616C, 0x616E6368,
-    0x65000000, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F, 0x696E7472, 0x6F000000, 0x6375745C,
-    0x6570315F, 0x706F6472, 0x6163655F, 0x61727269, 0x76616C34, 0, 0x6375745C, 0x6570315F,
-    0x706F6472, 0x6163655F, 0x61727269, 0x76616C33, 0, 0x6375745C, 0x6570315F, 0x706F6472,
-    0x6163655F, 0x61727269, 0x76616C32, 0, 0x6375745C, 0x6570315F, 0x706F6472, 0x6163655F,
-    0x61727269, 0x76616C31, 0, 0x6375745C, 0x6570315F, 0x72657363, 0x75657468, 0x65717565,
-    0x656E5F6F, 0x7574726F, 0, 0x6375745C, 0x6570315F, 0x72657363, 0x75657468, 0x65717565,
-    0x656E5F69, 0x6E74726F, 0x34000000, 0x6375745C, 0x6570315F, 0x72657363, 0x75657468, 0x65717565,
-    0x656E5F69, 0x6E74726F, 0x32000000, 0x6375745C, 0x6570315F, 0x72657363, 0x75657468, 0x65717565,
-    0x656E5F69, 0x6E74726F, 0x31000000, 0x6375745C, 0x6570315F, 0x67756E67, 0x616E6369, 0x74795F6F,
-    0x7574726F, 0x32000000, 0x6375745C, 0x6570315F, 0x67756E67, 0x616E6369, 0x74795F6F, 0x7574726F,
-    0x31000000, 0x6375745C, 0x6570315F, 0x696E7661, 0x73696F6E, 0x6F666E61, 0x626F6F5F, 0x67756E67,
-    0x616E615F, 0x6F757472, 0x6F320000, 0x6375745C, 0x6570315F, 0x696E7661, 0x73696F6E, 0x6F666E61,
-    0x626F6F5F, 0x67756E67, 0x616E615F, 0x6F757472, 0x6F310000, 0x6375745C, 0x6570315F, 0x67756E67,
-    0x616E6369, 0x74795F69, 0x6E74726F, 0x32000000, 0x6375745C, 0x6570315F, 0x67756E67, 0x616E6369,
-    0x74795F69, 0x6E74726F, 0x31000000, 0x6375745C, 0x6570315F, 0x6661696C, 0x65646E65, 0x675F6F75,
-    0x74726F00, 0x6375745C, 0x6570315F, 0x6661696C, 0x65646E65, 0x675F696E, 0x74726F33, 0,
-    0x6375745C, 0x6570315F, 0x6661696C, 0x65646E65, 0x675F696E, 0x74726F32, 0x64000000, 0x6375745C,
-    0x6570315F, 0x6661696C, 0x65646E65, 0x675F696E, 0x74726F32, 0x63000000, 0x6375745C, 0x6570315F,
-    0x6661696C, 0x65646E65, 0x675F696E, 0x74726F32, 0x62000000, 0x6375745C, 0x6570315F, 0x6661696C,
-    0x65646E65, 0x675F696E, 0x74726F32, 0x61000000, 0x6375745C, 0x6570315F, 0x6661696C, 0x65646E65,
-    0x675F696E, 0x74726F31, 0, 0x626C6173, 0x74657200, 0x2E636332, 0, 0x2E636374,
-    0, 0x2E747874, 0, 0x6E67635F, 0x6F626A2F, 0x2E2E2F63, 0x75742E63, 0,
-    0x4355545F, 0x46696E64, 0x43686172, 0x61637465, 0x72733A20, 0x63616E6E, 0x6F742066, 0x69787570,
-    0x20637574, 0x7363656E, 0x65206368, 0x61726163, 0x74657220, 0x3C25733E, 0, 0,
-    0x3F800000, 0x42700000, 0x49F42400, 0x42C60000, 0x43300000, 0x80000000, 0x40A00000,
-};
 
 void CUT_RigidPostRender(void *arg0, void *arg1, struct numtx_s *arg2)
 {
@@ -2466,6 +2542,365 @@ void SetStopCutFlags(u8 *scene)
     }
 }
 
+extern int BurnoutSnap asm("lbl_8040B0AC");
+extern CUTINFO *CutStopInfo asm("lbl_8040AFB0");
+extern instNUGCUTSCENE *ForceCutInstEnd asm("lbl_8040A774");
+extern int CUTFOGSETTINGS asm("lbl_8040B270");
+extern int CUTNOFOG asm("lbl_8040B26C");
+extern int CUTLOCKFOG asm("lbl_8040B268");
+extern int PlaySfx(char *name, NUVEC *position) asm("fn_8006DCD4");
+extern int nextgrab_resetcutborders asm("lbl_80408ECC");
+extern float FadeSpeed asm("lbl_80408F04");
+extern int grab_screen_image asm("lbl_80408F2C");
+extern int NextFadeUp_Wipe asm("lbl_80408F14");
+extern float Fade asm("lbl_80408F00");
+extern void GoThroughDoor(DOOR_s *door, int grab);
+extern worldinfo_s *WORLD asm("lbl_80409410");
+extern DOOR_s *FindDoor(worldinfo_s *world, char *name);
+extern int GameMode asm("lbl_8040AFF4");
+extern int new_mode asm("lbl_8040913C");
+extern int newcutscene asm("lbl_80409940");
+extern int newlevel_resumecutaudio asm("lbl_8040995C");
+extern void NuSoundUpdate(void) asm("fn_80044D4C");
+extern void PauseGameCut(void);
+extern int cut_waiting_for_new_level asm("lbl_80409944");
+extern volatile int waiting_for_level asm("lbl_8040AF64");
+extern int NextFadeUp_Snap asm("lbl_80408F18");
+extern int new_level asm("lbl_804093B0");
+extern void CompleteLevel(void);
+extern int finishloop_pause asm("lbl_80408ED0");
+extern LEVELDATA LData[LEVEL_COUNT] asm("lbl_801D68E0");
+extern unsigned char LevFlag[] asm("lbl_8040B060");
+extern unsigned int texanimbits asm("lbl_80408EFC");
+extern void FindPlayerAndSetWeapon(int kind, int out);
+extern int instNuGCutSceneIsFinished(instNUGCUTSCENE *inst);
+extern int CUTSKIPLOCK asm("lbl_8040B238");
+extern void instNuGCutSceneEnd(instNUGCUTSCENE *inst) asm("NuAnimDataFixPtrs");
+extern GameObject_s *Player[MAX_PLAYERS] asm("gPlayer1Pointer");
+extern NUVEC StampPos[] asm("lbl_801DF4BC");
+extern int PlaySfxById(int sfx, NUVEC *position) asm("fn_8006DE5C");
+extern int GetSfxId(char *name) asm("PauseMenu_HandleEntry1");
+extern float STAMPSFXTIME2 asm("lbl_80409964");
+extern float STAMPSFXTIME1 asm("lbl_80409960");
+extern int FactoryBConveyor asm("lbl_8040B18C");
+extern float FactoryBConveyorStopFrameStoppedAt asm("lbl_8040B198");
+extern float FactoryBConveyorStopFrame asm("lbl_804092BC");
+extern void NuGCutSceneSysUpdate(int paused, int quit, float time);
+extern int ACTIVECUTCOUNT asm("lbl_80409938");
+extern GameCamera GameCam asm("MenuHeader");
+extern void NewGameCameraShake(GameCamera *camera, float amount, float time, float speed);
+extern int qrand(void);
+extern void NewRumbleAllPlayers(float amount, float buzz);
+extern float PodAvalanchePeakDist asm("lbl_8040994C");
+extern NUVEC PodAvalanchePeakPos asm("lbl_801DF474");
+extern float NuVecDist_(NUVEC *a, NUVEC *b, NUVEC *delta) asm("NuVecDist");
+extern float PodAvalanchePeakFrame asm("lbl_80409948");
+extern float NuFabs(float x) asm("fn_8000ED40");
+extern void instNuGCutScenePause_(instNUGCUTSCENE *inst, int on) asm("instNuGCutScenePause");
+extern int cutaudiopaused asm("lbl_8040A770");
+extern int CutSceneWaiting asm("lbl_8040AFB4");
+extern float FRAMETIME asm("lbl_80408E9C");
+extern int PlayingCutMusic(void) asm("fn_8006CECC");
+extern int NOMUSIC asm("lbl_804086EC");
+extern int NOSOUND asm("lbl_804086E8");
+extern void DebrisSetRenderGroup(int group) asm("fn_8006497C");
+extern int CUTCAMONLY asm("lbl_8040B09C");
+extern int CutFrame asm("lbl_8040A76C");
+extern void SetStopCutFlags_(CUTINFO *info) asm("SetStopCutFlags");
+extern int CUTCAM asm("lbl_8040AF9C");
+extern int old_CUTCAM asm("lbl_8040B260");
+extern int CUTTRANSLATE asm("lbl_8040B264");
+extern int CUTFADEMUSIC asm("lbl_8040B274");
+extern int CUTDRAWWORLD asm("lbl_8040AFEC");
+extern int CUTSTOPDRAW asm("lbl_8040AFE0");
+extern int CUTSTOPGAME asm("lbl_8040AFAC");
+extern int GAMEDEMO asm("lbl_80408FE0");
+
+static inline int CutSkippable_(CUTINFO *info) {
+    if (Fade != FADE_NONE) {
+        return 0;
+    }
+    if (!info) {
+        return 0;
+    }
+    if (CutStopInfo == info && CutSceneWaiting && cutaudiopaused) {
+        return 0;
+    }
+    if (GAMEDEMO) {
+        return 0;
+    }
+    if (CUTSKIPLOCK) {
+        return 0;
+    }
+    return 0;
+}
+
+void UpdateCutScenes(int paused) {
+    CUTINFO *old = CutStopInfo;
+    instNUGCUTSCENE *conveyor = 0;
+    instNUGCUTSCENE *inst = 0;
+    CUTINFO *info;
+    float start = 0.0f;
+    int stamp = 0;
+    float shake;
+    float distance;
+    void *door;
+    int i;
+    int j;
+    int id;
+    int n;
+    LEVELDATA *level;
+
+    ForceCutInstEnd = 0;
+    CUTSTOPGAME = 0;
+    CUTCAMONLY = 0;
+    CutStopInfo = 0;
+    CUTSTOPDRAW = 0;
+    CUTDRAWWORLD = 0;
+    CUTFADEMUSIC = 0;
+    CUTTRANSLATE = 0;
+    old_CUTCAM = CUTCAM;
+    CUTCAM = 0;
+    CUTLOCKFOG = 0;
+    CUTNOFOG = 0;
+    CUTFOGSETTINGS = -1;
+    CUTSKIPLOCK = 0;
+
+    info = WORLD->cutscenes;
+    for (i = 0; i < LEVEL_CUTSCENES; i++, info++) {
+        if (info->instance && (info->instance->flags & INSTNUGCUT_PLAYING)) {
+            if (info->info->flags & CUTDATA_STOP_GAME) {
+                SetStopCutFlags_(info);
+                CutFrame++;
+                goto found;
+            }
+            if (info->info->flags & CUTDATA_CAM_ONLY) {
+                CUTCAMONLY = 1;
+            }
+        }
+    }
+    i = -1;
+    DebrisSetRenderGroup(1);
+found:
+    ACTIVECUTCOUNT = 0;
+
+    info = WORLD->cutscenes;
+    for (j = 0; j < LEVEL_CUTSCENES; j++, info++) {
+        if (info->instance && (info->instance->flags & INSTNUGCUT_PLAYING)) {
+            info->last_frame = info->instance->current_frame;
+            if (i != -1 && j != i) {
+                info->instance->rate = 0.0f;
+                instNuGCutScenePause_(WORLD->cutscenes[j].instance, 1);
+            } else {
+                if (!NOSOUND && !NOMUSIC && j == i && info->info->music != -1 && info->instance->rate == 0.0f
+                    && cutaudiopaused && !PlayingCutMusic()) {
+                    info->instance->rate = 0.0f;
+                    CutSceneWaiting = 1;
+                } else {
+                    info->instance->rate = info->fps * FRAMETIME;
+                    if (j == i && CutSceneWaiting) {
+                        CutSceneWaiting = 0;
+                        cutaudiopaused = 0;
+                    }
+                }
+                instNuGCutScenePause_(WORLD->cutscenes[j].instance, 0);
+
+                switch (WORLD->cutscenes[j].cut) {
+                case CUT_EP1_DARTHMAUL_OUTRO:
+                    if (!(texanimbits & TEXANIM_SIGNAL(1)) && info->instance->current_frame >= 1082.0f) {
+                        texanimbits |= TEXANIM_SIGNAL(1);
+                    }
+                    break;
+                case CUT_EP2_DROIDFACTORY_CONVEYOR:
+                    stamp = 1;
+                    inst = info->instance;
+                    start = inst->current_frame;
+                    switch (FactoryBConveyor) {
+                    case CONVEYOR_STOPS:
+                        if (inst->current_frame < FactoryBConveyorStopFrame) {
+                            conveyor = inst;
+                        }
+                        break;
+                    case CONVEYOR_STOPPED:
+                        inst->current_frame = FactoryBConveyorStopFrameStoppedAt;
+                        info->instance->rate = 0.0f;
+                        break;
+                    }
+                    break;
+                case CUT_EP3_KASHYYYK_ORDER66:
+                    if (!(texanimbits & TEXANIM_SIGNAL(2)) && info->instance->current_frame >= 68.0f) {
+                        texanimbits |= TEXANIM_SIGNAL(2);
+                    }
+                    break;
+                case CUT_EP3_RUINOFTHEJEDI_OUTRO:
+                    if (!(texanimbits & TEXANIM_SIGNAL(3)) && info->instance->current_frame >= 149.0f) {
+                        texanimbits |= TEXANIM_SIGNAL(3);
+                    }
+                    if (!(texanimbits & TEXANIM_SIGNAL(4)) && info->instance->current_frame >= 338.0f) {
+                        texanimbits |= TEXANIM_SIGNAL(4);
+                    }
+                    break;
+                case CUT_EP1_PODRACE_AVALANCHE:
+                    shake = PodAvalanchePeakFrame - info->instance->current_frame;
+                    if (shake < -(PodAvalanchePeakFrame - 1.0f)) {
+                        shake = -(PodAvalanchePeakFrame - 1.0f);
+                    }
+                    shake = 1.0f - NuFabs(shake) / (PodAvalanchePeakFrame - 1.0f);
+                    distance = NuVecDist_(&GameCam.pos, &PodAvalanchePeakPos, 0);
+                    if (distance < PodAvalanchePeakDist) {
+                        shake *= 1.0f - distance / PodAvalanchePeakDist;
+                    }
+                    NewRumbleAllPlayers((qrand() * (1.0f / 65535.0f)) * shake, 0.0f);
+                    NewGameCameraShake(&GameCam, shake + shake, 0.1f, 1.25f);
+                    break;
+                case CUT_EP3_EPISODE_OUTRO1:
+                    if (!(texanimbits & TEXANIM_SIGNAL(1)) && info->instance->current_frame >= 398.0f) {
+                        texanimbits |= TEXANIM_SIGNAL(1);
+                    }
+                    break;
+                case CUT_EP2_DROIDFACTORY_INTRO2:
+                    if (!(texanimbits & TEXANIM_SIGNAL(4)) && info->instance->current_frame >= 271.0f) {
+                        texanimbits |= TEXANIM_SIGNAL(4);
+                    }
+                    break;
+                }
+            }
+            ACTIVECUTCOUNT++;
+        }
+    }
+    NuGCutSceneSysUpdate(paused, 0, 1.0f);
+
+    if (conveyor && conveyor->current_frame >= FactoryBConveyorStopFrame) {
+        FactoryBConveyor = CONVEYOR_STOPPED;
+        FactoryBConveyorStopFrameStoppedAt = conveyor->current_frame;
+    }
+    if (stamp && FactoryBConveyor != CONVEYOR_STOPPED) {
+        if (start < STAMPSFXTIME1 && inst->current_frame >= STAMPSFXTIME1) {
+            id = GetSfxId("Fac_StampHydros");
+        } else if (start < STAMPSFXTIME2 && inst->current_frame >= STAMPSFXTIME2) {
+            id = GetSfxId("Fac_StampImpacts");
+        } else {
+            id = -1;
+        }
+        if (id != -1) {
+            for (j = 0; j < 3; j++) {
+                PlaySfxById(id, &StampPos[j]);
+            }
+        }
+    }
+
+    if (i != -1) {
+        info = &WORLD->cutscenes[i];
+        if (Player[0] && Player[0]->api.is_player && (Player[0]->packet->controller->pressed & PAD_TRIANGLE)) {
+            j = 1;
+        } else if (Player[1] && Player[1]->api.is_player && (Player[1]->packet->controller->pressed & PAD_TRIANGLE)) {
+            j = 1;
+        } else {
+            j = 0;
+        }
+        if (j && CutSkippable_(info)) {
+            instNuGCutSceneEnd(info->instance);
+            CUTSKIPLOCK = 1;
+        }
+        if (instNuGCutSceneIsFinished(info->instance)) {
+
+            switch (info->cut) {
+            case CUT_EP1_FAILEDNEG_INTRO3:
+                FindPlayerAndSetWeapon(CHAR_QUIGONJINN, 1);
+                FindPlayerAndSetWeapon(CHAR_OBIWANKENOBI, 1);
+                break;
+            case CUT_EP1_DARTHMAUL_OUTRO:
+                texanimbits &= ~TEXANIM_SIGNAL(1);
+                break;
+            case CUT_EP2_JANGO_INTRO:
+                FindPlayerAndSetWeapon(CHAR_OBIWANKENOBI_JEDIMASTER, 1);
+                break;
+            case CUT_EP3_KASHYYYK_ORDER66:
+                texanimbits &= ~TEXANIM_SIGNAL(2);
+                break;
+            case CUT_EP3_RUINOFTHEJEDI_OUTRO:
+                texanimbits &= ~TEXANIM_SIGNAL(3);
+                texanimbits &= ~TEXANIM_SIGNAL(4);
+                break;
+            case CUT_EP1_PODRACE_TUSKENRAIDERS:
+            case CUT_EP3_CRUISER_INTRO:
+                LevFlag[0] = 1;
+                break;
+            case CUT_EP3_EPISODE_OUTRO1:
+                texanimbits |= TEXANIM_SIGNAL(1);
+                break;
+            case CUT_EP2_DROIDFACTORY_INTRO2:
+                texanimbits |= TEXANIM_SIGNAL(4);
+                break;
+            case CUT_EP2_GUNSHIPCAVALRY_MINIDEATHSTAR:
+                LevFlag[3] = 1;
+                break;
+            }
+
+            j = info->info->next_level;
+            if (j != -1) {
+                level = &LData[j];
+                if (level->area == AREA_MAP) {
+                    if (WORLD->area_data && (WORLD->area_data->flags & AREAFLAG_ENDING)) {
+                        grab_screen_image = 1;
+                        new_level = LEVEL_CREDITS;
+                        NextFadeUp_Wipe = 1;
+                        finishloop_pause = 1;
+                    } else {
+                        CompleteLevel();
+                    }
+                } else {
+                    new_level = j;
+                }
+                grab_screen_image = 1;
+                if (info->info->flags & CUTDATA_SNAP_OUT) {
+                    NextFadeUp_Snap = 1;
+                }
+                if (waiting_for_level != -1) {
+                    cut_waiting_for_new_level = 1;
+                    PauseGameCut();
+                    NuSoundUpdate();
+                    newlevel_resumecutaudio = 1;
+                }
+            } else {
+                n = info->info->next_cut;
+                if (n != -1) {
+                    if (n >= 0 && n < NCUTS && WORLD->cutscene_ix[n] != -1) {
+                        newcutscene = n;
+                    }
+                }
+                if (info->info->flags & CUTDATA_NEW_MODE) {
+                    grab_screen_image = 1;
+                    new_mode = GameMode;
+                } else if (info->info->door[0]) {
+                    door = FindDoor(WORLD, info->info->door);
+                    if (door) {
+                        GoThroughDoor(door, 1);
+                    }
+                } else if (info->info->flags & CUTDATA_WIPE_OUT) {
+                    Fade = 1.0f;
+                    NextFadeUp_Wipe = 1;
+                    grab_screen_image = 2;
+                    FadeSpeed = -1.0f;
+                    nextgrab_resetcutborders = 1;
+                    PlaySfx("WipeScreen", 0);
+                }
+            }
+            CUTLOCKFOG = 0;
+            CUTNOFOG = 0;
+            CUTFOGSETTINGS = -1;
+            ForceCutInstEnd = info->instance;
+            info->instance->flags |= INSTNUGCUT_PLAYING;
+        }
+    }
+    if (old && !CutStopInfo) {
+        BurnoutSnap = 1;
+    }
+}
+
+/* Retail .rodata 0x801ACAAC..0x801ACAB4 (stripped/unmatched pool). */
+static const u32 unk_801ACAAC[2] __attribute__((section(".rodata"))) = { 0x3F800000, 0 };
+
 void UpdateCutBorders(void) {
     f32 temp_f0;
     f32 temp_f0_2;
@@ -2490,14 +2925,6 @@ void UpdateCutBorders(void) {
         }
     }
 }
-
-/* Retail .rodata 0x801ACA40..0x801ACAB4 (stripped/unmatched pool). */
-static const u32 unk_801ACA40[29] = {
-    0x4661635F, 0x5374616D, 0x70487964, 0x726F7300, 0x4661635F, 0x5374616D, 0x70496D70, 0x61637473,
-    0, 0x57697065, 0x53637265, 0x656E0000, 0, 0x44874000, 0x42880000, 0x43150000,
-    0x43A90000, 0x3F800000, 0x43300000, 0x80000000, 0x37800080, 0x3DCCCCCD, 0x3FA00000, 0x43C70000,
-    0x43878000, 0xBDCCCCCD, 0xBF800000, 0x3F800000, 0,
-};
 
 void NuGCutSceneSysRender(s32);
 void fn_8002933C(void *);
@@ -2701,6 +3128,12 @@ s32 StartCutScene(s32 arg0)
     return result;
 }
 
+/* Retail .rodata 0x801ACAD4..0x801ACAF8 (stripped/unmatched pool). */
+static const u32 unk_801ACAD4[9] = {
+    0x42474C6F, 0x61645374, 0x7265616D, 0x43757453, 0x63656E65, 0x20536572, 0x76696365, 0x64206174,
+    0x20256400,
+};
+
 void InitCutSceneSystem(void) {
     NuGCutSceneSysInit(lbl_801E0CE0);
     fn_8003F178(fn_8011C4B8);
@@ -2734,12 +3167,6 @@ void LoadCutScenes(CutSceneState *scene)
         }
     }
 }
-
-/* Retail .rodata 0x801ACAD4..0x801ACAF8 (stripped/unmatched pool). */
-static const u32 unk_801ACAD4[9] = {
-    0x42474C6F, 0x61645374, 0x7265616D, 0x43757453, 0x63656E65, 0x20536572, 0x76696365, 0x64206174,
-    0x20256400,
-};
 
 void EndCutScene(void) {
     if (lbl_8040A774 != NULL) {
@@ -2961,6 +3388,10 @@ void CUT_ResetCharacters(void *arg0)
     }
 }
 
+/* Retail .rodata 0x801ACB14..0x801ACB18: the low word of the trailing zero
+ * double. Four bytes or fewer would land in .sdata2. */
+static const u32 unk_801ACB14[1] __attribute__((section(".rodata"))) = { 0 };
+
 void CUT_EvalCharacter(void *arg0, s32 arg1, void **arg2, void *arg3)
 {
     struct numtx_s mtx;
@@ -2997,7 +3428,3 @@ void bgLoadStreamCutScene(void) {
         instNuGCutSceneServiceLoad();
     }
 }
-
-/* Retail .rodata 0x801ACB14..0x801ACB18: the low word of the trailing zero
- * double. Four bytes or fewer would land in .sdata2. */
-static const u32 unk_801ACB14[1] __attribute__((section(".rodata"))) = { 0 };

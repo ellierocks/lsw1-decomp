@@ -1,6 +1,13 @@
 #include "game/pickups.h"
 #include "numath/VuMath.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/world.h"
+#include "lsw/game.h"
+#include "lsw/gameflags.h"
+#include "lsw/gameids.h"
+#include "lsw/nudlisttypes.h"
+
 extern s32 lbl_804093C8;
 extern f32 lbl_80409A08;
 
@@ -303,7 +310,6 @@ void InitPickups(struct NUPICKUPPOOL_s* pool)
     }
 }
 
-
 s32 fn_8013C6EC(struct NUPICKUPVISUAL_s* visual)
 {
     struct PickupMtx mtx;
@@ -354,41 +360,43 @@ void PartImpact_Coin(void *arg0) {
     }
 }
 
+#define RANDOM_BELOW_(count) (qrand_() / (0xFFFF / (count) + 1))
 
+extern PICKUPTYPE pickuptable[] asm("lbl_801E15E8");
+extern void AddCoinEffects(pickup_s *pickup, GameObject_s *obj, int value) asm("fn_8013DF98");
+extern GameObject_s *Player[MAX_PLAYERS] asm("gPlayer1Pointer");
+extern int qrand_(void) asm("qrand");
 
+void PartStolen_Coin(PART_s *part) {
+    pickup_s pickup;
+    int human[2];
+    GameObject_s *obj;
 
-void PartStolen_Coin(struct PickupDropActor *actor)
-{
-    if (actor->flags128 & 0x400000) {
-        struct PickupFlagPlayer *target;
-        s32 a = pickup_player_ready(gFlagPlayers[0]);
-        s32 b = pickup_player_ready((struct PickupFlagPlayer *)gPlayerPointers[0]);
-        if (a && b) {
-            struct PickupFlagPlayer **arr = gFlagPlayers;
-            s32 r = qrand();
-            if (r < 0)
-                r += 0x7FFF;
-            target = arr[r >> 15];
-        } else if (a) {
-            target = gFlagPlayers[0];
-        } else if (b) {
-            target = (struct PickupFlagPlayer *)gPlayerPointers[0];
+    if (part->state.bits.seen) {
+        human[0] = Player[0] && Player[0]->api.is_player;
+        human[1] = Player[1] && Player[1]->api.is_player;
+        if (human[0] && human[1]) {
+            obj = Player[RANDOM_BELOW_(2)];
+        } else if (human[0]) {
+            obj = Player[0];
+        } else if (human[1]) {
+            obj = Player[1];
         } else {
-            target = NULL;
+            obj = 0;
         }
-        if (target != NULL) {
-            struct NUPICKUP_s p;
-            s16 k = actor->kind122;
-            if (k == 0xDC) p.kind3E = 0; else if (k == 0xE0) p.kind3E = 1; else p.kind3E = 2;
-            *(struct PickupVec3 *)&p = *(struct PickupVec3 *)actor->pos;
-            fn_8013DF98(&p, target, lbl_801E15E8[p.kind3E].award);
+        if (obj) {
+            if (part->i_obj == OBJ_SILVER_COIN1) {
+                pickup.type = PICKUP_SILVER_COIN;
+            } else if (part->i_obj == OBJ_GOLD_COIN1) {
+                pickup.type = PICKUP_GOLD_COIN;
+            } else {
+                pickup.type = PICKUP_BLUE_COIN;
+            }
+            pickup.pos = *(NUVEC *)&part->mtx._30;
+            AddCoinEffects(&pickup, obj, pickuptable[pickup.type].value);
         }
     }
 }
-
-
-
-
 
 void PartStop_Coin(struct PickupStopActor *actor) {
     struct NUPICKUPPOOL_s *pool = COIN_POOL;
@@ -432,6 +440,11 @@ void PartStop_Coin(struct PickupStopActor *actor) {
         actor->flags128 &= 0x7FFFFFFF;
     }
 }
+
+/* Pool of asm-only fn_8013CBAC (retail .rodata 0x801AECB4..0x801AECCC). */
+static const char unk_801AECB4[] = "CoinsLand";
+
+static const u32 unk_801AECC0[3] = { 0x3F800000, 0xC0C00000, 0x3DCCCCCD };
 
 struct NUPICKUP_s *fn_8013E190(struct PickupFindActor *actor, s32 entries, s32 n, s32 rooms, f32 radius)
 {
@@ -493,7 +506,7 @@ void SetupPickupList(struct NUPICKUP_s *base, s32 count, s32 offsets)
     }
 }
 
-extern void* memset();
+extern void *memset();
 
 void SetupTypePointers(struct NUPICKUPPOOL_s* pool)
 {
@@ -526,11 +539,7 @@ void SetupTypePointers(struct NUPICKUPPOOL_s* pool)
     }
 }
 
-extern void *memset(void *, s32, u32);
-
-/* Pool of asm-only fn_8013CBAC (retail .rodata 0x801AECB4..0x801AECCC). */
-static const char unk_801AECB4[] = "CoinsLand";
-static const u32 unk_801AECC0[3] = { 0x3F800000, 0xC0C00000, 0x3DCCCCCD };
+extern void *memset();
 
 #define PICKUP_LOAD_RECORD                                                     \
     ((struct PickupLoadRecord *)(offset + (s32)pool->data))
@@ -615,92 +624,73 @@ s32 fn_8013D550(struct NUPICKUPPOOL_s *arg0) {
 
 #undef PICKUP_LOAD_RECORD
 
-/* ResetPickupShadows reads its constants through these labels; the definitions give
- * them their retail bytes and position (retail .rodata 0x801AECD4..0x801AECE4). */
-extern f32 lbl_801AECD4[];
-extern f32 lbl_801AECD8[];
-extern f32 lbl_801AECDC[];
-extern f32 lbl_801AECE0[];
-static const f32 pickup_min_dist[1] __asm__("lbl_801AECD4") __attribute__((section(".rodata"))) = { 9999.9f };
-static const f32 pickup_default_y[1] __asm__("lbl_801AECD8") __attribute__((section(".rodata"))) = { 0.0f };
-static const f32 pickup_probe_y[1] __asm__("lbl_801AECDC") __attribute__((section(".rodata"))) = { 5.0f };
-static const f32 pickup_no_ground[1] __asm__("lbl_801AECE0") __attribute__((section(".rodata"))) = { 2.0e+06f };
+extern unsigned short temp_zrot asm("lbl_8040B05E");
+extern unsigned short temp_xrot asm("lbl_8040B05C");
+extern NUVEC ShadNorm asm("lbl_80348074");
+extern void FindAnglesZX_(NUVEC *vector, unsigned short *xrot, unsigned short *zrot) asm("FindAnglesZX");
+extern float NewShadow(NUVEC *pos, float unused, float max_height, int mask) asm("fn_8005A470");
+extern float NuFabs(float x) asm("fn_8000ED40");
+extern void NuVecSub_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecSub");
 
-void ResetPickupShadows(struct NUPICKUP_s *base, s32 count)
-{
-    struct PickupVec d;
-    s32 below = -1;
-    s32 above = -1;
-    s32 i = 0;
-    s32 j;
-    s32 off;
-    s32 bestBelow;
-    s32 bestAbove;
-    f32 minBelow;
-    f32 minAbove;
-    f32 r;
-    f32 r2;
-    f32 dist;
-    struct NUPICKUP_s *p;
-    struct NUPICKUP_s *q;
-    f32 *pd = lbl_801AECD8;
-    f32 *pmin = lbl_801AECD4;
-    if (base != NULL && i < count) {
-        f32 dflt = *pd;
-        do {
-            s32 *pb = &below;
-            s32 *pa = &above;
-            off = i << 6;
-            p = (struct NUPICKUP_s *)(off + (s32)base);
-            j = 0;
-            bestBelow = -1;
-            bestAbove = -1;
-            r = lbl_801E15E8[p->kind3E].height14;
-            r2 = r * r;
-            minBelow = minAbove = *pmin;
-            if (j < count) {
-                q = base;
-                do {
-                    if (i != j) {
-                        NuVecSub(&d, q, p);
-                        if (d.x * d.x + d.z * d.z < r2) {
-                            if (q->y < p->y && (dist = fn_8000ED40(d.y), dist < minBelow)) {
-                                minBelow = dist;
-                                bestBelow = j;
-                            } else if (q->y > p->y) {
-                                dist = fn_8000ED40(d.y);
-                                if (dist < minAbove) {
-                                    minAbove = dist;
-                                    bestAbove = j;
-                                }
-                            }
-                        }
-                    }
-                    j++;
-                    q++;
-                } while (j < count);
+static inline void PickupOver(int self, NUVEC *pos, int *above_ix, int *below_ix, float radius, pickup_s *list,
+    int count) {
+    NUVEC offset;
+    float below = 9999.9f;
+    float above = 9999.9f;
+    int down = -1;
+    int up = -1;
+    int i;
+    float range;
+    float distance;
+
+    range = radius * radius;
+    for (i = 0; i < count; i++) {
+        if (self != i) {
+            NuVecSub_(&offset, &list[i].pos, pos);
+            if (offset.x * offset.x + offset.z * offset.z < range) {
+                if (list[i].pos.y < pos->y && (distance = NuFabs(offset.y)) < below) {
+                    below = distance;
+                    down = i;
+                } else if (list[i].pos.y > pos->y && (distance = NuFabs(offset.y)) < above) {
+                    above = distance;
+                    up = i;
+                }
             }
-            *pb = bestAbove;
-            *pa = bestBelow;
-            if (above != -1)
-                base[i].link18 = (s32)&base[above];
-            else
-                base[i].link18 = 0;
-            if (below != -1)
-                base[i].link1C = (s32)&base[below];
-            else
-                base[i].link1C = 0;
-            q = &base[i];
-            q->baseY = fn_8005A470(q, -1, lbl_801AECD8[0], lbl_801AECDC[0]);
-            if (q->baseY == lbl_801AECE0[0])
-                q->baseY = dflt;
-            i++;
-            FindAnglesZX(lbl_80348074, 0, 0);
-            q->word32 = lbl_8040B05C;
-            q->word34 = lbl_8040B05E;
-        } while (i < count);
+        }
+    }
+    *above_ix = up;
+    *below_ix = down;
+}
+
+void ResetPickupShadows(pickup_s *list, int count) {
+    int up = -1;
+    int down = -1;
+    int i = 0;
+
+    if (list) {
+        for (i = 0; i < count; i++) {
+            PickupOver(i, &list[i].pos, &up, &down, pickuptable[list[i].type].radius, list, count);
+            if (down != -1) {
+                list[i].below = &list[down];
+            } else {
+                list[i].below = 0;
+            }
+            if (up != -1) {
+                list[i].above = &list[up];
+            } else {
+                list[i].above = 0;
+            }
+            list[i].ground = NewShadow(&list[i].pos, 0.0f, 5.0f, -1);
+            if (list[i].ground == NO_GROUND) {
+                list[i].ground = 0.0f;
+            }
+            FindAnglesZX_(&ShadNorm, 0, 0);
+            list[i].shadow_xrot = temp_xrot;
+            list[i].shadow_zrot = temp_zrot;
+        }
     }
 }
+
 void ResetAllPickupShadows(struct NUPICKUPPOOL_s *pool, s32 update)
 {
     s32 i = 0;
@@ -722,11 +712,96 @@ void ResetAllPickupShadows(struct NUPICKUPPOOL_s *pool, s32 update)
     }
 }
 
-/* Pool of asm-only ResetCoins (retail .rodata 0x801AECE4..0x801AECF0). */
-static const u32 unk_801AECE4[3] = { 0, 0x3F000000, 0x3F800000 };
+extern void ResetAllPickupShadows_(worldinfo_s *world, int links) asm("ResetAllPickupShadows");
+extern worldinfo_s *WORLD asm("lbl_80409410");
+extern int PLAYERCOUNT asm("lbl_80409128");
+extern short NuPortalWhichRoom_(NUGSCENE *scene, NUVEC *pos) asm("NuPortalWhichRoom");
+extern void NuSpecialGetBounds(NUHSPECIAL *handle, NUVEC *min, NUVEC *max);
+extern int NuSpecialExists_(NUHSPECIAL *handle) asm("NuSpecialExists");
+
+static inline void InitPickupProgress(int64 *taken, pickup_s *list, int count) {
+    int i = 0;
+
+    if (list) {
+        for (i = 0; i < count; i++) {
+            if (taken[i / 64] & ((uint64)1 << (i % 64))) {
+                list[i].active = 0;
+            }
+        }
+    }
+}
+
+static inline void InitPickupDefaults(worldinfo_s *world, pickup_s *list, int count) {
+    int i = 0;
+
+    if (world->no_pickups) {
+        return;
+    }
+    for (; i < count; i++) {
+        list[i].active = 1;
+        list[i].angle = qrand_();
+        list[i].on_screen = 0;
+        list[i].room = world->scene ? NuPortalWhichRoom_(world->scene, &list[i]) : -1;
+    }
+}
+
+static inline void SetPickupInfo(worldinfo_s *world, int i) {
+    PICKUPTYPE *kind;
+    NUVEC least;
+    NUVEC most;
+
+    if (world->no_pickups) {
+        return;
+    }
+    kind = &pickuptable[i];
+    if (kind && kind->height == 0.0f && kind->i_obj != -1 && NuSpecialExists_(&world->objects[kind->i_obj].obj)) {
+        NuSpecialGetBounds(&world->objects[kind->i_obj], &least, &most);
+        kind->height = most.y - least.y;
+        kind->radius = most.x;
+    }
+    kind->double_height = kind->height * 2.0f;
+    kind->half_height = kind->height * 0.5f;
+    kind->hit_radius = kind->height * kind->hit_scale;
+    kind->special = (NUHSPECIAL *)&world->objects[kind->i_obj];
+}
+
+void ResetCoins(worldinfo_s *world) {
+    int i;
+    int before;
+
+    if (world->no_pickups) {
+        return;
+    }
+    for (i = 0; i < PICKUP_TYPES; i++) {
+        SetPickupInfo(world, i);
+    }
+    for (i = 0; i < PICKUP_TYPES; i++) {
+        InitPickupDefaults(world, world->pickups_of_kind[i], world->npickups_of_kind[i]);
+    }
+    memset(world->loose_pickups, 0, MAX_LOOSE_PICKUPS * sizeof(pickup_s));
+    for (i = 0; i < PLAYERCOUNT; i++) {
+        if (Player[i]) {
+            Player[i]->packet->coins.scale = 1.0f;
+        }
+    }
+    if (world->progress) {
+
+        for (i = 0, before = 0; i != PICKUP_MINIKIT; i++) {
+            before += world->npickups_of_kind[i];
+        }
+        for (i = 0; i < world->npickups_of_kind[PICKUP_MINIKIT]; i++) {
+            if (world->progress->minikits & (1 << i)) {
+                world->progress->taken_pickups[(i + before) / 64] |= (int64)1 << ((i + before) % 64);
+            }
+        }
+        InitPickupProgress(world->progress->taken_pickups, world->pickups, WORLD->npickups);
+    }
+    ResetAllPickupShadows_(world, 0);
+}
 
 /* fn_8013EF38's assert strings; retail emits them ahead of later pools. */
 static const char pickup_file[] = "ngc_obj/../pickups.c";
+
 static const char pickup_overflow_msg[] = "Buffer overflow - please save at least %i bytes.";
 
 void StoreProgressCoins(struct PickupMaskPool *pool)
@@ -797,7 +872,6 @@ void fn_8013DF98(struct NUPICKUP_s *p, void *arg1, s32 award) {
             result->mode = 5;
     }
 }
-
 
 /* pickup_collect's rumble strength. The inline reads it through the extern
  * declaration (retail hoists its address out of fn_8013E34C's loop); this
@@ -965,73 +1039,84 @@ void PickupHitPoint(void *arg0, struct NUPICKUP_s *p) {
 #undef fn_8000CB50
 #undef fn_8006DD1C
 
-
 /* MiniKitDetector's format string; retail emits it after PickupHitPoint's pool. */
 static const char pickup_hash[] __attribute__((section(".rodata"))) = "#";
 
-void DrawPickups(struct NUPICKUPPOOL_s *pool, struct NUPICKUP_s *first, s32 count)
-{
-    struct NUPICKUP_s *p;
-    struct PickupDrawCtx *mp;
-    struct PickupCollectDef *d;
-    struct PickupVec v;
-    struct PickupDrawCtx ctx;
-    struct PickupVec pos;
-    s32 i = 0;
-    f32 max2 = lbl_80409A08 * lbl_80409A08;
-    f32 dx, dz, dist, f;
-    f32 one, amp;
-    u8 kind;
-    if (pool->state710 != 0 || count == 0)
+extern void NuRndrAddShadow(NUVEC *centre, float radius, int shade, int angle_x, int angle_y,
+    int angle_z) asm("fn_80027C58");
+extern float SHADOWLIFTHACK asm("lbl_8040904C");
+extern int NuSpecialDrawAt_(NUHSPECIAL *handle, NUMTX *m) asm("NuSpecialDrawAt");
+extern void NuMtxTranslate_(NUMTX *m, NUVEC *t) asm("NuMtxTranslate");
+extern void NuMtxSetRotationY(NUMTX *m, int angle) asm("fn_8000DDD0");
+extern void NuMtxRotateY(NUMTX *m, int angle) asm("fn_8000E3C0");
+extern float NuSinApprox_(int angle) asm("NuSinApprox");
+extern void NuMtxSetRotationX(NUMTX *m, int angle) asm("fn_8000DD40");
+extern int editor_active asm("lbl_80408EA8");
+extern GameCamera GameCam asm("MenuHeader");
+extern unsigned char LevPickupFlag[128] asm("lbl_803EAF84");
+extern unsigned char *RoomVisible asm("lbl_80408F94");
+extern float pickupclipdist asm("lbl_80409A08");
+
+void DrawPickups(worldinfo_s *world, pickup_s *list, int count) {
+    NUVEC pos;
+    NUMTX16 mtx;
+    float range = pickupclipdist * pickupclipdist;
+    float distance;
+    NUHSPECIAL *special;
+    float scale;
+    pickup_s *pickup;
+    int i = 0;
+
+    if (world->no_pickups || !count) {
         return;
-    p = first;
-    mp = &ctx;
-    fn_8000DDD0(mp, 0);
-    if (i >= count)
-        return;
-    for (; i < count; i++, p++) {
-        if (lbl_80408EA8 == 0) {
-            if (p->active39 == 0)
+    }
+    pickup = list;
+    NuMtxSetRotationY((NUMTX *)&mtx, 0);
+    for (i = 0; i < count; i++, pickup++) {
+        if (!editor_active) {
+            if (!pickup->active || !RoomVisible[pickup->room] || !(pickup->flags & PICKUPF_VISIBLE)) {
                 continue;
-            if (lbl_80408F94[(s8)p->unk3F] == 0)
+            }
+            if ((pickuptable[pickup->type].flags & PICKUPTYPEF_LEVEL_FLAG) && pickup->level_flag != -1
+                && !LevPickupFlag[pickup->level_flag]) {
                 continue;
-            if (!(p->flags38 & 4))
-                continue;
-            kind = p->kind3E;
-            if ((((struct PickupDrawDef *)lbl_801E15E8)[(s8)kind].flags & 1) && p->kind36 != -1
-                && lbl_803EAF84[p->kind36] == 0)
-                continue;
-            if (NuSpecialExists(*(void **)((u8 *)lbl_801E15E8 + 0x24 + (s8)kind * 0x34)) == 0)
+            }
+            special = pickuptable[pickup->type].special;
+            if (!NuSpecialExists_(special)) {
                 return;
+            }
         }
-        dz = MenuHeader[0xe4 / 4] - ((struct PickupVec *)p)->z;
-        dx = MenuHeader[0xdc / 4] - ((struct PickupVec *)p)->x;
-        dist = dx * dx + dz * dz;
-        if (lbl_80408EA8 == 0 && !(dist < max2))
-            continue;
-        pos.x = ((struct PickupVec *)p)->x;
-        pos.y = p->y;
-        pos.z = ((struct PickupVec *)p)->z;
-        if (p->kind3E == 5) {
-            fn_8000DD40(mp, (s32)(NuSinApprox(p->angle30 * 2) * 1.82e+03f));
-            fn_8000E3C0(mp, p->angle30);
-            NuMtxTranslate(mp, p);
-        } else if (p->kind3E == 4) {
-            fn_8000DDD0(mp, p->angle30);
-            NuMtxTranslate(mp, p);
-        }
-        d = lbl_801E15E8;
-        p->enabled3C = NuSpecialDrawAt(*(void **)((u8 *)lbl_801E15E8 + 0x24 + p->kind3E * 0x34), mp);
-        if (p->link18 == 0 && dist < 25.0f) {
-            f32 s = 1.0f - dist / 25.0f;
-            v = *(struct PickupVec *)p;
-            v.y = p->baseY + lbl_8040904C;
-            if (p->kind3E == 5) {
-                f = (f32)(s32)((struct PickupDrawView *)lbl_80409410)->sub->alpha * s;
-                fn_80027C58(&v, (s32)f, p->word32, 0, p->word34, d[5].height14);
-            } else {
-                f = (f32)(s32)((struct PickupDrawView *)lbl_80409410)->sub->alpha * s;
-                fn_80027C58(&v, (s32)f, p->word32, 0, p->word34, 0.045f);
+
+        distance = (GameCam.pos.x - pickup->pos.x) * (GameCam.pos.x - pickup->pos.x)
+            + (GameCam.pos.z - pickup->pos.z) * (GameCam.pos.z - pickup->pos.z);
+        if (editor_active || distance < range) {
+            mtx._30 = pickup->pos.x;
+            mtx._31 = pickup->pos.y;
+            mtx._32 = pickup->pos.z;
+            if (pickup->type == PICKUP_MINIKIT) {
+                NuMtxSetRotationX((NUMTX *)&mtx, (int)(NuSinApprox_(pickup->angle * 2) * 1820.0f));
+                NuMtxRotateY((NUMTX *)&mtx, pickup->angle);
+                NuMtxTranslate_((NUMTX *)&mtx, &pickup->pos);
+            } else if (pickup->type == PICKUP_HEALTH) {
+                NuMtxSetRotationY((NUMTX *)&mtx, pickup->angle);
+                NuMtxTranslate_((NUMTX *)&mtx, &pickup->pos);
+            }
+            pickup->on_screen = NuSpecialDrawAt_(pickuptable[pickup->type].special, (NUMTX *)&mtx);
+
+            if (!pickup->below && distance < 25.0f) {
+                pos = pickup->pos;
+                pos.y = pickup->ground + SHADOWLIFTHACK;
+                scale = 1.0f - distance / 25.0f;
+                if (pickup->type == PICKUP_MINIKIT) {
+                    NuRndrAddShadow(&pos, pickuptable[PICKUP_MINIKIT].radius,
+                        (int)(WORLD->level_data->blob_shadow_alpha * scale),
+                        (unsigned short)pickup->shadow_xrot, 0,
+                        (unsigned short)pickup->shadow_zrot);
+                } else {
+                    NuRndrAddShadow(&pos, 0.045f, (int)(WORLD->level_data->blob_shadow_alpha * scale),
+                        (unsigned short)pickup->shadow_xrot, 0,
+                        (unsigned short)pickup->shadow_zrot);
+                }
             }
         }
     }
@@ -1104,7 +1189,6 @@ void fn_8013EF38(struct NUPICKUPPOOL_s *pool)
     }
 }
 
-
 /* NewPickupDebris's sound name; retail emits it before UpdateCoinPanel's pool. */
 static const char pickup_mk_appear[] = "MK-Appear";
 
@@ -1123,7 +1207,6 @@ void UpdateCoinPanel(struct PickupFadeOwner* owner)
             owner->view->fade144 = target;
     }
 }
-
 
 void MiniKitDetector(s32 value)
 {
@@ -1166,7 +1249,6 @@ void NewPickupDebris(s32 id)
     }
 }
 
-
 void fn_8013F1B0(struct NUPICKUPVISUAL_s* visual)
 {
     f32 value = 5.0f;
@@ -1174,7 +1256,6 @@ void fn_8013F1B0(struct NUPICKUPVISUAL_s* visual)
     if (visual->kind122 != 0xe8)
         visual->value100 = value * 0.5f;
 }
-
 
 s32 fn_8013F1DC(struct NUPICKUPVISUAL_s* visual)
 {
@@ -1188,7 +1269,6 @@ s32 fn_8013F1DC(struct NUPICKUPVISUAL_s* visual)
     }
     return 1;
 }
-
 
 void PartImpact_Brick(struct NUPICKUPVISUAL_s* visual)
 {

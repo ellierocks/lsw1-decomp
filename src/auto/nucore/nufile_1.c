@@ -1,5 +1,11 @@
 #include "nucore/nufile.h"
 
+#include "lsw/nufiletypes.h"
+#include "lsw/numtltypes.h"
+#include "lsw/nufile.h"
+
+char* strcat(char*, char*);
+
 extern s32 lbl_8040ACE8;
 
 struct nufileentry_s *fn_8000556C(s32 arg0, s32 arg1)
@@ -40,6 +46,136 @@ s32 NuStrCpy(char *, char *);
 void NuStrCat(char *, char *);
 extern char lbl_8018CC48[];
 extern char lbl_8018CC44[];
+#define FILE_NAME "../nu2api.legogc/nucore/ngc_obj/../nufile.c"
+#define MAX_DEVICE_NAME 8
+#define MESSAGE_(line) NuDebugMsgProlog_(FILE_NAME, line)
+
+extern NuFileInfo file_info[] asm("lbl_80200080");
+extern int nufile_lsn_allowed asm("lbl_80407A54");
+extern int nufile_buffering_enabled asm("lbl_80407A5C");
+extern int NuFileStatus_(NUFILE file) asm("NuFileStatus");
+extern ErrorFunction *NuDebugMsgProlog_(char *file, int line) asm("NuDebugMsgProlog");
+extern int NuFileSeek_(NUFILE file, int offset, int origin) asm("NuFileSeek");
+extern int NuSoundFOpenSize(int file) asm("fn_80044AE0");
+extern int NuPSFileOpen(char *name, int mode) asm("NuRndrTri3d");
+extern int NuMcOpen(int port, int slot, char *name, int mode, int async) asm("fn_8003A214");
+extern NUFILE_DEVICE *default_device asm("lbl_80407A68");
+extern NUDATHDR *curr_dat asm("lbl_80407A4C");
+extern NUFILE NuDatFileOpen_(NUDATHDR *dat, char *name, NUFILEMODE mode) asm("NuDatFileOpen");
+extern NUFILE_DEVICE nufile_devices[NUFILE_MAXDEVICES] asm("lbl_8030FE80");
+extern int NuStrNICmp(char *a, char *b, int size) asm("fn_800076E4");
+extern int numdevices asm("lbl_8040ACE8");
+
+static inline NUFILE_DEVICE *NuFileGetDeviceFromPath(char *path) {
+    NUFILE_DEVICE *device = 0;
+    int length;
+    int i;
+
+    for (length = 0; length < MAX_DEVICE_NAME; length++) {
+        if (path[length] == ':') {
+            break;
+        }
+    }
+    if (length < MAX_DEVICE_NAME) {
+        for (i = 0; i < numdevices; i++) {
+            if (NuStrNICmp(path, nufile_devices[i].name, nufile_devices[i].match_length) == 0) {
+                device = &nufile_devices[i];
+                break;
+            }
+        }
+    }
+    return device;
+}
+
+NUFILE NuFileOpen(char *name, NUFILEMODE mode) {
+    char path[NUFILE_PATH_SIZE];
+    NUFILE_DEVICE *device;
+    int slot;
+    int fd;
+    int size;
+    int lsn;
+    char *disc_name;
+
+    device = NuFileGetDeviceFromPath(name);
+    if (device == 0) {
+        if (curr_dat != 0 && mode != NUFILE_WRITE && mode != NUFILE_APPEND) {
+            NUFILE dat_file = NuDatFileOpen_(curr_dat, name, mode);
+
+            if (dat_file != 0) {
+                return dat_file;
+            }
+            return 0;
+        }
+        device = default_device;
+    }
+    device->format_name(device, path, name, sizeof(path));
+    if (device->type == DEVICE_DISC) {
+        strcat(path, DISC_VERSION);
+    }
+
+    if (device->type == DEVICE_CARD) {
+        fd = NuMcOpen(path[2] - '0', path[3] - '0', &path[device->name_length], mode, 0);
+        if (fd >= 0) {
+            fd += NUFILE_CARD_BASE;
+        } else {
+            fd = 0;
+        }
+        return fd;
+    }
+
+    fd = NuPSFileOpen(path, mode);
+    if (fd < 0) {
+        MESSAGE_(1475)("!!!!!!!!!!!!!!!!!!! opening file %s failed!!!!!!!!!!!!!!!!!!!!1", path);
+        return 0;
+    }
+    MESSAGE_(1479)("opening file %s ok!(%d)", path, fd + 1);
+    slot = fd;
+    memset(&file_info[slot], 0, sizeof(NuFileInfo));
+    file_info[slot].fd = slot;
+    file_info[slot].mode = mode;
+
+    if (mode != NUFILE_WRITE) {
+        if (slot >= FIRST_SOUND_FILE) {
+            file_info[slot].size = NuSoundFOpenSize(slot);
+        } else {
+            do {
+                size = NuFileSeek_(slot + 1, 0, NUFILE_SEEK_END);
+                if (size < 0) {
+                    MESSAGE_(1505)("NuFileOpen - size seek failed - retrying");
+                }
+            } while (size < 0);
+            file_info[slot].size = size;
+            if (mode == NUFILE_READ_NOWAIT) {
+                while (NuFileStatus_(slot + 1)) {
+                }
+            }
+            do {
+                size = NuFileSeek_(slot + 1, 0, NUFILE_SEEK_START);
+                if (size < 0) {
+                    MESSAGE_(1516)("NuFileOpen - size seek restore failed - retrying");
+                }
+            } while (size < 0);
+            if (mode == NUFILE_READ_NOWAIT) {
+                while (NuFileStatus_(slot + 1)) {
+                }
+            }
+        }
+    } else {
+        file_info[slot].size = 0;
+    }
+    if (mode == NUFILE_READ) {
+        file_info[slot].buffered = nufile_buffering_enabled;
+    }
+
+    if (nufile_lsn_allowed != 0 && (device->type == DEVICE_CD || device->type == DEVICE_DVD)) {
+        disc_name = &path[strlen(device->root) - 1];
+        file_info[slot].lsn = lsn;
+    } else {
+        file_info[slot].lsn = 0;
+    }
+    return slot + 1;
+}
+
 void fn_800055EC(char *path)
 {
     char separator[2];
@@ -123,7 +259,7 @@ s32 NuFileSeek(s32, s32, s32);
 void NuMemFileClose(s32);
 s32 fn_80009C00(s32);
 void fn_8003A22C(s32, s32);
-void *memset(void *, int, unsigned int, ...);
+extern void *memset();
 static inline void close_file(s32 file)
 {
     struct nufileslot_s *info;
@@ -250,57 +386,6 @@ extern char str_NuDatFileOpen_FileNotFound[];
 extern char str_NuDatFileOpen_NoFreeHandles[];
 extern char str_NuDatFileOpen_Opened[];
 extern char str_NuDatFileOpen_SeekErrorRetrying[];
-
-s32 NuDatFileOpen(struct nudathdr_s* ndh, char* path, s32 mode)
-{
-    s32 handle;
-    s32 slot;
-    s32 seek;
-    s32 i;
-    s32 index;
-    if (!mode && !ndh->dfhandle) {
-        handle = -1;
-        fn_8000A834(lbl_8040A2C0);
-        for (i = 0; i < 20; i++) {
-            if (!lbl_80312250[i].used) {
-                lbl_80312250[i].used = 1;
-                handle = i;
-                break;
-            }
-        }
-        fn_8000A86C(lbl_8040A2C0);
-        if (handle != -1) {
-            index = NuDatFileFindTree(ndh, path);
-            if (index >= 0) {
-                slot = handle;
-                lbl_80312250[handle].ndh = ndh;
-                lbl_80312250[handle].position = lbl_80312250[handle].start = ndh->finfo[index].foffset;
-                lbl_80312250[handle].len = ndh->finfo[index].flen;
-                if (!lbl_80312250[handle].len) {
-                    lbl_80312250[handle].used = 0;
-                    return 0;
-                }
-                lbl_80312250[handle].unpackedSize = ndh->finfo[index].uplen;
-                lbl_80312250[handle].packed = ndh->finfo[index].ppack;
-                handle += 0x800;
-                do {
-                    seek = NuFileSeek(ndh->fh, ndh->finfo[index].foffset, 0);
-                    if (seek < 0) NuDebugMsgProlog(lbl_8018CB9C, 0xcfb)(str_NuDatFileOpen_SeekErrorRetrying);
-                } while (seek < 0);
-                ndh->dfhandle = handle;
-                ndh->filePosition = lbl_80312250[slot].start;
-                NuDebugMsgProlog(lbl_8018CB9C, 0xd00)(str_NuDatFileOpen_Opened, path);
-                return handle;
-            }
-            lbl_80312250[handle].used = 0;
-            NuDebugMsgProlog(lbl_8018CB9C, 0xd06)(str_NuDatFileOpen_FileNotFound, path);
-        } else {
-            lbl_80312248[0] = 0;
-            NuDebugMsgProlog(lbl_8018CB9C, 0xd0b)(str_NuDatFileOpen_NoFreeHandles);
-        }
-    }
-    return 0;
-}
 
 s32 NuPPUnpack(void*, void*);
 extern char str_NuDatFileLoadBuffer_LsnReadingFile[];
@@ -440,7 +525,6 @@ s32 fn_800076E4(char*, char*, s32);
 s32 NuFileStatus(s32);
 s32 fn_8003A214(s32, s32, char*, s32, s32);
 s32 fn_80044AE0(s32);
-char* strcat(char*, char*);
 s32 strlen(char*);
 extern char lbl_8018CC68[];
 extern char lbl_8018CCAC[];
@@ -463,65 +547,6 @@ static inline struct nufileentry_s* device_from_path(char* path)
         }
     }
     return device;
-}
-
-s32 NuFileOpen(char* path, enum nufilemode_e mode)
-{
-    char name[256];
-    s32 length;
-    s32 index;
-    s32 handle;
-    s32 unknown;
-    struct nufileentry_s* device = device_from_path(path);
-    if (!device) {
-        if (lbl_80407A4C && mode != 1 && mode != 2) {
-            s32 archiveHandle = NuDatFileOpen(lbl_80407A4C, path, mode);
-            if (archiveHandle) return archiveHandle;
-            return 0;
-        }
-        device = lbl_80407A68;
-    }
-    device->formatName(device, name, path, 256);
-    if (device->id == 2) strcat(name, lbl_8018CC68);
-    if (device->id == 1) {
-        index = fn_8003A214((s8)name[2] - '0', (s8)name[3] - '0', name + device->nameLength, mode, 0);
-        if (index < 0) return 0;
-        index += 0x1000;
-        return index;
-    }
-    index = NuRndrTri3d(name, mode);
-    if (index < 0) {
-        NuDebugMsgProlog(lbl_8018CB9C, 0x5c3)(str_NuFile_OpenFailed, name);
-        return 0;
-    }
-    handle = index + 1;
-    NuDebugMsgProlog(lbl_8018CB9C, 0x5c7)(lbl_8018CCAC, name, handle);
-    memset(&lbl_80200080[index], 0, 0x28);
-    lbl_80200080[index].handle = index;
-    lbl_80200080[index].mode = mode;
-    if (mode != 1) {
-        if (index > 16) {
-            lbl_80200080[index].size = fn_80044AE0(index);
-        } else {
-            do {
-                length = NuFileSeek(handle, 0, 2);
-                if (length < 0) NuDebugMsgProlog(lbl_8018CB9C, 0x5e1)(str_NuFileOpen_SizeSeekFailedRetrying);
-            } while (length < 0);
-            lbl_80200080[index].size = length;
-            if (mode == 3) while (NuFileStatus(handle)) {}
-            do {
-                length = NuFileSeek(handle, 0, 0);
-                if (length < 0) NuDebugMsgProlog(lbl_8018CB9C, 0x5ec)(str_NuFileOpen_SizeSeekRestoreFailedRetrying);
-            } while (length < 0);
-            if (mode == 3) while (NuFileStatus(handle)) {}
-        }
-    } else lbl_80200080[index].size = 0;
-    if (mode == 0) lbl_80200080[index].buffered = lbl_80407A5C;
-    if (lbl_80407A54 && (device->id == -2 || device->id == -1)) {
-        strlen(device->baseDirectory);
-        lbl_80200080[index].unknown1C = unknown;
-    } else lbl_80200080[index].unknown1C = 0;
-    return handle;
 }
 
 s32 NuPPLoadBuffer(s32, void*, s32);
@@ -602,6 +627,8 @@ static inline s32 status(s32 handle)
     return 0;
 }
 
+NUFILE NuDatFileOpen(NUDATHDR *dat, char *name, NUFILEMODE mode);
+
 s32 NuDatFileLoadBuffer(struct nudathdr_s* ndh, char* name, void* buffer, s32 size)
 {
     s32 result;
@@ -662,92 +689,270 @@ void* NuMemAlloc(s32, char*, s32);
 extern char str_NuDatOpenEx_ReadErrorRetrying[];
 extern char str_NuDatOpenEx_SeekErrorRetrying[];
 
-struct nudathdr_s* NuDatOpenEx(char* path, void** buffer, s32* size, s32 mode)
-{
-    char name[256];
-    s32 data[2];
-    s32 saved = lbl_80407A5C;
-    s32 handle;
-    s32 nameSize;
-    s32 total;
-    s32 i;
-    s32 unknown;
-    struct nudathdr_s* ndh;
-    char* ptr;
-    s32* words;
-    handle = NuFileOpen(path, mode);
-    if (handle) {
-        if (mode == 3) while (status(handle)) {}
-        while (NuFileRead(handle, data, 8) < 0) {
-            NuDebugMsgProlog(lbl_8018CB9C, 0xd82)(str_NuDatOpenEx_ReadErrorRetrying);
-            while (NuFileSeek(handle, 0, 0) < 0) {
-                NuDebugMsgProlog(lbl_8018CB9C, 0xd84)(str_NuDatOpenEx_SeekErrorRetrying);
-            }
-        }
-        if (mode == 3) while (status(handle)) {}
-        while (NuFileSeek(handle, data[0], 0) < 0) {
-            NuDebugMsgProlog(lbl_8018CB9C, 0xd8a)(str_NuDatOpenEx_SeekErrorRetrying);
-        }
-        if (mode == 3) while (status(handle)) {}
-        lbl_80407A68->formatName(lbl_80407A68, name, path, 256);
-        nameSize = (NuStrLen(name) + 16) & ~15;
-        total = nameSize + (data[1] + sizeof(*ndh));
-        if (buffer) {
-            ndh = *buffer;
-            *buffer = (char*)*buffer + total;
-            if (size) *size = total;
-            ndh->intalloc = 0;
-        } else {
-            ndh = NuMemAlloc(total, lbl_8018CB9C, 0xda4);
-            ndh->intalloc = 1;
-        }
-        if (ndh) {
-            ndh->memdatptr = (char*)(ndh + 1);
-            NuStrCpy(ndh->memdatptr, name);
-            ptr = (char*)(ndh + 1) + nameSize;
-            while (NuFileRead(handle, ptr, data[1]) < 0) {
-                NuDebugMsgProlog(lbl_8018CB9C, 0xdae)(str_NuDatOpenEx_ReadErrorRetrying);
-                while (NuFileSeek(handle, data[0], 0) < 0) {
-                    NuDebugMsgProlog(lbl_8018CB9C, 0xdb0)(str_NuDatOpenEx_SeekErrorRetrying);
-                }
-            }
-            words = (s32*)ptr;
-            if (mode == 3) while (status(handle)) {}
-            ndh->finfo = (struct nudatinfo_s*)(words + 2);
-            ndh->ver = words[0];
-            ndh->nfiles = words[1];
-            words = (s32*)(ndh->finfo + ndh->nfiles);
-            ndh->treecnt = *words++;
-            ndh->filetree = (struct nudfnode_s*)words;
-            words = (s32*)(ndh->filetree + ndh->treecnt);
-            ndh->leafnamesize = *words++;
-            ndh->leafnames = (char*)words;
-            for (i = 0; i < ndh->treecnt; i++) {
-                ndh->filetree[i].txt = ndh->leafnames + (s32)ndh->filetree[i].txt;
-            }
-            ndh->filetree[0].txt = 0;
-            ndh->fh = handle;
-            ndh->openmode = mode;
-            ndh->filePosition = 0;
-            ndh->dfhandle = 0;
-            if (lbl_80407A54 && lbl_80407A68->id == 2) {
-                name[0] = '\\'; name[1] = 0;
-                strcat(name, lbl_80407A68->currentDirectory);
-                strcat(name, path);
-                strcat(name, lbl_8018CC68);
-                normalize(name, lbl_80407A68 ? lbl_80407A68->dirSeparator : '\\');
-                ndh->start_lsn = unknown;
-            } else ndh->start_lsn = 0;
-            lbl_80407A5C = saved;
-            return ndh;
-        }
-        close_file(handle);
-    }
-    lbl_80407A5C = saved;
-    return 0;
-}
-
 /* .bss: retail range, address order (tools/bss_promote.py) */
 struct BlockInfo lbl_801FD080[0x3000 / sizeof(struct BlockInfo)] __attribute__((section(".bss")));
 struct nufileslot_s lbl_80200080[0x528 / sizeof(struct nufileslot_s)] __attribute__((section(".bss")));
 struct nufilebuffer_s lbl_802005A8[0x1020 / sizeof(struct nufilebuffer_s)] __attribute__((section(".bss")));
+extern NuDatFile datfiles[NUDAT_MAX_FILES] asm("lbl_80312250");
+extern int NuDatFileFindTree_(NUDATHDR *dat, char *name) asm("NuDatFileFindTree");
+extern int file_criticalsection asm("lbl_8040A2C0");
+extern void NuThreadCriticalSectionEnd(int section) asm("fn_8000A86C");
+extern void NuThreadCriticalSectionBegin(int section) asm("fn_8000A834");
+
+static inline FORCE_INLINE int take_dat_file(void) {
+    int slot;
+    int i;
+
+    NuThreadCriticalSectionBegin(file_criticalsection);
+    slot = -1;
+    for (i = 0; i < NUDAT_MAX_FILES; i++) {
+        if (datfiles[i].used == 0) {
+            datfiles[i].used = 1;
+            slot = i;
+            break;
+        }
+    }
+    NuThreadCriticalSectionEnd(file_criticalsection);
+    return slot;
+}
+
+NUFILE NuDatFileOpen(NUDATHDR *dat, char *name, NUFILEMODE mode) {
+    int slot;
+    int index;
+    int pos;
+
+    if (mode == NUFILE_READ && dat->dfhandle == 0) {
+        slot = take_dat_file();
+        if (slot != -1) {
+            index = NuDatFileFindTree_(dat, name);
+            if (index >= 0) {
+                datfiles[slot].dat = dat;
+                datfiles[slot].foffset = dat->finfo[index].foffset;
+                datfiles[slot].pos = datfiles[slot].foffset;
+                datfiles[slot].flen = dat->finfo[index].flen;
+                if (datfiles[slot].flen == 0) {
+                    datfiles[slot].used = 0;
+                    return 0;
+                }
+                datfiles[slot].uplen = dat->finfo[index].uplen;
+                datfiles[slot].ppack = dat->finfo[index].ppack;
+                do {
+                    pos = NuFileSeek_(dat->fh, dat->finfo[index].foffset, NUFILE_SEEK_START);
+                    if (pos < 0) {
+                        MESSAGE_(3323)("NuDatFileOpen - recoverable seek error - retrying");
+                    }
+                } while (pos < 0);
+                dat->fhpos = datfiles[slot].pos;
+                dat->dfhandle = slot + NUFILE_DAT_BASE;
+                MESSAGE_(3328)("NuDatFileOpen - opened %s", name);
+                return slot + NUFILE_DAT_BASE;
+            } else {
+                datfiles[slot].used = 0;
+                MESSAGE_(3334)("NuDatFileOpen - File %s not found in datfile", name);
+            }
+        } else {
+
+            datfiles[slot].used = 0;
+            MESSAGE_(3339)("NuDatFileOpen - No free dat handles");
+        }
+    }
+    return 0;
+}
+
+
+#define IOCTL_GET_STATUS 0
+#define ERROR_(line) NuErrorProlog_(FILE_NAME, line)
+
+extern int NuFileRead_(NUFILE file, void *data, int size) asm("NuFileRead");
+extern int NuStrCpy_(char *out, char *in) asm("NuStrCpy");
+extern void *NuMemAllocFn(int size, char *file, int line) asm("NuMemAlloc");
+extern int NuStrLen_(char *s) asm("NuStrLen");
+extern NUFILE NuFileOpen_(char *name, NUFILEMODE mode) asm("NuFileOpen");
+extern ErrorFunction *NuErrorProlog_(char *file, int line) asm("NuErrorProlog");
+extern int NuPSFileClose(int fd) asm("fn_80009C00");
+extern void NuMemFileClose_(NUFILE file) asm("NuMemFileClose");
+extern int NuMcClose(int fd, int async) asm("fn_8003A22C");
+extern void NuPSFileIoctl(int fd, int command, int *result) asm("fn_8000A714");
+
+static inline void NuFileClose_(NUFILE file) {
+    NuFileInfo *info;
+
+    if (file >= NUFILE_CARD_BASE) {
+        NuMcClose(file - NUFILE_CARD_BASE, 0);
+    } else if (file >= NUFILE_MEM_BASE) {
+        NuMemFileClose_(file);
+    } else {
+        file--;
+        while (NuPSFileClose(file) < 0) {
+            MESSAGE_(1574)("NuFileClose - close failed, retrying");
+            ERROR_(1575)("NuFileClose - close failed, retrying");
+        }
+        info = &file_info[file];
+        if (info->buffer != 0) {
+            info->buffer->owner = 0;
+        }
+        memset(info, 0, sizeof(NuFileInfo));
+    }
+}
+
+static inline void NuFileUpCase(NUFILE_DEVICE *device, char *path) {
+    char separator = device != 0 ? device->separator : '\\';
+
+    while (*path != 0) {
+        switch (*path) {
+        case 'a':
+        case 'b':
+        case 'c':
+        case 'd':
+        case 'e':
+        case 'f':
+        case 'g':
+        case 'h':
+        case 'i':
+        case 'j':
+        case 'k':
+        case 'l':
+        case 'm':
+        case 'n':
+        case 'o':
+        case 'p':
+        case 'q':
+        case 'r':
+        case 's':
+        case 't':
+        case 'u':
+        case 'v':
+        case 'w':
+        case 'x':
+        case 'y':
+        case 'z':
+            *path -= 'a' - 'A';
+            break;
+        case '/':
+        case '\\':
+            *path = separator;
+            break;
+        }
+        path++;
+    }
+}
+
+static inline void NuFileFormatName(char *out, char *name, int size) {
+    default_device->format_name(default_device, out, name, size);
+}
+
+static inline int NuFileStatus_inline(NUFILE file) {
+    int result = 0;
+
+    if (file < NUFILE_MEM_BASE) {
+        NuPSFileIoctl(file - 1, IOCTL_GET_STATUS, &result);
+        return result;
+    }
+    return 0;
+}
+
+static inline void wait_for_file(NUFILE file, int mode) {
+    if (mode == NUFILE_READ_NOWAIT) {
+        while (NuFileStatus_inline(file)) {
+        }
+    }
+}
+
+NUDATHDR *NuDatOpenEx(char *name, variptr_t *buffer, int *size, short mode) {
+    char path[NUFILE_PATH_SIZE];
+    int table[2];
+    int lsn;
+    int buffering = nufile_buffering_enabled;
+    int file = NuFileOpen_(name, mode);
+    NUDATHDR *dat;
+    char *cursor;
+    char *dat_path;
+    int path_size;
+    int dat_size;
+    int bytes;
+    int i;
+
+    if (file != 0) {
+        wait_for_file(file, mode);
+
+        while (NuFileRead_(file, (char *)table, sizeof(table)) < 0) {
+            MESSAGE_(3458)("NuDatOpenEx - recoverable read error, retrying");
+            while (NuFileSeek_(file, 0, NUFILE_SEEK_START) < 0) {
+                MESSAGE_(3460)("NuDatOpenEx - recoverable seek error, retrying");
+            }
+        }
+        wait_for_file(file, mode);
+        while (NuFileSeek_(file, table[0], NUFILE_SEEK_START) < 0) {
+            MESSAGE_(3466)("NuDatOpenEx - recoverable seek error, retrying");
+        }
+        wait_for_file(file, mode);
+
+        NuFileFormatName(path, name, sizeof(path));
+        path_size = (NuStrLen_(path) + 16) & 0xFFFFFFF0;
+        dat_size = table[1] + sizeof(NUDATHDR);
+        bytes = path_size + dat_size;
+        if (buffer != 0) {
+            dat = buffer->any;
+            buffer->bytes = (char *)dat + bytes;
+            if (size != 0) {
+                *size = bytes;
+            }
+            dat->intalloc = 0;
+        } else {
+            dat = NuMemAllocFn(bytes, FILE_NAME, 3492);
+            dat->intalloc = 1;
+        }
+        if (dat != 0) {
+            cursor = (char *)(dat + 1);
+            dat_path = cursor;
+            cursor += path_size;
+            dat->path = dat_path;
+            NuStrCpy_(dat_path, path);
+
+            while (NuFileRead_(file, cursor, table[1]) < 0) {
+                MESSAGE_(3502)("NuDatOpenEx - recoverable read error, retrying");
+                while (NuFileSeek_(file, table[0], NUFILE_SEEK_START) < 0) {
+                    MESSAGE_(3504)("NuDatOpenEx - recoverable seek error, retrying");
+                }
+            }
+            wait_for_file(file, mode);
+
+            dat->ver = ((int *)cursor)[0];
+            dat->nfiles = ((int *)cursor)[1];
+            cursor += 8;
+            dat->finfo = (NUDATFINFO *)cursor;
+            cursor += dat->nfiles * sizeof(NUDATFINFO);
+            dat->treecnt = *(int *)cursor;
+            cursor += 4;
+            dat->filetree = (NUDFNODE *)cursor;
+            cursor += dat->treecnt * sizeof(NUDFNODE);
+            dat->leafnamesize = *(int *)cursor;
+            cursor += 4;
+            dat->leafnames = cursor;
+
+            for (i = 0; i < dat->treecnt; i++) {
+                dat->filetree[i].txt += (int)cursor;
+            }
+            dat->filetree[0].txt = 0;
+            dat->fh = file;
+            dat->openmode = mode;
+            dat->dfhandle = 0;
+            dat->fhpos = 0;
+            if (nufile_lsn_allowed != 0 && default_device->type == DEVICE_DISC) {
+                __builtin_strcpy(path, "\\");
+                strcat(path, default_device->working_dir);
+                strcat(path, name);
+                strcat(path, DISC_VERSION);
+                NuFileUpCase(default_device, path);
+                dat->start_lsn = lsn;
+            } else {
+                dat->start_lsn = 0;
+            }
+            nufile_buffering_enabled = buffering;
+            return dat;
+        }
+        NuFileClose_(file);
+    }
+    nufile_buffering_enabled = buffering;
+    return 0;
+}

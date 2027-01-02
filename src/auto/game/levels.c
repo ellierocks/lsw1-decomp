@@ -2,6 +2,16 @@
 
 #include "numath/VuMath.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/gametypes.h"
+#include "lsw/world.h"
+#include "lsw/game.h"
+#include "lsw/gameids.h"
+#include "lsw/menutypes.h"
+#include "lsw/menu.h"
+#include "lsw/text.h"
+#include "lsw/texts.h"
+
 void ViewCamSetActive(s32, s32);
 
 s32 DebugMenu_ToggleOption2(void);
@@ -15,6 +25,14 @@ s32 fn_800AC304(s32);
 struct levels_ac698_s;
 
 void DestroyCharacterScenes(struct levels_ac698_s *);
+
+/* Retail .rodata 0x801A00BC..0x801A0134 (stripped/unmatched pool). */
+static const u32 unk_801A00BC[30] = {
+    0x25732025, 0x69000000, 0x25640000, 0x3F400000, 0x3F000000, 0x3FC00000, 0x3F800000, 0x3DCCCCCD,
+    0x3F8CCCCD, 0x5069636B, 0x7570436F, 0x696E4200, 0x4D656E75, 0x53656C65, 0x63740000, 0x4D656E75,
+    0x4261636B, 0, 0, 0x3FC00000, 0x3F800000, 0x3A200000, 0x25733A20, 0x25692F25,
+    0x69000000, 0x3F666666, 0x3F800000, 0x4D656E75, 0x4E6F456E, 0x74727900,
+};
 
 extern f32 lbl_8019FEDC[];
 
@@ -5050,14 +5068,42 @@ void MenuUpdateExtras(void *arg0)
 
 #undef fn_8006DCD4
 
-/* Retail .rodata 0x801A00BC..0x801A015C (stripped/unmatched pool). */
-static const u32 unk_801A00BC[40] = {
-    0x25732025, 0x69000000, 0x25640000, 0x3F400000, 0x3F000000, 0x3FC00000, 0x3F800000, 0x3DCCCCCD,
-    0x3F8CCCCD, 0x5069636B, 0x7570436F, 0x696E4200, 0x4D656E75, 0x53656C65, 0x63740000, 0x4D656E75,
-    0x4261636B, 0, 0, 0x3FC00000, 0x3F800000, 0x3A200000, 0x25733A20, 0x25692F25,
-    0x69000000, 0x3F666666, 0x3F800000, 0x4D656E75, 0x4E6F456E, 0x74727900, 0x25733A20, 0x25730000,
-    0x3F800000, 0x3F000000, 0, 0x43300000, 0x80000000, 0x53746174, 0x75734177, 0x61726400,
-};
+extern int MenuA asm("lbl_80408A54");
+extern char *TTab[TTAB_SIZE] asm("lbl_803DED88");
+extern void DrawMenuEntryEx_(MENU *menu, char *text, unsigned char alpha) asm("DrawMenuEntryEx");
+extern char tbuf[] asm("lbl_803E04F0");
+extern float dme_sy asm("lbl_80408A98");
+extern CHEAT_s Cheat[10] asm("lbl_801D5994");
+extern int NuStrCpy_(char *out, char *in) asm("NuStrCpy");
+extern GAMESAVE Game asm("lbl_803E0298");
+extern float DEBUGMENUSCALE asm("lbl_804090E4");
+
+void MenuDrawExtras(MENU *menu) {
+    char text[64];
+    float scale;
+    int i;
+
+    menu->entry_scale = DEBUGMENUSCALE;
+    menu->draw_y = -(menu->top * DEBUGMENUSCALE);
+    for (i = 0; i < 10; i++) {
+        if (HAS_EXTRA(i)) {
+            scale = 1.0f;
+            NuStrCpy_(text, Cheat[i].on ? TTab[TXT_ON] : TTab[TXT_OFF]);
+        } else {
+            scale = 0.5f;
+            NuStrCpy_(text, TTab[TXT_LOCKED]);
+        }
+        sprintf(tbuf, "%s: %s", TTab[Cheat[i].name_id], text);
+        dme_sy = menu->entry_scale;
+        DrawMenuEntryEx_(menu, tbuf, (int)(MenuA * scale));
+    }
+#ifdef EXTRAS_LEAD_BACK
+    DrawMenuEntryEx_(menu, TTab[TXT_BACK], MenuA);
+#endif
+}
+
+/* Retail .rodata 0x801A0150..0x801A015C (stripped/unmatched pool). */
+static const u32 unk_801A0150[3] = { 0x53746174, 0x75734177, 0x61726400 };
 
 void Menu_Unknown1_HandleSelection(struct levels_menu1_state *menu)
 {
@@ -5227,6 +5273,23 @@ void MenuDrawNewGame(void *arg0)
     DrawMenuEntryEx(arg0, *((s32 *) (tbl + 0xB20)), (u8) temp_r30);
   }
 }
+
+/* Retail .rodata 0x801A0178..0x801A0308 (stripped/unmatched pool). */
+static const u32 unk_801A0178[100] = {
+    0x40200000, 0, 0x40400000, 0x46800000, 0x3F800000, 0x3F800000, 0, 0x476F2054,
+    0x6F205363, 0x656E6500, 0x476F2054, 0x6F204C65, 0x76656C00, 0x476F2054, 0x6F20446F, 0x6F720000,
+    0x52657374, 0x61727400, 0x4F70656E, 0x20416C6C, 0x20446F6F, 0x72730000, 0x25732573, 0,
+    0x47616D65, 0x204D6F64, 0x653A2000, 0x46726565, 0x506C6179, 0, 0x53746F72, 0x79000000,
+    0x50616E65, 0x6C3A2000, 0x4F464600, 0x4F4E0000, 0x4C696674, 0x20506C61, 0x7965723A, 0x20000000,
+    0x46505320, 0x44697370, 0x6C61793A, 0x20000000, 0x44696666, 0x6963756C, 0x74790000, 0x4C657665,
+    0x6C205374, 0x7265616D, 0x696E673A, 0x20000000, 0x53747265, 0x616D696E, 0x67206469, 0x73706C61,
+    0x793A2000, 0x4F70656E, 0x20416C6C, 0x204C6576, 0x656C7300, 0x436F6C6C, 0x65637420, 0x416C6C20,
+    0x4D696E69, 0x2D4B6974, 0x73000000, 0x436F6C6C, 0x65637420, 0x416C6C20, 0x53757065, 0x722D4B69,
+    0x74205069, 0x65636573, 0, 0x436F6C6C, 0x65637420, 0x53746F72, 0x79204368, 0x61726163,
+    0x74657273, 0, 0x436F6C6C, 0x65637420, 0x416C6C20, 0x43686172, 0x61637465, 0x72730000,
+    0x556E6C6F, 0x636B2041, 0x6C6C2043, 0x68656174, 0x73000000, 0x42757920, 0x416C6C20, 0x53686F70,
+    0x20436861, 0x72616374, 0x65727300, 0,
+};
 
 void MenuUpdatePauseExit(void *menu)
 {
@@ -5417,23 +5480,6 @@ void MenuUpdateLEGOOptions(struct DebugMenuSelection *menu)
     }
 }
 
-/* Retail .rodata 0x801A0178..0x801A0308 (stripped/unmatched pool). */
-static const u32 unk_801A0178[100] = {
-    0x40200000, 0, 0x40400000, 0x46800000, 0x3F800000, 0x3F800000, 0, 0x476F2054,
-    0x6F205363, 0x656E6500, 0x476F2054, 0x6F204C65, 0x76656C00, 0x476F2054, 0x6F20446F, 0x6F720000,
-    0x52657374, 0x61727400, 0x4F70656E, 0x20416C6C, 0x20446F6F, 0x72730000, 0x25732573, 0,
-    0x47616D65, 0x204D6F64, 0x653A2000, 0x46726565, 0x506C6179, 0, 0x53746F72, 0x79000000,
-    0x50616E65, 0x6C3A2000, 0x4F464600, 0x4F4E0000, 0x4C696674, 0x20506C61, 0x7965723A, 0x20000000,
-    0x46505320, 0x44697370, 0x6C61793A, 0x20000000, 0x44696666, 0x6963756C, 0x74790000, 0x4C657665,
-    0x6C205374, 0x7265616D, 0x696E673A, 0x20000000, 0x53747265, 0x616D696E, 0x67206469, 0x73706C61,
-    0x793A2000, 0x4F70656E, 0x20416C6C, 0x204C6576, 0x656C7300, 0x436F6C6C, 0x65637420, 0x416C6C20,
-    0x4D696E69, 0x2D4B6974, 0x73000000, 0x436F6C6C, 0x65637420, 0x416C6C20, 0x53757065, 0x722D4B69,
-    0x74205069, 0x65636573, 0, 0x436F6C6C, 0x65637420, 0x53746F72, 0x79204368, 0x61726163,
-    0x74657273, 0, 0x436F6C6C, 0x65637420, 0x416C6C20, 0x43686172, 0x61637465, 0x72730000,
-    0x556E6C6F, 0x636B2041, 0x6C6C2043, 0x68656174, 0x73000000, 0x42757920, 0x416C6C20, 0x53686F70,
-    0x20436861, 0x72616374, 0x65727300, 0,
-};
-
 void MenuDrawLEGOOptions(void *menu)
 {
     s32 *modeLabel;
@@ -5615,6 +5661,111 @@ void MenuUpdateGotoArea(void *menu)
         Menu_CloseCurrent();
     }
 }
+
+extern void Text3D_(unsigned char *text, float x, float y, float z, float scale_x, float scale_y, float scale_z,
+    int align, unsigned char red, unsigned char green, unsigned char blue) asm("Text3D");
+extern LEVELDATA LData[LEVEL_COUNT] asm("lbl_801D68E0");
+extern unsigned char MENUNORMALB asm("lbl_80408A8A");
+extern unsigned char MENUNORMALG asm("lbl_80408A89");
+extern unsigned char MENUNORMALR asm("lbl_80408A88");
+extern unsigned char MENUFLASH1B asm("lbl_80408A90");
+extern unsigned char MENUFLASH1G asm("lbl_80408A8F");
+extern unsigned char MENUFLASH1R asm("lbl_80408A8E");
+extern unsigned char MENUFLASH0B asm("lbl_80408A8D");
+extern unsigned char MENUFLASH0G asm("lbl_80408A8C");
+extern unsigned char MENUFLASH0R asm("lbl_80408A8B");
+extern int menu_flash asm("lbl_8040AF10");
+extern AREADATA AData[22] asm("lbl_801DC074");
+extern int MaxAreaLevels asm("lbl_8040B0C4");
+extern float MENUDY asm("lbl_80408A84");
+
+void MenuDrawGotoArea(MENU *menu) {
+    char text[64];
+    char part[4];
+    AREADATA *area;
+    int index;
+    int row;
+    int number;
+    int episode;
+    int i;
+    int red;
+    int green;
+    int blue;
+    float size;
+    int id;
+    char *name;
+
+    menu->entry_scale = DEBUGMENUSCALE;
+    size = menu->entry_scale * 0.5f;
+    menu->indent = 0.85f;
+    menu->draw_x = -menu->x * menu->indent;
+    menu->top = MENUDY * DEBUGMENUSCALE;
+    for (row = menu->min_x; row <= menu->max_x; row++) {
+        index = row - menu->min_x;
+        area = &AData[index];
+        menu->draw_y = -((MaxAreaLevels + 1) * menu->top) * 0.5f;
+        episode = AData[index].episode;
+        number = area->part;
+        if (!episode) {
+            NuStrCpy_(part, "I");
+        } else if (episode == 1) {
+            NuStrCpy_(part, "II");
+        } else if (episode == 2) {
+            NuStrCpy_(part, "III");
+        } else {
+            NuStrCpy_(part, "?");
+        }
+        if (number >= 0) {
+            number++;
+        }
+        id = area->name_id;
+        if (id != -1 && TTab[id]) {
+            NuStrCpy_(text, TTab[id]);
+        } else {
+            NuStrCpy_(text, "?");
+        }
+        sprintf(tbuf, "%s: %i: %s", part, number, text);
+        Text3D_(tbuf, menu->draw_x, menu->draw_y, 1.0f, size, size, size, 0, 255, 255, 0);
+        menu->draw_y += menu->top;
+        menu->draw_y += menu->top;
+        if (area->levels) {
+            for (i = 0; area->levels[i] != -1; i++) {
+                if (menu->x - menu->min_x == row && menu->y - menu->min_y == i) {
+                    if (menu_flash) {
+                        red = MENUFLASH0R;
+                        green = MENUFLASH0G;
+                        blue = MENUFLASH0B;
+                    } else {
+                        red = MENUFLASH1R;
+                        green = MENUFLASH1G;
+                        blue = MENUFLASH1B;
+                    }
+                } else {
+                    red = MENUNORMALR;
+                    green = MENUNORMALG;
+                    blue = MENUNORMALB;
+                }
+                id = LData[area->levels[i]].name_id;
+                if (id != -1 && TTab[id] && id != TXT_UNKNOWN) {
+                    name = TTab[id];
+                    NuStrCpy_(tbuf, name);
+                } else {
+                    name = LData[area->levels[i]].file;
+                    NuStrCpy_(tbuf, name);
+                }
+                Text3D_(tbuf, menu->draw_x, menu->draw_y, 1.0f, size, size, size, 0, red, green, blue);
+                menu->draw_y += menu->top;
+            }
+        }
+        menu->draw_x += menu->indent;
+    }
+}
+
+/* Retail .rodata 0x801A0344..0x801A036C (stripped/unmatched pool). */
+static const u32 unk_801A0344[10] = {
+    0x4D656E75, 0x4D6F7665, 0, 0xBDCCCCCD, 0x4C45474F, 0x204F7074, 0x696F6E73, 0,
+    0x3F000000, 0x3FC00000,
+};
 
 void fn_800B203C(s32 *input)
 {
@@ -5832,13 +5983,6 @@ void MenuDrawPauseMain(void *menu)
     }
 }
 
-/* Retail .rodata 0x801A0310..0x801A036C (stripped/unmatched pool). */
-static const u32 unk_801A0310[23] = {
-    0x49000000, 0x49490000, 0x49494900, 0x3F000000, 0x25733A20, 0x25693A20, 0x25730000, 0x3F000000,
-    0x3F59999A, 0, 0x43300000, 0x80000000, 0x3F800000, 0x4D656E75, 0x4D6F7665, 0,
-    0xBDCCCCCD, 0x4C45474F, 0x204F7074, 0x696F6E73, 0, 0x3F000000, 0x3FC00000,
-};
-
 void MenuDrawPauseRestart(void *menu) {
     s32 id;
     f32 y;
@@ -5878,7 +6022,57 @@ void MenuDrawPauseRestart(void *menu) {
     DrawMenuEntryEx(menu, *(s32 *)(text + 0xB44), *flags);
 }
 
+/* Retail .rodata 0x801A0370..0x801A0398 (stripped/unmatched pool). */
+static const u32 unk_801A0370[10] = {
+    0x45786974, 0x2064656D, 0x6F3F0000, 0x25732564, 0, 0x44696666, 0x6963756C, 0x74793A20,
+    0, 0,
+};
+
 #define Menu_Open ((s32 (*)(s32, s32, s32))Menu_Open)
+
+extern unsigned char dme_b asm("lbl_8040AF16");
+extern unsigned char dme_g asm("lbl_8040AF15");
+extern unsigned char dme_r asm("lbl_8040AF14");
+extern int dme_rgb asm("lbl_80408A9C");
+extern int gotolevel_list[2] asm("lbl_804090F4");
+
+void MenuDrawGotoLevel(MENU *menu) {
+    int number;
+    int i;
+
+    menu->entry_scale = DEBUGMENUSCALE;
+    menu->top = (menu->max_y - menu->min_y) * MENUDY * DEBUGMENUSCALE * 0.5f;
+    menu->draw_y = -menu->y * MENUDY * DEBUGMENUSCALE;
+    for (i = 0; i < 2; i++) {
+        number = gotolevel_list[i];
+        dme_sy = menu->entry_scale;
+        if (LData[number].name_id != -1 && LData[number].name_id != TXT_UNKNOWN && TTab[LData[number].name_id]) {
+            NuStrCpy_(tbuf, TTab[LData[number].name_id]);
+        } else {
+            NuStrCpy_(tbuf, LData[number].file);
+        }
+        number = LData[number].area;
+        if (number != -1) {
+            if (number & 1) {
+                dme_rgb = 1;
+                dme_r = 255;
+                dme_g = 191;
+                dme_b = 0;
+            }
+        } else {
+            dme_rgb = 1;
+            dme_r = 0;
+            dme_g = 255;
+            dme_b = 127;
+        }
+        DrawMenuEntryEx_(menu, tbuf, MenuA);
+    }
+}
+
+/* Retail .rodata 0x801A03A4..0x801A03C4 (stripped/unmatched pool). */
+static const u32 unk_801A03A4[8] = {
+    0x6D656E75, 0x4261636B, 0, 0x3F19999A, 0x40000000, 0, 0x3F800000, 0,
+};
 
 void Menu_Unknown12_HandleSelection(void) {
     f32 temp_f31;
@@ -5933,13 +6127,6 @@ void MenuDrawKit(void) {
     DrawPlayerIcon(lbl_8040B0DA, lbl_804094DC, lbl_804094D0, lbl_801A03C0[0], 0xC8, lbl_804094D8, opacity, opacity, 1);
     DrawPlayerIconPrompts(lbl_8040B0DC, -1, lbl_801A03BC[0], -1, 0x2C5, lbl_8040B0DD, -1, lbl_801A03BC[0], -1, 0x2C5);
 }
-
-/* Retail .rodata 0x801A0370..0x801A03C4 (stripped/unmatched pool). */
-static const u32 unk_801A0370[21] = {
-    0x45786974, 0x2064656D, 0x6F3F0000, 0x25732564, 0, 0x44696666, 0x6963756C, 0x74793A20,
-    0, 0, 0x43300000, 0x80000000, 0x3F000000, 0x6D656E75, 0x4261636B, 0,
-    0x3F19999A, 0x40000000, 0, 0x3F800000, 0,
-};
 
 void MenuUpdateCredits(void *menu) {
     f32 triggerTimer;
@@ -6013,6 +6200,12 @@ void MenuUpdateCredits(void *menu) {
     SetMusicVolume(volume * lbl_8040B0E4);
 }
 
+/* Retail .rodata 0x801A03EC..0x801A042C (stripped/unmatched pool). */
+static const u32 unk_801A03EC[16] = {
+    0x3F000000, 0, 0, 0x3F000000, 0x3E99999A, 0x3EB33333, 0x3F800000, 0x3F2A7EFA,
+    0, 0x3F000000, 0, 0x40400000, 0x40400000, 0x3F800000, 0x3F2A7EFA, 0,
+};
+
 void DrawGameSlots(void *arg0, f32 farg0)
 {
     f32 dx;
@@ -6066,6 +6259,28 @@ void MenuEnterOptions(void) {
 
 void Menu_Unknown4_Close(void) {
     RestoreOptions();
+}
+
+extern int Level asm("lbl_804093AC");
+
+void MenuEnterGotoArea(MENU *menu) {
+    int number;
+    int i;
+
+    menu->max_x = AREA_COUNT - 1;
+    menu->max_y = MaxAreaLevels - 1;
+    number = LData[Level].area;
+    if (number != -1) {
+        menu->x = menu->min_x + number;
+        if (AData[number].levels) {
+            for (i = 0; i < AData[number].level_count; i++) {
+                if (AData[number].levels[i] == Level) {
+                    menu->y = menu->min_y + i;
+                    break;
+                }
+            }
+        }
+    }
 }
 
 void MenuUpdatePauseRestart(void *arg0) {
@@ -6151,12 +6366,6 @@ void MenuUpdateTitles(void *arg0) {
     }
 }
 
-/* Retail .rodata 0x801A03EC..0x801A042C (stripped/unmatched pool). */
-static const u32 unk_801A03EC[16] = {
-    0x3F000000, 0, 0, 0x3F000000, 0x3E99999A, 0x3EB33333, 0x3F800000, 0x3F2A7EFA,
-    0, 0x3F000000, 0, 0x40400000, 0x40400000, 0x3F800000, 0x3F2A7EFA, 0,
-};
-
 void MenuDrawTitles(void) {
     if (NuRndrHackWaterLevel[0] >= lbl_801A041C[0]) {
         f32 scale = lbl_801A0420[0];
@@ -6167,6 +6376,11 @@ void MenuDrawTitles(void) {
         }
     }
 }
+
+/* Retail .rodata 0x801A0430..0x801A0440 (stripped/unmatched pool). */
+static const u32 unk_801A0430[4] = {
+    0xBF000000, 0x3F000000, 0x3FC00000, 0x3F800000,
+};
 
 void MenuDrawPauseExit(void *menu) {
     MenuDrawPauseRestart(menu);
@@ -6184,11 +6398,6 @@ void MenuDrawDifficulty(void *menu)
         DrawMenuEntryEx(menu, (s32) lbl_803E04F0, *flags);
     } while (difficulty <= 10);
 }
-
-/* Retail .rodata 0x801A0430..0x801A0440 (stripped/unmatched pool). */
-static const u32 unk_801A0430[4] = {
-    0xBF000000, 0x3F000000, 0x3FC00000, 0x3F800000,
-};
 
 void MenuDrawGotoDoor(MenuFrame *menu) {
     f32 height = (f32)(menu->max12 - menu->minE);
@@ -6217,6 +6426,11 @@ void MenuDrawGotoDoor(MenuFrame *menu) {
         } while (i < level->unk244);
     }
 }
+
+/* Retail .rodata 0x801A0448..0x801A1678 (stripped/unmatched pool). */
+static const u32 unk_801A0448[4] = {
+    0x3F000000, 0x3F800000, 0, 0,
+};
 
 void MenuDrawShop(void) {
     f32 opacity;
@@ -6276,11 +6490,6 @@ void MenuUpdateStatusScreen(void) {
 void MenuDrawStatusScreen(void) {
     fn_800DD1C8();
 }
-
-/* Retail .rodata 0x801A0448..0x801A1678 (stripped/unmatched pool). */
-static const u32 unk_801A0448[4] = {
-    0x3F000000, 0x3F800000, 0, 0,
-};
 
 #define LOAD_BOLT_PACK_BYTES(HIGH, NEXT, THIRD, LOW)                            \
     do {                                                                        \

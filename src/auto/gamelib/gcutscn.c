@@ -1,5 +1,14 @@
 #include "types.h"
 
+#include "lsw/nudlisttypes.h"
+#include "lsw/nuerror.h"
+#include "lsw/nugcutscntypes.h"
+
+/* Retail .rodata before the first pool: the VuMath.h header copy that opens this TU (rodata_layout.py placeholders). */
+static const char unk_80193040[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+
+static const char unk_80193068[] = "VuMtxInitRot NOT fully implemented!";
+
 extern s32 lbl_804081EC;
 extern s32 lbl_8040A42C;
 extern s32 lbl_8040A428;
@@ -9,19 +18,6 @@ extern s32 lbl_804081C4;
 extern s32 lbl_804081CC;
 extern s32 lbl_804081D0;
 extern s32 lbl_804081DC;
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 typedef struct gcut_matrix {
     f32 m[16];
@@ -53,7 +49,8 @@ extern s32 lbl_8040819C;
 extern s32 lbl_804081A0;
 extern s32 lbl_804081A4;
 extern s32 lbl_804081AC;
-extern void fn_8003BA5C(gcut_instance_view*, s32, s32, f32);
+void fn_8003BA5C(instNUGCUTSCENE *inst, int paused, int quit, float time);
+
 extern void* memset();
 typedef struct gcut_camera_instance {
     s32 unused;
@@ -102,16 +99,13 @@ typedef struct gcut_character_system {
     u16 count;
 } gcut_character_system;
 
-
 typedef struct gcut_flag_bits {
     unsigned int unused : 2;
     unsigned int flag : 1;
     unsigned int rest : 29;
 } gcut_flag_bits;
 
-
 extern s32 lbl_804081C8;
-
 
 typedef struct gcut_float_pair { f32 value; f32 other; } gcut_float_pair;
 typedef struct gcut_float_array { gcut_float_pair* values; } gcut_float_array;
@@ -119,7 +113,6 @@ typedef struct gcut_count8 { u8 pad[8]; u8 count; } gcut_count8;
 
 typedef struct gcut_trigger_byte { u8 value; u8 pad[3]; } gcut_trigger_byte;
 typedef struct gcut_trigger_state { void* unused; gcut_trigger_byte* values; } gcut_trigger_state;
-
 
 extern void instNuGCutSceneRender(gcut_instance_view*, s32);
 extern void fn_8000DC80(gcut_matrix*);
@@ -146,7 +139,6 @@ extern s32 lbl_804081BC;
 
 extern s32 lbl_804081D4;
 
-
 extern void NuSpecialSetVisibility(gcut_rigid_runtime_item*, s32);
 extern void fn_80013454(gcut_rigid_runtime_item*, gcut_rigid_view*);
 
@@ -169,24 +161,18 @@ typedef struct gcut_area_flag { u8 pad[2]; u8 flags; u8 pad3; } gcut_area_flag;
 typedef struct gcut_trigger_scene { u8 pad[12]; gcut_area_flag* flags; } gcut_trigger_scene;
 typedef struct gcut_trigger_runtime { gcut_trigger_scene* scene; gcut_trigger_byte* states; } gcut_trigger_runtime;
 
-
 extern s32 lbl_8040810C;
-
 
 typedef struct gcut_special_result { s32 a, b, c; } gcut_special_result;
 extern s32 NuSpecialFind(void*, gcut_special_result*, char*, s32);
 extern void (*NuDebugMsgProlog(char*, s32))(char*, ...);
 
-
 extern s8 lbl_804081B4;
 extern void (*fn_80009984(char*, s32))(s32, char*, ...);
-
 
 typedef struct gcut_anim { s32 magic; u8 pad[8]; f32* curves; s8* types; } gcut_anim;
 extern f32* fn_8001BFC4(gcut_anim*, s32);
 extern f32 NuAnimCurve2CalcValEx(f32*, void*, s32);
-
-
 
 extern s32 NuSpecialGetVisibility(gcut_rigid_runtime_item*);
 extern void NuGCutRigidCalcMtx(gcut_rigid_view*, f32, gcut_matrix*);
@@ -202,7 +188,6 @@ typedef struct gcut_events { s32 count; f32* times; u8* values; } gcut_events;
 
 extern void fn_80044D0C(void);
 
-
 extern f32 lbl_80193440, lbl_80193444, lbl_80193448;
 extern void NuVecMtxRotate(f32*, f32*, gcut_matrix*);
 
@@ -211,10 +196,8 @@ extern void NuMtxSetIdentity(gcut_matrix*);
 extern void NuMtxPreScale(gcut_matrix*, f32*);
 extern void NuMtxTranslate(gcut_matrix*, f32*);
 
-
 extern s32 lbl_80408184, lbl_80408188, lbl_8040818C;
 extern void fn_8003E328(gcut_instance_view*, f32, s32);
-
 
 extern s32 lbl_804081A8;
 extern void fn_8003AEA4(gcut_instance_view*);
@@ -241,7 +224,6 @@ typedef struct gcut_lfx_name { char* name; u8 pad[0x10]; } gcut_lfx_name;
 extern u16 LookupDebrisEffectPageOnly(char*, s8);
 extern u16 (*lbl_804081E0)(char*);
 
-
 extern char* NuStrCpy(char*, char*);
 extern char* NuStrStr(char*, char*);
 extern s32 fn_8003A244(char*, s32*, s32*, s32);
@@ -249,7 +231,6 @@ extern s32 lbl_804081F8;
 
 extern void NuSpecialDrawAt(gcut_rigid_runtime_item*, gcut_matrix*);
 extern s32 lbl_804081D8;
-
 
 typedef struct gcut_debris { u8 pad[0x14]; s16 rate; } gcut_debris;
 extern gcut_debris** lbl_804083FC;
@@ -401,10 +382,6 @@ void instNuGCutTriggerSysStart(gcut_instance_view* instance);
 s32 StateAnimEvaluate(void* events_ptr, gcut_trigger_byte* state, u8* output, f32 frame);
 void* StateAnimFixPtrs(void* state, s32 delta);
 s32 instNuGCutSceneSwapBuffers(gcut_instance_view* instance, s32 arg);
-
-/* Retail .rodata before the first pool: the VuMath.h header copy that opens this TU (rodata_layout.py placeholders). */
-static const char unk_80193040[] = "../nu2api.legogc/numath/ngc/VuMath.h";
-static const char unk_80193068[] = "VuMtxInitRot NOT fully implemented!";
 
 s32 fn_8003A214(void)
 {
@@ -563,6 +540,12 @@ s32 fn_8003A244(char* name, s32* bufp, s32* endp, s32 noAlloc)
     }
     return (s32)scene;
 }
+
+/* Retail .rodata before fn_8003AD00's pool: stripped data (rodata_layout.py placeholders). */
+static const char unk_80193120[] = "Out of buffer space fixing up cutscene.";
+
+static const u32 unk_80193148[1] __attribute__((section(".rodata"))) = { 0x3F800000 };
+
 void fn_8003AA94(gcut_instance_view* instance)
 {
     gcut_instance_view* previous;
@@ -610,9 +593,6 @@ void fn_8003ABC4(gcut_instance_view* instance)
         }
     }
 }
-/* Retail .rodata before fn_8003AD00's pool: stripped data (rodata_layout.py placeholders). */
-static const char unk_80193120[] = "Out of buffer space fixing up cutscene.";
-static const u32 unk_80193148[1] __attribute__((section(".rodata"))) = { 0x3F800000 };
 
 void fn_8003AD00(gcut_instance_view* instance)
 {
@@ -685,6 +665,10 @@ void fn_8003AEA4(gcut_instance_view* instance)
         }
     }
 }
+
+/* Retail .rodata before fn_8003B310's pool: stripped data (rodata_layout.py placeholders). */
+static const u32 unk_8019315C[2] __attribute__((section(".rodata"))) = { 0, 0x3F800000 };
+
 void NuAnimDataFixPtrs(gcut_instance_view* instance)
 {
     s32* words = (s32*)instance;
@@ -725,8 +709,6 @@ void NuAnimDataFixPtrs(gcut_instance_view* instance)
         }
     }
 }
-/* Retail .rodata before fn_8003B310's pool: stripped data (rodata_layout.py placeholders). */
-static const u32 unk_8019315C[2] __attribute__((section(".rodata"))) = { 0, 0x3F800000 };
 
 void fn_8003B310(gcut_instance_view* instance)
 {
@@ -754,6 +736,14 @@ void fn_8003B310(gcut_instance_view* instance)
             ((void (*)(gcut_float_array*, gcut_count8*, f32))NuGCutLocatorCalcMtx)((gcut_float_array*)words[0xa8/4], (gcut_count8*)scene[7], *(f32*)((u8*)instance + 0x90));
     }
 }
+
+/* Retail .rodata before instNuGCutSceneServiceLoad's pool: stripped data (rodata_layout.py placeholders). */
+static const char unk_80193168[] = "instNuGCutSceneSetRepeat: <%d> exceeds max num of repeats <32>";
+
+static const char unk_801931A8[] = "Streaming cutscene chain error.";
+
+static const char unk_801931C8[] = "instNuGCutSceneFind: Failed to find <%s>";
+
 void copyAnims(s32* dest, s32* src)
 {
     s32* dst_camera = (s32*)dest[4];
@@ -815,10 +805,6 @@ void copyAnims(s32* dest, s32* src)
     }
     *(f32*)&dest[2] = *(f32*)&src[2];
 }
-/* Retail .rodata before instNuGCutSceneServiceLoad's pool: stripped data (rodata_layout.py placeholders). */
-static const char unk_80193168[] = "instNuGCutSceneSetRepeat: <%d> exceeds max num of repeats <32>";
-static const char unk_801931A8[] = "Streaming cutscene chain error.";
-static const char unk_801931C8[] = "instNuGCutSceneFind: Failed to find <%s>";
 
 void instNuGCutSceneServiceLoad(void)
 {
@@ -868,8 +854,17 @@ void instNuGCutSceneServiceLoad(void)
         lbl_804081A8 = 0;
     }
 }
+
 /* Retail .rodata before quitStreamingCutscene's pool: stripped data (rodata_layout.py placeholders). */
 static const char unk_8019328C[] = "Trying to pre-load a non-preloadable cutscene.";
+
+static const char lbl_801932BC[] = "Trying to swap buffers before loaded in streaming cutscene %s";
+
+static const char lbl_801932FC[] = "Trying to swap buffers before buffer locked in streaming cutscene %s";
+
+static const char lbl_80193344[] = "Swapped buffers for streaming cutscene %s";
+
+static const char lbl_80193370[] = "Streaming cutscene %s could not load in time, use bigger chunks.";
 
 void quitStreamingCutscene(gcut_instance_view* instance, f32 delta)
 {
@@ -882,9 +877,11 @@ void quitStreamingCutscene(gcut_instance_view* instance, f32 delta)
     if (!pending) {
         if (*((u8*)instance + 0xdf) == *((u8*)instance->scene + 0x40) - 1) {
             if (words[0x8c/4] & 0x1000000) {
-                fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8aa)(lbl_804081B4, "Trying to swap buffers before loaded in streaming cutscene %s", ((s32*)instance->scene)[11]);
+                fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8aa)(lbl_804081B4, lbl_801932BC,
+                    ((s32*)instance->scene)[11]);
             } else if (words[0xe4/4]) {
-                fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8b1)(lbl_804081B4, "Trying to swap buffers before buffer locked in streaming cutscene %s", ((s32*)instance->scene)[11]);
+                fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8b1)(lbl_804081B4, lbl_801932FC,
+                    ((s32*)instance->scene)[11]);
             } else {
                 if (instance->flags & 8) {
                     words[0xe4/4] = words[0xc0/4];
@@ -893,7 +890,8 @@ void quitStreamingCutscene(gcut_instance_view* instance, f32 delta)
                     words[0xe4/4] = words[0xbc/4];
                     instance->flags |= 8;
                 }
-                fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8c1)(lbl_804081B4, "Swapped buffers for streaming cutscene %s", ((s32*)instance->scene)[11]);
+                fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8c1)(lbl_804081B4, lbl_80193344,
+                    ((s32*)instance->scene)[11]);
             }
             if (instance->flags & 8)
                 copyAnims((s32*)instance->scene, (s32*)words[0xc0/4]);
@@ -914,11 +912,372 @@ void quitStreamingCutscene(gcut_instance_view* instance, f32 delta)
  }
  {
     /* Retail emits this string between this function's strings and its float pool (placeholder). */
-    static const char unk_80193370[] = "Streaming cutscene %s could not load in time, use bigger chunks.";
  }
 }
-/* Retail .rodata before instNuGCutSceneRender's pool: fn_8003BA5C's float pool (fn_8003BA5C is still assembly; rodata_layout.py placeholders). */
-static const u32 unk_801933B8[3] = { 0, 0x3F800000, 0x40000000 };
+
+#define GCUTSCN_FILE "../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c"
+#define STREAM_MSG(line) NuDebugMsgPrologTTY(GCUTSCN_FILE, line)
+
+extern void instNuGCutRigidSysUpdate_(instNUGCUTSCENE *inst, float frame, int paused) asm("fn_8003E0B4");
+extern int do_rigids asm("lbl_80408184");
+extern void instNuGCutTriggerSysUpdate(instNUGCUTSCENE *inst, float frame) asm("fn_800406C8");
+extern void instNuGCutCamSysUpdate_(instNUGCUTSCENE *inst, float frame) asm("instNuGCutCamSysUpdate");
+extern int do_cameras asm("lbl_80408180");
+extern void instNuGCutSceneEnd(instNUGCUTSCENE *inst) asm("NuAnimDataFixPtrs");
+extern void instNuGCutSceneStart(instNUGCUTSCENE *inst) asm("fn_8003AEA4");
+extern void copyAnims_(NUGCUTSCENE *dest, NUGCUTSCENE *src) asm("copyAnims");
+extern int cutscene_stream_mode asm("lbl_80408178");
+extern int stream_stalled asm("lbl_804081FC");
+extern int NUSOUND_STREAM_2 asm("lbl_80408294");
+extern int NuSoundRestoreStreamPitch(int stream) asm("fn_80044D7C");
+extern int NUSOUND_STREAM_1 asm("lbl_80408290");
+extern int NUSOUND_STREAM_0 asm("lbl_8040828C");
+extern void instNuGCutSceneEndFirstFrame(instNUGCUTSCENE *inst) asm("fn_8003B310");
+extern void quitStreamingCutscene_(instNUGCUTSCENE *inst, float time) asm("quitStreamingCutscene");
+extern int cutscene_lock_player asm("lbl_804081AC");
+extern int cutscene_quit_prompt asm("lbl_804081A0");
+extern int cutscene_has_quit asm("lbl_804081A4");
+extern int termcutstream_hack asm("lbl_804081B0");
+extern volatile instNUGCUTSCENE *cutscene_load_instance asm("lbl_804081A8");
+extern int NuSoundStreamKeyStatus(int stream) asm("fn_80044D74");
+extern void (*NuCutSceneRequestSFX)(instNUGCUTSCENE *) asm("lbl_804081E8");
+extern NUMTX *NuCameraGetMtx(void) asm("NuCameraGetViewMtx");
+extern int cutscene_synchro_counter asm("lbl_80408190");
+extern NUMTX numtx_identity asm("lbl_801B0F08");
+extern int NuCameraClipTestExtents(NUVEC *min, NUVEC *max, NUMTX *world, float farclip,
+    int vport_only) asm("fn_80023628");
+extern float NuCameraDistSqr(NUVEC *point);
+extern ErrorFunction *NuDebugMsgProlog_(char *file, int line) asm("NuDebugMsgProlog");
+extern void NuSoundStopSFX(void) asm("fn_80044F04");
+extern int NUSOUND_STREAM_3 asm("lbl_80408298");
+extern int NuSoundSetStreamPitch(int stream, int pitch, int pair) asm("fn_80044D6C");
+extern char stream_msg asm("lbl_804081B4");
+extern ErrorReportWithLevel *NuDebugMsgPrologTTY(char *file, int line) asm("fn_80009984");
+
+static inline void instNuGCutSceneClipTest_(instNUGCUTSCENE *inst) {
+    NUGCUTSCENE *scene;
+
+    scene = inst->cutscene;
+    inst->visible = 1;
+    if (scene->extents) {
+        if (inst->clip_distance && NuCameraDistSqr(&inst->centre) > inst->clip_dist_sqr) {
+            inst->visible = 0;
+        } else if (inst->clip_extents) {
+            if (inst->has_mtx) {
+                if (!NuCameraClipTestExtents(&scene->extents[0], &scene->extents[1], &inst->mtx, 0.0f, 0)) {
+                    inst->visible = 0;
+                }
+            } else {
+                if (!NuCameraClipTestExtents(&scene->extents[0], &scene->extents[1], &numtx_identity, 0.0f, 0)) {
+                    inst->visible = 0;
+                }
+            }
+        }
+    }
+}
+
+static inline void changePart(instNUGCUTSCENE *inst) {
+    NUGCUTSCENE *last;
+    NUGCUTRIGIDSYS *last_rigids;
+    NUGCUTRIGIDSYS *rigids;
+    int i;
+
+    last = inst->cutscene;
+    inst->cutscene = inst->buffers[inst->buffer_ix];
+    inst->cutscene->filename = last->filename;
+    inst->cutscene->buffer0 = last->buffer0;
+    inst->cutscene->buffer1 = last->buffer1;
+    inst->cutscene->flag38_1 = last->flag38_1;
+    inst->cutscene->nparts = last->nparts;
+    last_rigids = last->rigids;
+    if (last_rigids) {
+        rigids = inst->cutscene->rigids;
+        if (rigids->rigids) {
+            for (i = 0; i < rigids->nrigids; i++) {
+                rigids->rigids[i].flags = last_rigids->rigids[i].flags;
+            }
+        }
+    }
+}
+
+static inline void stallStreamingCutscene(instNUGCUTSCENE *inst, int *stalled) {
+    inst->current_frame = inst->cutscene->duration - 1.0f;
+    if (!*stalled) {
+        NuSoundSetStreamPitch(NUSOUND_STREAM_0, 0, 0);
+        NuSoundSetStreamPitch(NUSOUND_STREAM_1, 0, 0);
+        NuSoundSetStreamPitch(NUSOUND_STREAM_2, 0, 0);
+        NuSoundSetStreamPitch(NUSOUND_STREAM_3, 0, 0);
+        NuSoundStopSFX();
+    }
+    *stalled = 1;
+    NuDebugMsgProlog_(GCUTSCN_FILE, 2273)(
+        lbl_80193370, inst->cutscene->filename);
+}
+
+static inline int instNuGCutSceneSwapBuffers_(instNUGCUTSCENE *inst, int force) {
+    if (inst->loading && !force) {
+        STREAM_MSG(2218)(stream_msg, lbl_801932BC, inst->cutscene->filename);
+        return 0;
+    }
+    if (inst->load_buffer) {
+        STREAM_MSG(2225)(stream_msg, lbl_801932FC,
+            inst->cutscene->filename);
+        return 0;
+    }
+    if (inst->buffer_ix) {
+        inst->buffer_ix = 0;
+        inst->load_buffer = inst->buffers[1];
+    } else {
+        inst->buffer_ix = 1;
+        inst->load_buffer = inst->buffers[0];
+    }
+    STREAM_MSG(2241)(stream_msg, lbl_80193344, inst->cutscene->filename);
+    return 1;
+}
+
+void fn_8003BA5C(instNUGCUTSCENE *inst, int paused, int quit, float time) {
+    NUGCUTSCENE *scene;
+    NUMTX *camera;
+    void (*callback)(instNUGCUTSCENE *);
+    float f;
+
+    scene = inst->cutscene;
+    inst->update_count = cutscene_synchro_counter;
+    inst->cam_changed = 0;
+    if (inst->disabled || scene->needs_first_part) {
+        return;
+    }
+
+    if (NuCutSceneRequestSFX && scene && scene->has_sfx && inst->wants_sfx) {
+        camera = NuCameraGetMtx();
+        if (camera && camera->_30 < inst->sfx_max.x && camera->_30 > inst->sfx_min.x && camera->_31 < inst->sfx_max.y
+            && camera->_31 > inst->sfx_min.y && camera->_32 < inst->sfx_max.z && camera->_32 > inst->sfx_min.z) {
+            NuCutSceneRequestSFX(inst);
+        }
+    }
+
+    inst->waits_for_sound = 0;
+    if (inst->stream_id && !inst->running) {
+        if (inst->sound_delay) {
+            inst->sound_delay--;
+            inst->waits_for_sound = 1;
+            paused = 1;
+        } else if (inst->stream_id_right) {
+            if (NuSoundStreamKeyStatus(inst->stream_channel) > 1
+                || NuSoundStreamKeyStatus(inst->stream_channel + 1) > 1) {
+                inst->waits_for_sound = 1;
+                paused = 1;
+            }
+        } else {
+            if (NuSoundStreamKeyStatus(inst->stream_channel) > 1) {
+                inst->waits_for_sound = 1;
+                paused = 1;
+            }
+        }
+    }
+
+    if (!inst->playing) {
+        if (!inst->running && inst->autostart) {
+            instNuGCutSceneStart(inst);
+        } else {
+            return;
+        }
+    }
+    if (scene->needs_first_part && !inst->part_loaded) {
+        return;
+    }
+
+    if (inst->cutscene->version >= 2 && inst->streams && !inst->part_loaded && !cutscene_load_instance
+        && inst->cutscene->nparts) {
+        cutscene_load_instance = inst;
+    } else if (inst->cutscene->version >= 2 && inst->load_next && !cutscene_load_instance && inst->part == inst->cutscene->nparts) {
+        cutscene_load_instance = inst->load_next;
+        inst->load_next = 0;
+    }
+    instNuGCutSceneClipTest_(inst);
+    if (!inst->visible) {
+        return;
+    }
+    if (inst->paused) {
+        paused = 1;
+    }
+
+    if ((termcutstream_hack || inst->can_quit) && scene->version >= 2 && scene->streaming) {
+        if (quit) {
+            inst->quitting = 1;
+        } else {
+            cutscene_quit_prompt = 1;
+        }
+    } else if (inst->can_quit && scene) {
+        if (quit) {
+            inst->current_frame = scene->duration - 1.0f - inst->rate * time;
+            cutscene_has_quit = 1;
+        } else {
+            cutscene_quit_prompt = 1;
+        }
+    }
+    if (inst->lock_player) {
+        cutscene_lock_player = 1;
+    }
+
+    if (inst->running) {
+        if (!paused) {
+            inst->current_frame += inst->rate * time;
+            if (inst->quitting) {
+                quitStreamingCutscene_(inst, time);
+            }
+
+            if (inst->current_frame < 1.0f) {
+                if (inst->pingpong) {
+                    if (inst->looping) {
+                        if (inst->rate < 0.0f) {
+                            inst->rate = -inst->rate;
+                        }
+                        inst->current_frame = 2.0f - inst->current_frame;
+                    } else if (inst->nrepeats > 0) {
+                        inst->nrepeats--;
+                        f = 1.0f - inst->current_frame;
+                        instNuGCutSceneStart(inst);
+                        inst->current_frame += f;
+                        inst->running = 1;
+                    } else if (inst->chained) {
+                        f = 1.0f - inst->current_frame;
+                        instNuGCutSceneEndFirstFrame(inst);
+                        instNuGCutSceneStart(inst->chained);
+                        inst->chained->current_frame += f;
+                        instNuGCutSceneClipTest_(inst->chained);
+                        fn_8003BA5C(inst->chained, paused, quit, time);
+                        inst->chained = 0;
+                        return;
+                    } else {
+                        instNuGCutSceneEndFirstFrame(inst);
+                        return;
+                    }
+                } else if (inst->hold_at_start) {
+                    inst->current_frame = 1.0f;
+                } else {
+                    instNuGCutSceneEndFirstFrame(inst);
+                }
+
+            } else if (inst->current_frame >= scene->duration - 1.0f) {
+                if (inst->cutscene->version >= 2 && inst->cutscene->streaming) {
+                    if (inst->part >= scene->nparts) {
+                        if (inst->hold_at_end) {
+                            inst->current_frame = scene->duration - 1.0f;
+                        } else {
+                            instNuGCutSceneEnd(inst);
+                            inst->time_before_part = 0.0f;
+                        }
+                    } else if (!inst->part_loaded) {
+                        stallStreamingCutscene(inst, &stream_stalled);
+                    } else {
+
+                        if (stream_stalled) {
+                            NuSoundRestoreStreamPitch(NUSOUND_STREAM_0);
+                            NuSoundRestoreStreamPitch(NUSOUND_STREAM_1);
+                            NuSoundRestoreStreamPitch(NUSOUND_STREAM_2);
+                            stream_stalled = 0;
+                        }
+                        f = inst->current_frame - (inst->cutscene->duration - 1.0f);
+                        if (f > inst->cutscene->duration) {
+                            f = 0.0f;
+                        }
+                        inst->part++;
+                        inst->time_before_part += inst->cutscene->duration;
+                        if (!instNuGCutSceneSwapBuffers_(inst, 0)) {
+                            stallStreamingCutscene(inst, &stream_stalled);
+                            inst->part--;
+                        } else {
+                            if (cutscene_stream_mode <= 1) {
+                                copyAnims_(inst->cutscene, inst->buffers[inst->buffer_ix]);
+                            } else {
+                                changePart(inst);
+                            }
+                            inst->part_loaded = 0;
+                            instNuGCutSceneStart(inst);
+                            inst->running = 1;
+                            inst->current_frame += f;
+                        }
+                    }
+
+                } else if (inst->pingpong) {
+                    f = inst->current_frame - (scene->duration - 1.0f);
+                    inst->current_frame = scene->duration - 1.0f - f;
+                    if (inst->rate > 0.0f) {
+                        inst->rate = -inst->rate;
+                    }
+                } else if (inst->hold_at_end) {
+                    inst->current_frame = scene->duration - 1.0f;
+                    inst->finished = 1;
+                } else {
+
+                    if (inst->on_end) {
+                        callback = inst->on_end;
+                        inst->on_end = 0;
+                        callback(inst);
+                    }
+                    if (inst->nrepeats > 0) {
+                        inst->nrepeats--;
+                        f = inst->current_frame - (scene->duration - 1.0f);
+                        if (f > scene->duration) {
+                            f = 0.0f;
+                        }
+                        instNuGCutSceneStart(inst);
+                        inst->current_frame += f;
+                        inst->running = 1;
+                    } else if (inst->chained) {
+                        f = inst->current_frame - (scene->duration - 1.0f);
+                        if (f > scene->duration) {
+                            f = 0.0f;
+                        }
+                        instNuGCutSceneEnd(inst);
+                        instNuGCutSceneStart(inst->chained);
+                        inst->chained->current_frame += f;
+                        instNuGCutSceneClipTest_(inst->chained);
+                        fn_8003BA5C(inst->chained, paused, quit, time);
+                        inst->chained = 0;
+                        return;
+                    } else if (inst->looping) {
+                        f = inst->current_frame - (scene->duration - 1.0f);
+                        if (f > scene->duration) {
+                            f = 0.0f;
+                        }
+                        instNuGCutSceneStart(inst);
+                        inst->current_frame += f;
+                        inst->running = 1;
+                    } else {
+                        instNuGCutSceneEnd(inst);
+                    }
+                }
+            }
+        }
+    } else if (!paused) {
+        inst->running = 1;
+    }
+
+    inst->display_frame = inst->current_frame;
+    if (inst->reversed) {
+        if (do_cameras && inst->cameras) {
+            instNuGCutCamSysUpdate_(inst, scene->duration - inst->current_frame);
+        }
+        if (inst->triggers) {
+            instNuGCutTriggerSysUpdate(inst, scene->duration - inst->display_frame);
+        }
+        if (do_rigids && inst->rigids) {
+            instNuGCutRigidSysUpdate_(inst, scene->duration - inst->display_frame, paused);
+        }
+    } else {
+        if (do_cameras && inst->cameras) {
+            instNuGCutCamSysUpdate_(inst, inst->current_frame);
+        }
+        if (inst->triggers) {
+            instNuGCutTriggerSysUpdate(inst, inst->display_frame);
+        }
+        if (do_rigids && inst->rigids) {
+            instNuGCutRigidSysUpdate_(inst, inst->display_frame, paused);
+        }
+    }
+}
 
 void instNuGCutSceneRender(gcut_instance_view* instance, s32 arg)
 {
@@ -1954,6 +2313,11 @@ void NuGCutSceneSysPostBackgroundLoad(void)
     }
 }
 
+/* Retail .rodata 0x801935F4..0x80193608 (stripped/unmatched pool). */
+static const u32 unk_801935F4[5] = {
+    0, 0x3F800000, 0x7F7FFFFF, 0x3F800000, 0,
+};
+
 inline void fn_8003F178(s32 a)
 {
     lbl_804081B8 = a;
@@ -2058,10 +2422,6 @@ inline void NuGCutCamsSysFixPtrs(s32* scene, s32 delta, s32 animDelta)
         }
     }
 }
-/* Retail .rodata 0x801935F4..0x80193608 (stripped/unmatched pool). */
-static const u32 unk_801935F4[5] = {
-    0, 0x3F800000, 0x7F7FFFFF, 0x3F800000, 0,
-};
 
 inline void instNuGCutSceneCalculateCentre(gcut_instance_view* instance, gcut_matrix* matrix)
 {
@@ -2427,11 +2787,13 @@ inline s32 instNuGCutSceneSwapBuffers(gcut_instance_view* instance, s32 arg)
 {
     s32* words = (s32*)instance;
     if ((words[0x8c / 4] & 0x1000000) && !arg) {
-        fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8aa)(lbl_804081B4, "Trying to swap buffers before loaded in streaming cutscene %s", ((s32*)instance->scene)[11]);
+        fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8aa)(lbl_804081B4, lbl_801932BC,
+            ((s32*)instance->scene)[11]);
         return 0;
     }
     if (words[0xe4 / 4]) {
-        fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8b1)(lbl_804081B4, "Trying to swap buffers before buffer locked in streaming cutscene %s", ((s32*)instance->scene)[11]);
+        fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8b1)(lbl_804081B4, lbl_801932FC,
+            ((s32*)instance->scene)[11]);
         return 0;
     }
     if (instance->flags & 8) {
@@ -2441,7 +2803,8 @@ inline s32 instNuGCutSceneSwapBuffers(gcut_instance_view* instance, s32 arg)
         words[0xe4 / 4] = words[0xbc / 4];
         instance->flags |= 8;
     }
-    fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8c1)(lbl_804081B4, "Swapped buffers for streaming cutscene %s", ((s32*)instance->scene)[11]);
+    fn_80009984("../nu2api.legogc/gamelib/ngc_obj/../gcutscn.c", 0x8c1)(lbl_804081B4, lbl_80193344,
+        ((s32*)instance->scene)[11]);
     return 1;
 }
 

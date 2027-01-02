@@ -2,6 +2,21 @@
 
 #include "numath/VuMath.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/nutrig.h"
+#include "lsw/world.h"
+#include "lsw/game.h"
+#include "lsw/game_obj.h"
+#include "lsw/gameflags.h"
+#include "lsw/gameids.h"
+#include "lsw/gamemaths.h"
+#include "lsw/main.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/panel.h"
+#include "lsw/text.h"
+#include "lsw/text3d.h"
+#include "lsw/texts.h"
+
 void ViewCamSetActive(s32, s32);
 
 s32 DebugMenu_ToggleOption2(void);
@@ -2322,9 +2337,9 @@ void DrawGameMessages(void);
 
 void DebrisDraw(s32, s32);
 
-void DrawStats(s32);
+void DrawStats(int paused);
 
-void CoinTotal_Draw(s32, s32, f32, f32, f32);
+void CoinTotal_Draw(int total, float y, float size, int store, float opacity);
 
 s32 NuCameraCalcFrustrumPlanes(void *);
 
@@ -5149,10 +5164,148 @@ void fn_800D5580(void) {
     }
 }
 
-/* Retail .rodata 0x801A52E4..0x801A5304 (stripped/unmatched pool). */
-static const u32 unk_801A52E4[8] = {
-    0x49742400, 0x3F800000, 0, 0x436F756E, 0x74657200, 0x4D4B2D50, 0x616E656C, 0,
-};
+extern float gamemsg_delay asm("lbl_8040B1D4");
+extern int gamemsg_id asm("lbl_8040B1D0");
+extern void (*gamemsg_End)(struct GAMEMESSAGE_s *message) asm("lbl_8040B1CC");
+extern float gamemsg_panel_zadjust asm("lbl_8040949C");
+extern float gamemsg_panel_xadjust asm("lbl_80409498");
+extern int gamemsg_score asm("lbl_80409494");
+extern int gamemsg_i_player asm("lbl_80409490");
+extern int gamemsg_i_obj asm("lbl_8040948C");
+extern int gamemsg_align asm("lbl_80409488");
+extern int gamemsg_cut asm("lbl_80409484");
+extern void (*gamemsg_Update)(struct GAMEMESSAGE_s *message) asm("lbl_8040B1C8");
+extern int NuStrLen_(char *s) asm("NuStrLen");
+extern worldinfo_s *WORLD asm("lbl_80409410");
+extern int i_gamemsg asm("lbl_80409480");
+extern GAMEMESSAGE_s GameMessage[MAX_GAMEMESSAGES] asm("lbl_803FD4E0");
+
+GAMEMESSAGE_s *AddGameMessage(char *text, NUVEC *place, float size, NUVEC *goal, float goal_size, unsigned char red,
+    unsigned char green,
+    unsigned char blue, unsigned short flags, float time) {
+    GAMEMESSAGE_s *message = 0;
+    int i = i_gamemsg;
+    int done = 0;
+    int oldest = -1;
+    float most = 1000000.0f;
+    float part;
+    int n;
+
+    for (n = 0; n < MAX_GAMEMESSAGES; n++) {
+        message = &GameMessage[i];
+        if (!message->active) {
+            i_gamemsg = i;
+            goto found;
+        }
+        if (!(message->flags & GAMEMSG_KEEP)) {
+            if (message->finished) {
+                part = 1.0f;
+            } else {
+
+                part = message->time / message->duration;
+            }
+            if (oldest == -1 || part > most) {
+                oldest = i;
+                most = part;
+            }
+        }
+        i++;
+        if (i == MAX_GAMEMESSAGES) {
+            i = 0;
+        }
+    }
+    if (oldest != -1) {
+        i_gamemsg = oldest;
+    found:
+        message = &GameMessage[i_gamemsg];
+        message->text = 0;
+        i = 0;
+
+        if (gamemsg_i_obj != -1) {
+            if (!WORLD->objects[gamemsg_i_obj].obj.display) {
+                goto end;
+            }
+        } else {
+            if (!text) {
+                goto end;
+            }
+            n = NuStrLen_(text);
+            if (flags & GAMEMSG_TEXT_STAYS) {
+                if (n < 1) {
+                    goto end;
+                }
+                message->text = text;
+            } else {
+                for (; i < 31 && i < n; i++) {
+                    message->buffer[i] = text[i];
+                }
+                if (!i) {
+                    goto end;
+                }
+            }
+        }
+        message->buffer[i] = 0;
+        message->pos = *place;
+        message->start = message->pos;
+        message->size = size;
+        message->start_size = size;
+        message->time = 0.0f;
+        message->duration = time;
+        message->red = red;
+        message->green = green;
+        message->blue = blue;
+        message->alpha = 128;
+        message->flags = flags;
+
+        if (goal) {
+            message->goal = *goal;
+        } else {
+            message->goal = *place;
+        }
+        message->goal_size = goal_size;
+        if (message->flags & GAMEMSG_IN_LEVEL) {
+            message->on_panel = 0;
+        } else {
+            message->screen_pos = message->pos;
+            message->screen_size = message->size;
+            message->on_panel = 1;
+        }
+        message->finished = 0;
+        message->active = 1;
+        message->cut = gamemsg_cut;
+        message->align = gamemsg_align;
+        message->i_obj = gamemsg_i_obj;
+        message->i_player = gamemsg_i_player;
+        message->score = gamemsg_score;
+        message->x_adjust = gamemsg_panel_xadjust;
+        message->z_adjust = gamemsg_panel_zadjust;
+        message->xrot = 0;
+        message->yrot = 0;
+        message->zrot = 0;
+        message->update = gamemsg_Update;
+        message->end = gamemsg_End;
+        message->id = gamemsg_id;
+        message->delay = gamemsg_delay;
+        message->unused74 = 1.0f;
+        done = 1;
+    }
+end:
+
+    gamemsg_cut = -1;
+    gamemsg_align = 0;
+    gamemsg_i_obj = -1;
+    gamemsg_i_player = -1;
+    gamemsg_score = 0;
+    gamemsg_panel_xadjust = 0;
+    gamemsg_panel_zadjust = 0;
+    gamemsg_End = 0;
+    gamemsg_id = -1;
+    gamemsg_delay = 0;
+    return done ? message : 0;
+}
+
+/* Retail .rodata 0x801A52F0..0x801A5304 (stripped/unmatched pool). */
+static const u32 unk_801A52F0[5] = { 0x436F756E, 0x74657200, 0x4D4B2D50, 0x616E656C, 0 };
 
 void UpdateGameMessages(void) {
     s32 i;
@@ -5318,6 +5471,141 @@ void TransformGameMessages(void) {
     }
 }
 
+extern void Text3DEx_(unsigned char *text, float x, float y, float z, float scale_x, float scale_y, float scale_z,
+    int align, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha) asm("Text3DEx");
+extern float cointotal_x[] asm("lbl_80409518");
+extern float NuSinApprox_(int angle) asm("NuSinApprox");
+extern float NuCosApprox_(int angle) asm("NuCosApprox");
+extern int NuSpecialDrawAtAlpha(NUHSPECIAL *special, NUMTX *mtx, float opacity) asm("fn_800272A0");
+extern NUMTX *NuCameraGetMtx(void) asm("NuCameraGetViewMtx");
+extern void NuMtxMulC(NUMTX *out, NUMTX *a, NUMTX *b) asm("fn_8000D134");
+extern float PANEL3DMULY asm("lbl_8040B094");
+extern float PANEL3DMULX asm("lbl_8040B098");
+extern void RotateGameMatrix(NUMTX *mtx, int order, unsigned short x, unsigned short y,
+    unsigned short z) asm("fn_800D0374");
+extern void NuMtxSetScale_(NUMTX *m, NUVEC *scale) asm("fn_8000DCE0");
+extern int NuSpecialExists_(NUHSPECIAL *handle) asm("NuSpecialExists");
+extern int NuSpecialDrawAt_(NUHSPECIAL *handle, NUMTX *m) asm("NuSpecialDrawAt");
+
+static inline int DrawPanel3DObject_(float x, float y, float z, float scale_x, float scale_y, float scale_z,
+    unsigned short rot_x, unsigned short rot_y,
+    unsigned short rot_z, NUHSPECIAL *special, int order, float opacity) {
+    NUMTX16 matrix;
+    NUVEC scale;
+
+    if (opacity > 0.0f && special && NuSpecialExists_(special)
+        && (scale_x != 0.0f || scale_y != 0.0f || scale_z != 0.0f)) {
+        scale.x = scale_x;
+        scale.y = scale_y;
+        scale.z = scale_z;
+        NuMtxSetScale_(&matrix, &scale);
+        RotateGameMatrix(&matrix, order, rot_x, rot_y, rot_z);
+        matrix._30 = x * PANEL3DMULX;
+        matrix._31 = y * PANEL3DMULY;
+        matrix._32 = z;
+        NuMtxMulC(&matrix, &matrix, NuCameraGetMtx());
+        NuSpecialDrawAtAlpha(special, &matrix, opacity);
+    }
+    return 0;
+}
+
+static inline int DrawPanel3DObjectNoAlpha_(float x, float y, float z, float scale_x, float scale_y, float scale_z,
+    unsigned short rot_x, unsigned short rot_y,
+    unsigned short rot_z, NUHSPECIAL *special, int order) {
+    NUMTX16 matrix;
+    NUVEC scale;
+
+    if (special && NuSpecialExists_(special) && (scale_x != 0.0f || scale_y != 0.0f || scale_z != 0.0f)) {
+        scale.x = scale_x;
+        scale.y = scale_y;
+        scale.z = scale_z;
+        NuMtxSetScale_(&matrix, &scale);
+        RotateGameMatrix(&matrix, order, rot_x, rot_y, rot_z);
+        matrix._30 = x * PANEL3DMULX;
+        matrix._31 = y * PANEL3DMULY;
+        matrix._32 = z;
+        NuMtxMulC(&matrix, &matrix, NuCameraGetMtx());
+        NuSpecialDrawAt_(special, &matrix);
+    }
+    return 0;
+}
+
+void DrawGameMessages(void) {
+    GAMEMESSAGE_s *message;
+    NUVEC position;
+    float time;
+    float part;
+    float size;
+    int i;
+
+    for (i = 0, message = GameMessage; i < MAX_GAMEMESSAGES; i++, message++) {
+        if (!message->active || message->offscreen || message->delay > 0.0f) {
+            continue;
+        }
+        if (message->time < message->duration || message->finished) {
+
+            time = message->time / message->duration;
+            if (message->flags & GAMEMSG_EASE_IN) {
+                part = 1.0f - NuCosApprox_(time * NU_QUARTER_TURN);
+            } else if (message->flags & GAMEMSG_EASE_OUT) {
+                part = NuSinApprox_(time * NU_QUARTER_TURN);
+            } else if (message->flags & GAMEMSG_THERE_AND_BACK) {
+                part = NuSinApprox_(time * NU_HALF_TURN);
+            } else if (message->flags & GAMEMSG_BACK_AND_THERE) {
+                part = 1.0f - NuSinApprox_(time * NU_HALF_TURN);
+            } else {
+                part = time;
+            }
+            if ((message->flags & (GAMEMSG_IN_LEVEL | GAMEMSG_LEVEL_SIZE)) == (GAMEMSG_IN_LEVEL | GAMEMSG_LEVEL_SIZE)) {
+                size = message->screen_size;
+            } else {
+                size = message->size;
+            }
+            position = message->screen_pos;
+
+            if (message->flags & GAMEMSG_TO_GOAL) {
+                if (message->id == GAMEMSGID_COINS) {
+                    message->goal.x = cointotal_x[message->i_player];
+                }
+                position.x += (message->goal.x - position.x) * part;
+                position.y += (message->goal.y - position.y) * part;
+                position.z += (message->goal.z - position.z) * part;
+            }
+            if (message->flags & GAMEMSG_TO_GOAL_SIZE) {
+                size += (message->goal_size - size) * part;
+            }
+            position.x += message->x_adjust;
+            position.z += message->z_adjust;
+
+            if (message->i_obj != -1) {
+                switch (message->i_obj) {
+                case OBJ_SILVER_COIN1:
+                case OBJ_GOLD_COIN1:
+                case OBJ_BLUE_COIN1:
+                case OBJ_MINI_KIT_PICKUP:
+                case OBJ_INFO:
+                    DrawPanel3DObjectNoAlpha_(position.x, position.y, position.z, size, size, size, message->xrot,
+                        message->yrot, message->zrot,
+                        &WORLD->objects[message->i_obj].obj, 2);
+                    break;
+                default:
+                    DrawPanel3DObject_(position.x, position.y, position.z, size, size, size, message->xrot,
+                        message->yrot, message->zrot,
+                        &WORLD->objects[message->i_obj].obj, 2, message->flags & GAMEMSG_USE_ALPHA ? (unsigned int)message->alpha / 128.0f : 1.0f);
+                    break;
+                }
+            } else {
+                Text3DEx_(message->text ? message->text : message->buffer, position.x, position.y, position.z, size,
+                    size, size, message->align,
+                    message->red, message->green, message->blue, message->alpha);
+            }
+        }
+    }
+}
+
+/* Retail .rodata 0x801A5354..0x801A5368 (stripped/unmatched pool). */
+static const u32 unk_801A5354[5] = { 0xBDCCCCCD, 0x3F800000, 0, 0x40A00000, 0x40400000 };
+
 void UpdateStats(void) {
     f32 t0;
     f32 t1;
@@ -5392,11 +5680,6 @@ void UpdateStats(void) {
         }
     }
 }
-
-/* Retail .rodata 0x801A5334..0x801A5368 (stripped/unmatched pool). */
-static const u32 unk_801A5334[13] = {
-    0, 0x46800000, 0x3F800000, 0x47000000, 0, 0x43300000, 0, 0x3C000000, 0xBDCCCCCD, 0x3F800000, 0, 0x40A00000, 0x40400000,
-};
 
 struct d6968_char_s {
     u8 pad[0x3E];
@@ -5535,10 +5818,47 @@ void DrawPlayerIconPrompts(u8 show0, s32 top0, f32 alpha0, s32 mid0, s32 bot0, u
     }
 }
 
-/* Retail .rodata 0x801A5390..0x801A53A8 (stripped/unmatched pool). */
-static const u32 unk_801A5390[6] = {
-    0x25690000, 0x43000000, 0, 0x3F800000, 0x46800000, 0x3F000000,
-};
+#define SINE_OF_(part) NuSinApprox_((part) * 16384.0f)
+
+extern int cointotal_i_obj[] asm("lbl_80409510");
+extern float COINTOTAL_COINDX asm("lbl_80409508");
+extern float text3d_width asm("lbl_8040AF24");
+extern float COINTOTAL_COINSIZE asm("lbl_80409504");
+extern float COINTOTAL_SCORESIZE asm("lbl_80409500");
+extern void InsertCommasIntoNumber(char *from, char *to) asm("fn_800E33CC");
+
+void CoinTotal_Draw(int total, float y, float size, int store, float opacity) {
+    char number[0x20];
+    char text[0x20];
+    float x;
+    int icon;
+    float width;
+
+    sprintf(number, "%i", total);
+    InsertCommasIntoNumber(number, text);
+    width = COINTOTAL_SCORESIZE * size;
+    Text3DEx_(text, 0.0f, y, 1.0f, width, width, width, 0, 255, 191, 0, opacity * 128.0f);
+    width = COINTOTAL_COINSIZE * size * SINE_OF_(opacity);
+    if (WORLD->objects[cointotal_i_obj[0]].obj.display) {
+        x = -(text3d_width * 0.5f) - COINTOTAL_COINDX * size;
+        if (store) {
+            cointotal_x[0] = x;
+        } else {
+            icon = cointotal_i_obj[0];
+        }
+        DrawPanel3DObject_(x, y, 1.0f, width, width, width, 0, 0, 0, &WORLD->objects[cointotal_i_obj[0]].obj, 0, 1.0f);
+    }
+    if (WORLD->objects[cointotal_i_obj[1]].obj.display) {
+        x = text3d_width * 0.5f + COINTOTAL_COINDX * size;
+        if (store) {
+            cointotal_x[1] = x;
+            icon = cointotal_i_obj[1];
+        } else {
+            icon = OBJ_GOLD_PAN_COIN;
+        }
+        DrawPanel3DObject_(x, y, 1.0f, width, width, width, 0, 0, 0, &WORLD->objects[icon].obj, 0, 1.0f);
+    }
+}
 
 void DrawBuildUpBar(s32 cur, s32 max, f32 x, f32 y, f32 size, f32 scale) {
     f32 ratio;
@@ -5577,10 +5897,177 @@ void DrawBuildUpBar(s32 cur, s32 max, f32 x, f32 y, f32 size, f32 scale) {
     }
 }
 
-/* Retail .rodata 0x801A53CC..0x801A53F4 (stripped/unmatched pool). */
-static const u32 unk_801A53CC[10] = {
-    0xBDCCCCCD, 0x46800000, 0x3F800000, 0x43000000, 0, 0x40000000, 0x3ECCCCCD, 0x3E4CCCCD, 0x3EAA7EFA, 0x3EA00000,
-};
+#define PANEL_Y_(part) (STATSPOS2Y + (STATSPOSY - STATSPOS2Y) * SINE_OF_(part))
+#define JOIN_TEXT_(player) (NoPad_(player, 0) ? TTab[TXT_INSERT_PAD] : TTab[TXT_PRESS_START])
+
+extern int drawn_minipieces asm("lbl_8040B104");
+extern float MiniKitScale asm("lbl_8040B1DC");
+extern float minikittime asm("lbl_8040A6C0");
+extern void DrawMiniKitCount(float slide, float scale, int number, int total);
+extern int MenuInMemoryCard(void) asm("fn_80078F68");
+extern int BuildUpTotal asm("gPlayerTotalStuds");
+extern int BuildUpDone asm("gTrueJediTotal");
+extern void DrawBuildUpBar_(float centre, float y, int total, int goal, float coin_scale,
+    float scale) asm("DrawBuildUpBar");
+extern float PANEL_COINY asm("lbl_804094B0");
+extern float builduptime asm("lbl_8040B1BC");
+extern float STATSPOS2Y asm("lbl_804094D4");
+extern float STATSPOSY asm("lbl_804094D0");
+extern int FreePlay asm("lbl_804091F8");
+extern int GAMEDEMO asm("lbl_80408FE0");
+extern float PANEL_COINSCALE asm("lbl_804094B8");
+extern float PANEL_SCORESCALE asm("lbl_804094BC");
+extern float PANEL_COINX asm("lbl_804094AC");
+extern float PANEL_SCOREX asm("lbl_804094B4");
+extern float DROPINTEXTWIDTH asm("lbl_80409530");
+extern void SmartTextEx_(unsigned char *text, float x, float y, float z, float scale_x, float scale_y, float scale_z,
+    int align, unsigned char red, unsigned char green, unsigned char blue, float width, int limit, MESSAGEBOX *box,
+    int measure, int alpha) asm("SmartTextEx");
+extern char *TTab[TTAB_SIZE] asm("lbl_803DED88");
+extern int NoPad_(int number, int used) asm("NoPad");
+extern float DROPINX asm("lbl_804094A4");
+extern float DROPINALPHA asm("lbl_804094A8");
+extern float JoinInTime asm("lbl_8040AFA0");
+extern float NuFmod_(float x, float y) asm("NuFmod");
+extern int CUTSTOPGAME asm("lbl_8040AFAC");
+extern float HEARTSIZE asm("lbl_804094C8");
+extern void DrawHitPoints_(GameObject_s *obj, float x, float y, float size, int align) asm("DrawHitPoints");
+extern float PANEL_HITPOINTSX asm("lbl_804094C0");
+extern float ICONSIZE asm("lbl_804094D8");
+extern void DrawPlayerIcon_(int kind, float x, float y, float z, float size, int frame, float opacity,
+    float frame_opacity, int show) asm("DrawPlayerIcon");
+extern float statstime asm("lbl_8040A6BC");
+extern float ICONX asm("lbl_804094DC");
+extern GameObject_s *Player[MAX_PLAYERS] asm("gPlayer1Pointer");
+extern float Fade asm("lbl_80408F00");
+extern float PANEL_HEARTY asm("lbl_804094C4");
+extern GameObject_s *player asm("lbl_80409004");
+
+static inline FORCE_INLINE float hearts_y(float height) {
+    if (WORLD->area == AREA_MAP) {
+        return height;
+    }
+    return height + PANEL_HEARTY;
+}
+
+void DrawStats(int paused) {
+    char from[0x100];
+    char text[0x100];
+    GameObject_s *obj;
+    float height;
+    float bright;
+    float x;
+    float top;
+    float y;
+    char *words;
+    float size;
+    float time;
+    float shine;
+    int opacity;
+    int glow;
+    int align;
+    int count;
+    int number;
+    int i;
+
+    if (Fade == FADE_NONE && WORLD->level_data->flags & LEVELFLAG_HAS_PLAYERS) {
+        if (WORLD->level_data->flags & LEVELFLAG_STATUS) {
+            return;
+        }
+        height = PANEL_Y_(statstime);
+        for (i = 0; i < 2; i++) {
+            obj = Player[i];
+            if (obj) {
+                align = i == 0 ? TEXT_LEFT : TEXT_RIGHT;
+                if (IS_PLAYER(obj)) {
+                    bright = 1.0f;
+                } else {
+                    bright = DROPINALPHA;
+                }
+                opacity = bright * 128.0f;
+                if (i == 0) {
+                    number = OBJ_ICON_BACK_BLUE;
+                    x = -ICONX;
+                } else {
+                    number = OBJ_ICON_BACK_GREEN;
+                    x = ICONX;
+                }
+
+                top = PANEL_Y_(statstime);
+                DrawPlayerIcon_(obj->character_id, x, top, 0.0f, ICONSIZE, number, bright, bright,
+                    obj->packet->flash_time <= 0.0f || (obj->packet->flash_time < 2.0f
+                        && NuFmod_(obj->packet->flash_time, 0.4f) < 0.2f));
+
+                if (IS_PLAYER(obj)) {
+                    if (i == 0) {
+                        x = -PANEL_HITPOINTSX;
+                    } else {
+                        x = PANEL_HITPOINTSX;
+                    }
+                    y = hearts_y(height);
+                    DrawHitPoints_(obj, x, y, HEARTSIZE, align);
+                } else if (!paused && !CUTSTOPGAME) {
+                    time = NuFmod_(JoinInTime, 1.0f);
+                    if (time > 0.333f) {
+                        shine = DROPINALPHA;
+                    } else {
+                        shine = 0.0f;
+                    }
+                    glow = shine * 128.0f;
+                    if (i == 0) {
+                        x = -DROPINX;
+                    } else {
+                        x = DROPINX;
+                    }
+                    words = JOIN_TEXT_(i);
+                    y = hearts_y(height);
+                    SmartTextEx_(words, x, y, 1.0f,
+                        0.3125f, 0.3125f, 0.3125f, align, 255, 255, 255, DROPINTEXTWIDTH, 1, 0, 0, glow);
+                }
+
+                if (WORLD->area != AREA_MAP) {
+                    sprintf(from, "%i", obj->packet->coins.total);
+                    InsertCommasIntoNumber(from, text);
+                    if (i == 0) {
+                        time = -PANEL_SCOREX;
+                        x = -PANEL_COINX;
+                    } else {
+                        time = PANEL_SCOREX;
+                        x = PANEL_COINX;
+                    }
+                    size = PANEL_SCORESCALE * obj->packet->coins.scale;
+                    top = height + PANEL_COINY;
+                    Text3DEx_(text, time, top, 1.0f, size, size, size, align, 255, 191, 0, opacity);
+                    number = (short)obj->packet->coins.i_obj;
+                    if (number == OBJ_SILVER_COIN1) {
+                        number = OBJ_SILVER_PAN_COIN;
+                    } else if (number == OBJ_GOLD_COIN1) {
+                        number = OBJ_GOLD_PAN_COIN;
+                    } else if (number == OBJ_BLUE_COIN1) {
+                        number = OBJ_BLUE_PAN_COIN;
+                    }
+                    if (WORLD->objects[number].obj.display) {
+                        size = PANEL_COINSCALE * obj->packet->coins.scale;
+                        DrawPanel3DObject_(x, top, 1.0f, size, size, size, 0, 0, 0, &WORLD->objects[number].obj, 0,
+                            bright);
+                    }
+                }
+            }
+        }
+
+        if (!GAMEDEMO && WORLD->area_data && !WORLD->area_data->save->super_kit) {
+            count = FreePlay ? WORLD->area_data->free_play_coins : WORLD->area_data->story_coins;
+            if (count > 0) {
+                height = PANEL_Y_(builduptime);
+                top = height + PANEL_COINY;
+                DrawBuildUpBar_(0.0f, top, BuildUpDone ? count : BuildUpTotal, count, 1.0f, 1.0f);
+            }
+        }
+        if (WORLD->area_data && WORLD->area_data->mini_kit_pieces > 0 && !MenuInMemoryCard()) {
+            DrawMiniKitCount(minikittime, MiniKitScale, drawn_minipieces, WORLD->area_data->mini_kit_pieces);
+        }
+    }
+}
 
 void DrawHitPoints(u8 *obj, s32 mode, f32 x, f32 y, f32 size) {
     struct numtx_s mtx;
@@ -5656,6 +6143,11 @@ void DrawHitPoints(u8 *obj, s32 mode, f32 x, f32 y, f32 size) {
     }
 }
 
+/* Retail .rodata 0x801A5418..0x801A5458 (stripped/unmatched pool). */
+static const u32 unk_801A5418[16] = {
+    0x25640000, 0x3F800000, 0, 0x40000000, 0xBDCCCCCD, 0x43000000, 0x41626F72, 0x74696E67, 0x20272725, 0x73272700, 0x4C6F6164, 0x696E6720, 0x27272573, 0x27270000, 0x6670733A, 0x20256400,
+};
+
 void DrawTimer(s32 arg0, s32 arg1, s32 arg2) {
     char buf[16];
     f32 s;
@@ -5686,11 +6178,6 @@ void DrawTimer(s32 arg0, s32 arg1, s32 arg2) {
         }
     } while (0);
 }
-
-/* Retail .rodata 0x801A5418..0x801A5458 (stripped/unmatched pool). */
-static const u32 unk_801A5418[16] = {
-    0x25640000, 0x3F800000, 0, 0x40000000, 0xBDCCCCCD, 0x43000000, 0x41626F72, 0x74696E67, 0x20272725, 0x73272700, 0x4C6F6164, 0x696E6720, 0x27272573, 0x27270000, 0x6670733A, 0x20256400,
-};
 
 void DrawPanel(void) {
     char buf[0x80];
@@ -5771,7 +6258,7 @@ void DrawPanel(void) {
                 (lbl_80409410->unk1A8->flags & 0x4002)) {
                 x = (lbl_804094D0 - lbl_804094D4) * NuSinApprox((s32)(lbl_8040A6C4 * 16384.0f)) + lbl_804094D4 +
                     lbl_8040950C;
-                CoinTotal_Draw(gTotalStudsBalance[0], 1, x, lbl_8040B1D8, 1.0f);
+                CoinTotal_Draw(gTotalStudsBalance[0], x, lbl_8040B1D8, 1, 1.0f);
             }
         }
     }
@@ -5795,6 +6282,11 @@ copy:
     *(struct numtx_s *)lbl_8040AF5C = *(struct numtx_s *)((u8 *)lbl_8040AFE4 + 0x40);
     NuCameraCalcFrustrumPlanes((void *)lbl_8040AF5C);
 }
+
+/* Retail .rodata 0x801A54A0..0x801A54A8 (stripped/unmatched pool). */
+static const u32 unk_801A54A0[2] __attribute__((section(".rodata"))) = {
+    0, 0,
+};
 
 s32 HintAvailable(s32 arg0) {
     s16 *p;
@@ -5847,11 +6339,6 @@ void SetHint(s32 arg0, s32 arg1) {
         lbl_80409570 = NULL;
     }
 }
-
-/* Retail .rodata 0x801A54A0..0x801A54A8 (stripped/unmatched pool). */
-static const u32 unk_801A54A0[2] __attribute__((section(".rodata"))) = {
-    0, 0,
-};
 
 void UpdateHints(void) {
     s16 *p;
@@ -5983,6 +6470,11 @@ void DrawHint(void) {
     }
 }
 
+/* Retail .rodata 0x801A54F0..0x801A5508 (stripped/unmatched pool). */
+static const u32 unk_801A54F0[6] = {
+    0, 0, 0, 0xBDCCCCCD, 0, 0x3F800000,
+};
+
 void ExpandHintMessage(char *src, char *dst) {
     char tok[256];
     char val[64];
@@ -6091,11 +6583,6 @@ s32 DrawBossHitPoints(void *arg0) {
     }
 }
 
-/* Retail .rodata 0x801A54F0..0x801A5508 (stripped/unmatched pool). */
-static const u32 unk_801A54F0[6] = {
-    0, 0, 0, 0xBDCCCCCD, 0, 0x3F800000,
-};
-
 extern f32 lbl_80409544, lbl_80409548, lbl_8040954C, lbl_80409550;
 
 void DrawMeleeTargets(s16 *ids, u8 *flags, s32 count)
@@ -6120,6 +6607,12 @@ void DrawMeleeTargets(s16 *ids, u8 *flags, s32 count)
         }
     }
 }
+
+/* Retail .rodata 0x801A5524..0x801A5558 (stripped/unmatched pool). */
+static const u32 unk_801A5524[13] = {
+    0x44200000, 0x3F000000, 0x43600000, 0, 0x3F800000, 0, 0, 0x3F000000,
+    0x46200000, 0x3F000000, 0x45600000, 0x3F800000, 0x40000000,
+};
 
 void InitPanel(void) {
     f32 a = lbl_801A5524[0];
@@ -6246,9 +6739,3 @@ void CancelHint(void) {
 #define UpdateRumble ((s32 (*)(s32 *))UpdateRumble)
 
 #undef UpdateRumble
-
-/* Retail .rodata 0x801A5524..0x801A5558 (stripped/unmatched pool). */
-static const u32 unk_801A5524[13] = {
-    0x44200000, 0x3F000000, 0x43600000, 0, 0x3F800000, 0, 0, 0x3F000000,
-    0x46200000, 0x3F000000, 0x45600000, 0x3F800000, 0x40000000,
-};

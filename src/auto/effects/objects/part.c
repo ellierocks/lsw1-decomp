@@ -3,6 +3,14 @@
 #include "numath/numath.h"
 #include "numath/VuMath.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/gameflags.h"
+#include "lsw/nugcutscntypes.h"
+#include "lsw/gameobject.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/nutrig.h"
+#include "lsw/parttypes.h"
+
 extern s32 lbl_8040889C;
 
 extern s32 lbl_803D9020[];
@@ -72,7 +80,7 @@ s32 NuStrNCmp(char *a, char *b, s32 n);
 extern PartType lbl_803D5680[];
 
 extern s32 lbl_804088AC;
-extern void* memset();
+extern void *memset();
 extern void (*NuErrorProlog(char* file, s32 line))(char* message, ...);
 extern s32 lbl_803D9000[8];
 extern s32 lbl_80408888;
@@ -131,6 +139,9 @@ void fn_80071E9C(s32 count, u32* buffer, u32* end)
     }
     lbl_8040AF00 = 0;
 }
+
+/* Retail .rodata 0x80199A64..0x80199A70 (stripped/unmatched pool). */
+static const u32 unk_80199A64[3] = { 0x3F000000, 0, 0x3F866666 };
 
 extern s32 lbl_804088AC;
 
@@ -212,7 +223,7 @@ extern f32 lbl_8040945C, lbl_8040AF1C;
 extern char *lbl_80408B0C;
 extern s32 lbl_80408B80;
 
-extern void *memset(void *, int, u32);
+extern void *memset();
 extern void *lbl_8040AEFC;
 extern s32 lbl_80408888;
 extern s32 lbl_8040888C;
@@ -409,6 +420,191 @@ void KillPart(Part *part, s32 reason);
 /* The compiler pads the cast constant by four bytes. Use the retail label
  * for the final float so the following function starts at its retail offset. */
 extern const f32 lbl_8019B7E8[];
+extern int i_part asm("lbl_8040888C");
+extern int part_count asm("lbl_80408888");
+extern RTLSET *PartRTL asm("lbl_8040889C");
+extern int rtlDynamicAllocTemplate(RTLSET *data, int id);
+extern void DebrisPopulateInstance(int key, float time);
+extern void AddDebrisEffect(int *key, int effect, float x, float y, float z);
+extern float PARTSCALEUPTIME asm("lbl_80408898");
+extern void NuMtxSetTranslation_(NUMTX *m, NUVEC *t) asm("fn_8000DC80");
+extern NUANG NuAtan2D(float y, float x) asm("fn_8000ABDC");
+extern void NuVecRotateY_(NUVEC *out, NUVEC *v, NUANG angle) asm("NuVecRotateY");
+extern void NuVecMtxRotate_(NUVEC *out, NUVEC *v, NUMTX *m) asm("NuVecMtxRotate");
+extern void KillPart_(PART_s *part, int reason) asm("KillPart");
+extern PART_s *Part_ asm("lbl_8040AEFC");
+extern unsigned long partseed asm("lbl_804088A0");
+extern float NuRandFloatSeeded(unsigned long *seed) asm("NuRandIntSeeded");
+extern float NuRandFloat(void) asm("fn_8000C038");
+extern unsigned int NuRandInt_(void) asm("NuRandInt");
+
+static inline void NewPartOrderedRotation(PART_s *part) {
+    part->turn[0] = part->max_turn[0] * ((NuRandFloatSeeded(&partseed) * 2.0f) - 1.0f);
+    part->turn[1] = part->max_turn[1] * ((NuRandFloatSeeded(&partseed) * 2.0f) - 1.0f);
+    part->turn[2] = part->max_turn[2] * ((NuRandFloatSeeded(&partseed) * 2.0f) - 1.0f);
+}
+
+static inline void NewPartRotation_(PART_s *part) {
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        do {
+            part->spin_axis[i] = NuRandInt_() % 0xFFFF / 0x5555 + 1;
+        } while (i == 1 && part->spin_axis[1] == part->spin_axis[0]);
+        part->spin[i] = (NuRandFloat() * 2.0f - 1.0f) * 65536.0f;
+    }
+}
+
+PART_s *AddPart2(ADDPART_s *how) {
+    NUVEC ahead = {0.0f, 0.0f, -1.0f};
+    NUMTX matrix;
+    PART_s *part;
+    int i;
+
+    if (!how->gobj && !how->special && how->i_obj != -1 && how->i_obj != NO_INSTANCE) {
+        return 0;
+    }
+
+    for (i = 0; Part_[i_part].state.bits.used && (Part_[i_part].flags & PART_CANNOT_BE_STOLEN) && i < part_count; i++) {
+        i_part++;
+        if (i_part == part_count) {
+            i_part = 0;
+        }
+    }
+    if (i == part_count) {
+        return 0;
+    }
+    part = &Part_[i_part];
+    if (part->state.bits.used) {
+        if (part->stolen_fn) {
+            part->stolen_fn(part);
+        }
+        KillPart_(part, 0);
+    }
+
+    if (how->mtx) {
+        part->mtx = *how->mtx;
+        matrix = *how->mtx;
+        NuVecMtxRotate_(&ahead, &ahead, &matrix);
+        part->yrot = NuAtan2D(ahead.x, ahead.z);
+        NuVecRotateY_(&ahead, &ahead, -part->yrot);
+        part->xrot = -NuAtan2D(ahead.y, ahead.z);
+    } else if (how->pos) {
+        NuMtxSetTranslation_(&part->mtx, how->pos);
+    } else {
+        return 0;
+    }
+    part->start = *(NUVEC *)&part->mtx._30;
+    part->owner = how->owner;
+    part->target = how->target;
+    part->velocity = *how->velocity;
+    part->life = how->life;
+    part->holders = -1;
+    part->time = how->time;
+    part->state.bits.phase = PART_GROWS;
+    part->radius = how->radius;
+    part->cast_radius = part->radius * (part->time / PARTSCALEUPTIME);
+    part->hit_radius = how->hit_radius;
+    part->gravity = how->gravity;
+    part->bounce = how->bounce;
+    part->floor = how->floor;
+    part->i_obj = how->i_obj;
+    part->state.bits.used = 1;
+    part->state.bits.stopped = 0;
+    part->flags = how->flags;
+    if (how->lights) {
+        part->lights.colours[0] = how->lights->colours[0];
+        part->lights.directions[0] = how->lights->dirs[0];
+        part->lights.colours[1] = how->lights->colours[1];
+        part->lights.directions[1] = how->lights->dirs[1];
+        part->lights.colours[2] = how->lights->colours[2];
+        part->lights.directions[2] = how->lights->dirs[2];
+        part->lights.ambient = how->lights->ambient;
+        part->state.bits.lit = 1;
+    } else {
+        part->state.bits.lit = 0;
+    }
+    part->special_from = how->special;
+    if (part->special_from) {
+        part->special = *part->special_from;
+    } else {
+        memset(&part->special, 0, sizeof(part->special));
+    }
+    part->gobj = how->gobj;
+    part->cast_time = 0.0f;
+    part->state.bits.hit = 0;
+    part->state.bits.on_platform = 0;
+
+    part->low.x = part->mtx._30 - part->radius;
+    part->high.x = part->mtx._30 + part->radius;
+    part->low.y = part->mtx._31 - part->radius;
+    part->high.y = part->mtx._31 + part->radius;
+    part->low.z = part->mtx._32 - part->radius;
+    part->high.z = part->mtx._32 + part->radius;
+    part->extra_fn = how->extra_fn;
+    part->move_fn = how->move_fn;
+    part->deflect_fn = how->deflect_fn;
+    part->impact_fn = how->impact_fn;
+    part->collide_fn = how->collide_fn;
+    part->kill_fn = how->kill_fn;
+    part->update_fn = how->update_fn;
+    part->stop_fn = how->stop_fn;
+    part->stolen_fn = how->stolen_fn;
+    part->draw_fn = how->draw_fn;
+    part->max_turn[0] = how->max_turn_x;
+    part->max_turn[1] = how->max_turn_y;
+    part->max_turn[2] = how->max_turn_z;
+    part->turn[0] = 0;
+    part->turn[1] = 0;
+    part->turn[2] = 0;
+    part->spin[0] = 0;
+    part->spin[1] = 0;
+    if (part->flags & PART_ROTATE_RANDOMLY) {
+        NewPartRotation_(part);
+    }
+    if (part->flags & PART_ROTATE_IN_LIMITS) {
+        NewPartOrderedRotation(part);
+    }
+    if (how->debris != -1) {
+        part->own_debris_id = -1;
+        part->debris_id = &part->own_debris_id;
+        AddDebrisEffect(&part->own_debris_id, how->debris, part->mtx._30, part->mtx._31, part->mtx._32);
+        DebrisPopulateInstance(*part->debris_id, 0.0f);
+    } else {
+        part->debris_id = how->debris_id;
+    }
+    part->trail = how->trail;
+    part->trail_rate = how->trail_rate;
+    part->trail2 = how->trail2;
+    part->trail2_rate = how->trail2_rate;
+    part->hit_debris = how->hit_debris;
+    part->hit_part = how->hit_part;
+    part->kill_debris = how->kill_debris;
+    part->old_mtx = part->mtx;
+    part->unused1f0 = 0;
+    part->character_id = how->character_id;
+    part->hits = 1;
+    part->state.bits.unused11 = 1;
+    part->state.bits.unused12 = 1;
+
+    if ((part->flags & PART_REAL_TIME_LIGHTING) && how->light_id && PartRTL) {
+        part->light_id = how->light_id;
+        *how->light_id = rtlDynamicAllocTemplate(PartRTL, how->light);
+    }
+    i_part++;
+    if (i_part == part_count) {
+        i_part = 0;
+    }
+    return part;
+}
+
+/* Retail .rodata 0x80199A90..0x80199AE4 (stripped/unmatched pool). */
+static const u32 unk_80199A90[21] = {
+    0x3F800000, 0, 0x3A83126F, 0x47C34FF3, 0x477FFF00, 0, 0x43300000, 0x80000000,
+    0x461C4000, 0x461C4000, 0x461C4000, 0x44610000, 0x44480000, 0x3F800000, 0x47800000, 0,
+    0x43300000, 0x80000000, 0x3F000000, 0, 0x49F42400,
+};
+
 void DrawParts(s32 keep)
 {
     struct numtx_s tmp;
@@ -442,13 +638,6 @@ void DrawParts(s32 keep)
         }
     }
 }
-/* Pools for the asm-only physics routines that precede fn_8007452C. */
-static const u32 unk_80199A64[32] = {
-    0x3F000000, 0, 0x3F866666, 0, 0, 0xBF800000, 0, 0x3F800000,
-    0x47800000, 0x43300000, 0x80000000, 0x3F800000, 0, 0x3A83126F, 0x47C34FF3, 0x477FFF00,
-    0, 0x43300000, 0x80000000, 0x461C4000, 0x461C4000, 0x461C4000, 0x44610000, 0x44480000,
-    0x3F800000, 0x47800000, 0, 0x43300000, 0x80000000, 0x3F000000, 0, 0x49F42400,
-};
 
 void fn_8007452C(s32 index, f32 offset)
 {
@@ -494,6 +683,9 @@ void fn_8007452C(s32 index, f32 offset)
     }
 }
 
+/* Retail .rodata 0x80199AF4..0x80199AFC: asm fn_800746F8's pool (0.0f, 9999.9f). */
+static const u32 unk_80199AF4[2] __attribute__((section(".rodata"))) = { 0, 0x461C3F9A };
+
 void fn_8007483C(void)
 {
 
@@ -526,8 +718,6 @@ void KillPart(Part *part, s32 reason)
         part->kill(part, reason);
     }
 }
-/* Retail .rodata 0x80199AF4..0x80199AFC: asm fn_800746F8's pool (0.0f, 9999.9f). */
-static const u32 unk_80199AF4[2] __attribute__((section(".rodata"))) = { 0, 0x461C3F9A };
 
 void NewPartRotation(Part *part)
 {
@@ -540,6 +730,36 @@ void NewPartRotation(Part *part)
         part->rotationRates[i] = (s32)((2.0f * fn_8000C038() - 1.0f) * 65536.0f);
         i++;
     } while (i < 2);
+}
+
+/* Remaining physics pools and the start of the particle editor data. */
+static const u32 unk_80199B04[5] = { 0, 0x43300000, 0x80000000, 0x3F800000, 0x44480000 };
+
+extern void NuVecSub_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecSub");
+
+PART_s *HitParts(GameObject_s *owner, NUVEC *points, int count, float radius, NUVEC *low, NUVEC *high, int flags) {
+    NUVEC offset;
+    PART_s *part = Part_;
+    float distance;
+    int i;
+    int j;
+
+    for (i = 0; i < part_count; i++, part++) {
+        if (part->state.bits.used && part->owner != owner && (part->flags & flags) == flags) {
+            if (high->x < part->low.x || low->x > part->high.x || high->z < part->low.z || low->z > part->high.z
+                || high->y < part->low.y || low->y > part->high.y) {
+                continue;
+            }
+            for (j = count - 1; j >= 0; j--) {
+                NuVecSub_(&offset, &points[j], (NUVEC *)&part->mtx._30);
+                distance = part->radius + radius;
+                if (offset.x * offset.x + offset.y * offset.y + offset.z * offset.z <= distance * distance) {
+                    return part;
+                }
+            }
+        }
+    }
+    return 0;
 }
 
 void fn_80074B80(s32 a)
@@ -621,5 +841,3 @@ s32 fn_80074D14(s32 arg0, s32 pad1, s32 arg2)
     }
     return res;
 }
-/* Remaining physics pools and the start of the particle editor data. */
-static const u32 unk_80199B04[5] = { 0, 0x43300000, 0x80000000, 0x3F800000, 0x44480000 };

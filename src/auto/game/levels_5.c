@@ -2,6 +2,20 @@
 
 #include "numath/VuMath.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/contexts.h"
+#include "lsw/gametypes.h"
+#include "lsw/world.h"
+#include "lsw/effects.h"
+#include "lsw/game.h"
+#include "lsw/game_obj.h"
+#include "lsw/gameflags.h"
+#include "lsw/gameids.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/numath.h"
+#include "lsw/nutexanm.h"
+#include "lsw/panel.h"
+
 void ViewCamSetActive(s32, s32);
 
 s32 DebugMenu_ToggleOption2(void);
@@ -1096,7 +1110,7 @@ extern s32 lbl_8040AFF0;
 
 extern s32 lbl_8040AFF8;
 
-s32 RemoveGameObject(void *);
+void RemoveGameObject(GameObject_s *obj);
 
 extern void *lbl_80409430;
 
@@ -5134,10 +5148,96 @@ struct Fn800C3A24Entry {
 
 #undef NuSpecialGetDrawMtx
 
-static const u32 unk_801A501C[12] = {
-    0x3F800000, 0x49F42400, 0x7F7FFFFF, 0x43524154, 0x455F504F, 0x50000000, 0x43524154, 0x455F5041,
-    0x52540000, 0x4E656743, 0x5F437261, 0x74650000,
+extern worldinfo_s *WORLD asm("lbl_80409410");
+extern APIOBJECT_s *APIObjectCreate(APIOBJECTSYS_s *all);
+extern int HIGHGAMEOBJECT asm("lbl_8040B058");
+extern GameObject_s *Obj asm("lbl_80409430");
+
+static inline void CountGameObjects(void) {
+    int i;
+
+    HIGHGAMEOBJECT = 0;
+    for (i = 0; i < MAX_GAMEOBJECTS; i++) {
+        if (Obj[i].api.exists) {
+            HIGHGAMEOBJECT = i + 1;
+        }
+    }
+}
+
+GameObject_s *AddGameObject(void) {
+    GameObject_s *obj;
+
+    obj = APIObjectCreate(WORLD->objectsys);
+    if (obj) {
+        obj->api.scale = 1.0f;
+        obj->size = 1.0f;
+        obj->sock.spot.rail = -1;
+        obj->api.layer = -1;
+        obj->api.roof_surface = -1;
+        obj->reflect_height = NO_GROUND;
+        obj->api.exists = 1;
+        obj->rotation_mode = ROTATION_YZX;
+        obj->api.active = 1;
+        obj->unused105_e = 2;
+        obj->collision_locator = -1;
+        obj->api.self = (int64)1 << obj->api.index;
+        obj->layers = 1;
+        obj->api.surface = -1;
+        obj->api.roof = NO_GROUND;
+        obj->api.layer_height = NO_GROUND;
+        obj->api.ground = NO_GROUND;
+        obj->api.last_root_time = FLT_MAX;
+        obj->api.last_root_to_time = FLT_MAX;
+        obj->api.last_root_anim = 0;
+        obj->api.last_root_to_anim = 0;
+        CountGameObjects();
+        obj->api.object = obj;
+        obj->ai.object = obj;
+        obj->api.packet = &obj->ai;
+        return obj;
+    }
+    return 0;
+}
+
+/* Retail .rodata 0x801A5028..0x801A504C (stripped/unmatched pool). */
+static const u32 unk_801A5028[9] = {
+    0x43524154, 0x455F504F, 0x50000000, 0x43524154, 0x455F5041, 0x52540000, 0x4E656743, 0x5F437261,
+    0x74650000,
 };
+
+extern void APIObjectDestroy(APIOBJECTSYS_s *all, APIOBJECT_s *object);
+extern void CheckAIArea(AIAREA_s *area);
+
+void RemoveGameObject(GameObject_s *obj) {
+    GameObject_s *other;
+    int i;
+
+    if (obj) {
+
+        if (obj->ai.now.connection) {
+            ;
+        }
+        other = Obj;
+        for (i = 0; i < HIGHGAMEOBJECT; i++, other++) {
+            other->api.touching &= ~obj->api.self;
+            other->ai.known &= ~((int64)1 << obj->api.index);
+            other->spared &= ~((int64)1 << obj->api.index);
+        }
+        if (obj->packet && obj->packet->controller) {
+            obj->packet->controller->used = 0;
+        }
+
+        if (WORLD->aisys) {
+            for (i = 0; i < WORLD->aisys->area_count; i++) {
+                if (WORLD->aisys->areas[i].inside & ((uint64)1 << obj->api.index)) {
+                    CheckAIArea(&WORLD->aisys->areas[i]);
+                }
+            }
+        }
+        APIObjectDestroy(WORLD->objectsys, &obj->api);
+        CountGameObjects();
+    }
+}
 
 void SpawnCreatureFromCrate(struct levels_d07b0_arg_s *arg0, f32 farg0, f32 farg1) {
     struct levelpart_s part;
@@ -5231,10 +5331,76 @@ void UpdateLastSafePosition(s8 *p) {
     }
 }
 
-/* Retail .rodata 0x801A5088..0x801A509C (stripped/unmatched pool). */
-static const u32 unk_801A5088[5] = {
-    0x3F800000, 0x49F42400, 0, 0x40400000, 0x40A00000,
-};
+extern float NuVecNorm_(NUVEC *out, NUVEC *v) asm("NuVecNorm");
+extern float SeekValF(float from, float goal, float speed);
+extern float FRAMETIME asm("lbl_80408E9C");
+extern TERSURFACE_s TerSurface[SURFACE_COUNT] asm("lbl_801DCA34");
+extern void rtlApplySetScale(RTLSET *lights, RTLDATA *data, NUVEC *position, NUMTX *mtx, int group,
+    float scale) asm("fn_80071720");
+
+void LightGameObject(GameObject_s *obj) {
+    float goal_shade;
+    float goal_glare;
+    int i;
+
+    rtlApplySetScale(WORLD->lights, &obj->lights, &obj->api.middle, 0, -1, 1.0f);
+
+    if (obj->api.ground != NO_GROUND) {
+        goal_shade = (TerSurface + obj->api.surface)->flags & TERSURFF_SHADE ? 1.0f : 0.0f;
+        goal_glare = (TerSurface + obj->api.surface)->flags & TERSURFF_GLARE ? 1.0f : 0.0f;
+    } else {
+        goal_shade = goal_glare = 0.0f;
+    }
+    if (obj->packet->shade > goal_shade) {
+        obj->packet->shade -= FRAMETIME * 3.0f;
+        if (obj->packet->shade < goal_shade) {
+            obj->packet->shade = goal_shade;
+        }
+    } else if (obj->packet->shade < goal_shade) {
+        obj->packet->shade += FRAMETIME * 3.0f;
+        if (obj->packet->shade > goal_shade) {
+            obj->packet->shade = goal_shade;
+        }
+    }
+    if (obj->packet->glare > goal_glare) {
+        obj->packet->glare -= FRAMETIME * 3.0f;
+        if (obj->packet->glare < goal_glare) {
+            obj->packet->glare = goal_glare;
+        }
+    } else if (obj->packet->glare < goal_glare) {
+        obj->packet->glare += FRAMETIME * 3.0f;
+        if (obj->packet->glare > goal_glare) {
+            obj->packet->glare = goal_glare;
+        }
+    }
+
+    if (obj->new_lights) {
+        obj->ambient = obj->lights.data.ambient;
+    } else {
+        obj->ambient.x = SeekValF(obj->ambient.x, obj->lights.data.ambient.x, 5.0f);
+        obj->ambient.y = SeekValF(obj->ambient.y, obj->lights.data.ambient.y, 5.0f);
+        obj->ambient.z = SeekValF(obj->ambient.z, obj->lights.data.ambient.z, 5.0f);
+    }
+    for (i = 0; i < 3; i++) {
+        if (obj->new_lights) {
+            obj->light_colour[i] = obj->lights.data.colours[i];
+            obj->light_dir[i] = obj->lights.data.dirs[i];
+        } else {
+            obj->light_colour[i].x = SeekValF(obj->light_colour[i].x, obj->lights.data.colours[i].x, 5.0f);
+            obj->light_colour[i].y = SeekValF(obj->light_colour[i].y, obj->lights.data.colours[i].y, 5.0f);
+            obj->light_colour[i].z = SeekValF(obj->light_colour[i].z, obj->lights.data.colours[i].z, 5.0f);
+            obj->light_dir[i].x = SeekValF(obj->light_dir[i].x, obj->lights.data.dirs[i].x, 5.0f);
+            obj->light_dir[i].y = SeekValF(obj->light_dir[i].y, obj->lights.data.dirs[i].y, 5.0f);
+            obj->light_dir[i].z = SeekValF(obj->light_dir[i].z, obj->lights.data.dirs[i].z, 5.0f);
+        }
+        if (obj->light_dir[i].x == 0.0f && obj->light_dir[i].y == 0.0f && obj->light_dir[i].z == 0.0f) {
+            obj->light_dir[i] = obj->lights.data.dirs[i];
+        } else {
+            NuVecNorm_(&obj->light_dir[i], &obj->light_dir[i]);
+        }
+    }
+    obj->new_lights = 0;
+}
 
 void DropOut(s32 arg0, s32 arg1) {
     struct nuvec_s sp8;
@@ -5271,7 +5437,8 @@ void DropOut(s32 arg0, s32 arg1) {
 s32 CheckDoors(void *);
 s32 CheckObstacles(void *);
 s32 MovePlayer(void *);
-s32 LightGameObject(void *);
+void LightGameObject(GameObject_s *obj);
+
 #define NuCameraTransformClip ((s32(*)(void *, void *, s32, void *))NuCameraTransformClip)
 #define DropOut ((s32(*)(s32, s32))DropOut)
 #define fn_8006DCD4 ((s32(*)(void *, void *))fn_8006DCD4)
@@ -5759,6 +5926,12 @@ done_rad2:;
         }
     }
 }
+
+/* Retail .rodata 0x801A50D4..0x801A50D8 (stripped/unmatched pool). */
+static const u32 unk_801A50D4[1] __attribute__((section(".rodata"))) = {
+    0x3DCCCCCD,
+};
+
 #undef NuCameraTransformClip
 #undef DropOut
 #undef fn_8006DCD4
@@ -5769,11 +5942,6 @@ done_rad2:;
 #undef fn_80103D18
 
 #define qrand ((s32 (*)(void))qrand)
-
-/* Retail .rodata 0x801A50D4..0x801A50D8 (stripped/unmatched pool). */
-static const u32 unk_801A50D4[1] __attribute__((section(".rodata"))) = {
-    0x3DCCCCCD,
-};
 
 s32 PodCollision(void *arg0, void *arg1) {
     s8 *a;
@@ -5819,6 +5987,9 @@ s32 PodCollision(void *arg0, void *arg1) {
     return 1;
 }
 
+/* Retail .rodata 0x801A50E0..0x801A50E8 (pool of an assembly function). */
+static const u32 unk_801A50E0[2] __attribute__((section(".rodata"))) = { 0x37800080, 0x3F333333 };
+
 #undef qrand
 
 void fn_800D2AF0(void) {
@@ -5861,9 +6032,6 @@ void fn_800D2AF0(void) {
         APIObjectCollisions(n, objs, a, b, APIObjectCollision2D);
     }
 }
-
-/* Retail .rodata 0x801A50E0..0x801A50E8 (pool of an assembly function). */
-static const u32 unk_801A50E0[2] __attribute__((section(".rodata"))) = { 0x37800080, 0x3F333333 };
 
 void GetSurfaceInfo(void *arg0, s32 arg1, f32 farg0) {
     u32 idx;
@@ -5920,6 +6088,11 @@ void GetSurfaceInfo(void *arg0, s32 arg1, f32 farg0) {
         *(u8 *)(p + 0x107F) = 3;
     }
 }
+
+/* Retail .rodata 0x801A50F0..0x801A50FC (stripped/unmatched pool). */
+static const u32 unk_801A50F0[3] = {
+    0, 0x3F800000, 0x41000000,
+};
 
 void GameObjectRotation(void *arg0, s32 arg1) {
     s16 temp_r0;
@@ -5997,11 +6170,6 @@ void GameObjectRotation(void *arg0, s32 arg1) {
         }
     }
 }
-
-/* Retail .rodata 0x801A50F0..0x801A50FC (stripped/unmatched pool). */
-static const u32 unk_801A50F0[3] = {
-    0, 0x3F800000, 0x41000000,
-};
 
 void PlayDieSfx(void *);
 extern s32 lbl_80409C98;
@@ -6396,6 +6564,12 @@ bounds:
     }
 }
 
+/* Retail .rodata 0x801A511C..0x801A5154 (stripped/unmatched pool). */
+static const u32 unk_801A511C[14] = {
+    0, 0x3F800000, 0, 0xC0A00000, 0, 0x43300000, 0x80000000, 0x37800080,
+    0x40800000, 0x46800000, 0x46000000, 0x40A00000, 0x3F800000, 0x3DCCCCCD,
+};
+
 void GameObjectToCameraCode(void *arg0) {
     s8 *a = arg0;
     f32 x, hi, lo;
@@ -6443,17 +6617,257 @@ void GameObjectToCameraCode(void *arg0) {
     }
 }
 
-/* Retail .rodata 0x801A511C..0x801A5210 (stripped/unmatched pool). */
-static const u32 unk_801A511C[61] = {
-    0, 0x3F800000, 0, 0xC0A00000, 0, 0x43300000, 0x80000000, 0x37800080,
-    0x40800000, 0x46800000, 0x46000000, 0x40A00000, 0x3F800000, 0x3DCCCCCD, 0x54616B65, 0x6E486974,
-    0, 0x4772765F, 0x47756172, 0x64496D70, 0x61637400, 0x53616265, 0x72536D61, 0x636B3031,
-    0, 0x46696E61, 0x6C466967, 0x68740000, 0x726F636B, 0x25640000, 0x4472645F, 0x55684F68,
-    0, 0x506F6458, 0x5F436F6C, 0x6C696465, 0, 0x416D695F, 0x48757274, 0,
-    0x4F62695F, 0x48757274, 0, 0x52325061, 0x6E696300, 0, 0x40000000, 0x3ECCCCCD,
-    0x3F2A7EFA, 0x3DCCCCCD, 0x3FC00000, 0x3F800000, 0x49F42400, 0x3E4CCCCD, 0x4444656B, 0x61466C69,
-    0x636B6572, 0, 0x4444656B, 0x61486974, 0,
-};
+extern int PlaySfx(char *name, NUVEC *position) asm("fn_8006DCD4");
+extern int PlaySfxById(int sfx, NUVEC *position) asm("fn_8006DE5C");
+extern int BODYGUARDHEADINDEX asm("lbl_80409444");
+extern void KillParts_(GameObject_s *obj, int only, int without, int bounce) asm("KillParts");
+extern void PlayerTakeHit_(GameObject_s *obj) asm("PlayerTakeHit");
+extern GameCamera GameCam asm("MenuHeader");
+extern void JudderGameCamera_(GameCamera *camera, float size, int kind, NUVEC *from) asm("JudderGameCamera");
+extern int KillGameObject_(GameObject_s *obj, int how) asm("KillGameObject");
+extern int NewCutScene_(int cut) asm("NewCutScene");
+extern void NuSpecialSetVisibility_(NUHSPECIAL *handle, int visible) asm("NuSpecialSetVisibility");
+extern int NuSpecialFind_(NUGSCENE *scene, NUHSPECIAL *handle, char *name, int warn) asm("NuSpecialFind");
+extern int new_level asm("lbl_804093B0");
+extern int FreePlay asm("lbl_804091F8");
+extern int grab_screen_image asm("lbl_80408F2C");
+extern AIMESSAGESYS_s *aimessagesys asm("lbl_80408F58");
+extern AIMESSAGE_s *CheckAIMessage_(AIMESSAGESYS_s *messages, char *name, AIMESSAGE_s *message) asm("CheckAIMessage");
+extern int Level asm("lbl_804093AC");
+extern void AddCoins(int count, int hearts, NUVEC *position, NUVEC *direction, float unused, int player, float speed,
+    float floor, GameObject_s *target, int random) asm("fn_8013CBAC");
+extern int VehicleArea asm("lbl_8040AFB8");
+extern int ReleaseHearts_(void) asm("ReleaseHearts");
+extern float builduptime asm("lbl_8040B1BC");
+extern float DrawBuildUpTime asm("lbl_8040B1C4");
+extern float BuildUpScale asm("lbl_8040B1C0");
+extern CHEAT_s Cheat[10] asm("lbl_801D5994");
+extern void ReleaseForce_(GameObject_s *obj, int unused) asm("ReleaseForce");
+extern void CancelHint_(void) asm("CancelHint");
+extern int CurrentHintId_(void) asm("CurrentHintId");
+extern HINT_s *FindHint_(int hint) asm("FindHint");
+extern GameObject_s *player2 asm("lbl_80409008");
+extern void AIScriptProcess(aisys_s *system, struct APIOBJECT_s *object, AIPACKET_s *packet,
+    AISCRIPTPROCESS_s *processor, float time);
+extern int AIScriptSetStateByName_(AISCRIPTPROCESS_s *processor, char *name) asm("AIScriptSetStateByName");
+extern struct GAMEPAD_s *ViewCamGetGamePad(void) asm("fn_800AFF48");
+extern int MiniCutCam asm("lbl_8040AFA8");
+extern void AlertSurroundingCreatures_(GameObject_s *obj, NUVEC *pos) asm("AlertSurroundingCreatures");
+extern int objhitobj_nohurtsfx asm("lbl_80409448");
+extern void NewBuzz_(NUPAD *pad, float time) asm("NewBuzz");
+extern void NewRumble_(NUPAD *pad, float amount) asm("NewRumble");
+extern HINT_s HintData[] asm("lbl_801DCB5C");
+extern GAMESAVE Game asm("lbl_803E0298");
+
+static inline void TakeHitRumble_(GameObject_s *obj, float rumble) {
+    NewRumble_(obj->packet->controller->pad, rumble);
+    NewBuzz_(obj->packet->controller->pad, 0.1f);
+}
+
+static inline int LoseCoins_(GameObject_s *obj, int how) {
+    int coins;
+
+    if (Cheat[CHEAT_INVINCIBLE].on) {
+        return 0;
+    }
+    switch (how) {
+    case LOSS_KILLED:
+        coins = 2000;
+        break;
+    case LOSS_FELL:
+        coins = 1000;
+        break;
+    default:
+        coins = 0;
+        break;
+    }
+    if (coins > obj->packet->coins.total) {
+        coins = obj->packet->coins.total;
+        obj->packet->coins.total = 0;
+    } else {
+        obj->packet->coins.total -= coins;
+    }
+    if (coins > 0) {
+        coins -= coins % 10;
+    }
+    return coins;
+}
+
+static inline void set_hint_done(HINT_s *hint) {
+    Game.hints[(hint - HintData) / 32] |= 1 << ((hint - HintData) & 31);
+}
+
+int ObjHitObj(GameObject_s *by, GameObject_s *obj, int hurt) {
+    NUHSPECIAL special;
+    char name[0x10];
+    HINT_s *hint;
+    AIMESSAGE_s *message;
+    NUVEC *place;
+    int result = OBJHIT_NONE;
+    int silent = objhitobj_nohurtsfx;
+    int left;
+    int coins;
+    int extra;
+    int i;
+
+    objhitobj_nohurtsfx = 0;
+    if (by) {
+        if (!by->api.exists) {
+            by = 0;
+        }
+        if (by && IS_PLAYER(by)) {
+            AlertSurroundingCreatures_(by, &by->api.middle);
+        }
+    }
+    if (hurt > 0 || hurt == -1) {
+        obj->was_hit = 1;
+    }
+
+    if (by && !IS_PLAYER(by) && !IS_PLAYER(obj) && Level != LEVEL_MAP) {
+        hurt = 0;
+    } else if (MiniCutCam && IS_PLAYER(obj)) {
+        hurt = 0;
+    } else if (obj->packet->controller == ViewCamGetGamePad()) {
+        hurt = 0;
+    }
+    if (AIScriptSetStateByName_(&obj->ai, "TakenHit")) {
+        AIScriptProcess(WORLD->aisys, &obj->api, &obj->ai, &obj->ai, FRAMETIME);
+    }
+    if (by && by->character_id == CHAR_BODYGUARD) {
+        PlaySfx("Grv_GuardImpact", &obj->api.middle);
+    } else {
+        PlaySfx("SaberSmack01", &obj->api.middle);
+    }
+    place = &obj->api.middle;
+
+    if (obj->invulnerable_time > 0.0f || obj->invulnerable) {
+        if (obj->take_hit_anim) {
+            PlayerTakeHit_(obj);
+        }
+    } else if (obj->packet->context == CONTEXT_TAKEHIT) {
+        obj->invulnerable_time = 2.0f;
+    } else if (hurt == -1 || obj->hit_time <= 0.0f || (by && IS_PLAYER(by))) {
+        if (!player2 && obj->packet->context == CONTEXT_FORCEFREEZE) {
+            hint = FindHint_(HINT_FORCEFREEZE);
+            if (hint) {
+                set_hint_done(hint);
+            }
+            if (CurrentHintId_() == HINT_FORCEFREEZE) {
+                CancelHint_();
+            }
+        }
+        ReleaseForce_(obj, 1);
+
+        if (hurt != -1 && (!obj->hit_points || (IS_PLAYER(obj) && Cheat[CHEAT_INVINCIBLE].on))) {
+            obj->hit_time = 0.4f;
+            obj->packet->hit_side = 0;
+            PlayerTakeHit_(obj);
+            if (IS_PLAYER(obj)) {
+                TakeHitRumble_(obj, 0.666f);
+            }
+        } else {
+            if (hurt == -1) {
+                left = 0;
+            } else {
+                left = obj->hit_points - hurt;
+            }
+
+            if (left <= 0 && !obj->boss) {
+                obj->hit_points = 0;
+                extra = 0;
+                if (obj->api.player_number != -1) {
+                    if (IS_PLAYER(obj) && obj->packet->coins.total > 0) {
+                        coins = LoseCoins_(obj, LOSS_KILLED);
+                    } else {
+                        coins = 0;
+                    }
+                    if (IS_PLAYER(obj)) {
+                        BuildUpScale = 1.5f;
+                        DrawBuildUpTime = 1.0f;
+                        builduptime = 1.0f;
+                    }
+                } else {
+                    coins = obj->api.character->game->coin_value;
+                    extra = ReleaseHearts_();
+                }
+                if ((coins > 0 || extra) && (!VehicleArea || obj->api.player_number == -1)) {
+                    AddCoins(coins, extra, place, 0, 2.0f, by ? by->api.player_number : -1, 1.0f, NO_GROUND, by, 1);
+                }
+                if (!obj->cant_die) {
+
+                    if (Level == LEVEL_VADER_C && (message = CheckAIMessage_(aimessagesys, "FinalFight", 0)) != 0
+                        && message->value == 1.0f
+                        && (!by || IS_PLAYER(by))) {
+                        grab_screen_image = 1;
+                        if (FreePlay) {
+                            new_level = LEVEL_VADER_STATUS;
+                        } else {
+                            for (i = 1; i < 12; i++) {
+                                sprintf(name, "rock%d", i);
+                                if (NuSpecialFind_(WORLD->scene, &special, name, 1)) {
+                                    NuSpecialSetVisibility_(&special, 0);
+                                }
+                            }
+                            if (by && by->character_id == CHAR_OBIWANKENOBI_EP3
+                                && obj->character_id == CHAR_ANAKIN_JEDI) {
+                                NewCutScene_(CUT_EP3_DARTHVADER_OUTRO2);
+                            } else {
+                                NewCutScene_(CUT_EP3_DARTHVADER_OUTRO1);
+                            }
+                        }
+                        return 0;
+                    }
+                    KillParts_(obj, -1, obj->character_id == CHAR_BODYGUARD ? BODYGUARDHEADINDEX : -1, 1);
+                    KillGameObject_(obj, DEATH_AT_ONCE);
+                }
+                if (IS_PLAYER(obj)) {
+                    JudderGameCamera_(&GameCam, 0.2f, 0, 0);
+                }
+                result = OBJHIT_KILLED;
+            } else {
+
+                if (IS_PLAYER(obj)) {
+                    TakeHitRumble_(obj, 0.666f);
+                }
+                obj->hit_points = left;
+                obj->hit_time = 0.4f;
+                obj->packet->hit_side = 0;
+                result = OBJHIT_HURT;
+                PlayerTakeHit_(obj);
+                if (obj->api.player_number != -1 && hurt > 0) {
+                    obj->packet->hearts -= hurt;
+                    if (obj->packet->hearts < 1) {
+                        obj->packet->hearts = 1;
+                    }
+                }
+
+                if (obj->character_id == CHAR_BODYGUARD && obj->hit_points == 1) {
+                    KillParts_(obj, BODYGUARDHEADINDEX, -1, 1);
+                } else if (obj->character_id == CHAR_BATTLE_DROID_COMMANDER && obj->hit_points == 1) {
+                    PlaySfx("Drd_UhOh", place);
+                }
+            }
+        }
+
+        if (!silent && result != OBJHIT_KILLED) {
+            if (obj->api.character->game->sfx_hurt != -1) {
+                PlaySfxById(obj->api.character->game->sfx_hurt, place);
+            } else if (obj->api.character->flags & CDATA_POD) {
+                PlaySfx("PodX_Collide", place);
+            } else if (obj->api.character->game->variant == VARIANT_PADME) {
+                PlaySfx("Ami_Hurt", place);
+            } else if (obj->api.character->game->variant == VARIANT_OBIWANKENOBI) {
+                PlaySfx("Obi_Hurt", place);
+            } else if (obj->api.character->flags & CDATA_ASTROMECH) {
+                PlaySfx("R2Panic", place);
+            }
+        }
+    }
+    return result;
+}
+
+/* Retail .rodata 0x801A51F4..0x801A5210 (stripped/unmatched pool). */
+static const u32 unk_801A51F4[7] = { 0x4444656B, 0x61466C69, 0x636B6572, 0, 0x4444656B, 0x61486974, 0 };
 
 void ObjHitShield(void *obj, void *pl, s32 dmg) {
     s8 *p;
@@ -6556,6 +6970,11 @@ void *TargetGameObject(void *arg0, s32 arg1, struct nuvec_s *arg2, f32 farg0) {
     return found;
 }
 
+/* Retail .rodata 0x801A5234..0x801A5254 (stripped/unmatched pool). */
+static const u32 unk_801A5234[8] = {
+    0x3F800000, 0x49F42400, 0x3F800000, 0x3F800000, 0x3F000000, 0x3DCCCCCD, 0x3F333333, 0x3DCCCCCD,
+};
+
 void DumpCharacterModels(s32 arg0) {
     s32 var_r30;
     s32 var_r31;
@@ -6656,11 +7075,6 @@ void KillRumble(void *arg0) {
     NewBuzz(**(s32 **)(*(s8 **)((s8 *)arg0 + 0xEEC) + 0x61C), lbl_801A5250[0]);
 }
 
-/* Retail .rodata 0x801A5234..0x801A5254 (stripped/unmatched pool). */
-static const u32 unk_801A5234[8] = {
-    0x3F800000, 0x49F42400, 0x3F800000, 0x3F800000, 0x3F000000, 0x3DCCCCCD, 0x3F333333, 0x3DCCCCCD,
-};
-
 s32 KillPlayer(void *arg0, s32 arg1, s32 arg2) {
     if (*(u8 *)((s8 *)arg0 + 0x28F) != 0) {
         return 0;
@@ -6672,6 +7086,9 @@ s32 KillPlayer(void *arg0, s32 arg1, s32 arg2) {
     }
     return KillGameObject((s32)arg0, arg1);
 }
+
+/* Retail .rodata 0x801A5258..0x801A525C (pool of an assembly function). */
+static const u32 unk_801A5258[1] __attribute__((section(".rodata"))) = { 0x3DCCCCCD };
 
 void DeactivatePlayer(void *arg0, f32 farg0) {
     f32 temp_f31;
@@ -6704,9 +7121,6 @@ void GetTopBot(void *arg0) {
     (*(f32 *)((s8 *)(arg0) + (0x1030))) = (f32) ((temp_f11 - temp_f12) / (2.0f * (*(f32 *)((s8 *)(arg0) + (0x1028)))));
 }
 
-/* Retail .rodata 0x801A5258..0x801A525C (pool of an assembly function). */
-static const u32 unk_801A5258[1] __attribute__((section(".rodata"))) = { 0x3DCCCCCD };
-
 void FindPlayerAndSetWeapon(s32 arg0, s8 arg1) {
     s8 *found;
 
@@ -6725,6 +7139,11 @@ void FindPlayerAndSetWeapon(s32 arg0, s8 arg1) {
 }
 
 static const u32 unk_801A5264[1] __attribute__((section(".rodata"))) = { 0x4CBEBC20 };
+
+/* Retail .rodata 0x801A5268..0x801A52CC (stripped/unmatched pool). */
+static const u32 unk_801A5268[6] = {
+    0x49F42400, 0x3E666666, 0x3CCCCCCD, 0, 0, 0,
+};
 
 s32 FindGameObject(s32 arg0, s32 arg1, s32 arg2) {
     s32 i;
@@ -6888,11 +7307,6 @@ void fn_800D5530(void *arg0, f32 farg0) {
 }
 
 s32 fn_800D5560(void *arg0) { f32 c = lbl_801A5278[0]; s32 r = 0; if (!(*(f32 *)((s8 *)arg0 + 0x1EC) > c)) r = 1; return r; }
-
-/* Retail .rodata 0x801A5268..0x801A52CC (stripped/unmatched pool). */
-static const u32 unk_801A5268[6] = {
-    0x49F42400, 0x3E666666, 0x3CCCCCCD, 0, 0, 0,
-};
 
 #define UpdateRumble ((s32 (*)(s32 *))UpdateRumble)
 

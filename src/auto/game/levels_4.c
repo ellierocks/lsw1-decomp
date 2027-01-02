@@ -2,6 +2,9 @@
 
 #include "numath/VuMath.h"
 
+#include "lsw/nutrig.h"
+#include "lsw/levels.h"
+
 void ViewCamSetActive(s32, s32);
 
 s32 DebugMenu_ToggleOption2(void);
@@ -4258,7 +4261,7 @@ extern s32 lbl_801A2D60[];
 
 extern const f32 lbl_801A4F04[];
 
-s32 MoveSplinePosition(s32 *, f32);
+void MoveSplinePosition(SPLINEPOS_s *walker, float distance);
 
 extern const f32 lbl_801A4FB4[];
 
@@ -5189,6 +5192,169 @@ void fn_800CF238(struct levels_cf238_spline_s *spline, s32 index, s32 loop, s16 
     }
 }
 
+extern void SplinePointAngles(NUGSPLINE *spline, int number, int loop, unsigned short *pitch,
+    unsigned short *yaw) asm("fn_800CF238");
+extern float fTEMP asm("lbl_8040B0F8");
+extern int iTEMP1 asm("lbl_8040B0F4");
+extern int iTEMP0 asm("lbl_8040B0F0");
+
+static inline int RotDiff_(unsigned short from, unsigned short to) {
+    int difference = to - from;
+
+    if (difference > NU_HALF_TURN) {
+        difference -= NU_TURN;
+    } else if (difference < -NU_HALF_TURN) {
+        difference += NU_TURN;
+    }
+    return difference;
+}
+
+static inline NUVEC *point_of(NUGSPLINE *spline, int number) {
+    return PLACE_OF(spline, number);
+}
+
+void PointAlongSpline(NUGSPLINE *spline, float part, NUVEC *to, unsigned short *yaw, unsigned short *pitch, int loop) {
+    unsigned short pitch2;
+    unsigned short yaw2;
+    NUVEC *from;
+    NUVEC *next;
+    int length;
+    unsigned int position;
+    float fraction;
+    int number;
+    int i;
+
+    if (yaw) {
+        *yaw = 0;
+    }
+    if (pitch) {
+        *pitch = 0;
+    }
+    if (spline) {
+        if (part > 1.0f) {
+            part = 1.0f;
+        } else if (part < 0.0f) {
+            part = 0.0f;
+        }
+        iTEMP0 = iTEMP1 = -1;
+        fTEMP = 0.0f;
+
+        length = (loop ? spline->len : spline->len - 1) << 16;
+        position = (int)(part * (unsigned int)length);
+        number = position >> 16;
+        iTEMP0 = number;
+        from = point_of(spline, number);
+        *to = *from;
+        SplinePointAngles(spline, number, loop, pitch, yaw);
+        i = number + 1;
+        if (i >= spline->len) {
+            i = -1;
+            if (loop) {
+                i = 0;
+            }
+        }
+
+        if (i >= 0) {
+            position &= 0xFFFF;
+            iTEMP1 = i;
+            if (position) {
+                next = point_of(spline, i);
+                fraction = position / 65536.0f;
+                fTEMP = fraction;
+                to->x += (next->x - from->x) * fraction;
+                to->y += (next->y - from->y) * fraction;
+                to->z += (next->z - from->z) * fraction;
+                SplinePointAngles(spline, i, loop, pitch ? &pitch2 : 0, yaw ? &yaw2 : 0);
+                if (yaw) {
+                    *yaw += (int)(fraction * RotDiff_(*yaw, yaw2));
+                }
+                if (pitch) {
+                    *pitch += (int)(fraction * RotDiff_(*pitch, pitch2));
+                }
+            }
+        }
+    }
+}
+
+extern void NuVecAdd_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecAdd");
+extern float NuFpDiv(float a, float b) asm("NuFdiv");
+extern void NuVecScale_(NUVEC *out, NUVEC *v, float scale) asm("NuVecScale");
+extern void NuVecSub_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecSub");
+extern float NuVecDist_(NUVEC *a, NUVEC *b, NUVEC *delta) asm("NuVecDist");
+
+void MoveSplinePosition(SPLINEPOS_s *walker, float distance) {
+    NUVEC difference;
+    NUVEC *point;
+    NUVEC *next;
+
+    if (walker && walker->ix < walker->spline->len - 1) {
+        if (distance >= 0.0f) {
+            while (distance > 0.0f) {
+                walker->distance += distance;
+                if (walker->distance >= walker->length) {
+
+                    distance = walker->distance - walker->length;
+                    walker->ix++;
+                    if (walker->ix >= walker->spline->len - 1) {
+                        if (!walker->loop) {
+                            walker->finished = 1;
+                            point = POINT(walker->spline, walker->ix);
+                            walker->pos = *point;
+                            return;
+                        }
+                        walker->ix = 0;
+                    }
+                    point = POINT(walker->spline, walker->ix);
+                    next = (NUVEC *)((char *)point + walker->spline->ptsize);
+                    walker->distance = 0.0f;
+                    walker->length = NuVecDist_(next, point, &difference);
+                    if (distance == 0.0f) {
+                        walker->pos = *point;
+                    }
+                } else {
+                    point = POINT(walker->spline, walker->ix);
+                    next = (NUVEC *)((char *)point + walker->spline->ptsize);
+                    distance = 0.0f;
+                    NuVecSub_(&difference, next, point);
+                    NuVecScale_(&difference, &difference, NuFpDiv(walker->distance, walker->length));
+                    NuVecAdd_(&walker->pos, point, &difference);
+                }
+            }
+        } else {
+            while (distance < 0.0f) {
+                walker->distance += distance;
+
+                if (walker->distance < 0.0f) {
+                    distance = walker->distance;
+                    walker->ix--;
+                    if (walker->ix < 0) {
+                        if (!walker->loop) {
+                            walker->finished = 1;
+                            point = walker->spline->pts;
+                            walker->pos = *point;
+                            return;
+                        }
+                        walker->ix = walker->spline->len - 2;
+                    }
+                    point = POINT(walker->spline, walker->ix);
+                    next = (NUVEC *)((char *)point + walker->spline->ptsize);
+                    walker->distance = walker->length = NuVecDist_(next, point, &difference);
+                    if (distance == 0.0f) {
+                        walker->pos = *next;
+                    }
+                } else {
+                    point = POINT(walker->spline, walker->ix);
+                    next = (NUVEC *)((char *)point + walker->spline->ptsize);
+                    NuVecSub_(&difference, next, point);
+                    NuVecScale_(&difference, &difference, NuFpDiv(walker->distance, walker->length));
+                    NuVecAdd_(&walker->pos, point, &difference);
+                    distance = 0.0f;
+                }
+            }
+        }
+    }
+}
+
 s32 InsideLineXZ(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     f32 t = ((farg0 - farg2) * (farg5 - farg3)) + ((farg1 - farg3) * (farg2 - farg4));
     return t >= lbl_801A4F98[0];
@@ -5280,12 +5446,6 @@ s32 RotDiff(s32 arg0, s32 arg1) {
     return temp_r3;
 }
 
-/* Retail .rodata 0x801A4F70..0x801A4F94 (stripped/unmatched pool). */
-static const u32 unk_801A4F70[9] = {
-    0x3F800000, 0, 0x43300000, 0, 0x37800000, 0, 0x43300000, 0x80000000,
-    0,
-};
-
 void VecRotateAxis(struct nuvec_s *p, s32 angle, struct nuvec_s *r) {
     struct nuvec_s q;
     f32 costheta, sintheta;
@@ -5332,6 +5492,12 @@ u16 SeekRot(s32 arg0, s32 arg1, f32 farg0) {
     }
     return (u16)(s32)((f32)arg0 + (f32)d * f);
 }
+
+/* Retail .rodata 0x801A4FA8..0x801A504C (stripped/unmatched pool). */
+static const u32 unk_801A4FA8[10] = {
+    0x43300000, 0x80000000, 0, 0, 0, 0x3F000000, 0, 0,
+    0, 0,
+};
 
 f32 SplineLength(struct pathlen_s *path, s32 open)
 {
@@ -5455,12 +5621,6 @@ void fn_800D0374(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
         break;
     }
 }
-
-/* Retail .rodata 0x801A4FA8..0x801A504C (stripped/unmatched pool). */
-static const u32 unk_801A4FA8[10] = {
-    0x43300000, 0x80000000, 0, 0, 0, 0x3F000000, 0, 0,
-    0, 0,
-};
 
 #define qrand ((s32 (*)(void))qrand)
 

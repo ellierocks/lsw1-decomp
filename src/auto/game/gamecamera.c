@@ -2,6 +2,15 @@
 
 #include "numath/VuMath.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/gametypes.h"
+#include "lsw/world.h"
+#include "lsw/effects.h"
+#include "lsw/game.h"
+#include "lsw/gameids.h"
+#include "lsw/nucameratypes.h"
+#include "lsw/nudlisttypes.h"
+
 extern s32 lbl_801D5744[];
 
 extern s32 lbl_801D5768[];
@@ -13,8 +22,6 @@ extern void *lbl_80409004;
 extern f32 lbl_80408E9C;
 
 f32 fn_8000ED40(f32);
-
-
 
 extern s32 lbl_8040AFA8;
 extern s32 lbl_8040B0AC;
@@ -42,8 +49,6 @@ extern f32 lbl_80408F00;
 extern void *lbl_804093A8;
 
 extern s32 MenuHeader[];
-
-
 
 extern s32 lbl_80409088;
 
@@ -85,7 +90,6 @@ struct levels_fade_s {
     u8 b178;
 };
 
-
 extern s32 lbl_8040AFB8;
 
 s32 NewRayCast(struct nuvec_s *, struct nuvec_s *, f32, void *);
@@ -121,8 +125,6 @@ struct levels_water_s {
     s32 f8;
     s32 fC;
 };
-
-
 
 extern struct nuvec_s lbl_803E83E4[2];
 
@@ -330,10 +332,57 @@ void fn_800ACAF8(void *arg0, struct nuvec_s *arg1, struct nuvec_s *arg2) {
     }
 }
 
-/* Retail literals for the unmatched MakePlayPlanes. */
-static const u32 __attribute__((section(".rodata"))) unk_8019FF88[] = {
-    0x3EAA7EFA, 0x3E800000,
-};
+extern PLAYPLANE PlayPlane[6] asm("lbl_803E82F8");
+extern float PP_dist asm("lbl_804090D0");
+extern float NuVecNorm_(NUVEC *out, NUVEC *v) asm("NuVecNorm");
+extern void NuVecAdd_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecAdd");
+extern void NuVecMtxRotate_(NUVEC *out, NUVEC *v, NUMTX *m) asm("NuVecMtxRotate");
+extern NUVEC PP_pos[4] asm("lbl_801D5714");
+extern float PANEL3DMULY asm("lbl_8040B094");
+extern float PANEL3DMULX asm("lbl_8040B098");
+extern void NuVecCross_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecCross");
+extern void NuVecSub_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecSub");
+
+static inline void MakePlayPlane(PLAYPLANE *side, NUVEC *a, NUVEC *b, NUVEC *c, NUVEC *d) {
+    NUVEC first;
+    NUVEC second;
+
+    side->point.x = (a->x + b->x + c->x + d->x) * 0.25f;
+    side->point.y = (a->y + b->y + c->y + d->y) * 0.25f;
+    side->point.z = (a->z + b->z + c->z + d->z) * 0.25f;
+    NuVecSub_(&first, b, a);
+    NuVecSub_(&second, c, a);
+    NuVecCross_(&side->normal, &first, &second);
+    NuVecNorm_(&side->normal, &side->normal);
+}
+
+void MakePlayPlanes(GameCamera *camera) {
+    NUVEC way;
+    NUVEC corners[4][2];
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        way.x = PP_pos[i].x * PANEL3DMULX;
+        way.y = PP_pos[i].y * PANEL3DMULY;
+        way.z = PP_pos[i].z;
+        NuVecMtxRotate_(&way, &way, &camera->mtx);
+        NuVecAdd_(&corners[i][0], &way, &camera->pos);
+        NuVecNorm_(&way, &way);
+        corners[i][1].x = corners[i][0].x + way.x * PP_dist;
+        corners[i][1].y = corners[i][0].y + way.y * PP_dist;
+        corners[i][1].z = corners[i][0].z + way.z * PP_dist;
+        corners[i][0].x = corners[i][0].x - (way.x * 0.333f);
+        corners[i][0].y = corners[i][0].y - (way.y * 0.333f);
+        corners[i][0].z = corners[i][0].z - (way.z * 0.333f);
+    }
+
+    MakePlayPlane(&PlayPlane[1], &corners[0][0], &corners[0][1], &corners[2][1], &corners[2][0]);
+    MakePlayPlane(&PlayPlane[2], &corners[1][1], &corners[1][0], &corners[3][0], &corners[3][1]);
+    MakePlayPlane(&PlayPlane[3], &corners[0][0], &corners[1][0], &corners[1][1], &corners[0][1]);
+    MakePlayPlane(&PlayPlane[4], &corners[2][0], &corners[2][1], &corners[3][1], &corners[3][0]);
+    MakePlayPlane(&PlayPlane[0], &corners[0][0], &corners[2][0], &corners[3][0], &corners[1][0]);
+    MakePlayPlane(&PlayPlane[5], &corners[0][1], &corners[1][1], &corners[3][1], &corners[2][1]);
+}
 
 void NuPs2CreateSkinNorm(void) {
     struct nuvec_s sp8;
@@ -382,6 +431,54 @@ void NuPs2CreateSkinNorm(void) {
     }
 }
 
+/* Retail .rodata 0x8019FFA8..0x801A0024 (stripped/unmatched pool). */
+static const u32 unk_8019FFA8[31] = {
+    0, 0x3F000000, 0x3F800000, 0x3FC00000, 0x40000000, 0, 0x43300000, 0x80000000,
+    0x46000000, 0x41200000, 0x40A00000, 0x49F42400, 0x43300000, 0, 0x40800000, 0x3DCCCCCD,
+    0x42C80000, 0x41000000, 0x411522D1, 0x47800000, 0x40B95810, 0x3D4CCCCD, 0x40E5DB23, 0x40400000,
+    0x44088000, 0x3EAA7EFA, 0x3F000000, 0x3F800000, 0, 0x3E800000, 0x3E800000,
+};
+
+extern int NuRndrSetSpecularLight(NUVEC *place, NUCOLOUR4F *colour) asm("NuTexReadBitmapMM");
+extern worldinfo_s *WORLD asm("lbl_80409410");
+extern int Level asm("lbl_804093AC");
+extern LEVELDATA LData[LEVEL_COUNT] asm("lbl_801D68E0");
+extern int NuRndrSetFxMtx(NUMTX *mtx) asm("fn_80027BEC");
+extern void NuMtxScale_(NUMTX *m, NUVEC *scale) asm("NuMtxScale");
+extern NUCAMERA global_camera asm("lbl_80313268");
+extern void NuMtxInvR(NUMTX *out, NUMTX *m) asm("fn_8000E76C");
+
+static inline void SetEnviroMtx(void) {
+    NUMTX mtx;
+    NUVEC scale = {0.5f, 0.5f, 0.5f};
+
+    NuMtxInvR(&mtx, &global_camera.mtx);
+    NuMtxScale_(&mtx, &scale);
+    mtx._30 = 0.5f;
+    mtx._31 = 0.5f;
+    mtx._32 = 0.0f;
+    mtx._33 = 1.0f;
+    mtx._23 = 0.0f;
+    mtx._13 = 0.0f;
+    mtx._03 = 0.0f;
+    NuRndrSetFxMtx(&mtx);
+}
+
+void SetCameraMatrices(void) {
+    NUVEC direction = {0.75f, 0.9f, 0.25f};
+
+    if (Level == LEVEL_STATUS || LData[Level].flags & LEVELFLAG_STATUS) {
+        direction.x = -0.7071068f;
+        direction.y = -0.7071068f;
+        direction.z = -0.7071068f;
+    }
+    if (WORLD->light_position) {
+        direction = *(NUVEC *)WORLD->light_position;
+    }
+    NuRndrSetSpecularLight(&direction, 0);
+    SetEnviroMtx();
+}
+
 void ViewCamSetActive(s32 arg0, s32 arg1) {
     if (lbl_80409004 != NULL) {
         lbl_801D5744[0] = arg0;
@@ -408,9 +505,6 @@ void fn_800AFF54(void)
 {
 
 }
-
-/* Asm-only pools for fn_800AD4C4, SetCameraMatrices (0x8019FFA8..0x801A004C). */
-static const u32 unk_8019FFA8[41] = { 0, 0x3F000000, 0x3F800000, 0x3FC00000, 0x40000000, 0, 0x43300000, 0x80000000, 0x46000000, 0x41200000, 0x40A00000, 0x49F42400, 0x43300000, 0, 0x40800000, 0x3DCCCCCD, 0x42C80000, 0x41000000, 0x411522D1, 0x47800000, 0x40B95810, 0x3D4CCCCD, 0x40E5DB23, 0x40400000, 0x44088000, 0x3EAA7EFA, 0x3F000000, 0x3F800000, 0, 0x3E800000, 0x3E800000, 0x3F000000, 0x3F000000, 0x3F000000, 0x3F400000, 0x3F666666, 0x3E800000, 0xBF3504F4, 0x3F000000, 0, 0x3F800000 };
 
 void ResetGameCamera(AFFD8Obj *cam)
 {

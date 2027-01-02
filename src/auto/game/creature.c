@@ -2,13 +2,31 @@
 
 #include "game/levels.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/anims.h"
+#include "lsw/contexts.h"
+#include "lsw/gametypes.h"
+#include "lsw/nutrig.h"
+#include "lsw/world.h"
+#include "lsw/creature.h"
+#include "lsw/effects.h"
+#include "lsw/game.h"
+#include "lsw/game_obj.h"
+#include "lsw/gameflags.h"
+#include "lsw/gameids.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/numath.h"
+#include "lsw/nutexanm.h"
+#include "lsw/pad_buttons.h"
+
 extern s32 lbl_8040B058;
 
 extern struct NUGAMEOBJECT_s* lbl_80409430;
 
 extern s32 lbl_8040912C;
 
-extern s32 GameDrawCharacterModel(void*, void*, void*, void*, void*, void*, struct NUGAMEOBJECT_s*, u32);
+int GameDrawCharacterModel(CHARACTERMODEL_s *model, ANIMPACKET_s *packet, NUMTX *mtx, NUMTX *shadow, NUMTX *mirror,
+    NUMTX *locators, GameObject_s *creature, int mask);
 
 extern void DrawParaphernalia(struct NUGAMEOBJECT_s*);
 
@@ -140,7 +158,7 @@ void AddToAIGroup(void *, void *);
 
 s32 CreateAIGroup(void *, u8, f32, f32, f32);
 
-void *AddCreature(u8, s32);
+GameObject_s *AddCreature(int kind, int is_player);
 
 extern f32 lbl_8019FB9C[];
 
@@ -193,7 +211,7 @@ struct CRPKT_s {
 
 void ComplexSockPosition(void *, void *, s32, s32, void *);
 
-void *memset(void *, s32, u32);
+extern void *memset();
 
 extern struct NUGAMEOBJECT_s *gPlayer1Pointer[];
 
@@ -257,7 +275,7 @@ s32 NuSpecialExists(void *);
 
 s32 AnimPlaying(void *, s32, s32, s32);
 
-void DrawWeapons(struct NUGAMEOBJECT_s *, s32);
+void DrawWeapons(GameObject_s *creature, int mirrored);
 
 void DrawForceGlowSprite(void *, s32, f32, f32);
 
@@ -613,7 +631,7 @@ struct cr_obj_41d8_s {
 
 extern f32 lbl_804097B0;
 
-extern void InitPlayerAI(void *);
+void InitPlayerAI(GameObject_s *obj);
 
 extern s32 ReleaseForce(void *, s32);
 
@@ -973,10 +991,153 @@ void CalculateInitialRootPos(void)
     }
 }
 
-/* Retail .rodata 0x8019FA80..0x8019FAA0 (stripped/unmatched pool). */
-static const u32 unk_8019FA80[8] = {
-    0, 0x42C60000, 0x3FC00000, 0x49F42400, 0x3F800000, 0x40A00000, 0x3D99999A, 0x3DCCCCCD,
-};
+extern float NuFabs(float x) asm("fn_8000ED40");
+extern unsigned short temp_zrot asm("lbl_8040B05E");
+extern unsigned short temp_xrot asm("lbl_8040B05C");
+extern NUVEC ShadNorm asm("lbl_80348074");
+extern void FindAnglesZX_(NUVEC *vector, unsigned short *xrot, unsigned short *zrot) asm("FindAnglesZX");
+extern TERSURFACE_s TerLayer[] asm("lbl_801DCB24");
+extern float EShadY asm("lbl_8040AE64");
+extern int EShadowInfo(void) asm("fn_8005A5E0");
+extern float NewShadow(NUVEC *pos, float unused, float max_height, int mask) asm("fn_8005A470");
+extern int CurrentAnim(ANIMPACKET_s *packet);
+extern int HIGHGAMEOBJECT asm("lbl_8040B058");
+extern GameObject_s *Obj asm("lbl_80409430");
+extern float *AnimPlaying_(ANIMPACKET_s *packet, int animation, int to, int from) asm("AnimPlaying");
+
+static inline int LocatorSkip(GameObject_s *creature, int number) {
+    switch (creature->character_id) {
+    case CHAR_YODA:
+        if (number == 6 && !AnimPlaying_(&creature->api.anim, ANIM_IDLE, 1, 0) && !AnimPlaying_(&creature->api.anim,
+            ANIM_TIPTOE, 1, 0)
+            && !AnimPlaying_(&creature->api.anim, ANIM_USETHEFORCE, 1, 0)) {
+            return 1;
+        }
+        break;
+    case CHAR_C3PO:
+    case CHAR_TC14:
+        if (number == 5 && creature->packet->hearts < 3) {
+            return 1;
+        }
+        break;
+    }
+    return 0;
+}
+
+void UpdateLocatorShadows(void) {
+    NUVEC place;
+    int in_use[SHADOW_POINTS];
+    GameObject_s *creature = Obj;
+    int i;
+    int j;
+
+    for (i = 0; i < HIGHGAMEOBJECT; i++, creature++) {
+        int animation;
+        int tries;
+        unsigned short bit;
+
+        if (!creature->api.exists || !creature->api.active || creature->api.dead || !creature->packet
+            || creature->api.character->flags & CDATA_COMPLEX_SHADOW || !creature->frames ||
+            !creature->api.character->game->shadow_locators
+            || !creature->api.on_screen || creature->shadow_strength <= 0.0f) {
+            continue;
+        }
+        creature->shadow_locators = creature->api.character->game->shadow_locators;
+        if (creature->api.character->game->blob_shadow_size < 99.0f) {
+            creature->shadow_size = creature->api.character->game->blob_shadow_size;
+        } else {
+            creature->shadow_size = creature->api.character->radius;
+        }
+        switch (creature->character_id) {
+        case CHAR_YODA:
+            animation = CurrentAnim(&creature->api.anim);
+            if (animation == ANIM_IDLE2 || animation == ANIM_HOVERUSEFORCE || animation == ANIM_HOVERMOVE
+                || animation == ANIM_HOVERIN) {
+                creature->shadow_locators = 0x80;
+                creature->shadow_size = creature->api.character->radius * 1.5f;
+            }
+            break;
+        case CHAR_DESTROYER:
+            animation = CurrentAnim(&creature->api.anim);
+            if (animation == ANIM_RUN || animation == ANIM_FALL) {
+                creature->shadow_locators = 0x20;
+                creature->shadow_size = creature->api.character->radius;
+            }
+            break;
+        }
+
+        for (j = 0; j < SHADOW_POINTS; j++) {
+            if (creature->shadow_locators & (1 << j) && creature->api.model->points[j]) {
+                creature->packet->shadow_points[j].x = creature->packet->locators[j]._30;
+                creature->packet->shadow_points[j].z = creature->packet->locators[j]._32;
+                in_use[j] = 1;
+            } else {
+                creature->packet->shadow_points[j].y = NO_GROUND;
+                in_use[j] = 0;
+            }
+        }
+        if (creature->api.stopped) {
+            continue;
+        }
+
+        tries = 0;
+        do {
+            creature->packet->shadow_point++;
+            if (creature->packet->shadow_point == SHADOW_POINTS) {
+                creature->packet->shadow_point = 0;
+            }
+            tries++;
+            bit = 1 << creature->packet->shadow_point;
+        } while (tries <= SHADOW_POINTS && !(creature->shadow_locators & bit
+            && creature->api.model->points[creature->packet->shadow_point]));
+        if (tries <= SHADOW_POINTS && !LocatorSkip(creature, creature->packet->shadow_point)) {
+            if (creature->api.flat_terrain) {
+                creature->packet->shadow_points[creature->packet->shadow_point].y = creature->api.ground;
+                creature->packet->shadow_points[creature->packet->shadow_point].strength = 1.0f;
+                creature->packet->shadow_points[creature->packet->shadow_point].xrot = 0;
+                creature->packet->shadow_points[creature->packet->shadow_point].zrot = 0;
+            } else {
+                float y;
+
+                place = *(NUVEC *)creature->packet->locators[creature->packet->shadow_point].m[3];
+                y = NewShadow(&place, 0.0f, 5.0f, -1);
+                creature->packet->shadow_points[creature->packet->shadow_point].y = y;
+                if (y != NO_GROUND) {
+                    int ground = EShadowInfo();
+                    float liquid = EShadY;
+
+                    if (liquid != NO_GROUND && ground >= 0 && ground < LAYER_COUNT
+                        && TerLayer[ground].flags & TERSURFF_KILLS
+                        && (y < liquid
+                            || creature->packet->locators[creature->packet->shadow_point]._31 + 0.075f < y)) {
+                        creature->packet->shadow_points[creature->packet->shadow_point].y = NO_GROUND;
+                            y = NO_GROUND;
+                    }
+                    if (y != NO_GROUND) {
+                        creature->packet->shadow_points[creature->packet->shadow_point].strength = ShadNorm.y;
+                        FindAnglesZX_(&ShadNorm, 0, 0);
+                        creature->packet->shadow_points[creature->packet->shadow_point].xrot = temp_xrot;
+                        creature->packet->shadow_points[creature->packet->shadow_point].zrot = temp_zrot;
+                    }
+                }
+            }
+
+            if (creature->api.ground != NO_GROUND && creature->api.ground_before != NO_GROUND
+                && ((creature->api.on_ground && creature->api.on_ground_before)
+                    || NuFabs(creature->api.ground - creature->api.ground_before) < 0.1f)) {
+                float up = (creature->api.ground - creature->api.ground_before);
+
+                if (up != 0.0f) {
+                    for (j = 0; j < SHADOW_POINTS; j++) {
+                        if (in_use[j] && j != creature->packet->shadow_point) {
+                            creature->packet->shadow_points[j].y += up;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 void DrawLocatorShadows(void)
 {
@@ -1262,11 +1423,379 @@ void InitPlayerShadow(void *arg0)
     *(s8 *)(p + 0x288) = -1;
 }
 
-/* Retail .rodata 0x8019FB3C..0x8019FB64 (stripped/unmatched pool). */
-static const u32 unk_8019FB3C[10] = {
-    0, 0x7F7FFFFF, 0x3F800000, 0x49F42400,
-    0x41400000, 0xBF800000, 0x3F800000, 0, 0x3DCCCCCD, 0x7F7FFFFF,
-};
+extern void ResetPlayerAI(GameObject_s *creature) asm("fn_800ABB94");
+extern float DEFAULT_MOVE_RANGE asm("lbl_8040900C");
+extern unsigned char (*LevelCharacterTypeIDFn)(char *name) asm("lbl_80408D08");
+extern int FreePlay asm("lbl_804091F8");
+
+void InitPlayerAI(GameObject_s *obj) {
+
+    obj->ai.cnx_flags = obj->api.character->cnx_flags | CNXFLAG_OBSTACLE | CNXFLAG_HOVERTUBE;
+    if (obj->api.is_baddie) {
+        obj->ai.cnx_flags |= CNXFLAG_FORBADDIES;
+    } else {
+        obj->ai.cnx_flags |= CNXFLAG_FORGOODIES;
+    }
+    if (!(obj->api.character->flags & CDATA_CANNOTBIGJUMP) && obj->api.character->flags & CDATA_JEDI) {
+        obj->ai.cnx_flags |= CNXFLAG_BIGJUMP;
+    }
+    if (obj->api.character->flags & CDATA_HIGH_JUMP) {
+        obj->ai.cnx_flags |= CNXFLAG_JARJARJUMP;
+    }
+    if (obj->api.character->flags & CDATA_TELEPORT) {
+        obj->ai.cnx_flags |= CNXFLAG_USEHATCH;
+    }
+    if (obj->api.character->flags & CDATA_ASTROMECH) {
+        obj->ai.cnx_flags |= CNXFLAG_R2D2GLIDE;
+    }
+    if (obj->api.character->flags & CDATA_ZIPUP) {
+        obj->ai.cnx_flags |= CNXFLAG_ZIPUP;
+    }
+
+    obj->ai.path_mask = 0;
+    obj->ai.initialised = 0;
+    if (!FreePlay || obj->api.halves.low & APIOBJF_CREATURE) {
+        if (LevelCharacterTypeIDFn) {
+            unsigned char bit = LevelCharacterTypeIDFn(obj->api.character->file);
+
+            if (bit != NO_CHARACTER) {
+                if (bit < TYPE_EVERYONE) {
+                    obj->ai.path_mask = (uint64)1 << bit;
+                } else {
+                    obj->ai.path_mask = -1;
+                }
+            }
+        }
+    } else {
+        obj->ai.path_mask = -1;
+    }
+
+    obj->run_speed = 0.0f;
+    obj->use_weapon = 0;
+    obj->prefers_players = 0;
+    obj->no_gravity = 0;
+    obj->ignore_shove = 0;
+    obj->cannot_be_seen = 0;
+    obj->defensive = 1;
+    obj->keep_weapon_out = 0;
+    obj->keep_shooting = 0;
+    obj->bolts_dont_get_deflected_back = 0;
+    obj->dont_move = 0;
+    obj->button_mash = 0;
+    obj->can_hit_force_objects = 0;
+    obj->cant_die = 0;
+    obj->dont_set_stopped = 0;
+    obj->shoot_opponents = 0;
+    obj->deflect_players_part = 0;
+    obj->unusedEF8_33 = 1;
+    obj->take_damage = 0;
+    obj->sets = 0;
+    obj->boss = 0;
+    obj->can_shoot_obstructions = 0;
+    obj->take_hit_anim = 0;
+    obj->pod = 0;
+    obj->walk_speed = 0.0f;
+    obj->escape_locator = 0;
+    obj->can_attack = 0;
+    obj->pod_damaged = 0;
+    obj->gravity_height = FLT_MAX;
+
+    obj->ai.max_movement_range = DEFAULT_MOVE_RANGE;
+    obj->ai.out_of_range = 0;
+    if (obj->ai.max_movement_range > 0.0f) {
+        obj->ai.range_centre = RANGECENTRE_ORIGIN;
+    } else {
+        obj->ai.range_centre = RANGECENTRE_NONE;
+    }
+    obj->use_current_speed = 0;
+    obj->immune_to_terrain = 0;
+    obj->speed_factor = 1.0f;
+    if (obj->character_id != CHAR_PKDROID && obj->api.halves.low & APIOBJF_NEUTRAL) {
+        obj->respawnable = 1;
+    } else {
+        obj->respawnable = 0;
+    }
+    obj->respawn_at_origin = 0;
+    obj->fights_players_only = 0;
+    obj->not_taggable = 0;
+    obj->cannot_drop_in = 0;
+
+    obj->alerted_by = 0;
+    obj->alert_time = 0;
+    obj->ai.next_nearest_opponent_range = FLT_MAX;
+    obj->ai.next_opponent_range = FLT_MAX;
+    obj->ai.next_opponent_is_threat = 0;
+    obj->noticed = 0;
+    obj->last_hit_count = 0;
+    obj->ai.nearest_opponent = 0;
+    obj->ai.next_nearest_opponent = 0;
+    obj->ai.opponent = 0;
+    obj->ai.next_opponent = 0;
+    obj->ai.known = 0;
+    obj->ai.draws_attention = 0;
+    obj->ai.antinode_time = 0;
+    obj->spared = 0;
+    obj->last_hit = NO_LAST_HIT;
+    obj->defend_time = 0;
+    obj->was_hit = 0;
+    memset(obj->joints, 0, 2 * sizeof(NUJOINTANIM));
+    obj->joint_count = 0;
+
+    obj->head_target = 0;
+    obj->ai.not_pushed_by = 0;
+    obj->api.ignored = 0;
+    if (obj->api.character->flags & CDATA_DONTPUSH && obj->api.player_number == -1) {
+        obj->api.dont_push = 1;
+    } else {
+        obj->api.dont_push = 0;
+    }
+    obj->api.can_see_behind = 0;
+    ResetPlayerAI(obj);
+}
+
+extern unsigned char PlayerHover[] asm("lbl_8040B03C");
+extern int ResetBits asm("lbl_8040915C");
+extern void SetHitPoints(GameObject_s *creature, int points) asm("fn_800ABCAC");
+extern void PortalCreature_(GameObject_s *creature, int on, int follow, short room) asm("PortalCreature");
+extern void ResetForceLineOfSight_(GameObject_s *obj) asm("ResetForceLineOfSight");
+extern void InitPlayerShadow_(GameObject_s *obj) asm("InitPlayerShadow");
+extern void CurrentStart_(GameObject_s *obj, int always, int along_sock) asm("CurrentStart");
+extern int podrace_section asm("lbl_8040B068");
+extern worldinfo_s *WORLD asm("lbl_80409410");
+extern void NuVecRotateYValZ(NUVEC *out, float length, int angle) asm("NuVecRotateAxis");
+extern GameObject_s *Player[MAX_PLAYERS] asm("gPlayer1Pointer");
+extern void NuVecAdd_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecAdd");
+extern void NuVecScale_(NUVEC *out, NUVEC *v, float scale) asm("NuVecScale");
+extern float NuVecNorm_(NUVEC *out, NUVEC *v) asm("NuVecNorm");
+extern unsigned char LevFlag[] asm("lbl_8040B060");
+extern float FindGunshipHoverHeight(GameObject_s *obj);
+extern void ComplexSockAngles(SOCKANGLES *angles);
+extern void ComplexSockPosition_(SOCKSYS *all, NUVEC *position, int index, int frame,
+    SOCKPOSITION *place) asm("ComplexSockPosition");
+extern int DoorNextSock asm("lbl_804093DC");
+extern int complexsockposition_forcesock asm("lbl_80408E3C");
+extern void ResetLights(NUVEC *pos, RTLDATA *lights);
+extern void ResetRumble_(PADSHAKE *rumble) asm("ResetRumble");
+extern void GameObjectOrigin_(GameObject_s *obj) asm("GameObjectOrigin");
+extern void GameObjectDimensions_(GameObject_s *obj) asm("GameObjectDimensions");
+extern void GetTopBot_(GameObject_s *obj) asm("GetTopBot");
+extern NUVEC v000 asm("lbl_801D5964");
+extern void ResetPlayerMoves(GameObject_s *obj) asm("fn_800A3224");
+extern void edobjResetAnimsToZero(void) asm("fn_80069810");
+extern void AISysGetCharacterPathPos_(aisys_s *system, APIOBJECT_s *object, AIPACKET_s *packet, int most,
+    int on_ground) asm("AISysGetCharacterPathPos");
+extern NUVEC plr_lastpos asm("lbl_803E04C4");
+extern unsigned short StartYRot[8] asm("lbl_803E82A4");
+extern NUVEC *StartPos[8] asm("lbl_803E8284");
+
+static inline void ResetPlayerAI_inline(GameObject_s *creature) {
+    creature->ai.has_right_intersection = 0;
+    creature->ai.has_left_intersection = 0;
+    creature->ai.intersection_from = 0;
+    creature->ai.intersection_to = 0;
+    creature->ai.animation = -1;
+    creature->ai.to_animation = -1;
+    creature->ai.special_move_node = 0;
+    creature->link_move = 0;
+    creature->link_phase = 0;
+    creature->link_wait = 0;
+    creature->dropped_in = 0;
+    creature->ai.clockwise = 0;
+    creature->ai.blocked_flags = 0;
+    creature->toggle_blocked_flags = 0;
+    if (creature->ai.now.connection) {
+        ;
+    }
+    memset(&creature->ai.now.path, 0, 24);
+    creature->ai.node = -1;
+    creature->ai.way = NO_WAY;
+    creature->ai.next_way = 0;
+    AISysGetCharacterPathPos_(WORLD->aisys, &creature->api, &creature->ai, 255, 1);
+}
+
+static inline FORCE_INLINE void put_at(GameObject_s *creature) {
+    creature->api.middle = creature->api.middle_before = creature->api.position;
+    creature->api.before = plr_lastpos = creature->api.middle;
+}
+
+static inline int SetPlayerOnSurface_(GameObject_s *obj, int how) {
+    int on = 0;
+
+    if (!(WORLD->level_data->flags & LEVELFLAG_SPACE_BASED) && obj->api.ground != NO_GROUND) {
+        if (obj->character_id == CHAR_YODA) {
+            obj->api.position.y -= obj->bottom * obj->api.scale;
+            obj->api.middle.y -= obj->bottom * obj->api.scale;
+        }
+        if (how == 2) {
+            obj->api.middle.y = obj->api.middle_before.y = obj->api.position.y =
+                obj->api.box_min.y - obj->bottom * obj->api.scale + 0.1f;
+        }
+        if (how == 0 || !(obj->api.position.y + obj->bottom * obj->api.scale > obj->api.ground + 0.1f)) {
+            obj->api.middle.y = obj->api.middle_before.y = obj->api.position.y =
+                obj->api.ground - obj->bottom * obj->api.scale + 0.1f;
+            on = 1;
+        }
+        obj->api.velocity.y = -1.0f;
+    }
+    return on;
+}
+
+static inline int PlayerStartYRot(GameObject_s *creature) {
+    if (WORLD->splines[SPLINE_START]) {
+        creature->api.pitch = 0;
+        creature->api.yaw = creature->heading = creature->wanted_heading = StartYRot[creature->packet->start_pos];
+        creature->api.roll = 0;
+        return 1;
+    }
+    return 0;
+}
+
+static inline NUVEC *PlayerStartPos_(GameObject_s *obj) {
+    if (StartPos[obj->packet->start_pos % MAX_PLAYERS]) {
+        return StartPos[obj->packet->start_pos % MAX_PLAYERS];
+    }
+    return StartPos[0];
+}
+
+void ResetPlayer(GameObject_s *player, int whole, NUVEC *position, int on_ground) {
+    NUVEC side;
+    float lane;
+    float height;
+    int number;
+
+    if (!player) {
+        return;
+    }
+
+    if (whole) {
+        edobjResetAnimsToZero();
+        if (position) {
+            player->api.position = *position;
+        } else {
+            player->api.position = *PlayerStartPos_(player);
+        }
+        ResetPlayerMoves(player);
+        put_at(player);
+        player->api.velocity = v000;
+        GetTopBot_(player);
+        GameObjectDimensions_(player);
+        player->frames = 0;
+        player->packet->was_drawn = 0;
+        player->api.drawn = 0;
+        GameObjectOrigin_(player);
+        ResetRumble_(&player->packet->controller->shake);
+        ResetLights(&player->api.position, &player->lights);
+        height = NO_GROUND;
+        player->sock.spot.rail = -1;
+        player->sock.spot.frame = -1;
+
+        if (WORLD->socks) {
+            if (DoorNextSock != -1 && WORLD->socks->rails[DoorNextSock].exists) {
+                complexsockposition_forcesock = DoorNextSock;
+            }
+            ComplexSockPosition_(WORLD->socks, &player->api.position, player->sock.spot.rail, player->sock.spot.frame,
+                &player->sock);
+            ComplexSockAngles(&player->packet->sock_angles);
+            number = player->sock.spot.rail;
+            if (player->api.player_number < 2 && number != -1) {
+                switch (WORLD->area) {
+                case AREA_GUNSHIP_CAVALRY:
+                    player->api.position = player->sock.position;
+                    height = FindGunshipHoverHeight(player);
+                    on_ground = 0;
+                    if (WORLD->level == LEVEL_GUNSHIP_A && LevFlag[0]) {
+                        player->api.position.x += 12.0f;
+                    }
+                    break;
+                case AREA_BATTLE_OVER_CORUSCANT:
+                    if (!(WORLD->socks->rails[number].flags & SOCK_FLAT)) {
+                        player->api.position = player->sock.position;
+                        if (Player[0] && Player[0]->api.is_player && Player[1] && Player[1]->api.is_player) {
+                            if (player == Player[0]) {
+                                lane = -1.0f;
+                            } else {
+                                lane = 1.0f;
+                            }
+                        } else {
+                            lane = 0.0f;
+                        }
+                        if (lane != 0.0f) {
+                            NuVecNorm_(&side, &WORLD->socks->rails[number].frames[player->sock.spot.frame].normals[4]);
+                            NuVecScale_(&side, &side, lane);
+                            NuVecAdd_(&player->api.position, &player->api.position, &side);
+                        }
+                        put_at(player);
+                    }
+                    on_ground = 0;
+                    break;
+                }
+            }
+        }
+        if (player == Player[0] && player->sock.spot.rail != -1) {
+            player->packet->move_kind = WORLD->socks->rails[player->sock.spot.rail].type;
+        }
+        PlayerStartYRot(player);
+        NuVecRotateYValZ(&player->facing, 1.0f, player->api.yaw);
+        if (player->api.player_number != -1 && WORLD->area == AREA_MOS_ESPA_POD_RACE && podrace_section == 1) {
+            player->packet->speed_scale = 0.0f;
+        } else {
+            player->packet->speed_scale = 1.0f;
+        }
+
+        player->packet->catch_up = 0;
+        CurrentStart_(player, 0, 1);
+        player->api.on_screen = 1;
+        player->frames = 0;
+        player->packet->was_drawn = 0;
+        player->api.drawn = 0;
+        player->seen_on_screen = 0;
+        player->in_contact = 0;
+        InitPlayerShadow_(player);
+
+        if (on_ground) {
+            SetPlayerOnSurface_(player, 0);
+        } else if (height != NO_GROUND && player->api.ground != NO_GROUND) {
+            player->api.position.y = player->api.ground - player->bottom * player->api.character->scale + height;
+            put_at(player);
+        }
+        ResetForceLineOfSight_(player);
+        PortalCreature_(player, 1, 1, -1);
+        if ((ResetBits & RESETBIT_HEARTS) || player->api.dead) {
+            SetHitPoints(player, PLAYER_HIT_POINTS);
+        }
+        if ((ResetBits & RESETBIT_THROUGH_DOOR) && PlayerHover[player->api.player_number]) {
+            player->packet->hover_phase = HOVERPHASE_HOVER;
+        }
+        ResetPlayerAI_inline(player);
+        player->api.safe_position = player->api.position;
+    }
+
+    player->size = 1.0f;
+    player->api.dead = 0;
+    player->respawn_time = 0.0f;
+    player->packet->kill_state = 0;
+    player->packet->offscreen_time = 0.0f;
+    player->api.effect_flags = 0;
+    player->api.stopped = 0;
+    player->api.shadow_terrain = 0;
+    player->api.flat_terrain = 0;
+    player->api.no_terrain = 0;
+    player->api.no_shadow_terrain = 0;
+    player->api.no_los_check = 0;
+    player->api.ai_override = 0;
+    player->api.ignore_antinodes = 0;
+    player->api.halves.low |= APIOBJF_ORIGIN_BY_LOCATOR;
+    player->api.halves.low ^= APIOBJF_ORIGIN_BY_LOCATOR;
+    player->api.last_root_time = FLT_MAX;
+    player->api.last_root_to_time = FLT_MAX;
+    player->api.last_root_anim = 0;
+    player->api.last_root_to_anim = 0;
+    player->packet->boost = 1.0f;
+    player->new_lights = 1;
+    player->api.ground_before = NO_GROUND;
+    player->packet->rattle_time = 0;
+    player->offscreen_time = 0;
+}
 
 void NewPlayerCharacter(struct cr_obj_41d8_s *obj, s32 charId, s32 mode)
 {
@@ -1384,6 +1913,59 @@ void NewPlayerCharacter(struct cr_obj_41d8_s *obj, s32 charId, s32 mode)
     }
 }
 
+extern int makeplayerlist_freeplay asm("lbl_80409018");
+extern char PlayerList[] asm("lbl_8040B024");
+extern unsigned char PlayerHitPoints[] asm("lbl_8040AFBC");
+extern unsigned char PlayerWeaponOn[] asm("lbl_8040B034");
+extern int PlayerCoinTotal[] asm("lbl_803E04D0");
+extern unsigned char PlayerActive[] asm("lbl_8040B02C");
+extern APICHARACTERMODELLIST FreePlayModelList[] asm("lbl_803E82B4");
+extern char PlayerList[8];
+extern unsigned char PlayerHitPoints[8];
+extern unsigned char PlayerWeaponOn[8];
+extern unsigned char PlayerHover[8];
+extern unsigned char PlayerActive[8];
+
+int MakePlayerList(int count) {
+    GameObject_s *creature;
+    int number;
+    int total;
+    int i;
+
+    number = 0;
+    for (i = 0; i < count; i++) {
+        creature = Player[i];
+        if (creature) {
+            if (makeplayerlist_freeplay) {
+                PlayerList[number] = FreePlayModelList[i].character_id;
+            } else {
+                PlayerList[number] = creature->character_id;
+            }
+            PlayerActive[number] = creature->api.is_player;
+            if (creature->packet->context == CONTEXT_WEAPONIN || creature->packet->weapon_moving == WEAPONMOVE_IN
+                || (!creature->packet->weapon_out && !creature->packet->weapon_moving)) {
+                PlayerWeaponOn[number] = 0;
+            } else {
+                PlayerWeaponOn[number] = 1;
+            }
+            PlayerCoinTotal[number] = creature->packet->coins.total;
+            PlayerHover[number] = creature->packet->hover_phase == HOVERPHASE_HOVER && (creature->character_id != CHAR_YODA || !PlayerWeaponOn[number]);
+            if (creature->api.dead) {
+                PlayerHitPoints[number] = creature->max_hit_points;
+            } else {
+                PlayerHitPoints[number] = creature->hit_points;
+            }
+            number++;
+        }
+    }
+    total = number;
+    for (; number < MAX_PLAYERS; number++) {
+        PlayerList[number] = -1;
+    }
+    makeplayerlist_freeplay = 0;
+    return total;
+}
+
 void InitPlayerSabreLights(void)
 {
     s32 i;
@@ -1403,6 +1985,111 @@ void InitPlayerSabreLights(void)
             }
         }
     }
+}
+
+extern void RememberPlayerIDs_(int always, int first, int second) asm("RememberPlayerIDs");
+extern int UsePlayerList asm("lbl_80409014");
+extern APICHARACTERSYS *apicharsys asm("lbl_80408DF0");
+extern int last_area asm("lbl_8040AF98");
+extern int Area asm("lbl_804093C8");
+extern int PLAYERCOUNT asm("lbl_80409128");
+extern SOCKPOSITION OldPlrSPos[8] asm("lbl_802DA028");
+extern GameObject_s *AddCreature_(int kind, int is_player) asm("AddCreature");
+extern unsigned char PlayerHitPoints[8];
+extern unsigned char PlayerWeaponOn[8];
+extern unsigned char PlayerActive[8];
+extern char PlayerList[8];
+
+void InitPlayers(void) {
+    char *kinds;
+    int i;
+    GameObject_s *creature;
+
+    memset(Player, 0, sizeof(Player));
+    PLAYERCOUNT = 0;
+    if (WORLD->level_data->flags & LEVELFLAG_HAS_PLAYERS) {
+
+        if (WORLD->area == AREA_MAP || FreePlay) {
+            kinds = PlayerList;
+        } else {
+            if (UsePlayerList == USEPLAYERLIST_ALL) {
+                kinds = PlayerList;
+                if (kinds[0] != -1) {
+                    if (apicharsys->indices[kinds[0]] == -1) {
+                        kinds = WORLD->level_data->players;
+                    } else if (kinds[1] != -1 && apicharsys->indices[kinds[1]] == -1) {
+                        kinds = WORLD->level_data->players;
+                    }
+                }
+            } else {
+                kinds = WORLD->level_data->players;
+            }
+        }
+        for (i = 0; kinds[i] != -1 && i < MAX_PLAYERS; i++) {
+            creature = AddCreature_(kinds[i], 1);
+            if (creature) {
+                Player[PLAYERCOUNT] = creature;
+                creature->packet->saved_sock = &OldPlrSPos[PLAYERCOUNT];
+                Player[PLAYERCOUNT]->api.player_number = PLAYERCOUNT;
+                PLAYERCOUNT++;
+                creature->script_flags |= SCRIPTF_CAN_OPEN_DOORS;
+                creature->max_hit_points = PLAYER_HIT_POINTS;
+
+                if (UsePlayerList) {
+                    creature->api.is_player = PlayerActive[creature->api.player_number];
+                    if (Area != last_area) {
+                        creature->packet->weapon_out = 0;
+                        creature->packet->coins.total = 0;
+                    } else if (UsePlayerList == USEPLAYERLIST_ALL) {
+                        creature->packet->weapon_out = PlayerWeaponOn[creature->api.player_number];
+                        creature->packet->coins.total = PlayerCoinTotal[creature->api.player_number];
+                        creature->hit_points = PlayerHitPoints[creature->api.player_number];
+                        if (creature->hit_points > creature->max_hit_points) {
+                            creature->hit_points = creature->max_hit_points;
+                        }
+                    }
+                } else {
+
+                    if (!creature->api.index) {
+                        creature->api.is_player = 1;
+                    } else {
+                        creature->api.is_player = 0;
+                    }
+                    PlayerHitPoints[creature->api.index] = creature->hit_points;
+                }
+                creature->api.sight = apicharsys->data[creature->character_id].game->view_range;
+                creature->api.hear_distance = apicharsys->data[creature->character_id].game->hear_distance;
+                creature->api.highest = apicharsys->data[creature->character_id].game->max_view_height;
+                creature->api.lowest = apicharsys->data[creature->character_id].game->min_view_height;
+                creature->ai.next_opponent_is_threat = 0;
+                creature->noticed = 0;
+                creature->last_hit_count = 0;
+                creature->ai.nearest_opponent = 0;
+                creature->ai.next_nearest_opponent = 0;
+                creature->ai.next_nearest_opponent_range = FLT_MAX;
+                creature->ai.opponent = 0;
+                creature->ai.next_opponent = 0;
+                creature->ai.next_opponent_range = FLT_MAX;
+                creature->ai.known = 0;
+                creature->alerted_by = 0;
+                creature->alert_time = 0;
+                creature->ai.antinode_time = 0;
+                creature->ai.draws_attention = 0;
+                creature->last_hit = NO_LAST_HIT;
+                creature->spared = 0;
+                creature->defend_time = 0;
+                creature->was_hit = 0;
+            }
+        }
+    }
+    UsePlayerList = USEPLAYERLIST_NONE;
+    if (Player[0]) {
+        Player[0]->packet->force_seen_time = WORLD->player_memory[0];
+    }
+    if (Player[1]) {
+        Player[1]->packet->force_seen_time = WORLD->player_memory[1];
+    }
+    RememberPlayerIDs_(0, Player[0] ? Player[0]->character_id : -1, Player[1] ? Player[1]->character_id : -1);
 }
 
 void InitAICreatures(char *arg0) {
@@ -1459,11 +2146,6 @@ void InitAICreatures(char *arg0) {
         *(u32 *)(arg0 + 0x1378) &= ~0x8000;
     }
 }
-
-/* Retail .rodata 0x8019FB94..0x8019FC20 (asm-only InitPlayers, InitAICreatures extern zero, and unmatched pools). */
-static const u32 unk_8019FB94[3] = {
-    0x7F7FFFFF, 0, 0,
-};
 extern void AISysCharacterSetPath(void *, void *);
 extern void AISysCharacterSetPathCnx(void *, void *, void *, u8);
 
@@ -1770,13 +2452,6 @@ void ResetAICreature(struct cr_ai_obj_s *obj, struct cr_aisys_s *aisys)
     }
 }
 
-/* Retail .rodata 0x8019FBC8..0x8019FC10 (stripped/unmatched pool). */
-static const u32 unk_8019FBC8[18] = {
-    0x496E4163, 0x74697665, 0, 0, 0x43300000, 0,
-    0x41646443, 0x72656174, 0x7572653A, 0x20756E61, 0x626C6520, 0x746F2061, 0x6C6C6F63, 0x61746F72,
-    0x2067616D, 0x65706164, 0, 0x3F000000,
-};
-
 extern f32 AnimDuration(s32, s32, s32, f32, f32);
 extern f32 lbl_8040AF3C;
 
@@ -1803,6 +2478,185 @@ static inline void resetIdleHelper(char *obj, s32 mode) {
             *(s16 *)(obj + 0x52) = -1;
         }
     }
+}
+
+extern void ResetAICreature_(GameObject_s *obj, aisys_s *all) asm("ResetAICreature");
+extern GAMESAVE Game asm("lbl_803E0298");
+extern int NuStrICmp(char *a, char *b);
+extern void AIScriptProcessorInit_(aisys_s *system, void *unused, AISCRIPTPROCESS_s *processor, AICREATURE_s *from,
+    char *name, char *state_name, int or_default, aiscript_s *script, aistate_s *state) asm("AIScriptProcessorInit");
+
+void ResetAICreatures(aisys_s *all) {
+    GameObject_s *creature;
+    int i;
+
+    if (!all || all->placed) {
+        return;
+    }
+    all->placed = 1;
+    creature = Obj;
+    for (i = 0; i < HIGHGAMEOBJECT; i++, creature++) {
+        if (creature->api.exists && creature->api.is_creature) {
+            creature->api.active = 0;
+            if (WORLD->progress && WORLD->progress->creatures & (uint64)1 << i) {
+                creature->ai.spawn_state = AISPAWN_NO_MORE;
+                creature->api.dead = DEATH_SHRINK;
+            } else {
+                AICREATURE_s *spawn = &all->creatures[creature->ai.creature];
+
+                creature->ai.spawn_count = 0;
+                creature->ai.spawn_state = AISPAWN_NOT_YET;
+                AIScriptProcessorInit_(WORLD->aisys, &creature->ai.process.first, &creature->ai.process, spawn,
+                    spawn->script, "InActive", 1, 0, 0);
+                if (creature->ai.process.state && creature->ai.process.state->name
+                    && !NuStrICmp(creature->ai.process.state->name, "InActive")) {
+                    spawn->activation = AIACTIVATE_BY_SCRIPT;
+                }
+                if (spawn->activation == AIACTIVATE_AT_ONCE) {
+                    if (Game.difficulty >= spawn->activate_difficulty) {
+                        if (spawn->count > 1 && spawn->member_interval > 0.0f && creature->ai.member) {
+                            creature->ai.spawn_wait = spawn->member_interval * (float)creature->ai.member;
+                            creature->ai.spawn_state = AISPAWN_WAITS;
+                        } else {
+                            ResetAICreature_(creature, all);
+                        }
+                    } else {
+                        creature->ai.spawn_state = AISPAWN_NO_MORE;
+                    }
+                }
+            }
+        }
+    }
+}
+
+#define FILE_NAME creatureSourceFile
+
+extern void SetBOB_(GameObject_s *creature) asm("SetBOB");
+extern float default_mover_extra asm("lbl_80409028");
+extern void ResetCharacterIdle_(GameObject_s *creature, int depth) asm("ResetCharacterIdle");
+extern void ResetAnimPacket_(ANIMPACKET_s *packet, int animation) asm("ResetAnimPacket");
+extern void ResetPlayerPacket(PLAYERPACKET_s *data, CHARACTERDATA *character) asm("fn_800A30A8");
+extern ErrorFunction *NuErrorProlog(char *file, int line);
+extern GAMEPAD_s GamePad[MAX_GAMEPADS] asm("lbl_803D9A58");
+extern GameObject_s *AddGameObject(void);
+extern int addcreature_override_id_check asm("lbl_80409024");
+extern int qrand_(void) asm("qrand");
+extern void ScaleGameObject_(GameObject_s *obj) asm("ScaleGameObject");
+
+static inline int coin(void) {
+    return qrand_() < 0x8000;
+}
+
+static inline void SetGameObjectCharacterData_(GameObject_s *creature) {
+    creature->collision_locator = creature->api.character->game->collision_locator;
+    creature->api.scale = creature->api.character->scale;
+    creature->radius = creature->api.character->radius;
+    creature->min_y = creature->api.character->min_y;
+    creature->max_y = creature->api.character->max_y;
+    creature->bottom = creature->min_y;
+    creature->top = creature->max_y;
+    ScaleGameObject_(creature);
+}
+
+GameObject_s *AddCreature(int kind, int is_player) {
+    NUVEC position;
+    GameObject_s *creature;
+    void **anims;
+    int i;
+
+    memset(&position, 0, sizeof(position));
+    addcreature_override_id_check = 0;
+    if (kind < 0) {
+        return 0;
+    }
+    if (kind >= CHARACTER_COUNT) {
+        return 0;
+    }
+    if (apicharsys->indices[kind] == -1) {
+        return 0;
+    }
+
+    creature = AddGameObject();
+    if (!creature) {
+        return 0;
+    }
+    creature->api.character = &apicharsys->data[kind];
+    creature->layers = creature->api.character->game->layers_high;
+    creature->api.halves.low = 0;
+    creature->packet = &creature->ownpacket;
+    memset(&creature->ownpacket, 0, sizeof(creature->ownpacket));
+    creature->api.player_number = -1;
+    creature->packet->start_pos = creature->api.index;
+    position = *PlayerStartPos_(creature);
+    creature->api.halves.low |= APIOBJF_BIT1;
+    if (is_player) {
+        creature->api.halves.low |= APIOBJF_RESPAWNS;
+    }
+    if (!(WORLD->level_data->flags & LEVELFLAG_SPACE_BASED)) {
+        creature->api.halves.low |= APIOBJF_CASTS_SHADOW;
+    }
+
+    creature->packet->controller = 0;
+    for (i = 0; i < MAX_GAMEPADS; i++) {
+        if (!GamePad[i].used) {
+            creature->packet->controller = &GamePad[i];
+            GamePad[i].used = 1;
+            break;
+        }
+    }
+    if (!creature->packet->controller) {
+        NuErrorProlog(FILE_NAME, 8435)("AddCreature: unable to allocator gamepad");
+    }
+    creature->packet->controller->stick_kind = 1;
+    creature->hit_points = creature->max_hit_points = creature->api.character->game->hit_points;
+    ResetPlayerPacket(creature->packet, creature->api.character);
+    creature->api.push = v000;
+    creature->packet->shield_hit_points = creature->api.character->game->shield_hit_points;
+    creature->packet->hearts = PLAYER_HIT_POINTS;
+    creature->packet->coins.i_obj = -1;
+    creature->character_id = kind;
+    creature->api.model = &apicharsys->characters[apicharsys->indices[kind]];
+    creature->ai.creature = NO_AICREATURE;
+    SetGameObjectCharacterData_(creature);
+    creature->api.before = position;
+    creature->api.position = creature->api.before;
+    creature->api.middle_before = position;
+    creature->api.middle = creature->api.middle_before;
+    creature->death_duration = 0.5f;
+    GetTopBot_(creature);
+    GameObjectDimensions_(creature);
+
+    creature->api.anim.playing = ANIM_IDLE;
+    if (creature->api.model) {
+        anims = creature->api.model->anims;
+        if (!anims[ANIM_IDLE]) {
+            for (i = 0; i < ANIM_COUNT; i++) {
+                if (anims[i]) {
+                    break;
+                }
+            }
+            if (i < ANIM_COUNT) {
+                creature->api.anim.playing = i;
+            }
+        }
+    }
+
+    ResetAnimPacket_(&creature->api.anim, creature->api.anim.playing);
+    ResetCharacterIdle_(creature, 2);
+    ResetLights(&creature->api.position, &creature->lights);
+    if (kind == CHAR_DESTROYER) {
+        creature->ai.move_radius = creature->api.character->game->shield_radius + default_mover_extra;
+    } else {
+        creature->ai.move_radius = creature->api.width + default_mover_extra;
+    }
+    GameObjectOrigin_(creature);
+    if (creature->character_id == CHAR_BOB) {
+        SetBOB_(creature);
+    } else if (creature->character_id == CHAR_GEONOSIAN) {
+        creature->variant = coin();
+    }
+    creature->api.safe_position = creature->api.position;
+    return creature;
 }
 
 void fn_800A5A3C(char *obj) {
@@ -1855,8 +2709,6 @@ void fn_800A5A3C(char *obj) {
     }
 }
 
-
-
 void fn_800A5C64(char *obj)
 {
     f32 dt;
@@ -1888,10 +2740,137 @@ void fn_800A5C64(char *obj)
     }
 }
 
-/* Retail .rodata 0x8019FC44..0x8019FC54 (stripped/unmatched pool). */
-static const u32 unk_8019FC44[4] = {
-    0x546F6767, 0x6C654368, 0x61720000, 0,
-};
+#define TOGGLE_BACK PAD_L1
+#define TOGGLE_FORTH PAD_R1
+
+extern int PlaySfx(char *name, NUVEC *position) asm("fn_8006DCD4");
+extern APICHARACTERMODELLIST PlrList[PLRLIST_COUNT] asm("lbl_801D5358");
+extern void NewPlayerCharacter_(GameObject_s *obj, int kind, int from) asm("NewPlayerCharacter");
+extern int Collected(int kind) asm("fn_800AC304");
+extern int CollectIndex_(int kind) asm("CollectIndex");
+extern int VehicleArea asm("lbl_8040AFB8");
+extern float TOGGLEHOLDTIME asm("lbl_8040902C");
+extern float TOGGLEREPEATTIME asm("lbl_80409030");
+extern float FRAMETIME asm("lbl_80408E9C");
+extern struct GAMEPAD_s *ViewCamGetGamePad(void) asm("fn_800AFF48");
+extern int MiniCutCam asm("lbl_8040AFA8");
+
+void TogglePlayerCharacter(GameObject_s *obj, int way, int sound) {
+    float wait = obj->packet->toggle_time;
+    int kind;
+    int back;
+    int forth;
+    int back_buttons;
+    int forth_buttons;
+    int i;
+    int tries;
+    int found;
+    int collectable;
+
+    if (WORLD->area == AREA_MAP || VehicleArea || !FreePlay) {
+        return;
+    }
+    if ((MiniCutCam && obj->api.is_player && !obj->api.ai_override) || obj->api.dead
+        || obj->packet->controller == ViewCamGetGamePad()
+        || obj->packet->context == CONTEXT_TELEPORT || obj->packet->context == CONTEXT_BIGJUMP) {
+        obj->packet->toggle_time = TOGGLEHOLDTIME;
+        return;
+    }
+    kind = obj->character_id;
+    if (way) {
+        back = 0;
+        forth = 0;
+        if (way > 1) {
+            forth = 1;
+        } else {
+            back = 1;
+        }
+    } else {
+
+        back_buttons = TOGGLE_BACK;
+        forth_buttons = TOGGLE_FORTH;
+        back = obj->packet->controller->pressed & back_buttons;
+        forth = obj->packet->controller->pressed & forth_buttons;
+        if (back && forth) {
+            back = forth = 0;
+        }
+
+        if (!back && !forth && obj->api.is_player) {
+            back = obj->packet->controller->held & back_buttons;
+            forth = obj->packet->controller->held & forth_buttons;
+            if (back && forth) {
+                back = forth = 0;
+            }
+            if (back || forth) {
+                obj->packet->toggle_time -= FRAMETIME;
+                if (obj->packet->toggle_time <= 0.0f) {
+                    obj->packet->toggle_time = TOGGLEREPEATTIME;
+                } else {
+                    back = forth = 0;
+                }
+            } else {
+                obj->packet->toggle_time = TOGGLEHOLDTIME;
+            }
+        }
+        wait = obj->packet->toggle_time;
+    }
+
+    if (back || forth) {
+        for (i = 0; i < PLRLIST_COUNT; i++) {
+            if (obj->character_id == PlrList[i].character_id) {
+                break;
+            }
+        }
+        if (i < PLRLIST_COUNT) {
+            found = 0;
+            tries = 0;
+            do {
+                if (back) {
+                    i--;
+                    if (i == -1) {
+                        i = PLRLIST_COUNT - 1;
+                    }
+                } else {
+                    i++;
+                    if (i == PLRLIST_COUNT) {
+                        i = 0;
+                    }
+                }
+                tries++;
+                if (apicharsys->indices[PlrList[i].character_id] == -1) {
+                    found = 0;
+                } else {
+                    if (VehicleArea) {
+                        if (!PlrList[i].animated) {
+                            continue;
+                        }
+                    } else {
+                        if (PlrList[i].animated) {
+                            continue;
+                        }
+                        collectable = CollectIndex_(PlrList[i].character_id) != -1;
+                        if (!obj->api.is_player && !collectable) {
+                            continue;
+                        }
+                        if (!collectable || !Collected(PlrList[i].character_id)) {
+                            continue;
+                        }
+                    }
+                    found = 1;
+                }
+            } while (tries <= PLRLIST_COUNT && !found && PlrList[i].character_id != obj->character_id);
+            if (tries < PLRLIST_COUNT) {
+                NewPlayerCharacter_(obj, PlrList[i].character_id, kind);
+                RememberPlayerIDs_(0, Player[0] ? Player[0]->character_id : -1,
+                    Player[1] ? Player[1]->character_id : -1);
+                obj->packet->toggle_time = wait;
+                if (sound) {
+                    PlaySfx("ToggleChar", &obj->api.middle);
+                }
+            }
+        }
+    }
+}
 
 void KeepGunshipOnScreen(struct NUGAMEOBJECT_s *obj)
 {
@@ -1932,9 +2911,6 @@ void KeepGunshipOnScreen(struct NUGAMEOBJECT_s *obj)
         *(f32 *)((char *)obj + 0x218) = out.z * count;
     }
 }
-
-/* Retail .rodata 0x8019FC60..0x8019FC64 (stripped/unmatched pool). */
-static const u32 unk_8019FC60[1] __attribute__((section(".rodata"))) = { 0 };
 
 s32 MovePlayer_CIRCLE(void *);
 s32 MovePlayer_IN(void *);
@@ -2101,6 +3077,116 @@ struct mp_obj_s {
     u8 pad1086[0x1090 - 0x1086];
     s16 s1090;
 };
+
+enum { SLIDE_NONE, SLIDE_WALKER, SLIDE_VEHICLE };
+
+extern PLAYPLANE PlayPlane[6] asm("lbl_803E82F8");
+extern GameCamera GameCam asm("MenuHeader");
+extern int OnOrInsidePlane_(NUVEC *position, NUVEC *point, NUVEC *normal, NUVEC *to, float radius,
+    float *to_distance) asm("OnOrInsidePlane");
+extern void KeepGunshipOnScreen_(GameObject_s *creature) asm("KeepGunshipOnScreen");
+extern int GetMenuID_(void) asm("GetMenuID");
+extern int newgamecam asm("lbl_80409118");
+
+static inline void DeflectPlayer(NUVEC *normal, NUVEC *move, NUVEC *to, int mode) {
+    float up = ((normal->x * -move->x) + (normal->y * -move->y) + (normal->z * -move->z));
+
+    if (mode == SLIDE_VEHICLE) {
+        up += (FRAMETIME * 0.015f);
+    } else if (mode == SLIDE_WALKER) {
+        up -= (FRAMETIME * 0.006f);
+    }
+    to->x = (normal->x * up) + move->x;
+    to->y = (normal->y * up) + move->y;
+    to->z = (normal->z * up) + move->z;
+}
+
+void KeepOnScreen(GameObject_s *obj) {
+    NUVEC way;
+    float time = obj->packet->offscreen_time;
+    float speed;
+    int pushed;
+    int side;
+
+    obj->packet->offscreen_time = 0.0f;
+    if (newgamecam) {
+        return;
+    }
+    if (VehicleArea && WORLD->level != LEVEL_GUNSHIP_A) {
+        return;
+    }
+
+    if (!obj->api.is_player || obj->api.dead || obj->packet->kill_state || !obj->seen_on_screen
+        || obj->packet->context == CONTEXT_TELEPORT || obj->packet->context == CONTEXT_ZIPUP
+        || obj->packet->context == CONTEXT_BIGJUMP || MiniCutCam
+        || GetMenuID_() != MENU_NONE) {
+        return;
+    }
+    if (WORLD->level == LEVEL_GUNSHIP_A) {
+        if (GameCam.mode == CAMERA_GUNSHIP) {
+            KeepGunshipOnScreen_(obj);
+        }
+        return;
+    }
+
+    if (obj == Player[0] && Player[1]
+        && (!Player[1]->api.is_player || Player[1]->packet->kill_state)) {
+        return;
+    }
+    if (obj == Player[1] && Player[0]
+        && (!Player[0]->api.is_player || Player[0]->packet->kill_state)) {
+        return;
+    }
+    speed = obj->api.character->game->walk_speed;
+    way = obj->api.velocity;
+    pushed = 0;
+    if (OnOrInsidePlane_(&obj->api.middle, &PlayPlane[0].point, &PlayPlane[0].normal, 0, 0.0f, 0)) {
+        DeflectPlayer(&PlayPlane[0].normal, &way, &way, SLIDE_NONE);
+        way.x += (PlayPlane[0].normal.x * speed);
+        way.z += (PlayPlane[0].normal.z * speed);
+        pushed = 1;
+    }
+
+    if (OnOrInsidePlane_(&obj->api.middle, &PlayPlane[2].point, &PlayPlane[2].normal, 0, -obj->api.width, 0)) {
+        DeflectPlayer(&PlayPlane[2].normal, &obj->api.velocity, &way, SLIDE_NONE);
+        way.x += (PlayPlane[2].normal.x * speed);
+        way.z += (PlayPlane[2].normal.z * speed);
+        pushed = 1;
+    } else if (OnOrInsidePlane_(&obj->api.middle, &PlayPlane[1].point, &PlayPlane[1].normal, 0, -obj->api.width, 0)) {
+        DeflectPlayer(&PlayPlane[1].normal, &obj->api.velocity, &way, SLIDE_NONE);
+        way.x += (PlayPlane[1].normal.x * speed);
+        way.z += (PlayPlane[1].normal.z * speed);
+        pushed = 1;
+    }
+
+    side = -1;
+    if (OnOrInsidePlane_(&obj->api.middle, &PlayPlane[4].point, &PlayPlane[4].normal, 0, 0.0f, 0)) {
+        if (GameCam.forward.y <= 0.0f) {
+            side = 0;
+        } else {
+            side = 5;
+        }
+    } else if (OnOrInsidePlane_(&obj->api.middle, &PlayPlane[3].point, &PlayPlane[3].normal, 0, 0.0f, 0)) {
+        if (GameCam.forward.y <= 0.0f) {
+            side = 5;
+        } else {
+            side = 0;
+        }
+    }
+    if (side != -1) {
+        DeflectPlayer(&PlayPlane[side].normal, &obj->api.velocity, &way, SLIDE_NONE);
+        way.x += (PlayPlane[side].normal.x * speed);
+        way.z += (PlayPlane[side].normal.z * speed);
+        pushed = 1;
+    }
+    if (pushed) {
+        obj->api.push.x = way.x;
+        obj->api.push.z = way.z;
+        obj->packet->offscreen_time = time + FRAMETIME;
+    } else {
+        obj->packet->offscreen_time = 0.0f;
+    }
+}
 
 void MovePlayer(void *arg0_v) {
     struct mp_obj_s *arg0 = (struct mp_obj_s *)arg0_v;
@@ -2389,13 +3475,57 @@ do_rot:
     }
 }
 
-/* Retail .rodata 0x8019FCAC..0x8019FD10 (stripped/unmatched pool). */
-static const u32 unk_8019FCAC[25] = {
+/* Retail .rodata 0x8019FCAC..0x8019FCFC (stripped/unmatched pool). */
+static const u32 unk_8019FCAC[20] = {
     0x3F800000, 0, 0x40A00000, 0x49F42400, 0x3C75C28F, 0x3BC49BA6, 0x3F34FDF4, 0x43300000,
     0x80000000, 0x37800080, 0x3F000000, 0x437F0000, 0x40000000, 0x3F19999A, 0x3DCCCCCD, 0xBF000000,
-    0x3FC00000, 0xBF800000, 0x41F00000, 0x7F7FFFFF, 0, 0xBF800000, 0x42C60000, 0x43300000,
-    0x80000000,
+    0x3FC00000, 0xBF800000, 0x41F00000, 0x7F7FFFFF,
 };
+
+extern void NuRndrAddShadow(NUVEC *centre, float radius, int shade, int angle_x, int angle_y,
+    int angle_z) asm("fn_80027C58");
+extern int Paused asm("lbl_8040912C");
+extern int APIDrawCharacterModel(CHARACTERMODEL_s *character, CHARACTERDATA *data, ANIMPACKET_s *packet, NUMTX *mtx,
+    int unused, NUMTX *mirror, NUVEC *places, NUMTX *matrices, APIOBJECT_s *object, int mask, NUJOINTANIM *joint_anims,
+    int joint_count, int no_effects, float time, NUMTX *joints, ANIMEFFECTFOOTPRINT *hit, APIDEBRISSYS *effects);
+extern int game_keepmergeaction asm("lbl_80409048");
+extern int drawcharactermodel_keepmergeaction asm("lbl_80408E04");
+
+int GameDrawCharacterModel(CHARACTERMODEL_s *model, ANIMPACKET_s *packet, NUMTX *mtx, NUMTX *shadow, NUMTX *mirror,
+    NUMTX *locators,
+    GameObject_s *creature, int mask) {
+    ALIGNED(32) NUMTX matrices[256];
+    int drawn = 0;
+
+    if (creature && creature->api.character->flags & CDATA_COMPLEX_SHADOW && !mirror) {
+        model->hgobj->shadowoff = 0;
+    } else {
+        model->hgobj->shadowoff = 1;
+    }
+    drawcharactermodel_keepmergeaction = game_keepmergeaction;
+    drawn = APIDrawCharacterModel(model, creature ? creature->api.character : 0, packet, mtx, shadow, mirror, 0,
+        locators, &creature->api, mask,
+        creature ? creature->joints : 0, creature ? creature->joint_count : 0, Paused, FRAMETIME, matrices, 0, WORLD->debris);
+    if (drawn && !(creature && creature->api.character->flags & CDATA_COMPLEX_SHADOW) && shadow && creature
+        && WORLD->level_data->blob_shadow_alpha > 0
+        && creature->shadow_strength > 0.0f && creature->ground_normal.y > 0.0f
+        && (creature->api.layer_height == -1.0f || !((TerLayer + creature->api.layer)->flags & TERSURFF_KILLS))) {
+        int strength = creature->api.character->game->blob_shadow_alpha < 255
+            ? creature->api.character->game->blob_shadow_alpha : WORLD->level_data->blob_shadow_alpha;
+
+        if (strength > 0) {
+            float radius = creature->api.character->game->blob_shadow_size < 99.0f ?
+            creature->api.character->game->blob_shadow_size
+                : creature->api.character->radius;
+
+            if (radius > 0.0f) {
+                NuRndrAddShadow((NUVEC *)shadow->m[3], radius * creature->api.scale,
+                    strength * creature->shadow_strength * creature->ground_normal.y, creature->shadow_pitch, 0, creature->shadow_roll);
+            }
+        }
+    }
+    return drawn;
+}
 
 s32 fn_800A8FF4(void)
 {
@@ -2555,10 +3685,288 @@ s32 fn_800A8FF4(void)
     return 0;
 }
 
-/* Retail .rodata 0x8019FD18..0x8019FD30 (stripped/unmatched pool). */
-static const u32 unk_8019FD18[6] = {
-    0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x3F800000, 0xBF800000,
-};
+#define SET_PARTS(a, b, c, d) \
+    if (!creature->api.dead) { \
+        parts[1] = a; \
+        mirrored_parts[1] = b; \
+        parts[2] = c; \
+        mirrored_parts[2] = d; \
+        if (creature->packet->deflecting) { \
+            parts[3] = c; \
+            mirrored_parts[3] = d; \
+        } \
+    } \
+    is_blade = 1
+#define SET_FIRST(a, b) \
+    parts[0] = a; \
+    mirrored_parts[0] = b; \
+    if (creature->character_id == CHAR_JANGOFETT) { \
+        angle = JANGOPREX * NU_TURN / 360; \
+    }
+
+extern void NuMtxPreScale_(NUMTX *m, NUVEC *scale) asm("NuMtxPreScale");
+extern CHEAT_s Cheat[10] asm("lbl_801D5994");
+extern void NuRndrEndReflectionRender(void) asm("fn_8001AF70");
+extern int Draw3DObjectMtx_(int number, NUMTX *mtx) asm("Draw3DObjectMtx");
+extern void NuRndrStartReflectionRender(int visible) asm("fn_8001AF60");
+extern int MatrixReflection(NUMTX *from, int axis, float plane, NUMTX *to) asm("fn_800CF9D8");
+extern void NuMtxMulC(NUMTX *out, NUMTX *a, NUMTX *b) asm("fn_8000D134");
+extern void NuMtxPreRotateX(NUMTX *m, int angle) asm("fn_8000E318");
+extern int JANGOPREX asm("lbl_80409050");
+
+static inline int AnakinGreenSabre_(GameObject_s *obj) {
+    if (!FreePlay && obj->character_id == CHAR_ANAKIN_PADAWAN
+        && (WORLD->area == AREA_JEDI_BATTLE || WORLD->area == AREA_COUNT_DOOKU)) {
+        return 1;
+    }
+    return 0;
+}
+
+void DrawWeapons(GameObject_s *creature, int mirrored) {
+    NUVEC scale;
+    NUVEC blade_scale;
+    NUMTX turn;
+    int i;
+    int again;
+    unsigned short angle = 0;
+    int has_turn = 0;
+
+    for (i = 0; i < 4; i++) {
+        int number;
+
+        if (i > 0) {
+            if (creature->character_id != CHAR_JANGOFETT && creature->character_id != CHAR_GRIEVOUS) {
+                continue;
+            }
+            if (i > 1 && creature->character_id != CHAR_GRIEVOUS) {
+                continue;
+            }
+        }
+        number = creature->api.character->game->weapon_locators[i];
+        if (number != -1 && creature->api.model->points[number]) {
+            int parts[4] = { -1, -1, -1, -1 };
+            int main_part = -1;
+            int mirrored_parts[4] = { -1, -1, -1, -1 };
+            NUMTX16 matrix;
+            NUMTX16 blade;
+            NUMTX16 mirror;
+            NUMTX16 saved;
+            NUMTX *used;
+            int is_simple = 0;
+            int is_blade = 0;
+            int k;
+
+            switch (creature->character_id) {
+            case CHAR_DARTHSIDIOUS:
+            case CHAR_DARTHMAUL:
+            case CHAR_COUNT_DOOKU:
+            case CHAR_ANAKIN_VADER:
+                if (creature->character_id == CHAR_DARTHMAUL) {
+                    parts[0] = main_part = OBJ_DOUBLELIGHTSABREHANDLE;
+                    mirrored_parts[0] = OBJ_DOUBLELIGHTSABREHANDLE_REF;
+                    if (Cheat[CHEAT_PURPLE].on) {
+                        goto extra;
+                    }
+                    SET_PARTS(OBJ_DOUBLELIGHTSABRERED, OBJ_DOUBLELIGHTSABRERED_REF, OBJ_DOUBLELIGHTSABREGLOW,
+                        OBJ_DOUBLELIGHTSABREGLOW_REF);
+                } else {
+                    if (creature->character_id == CHAR_COUNT_DOOKU) {
+                        parts[0] = main_part = OBJ_BENTLIGHTSABRE;
+                        mirrored_parts[0] = OBJ_BENTLIGHTSABRE_REF;
+                    } else {
+                        parts[0] = main_part = OBJ_LIGHTSABREHANDLE;
+                        mirrored_parts[0] = OBJ_LIGHTSABREHANDLE_REF;
+                    }
+                    if (Cheat[CHEAT_PURPLE].on) {
+                        goto extra;
+                    }
+                    SET_PARTS(OBJ_LIGHTSABRERED, OBJ_LIGHTSABRERED_REF, OBJ_LIGHTSABREGLOWRED,
+                        OBJ_LIGHTSABREGLOWRED_REF);
+                }
+                break;
+            case CHAR_QUIGONJINN:
+            case CHAR_YODA:
+            case CHAR_GRIEVOUS:
+            case CHAR_LUMINARA:
+            case CHAR_KITFISTO:
+                if (creature->character_id == CHAR_GRIEVOUS && (i == 0 || i == 3)) {
+                    goto second;
+                }
+            first:
+                parts[0] = main_part = OBJ_LIGHTSABREHANDLE;
+                mirrored_parts[0] = OBJ_LIGHTSABREHANDLE_REF;
+                if (Cheat[CHEAT_PURPLE].on) {
+                    goto extra;
+                }
+                SET_PARTS(OBJ_LIGHTSABREGREEN, OBJ_LIGHTSABREGREEN_REF, OBJ_LIGHTSABREGLOWGREEN,
+                    OBJ_LIGHTSABREGLOWGREEN_REF);
+                break;
+            case CHAR_OBIWANKENOBI:
+            case CHAR_OBIWANKENOBI_JEDIMASTER:
+            case CHAR_ANAKIN_PADAWAN:
+            case CHAR_ANAKIN_JEDI:
+            case CHAR_ANAKIN_JEDI_SCARRED:
+            case CHAR_OBIWANKENOBI_EP3:
+            case CHAR_SHAAKTI:
+            case CHAR_KIADIMUNDI:
+            case CHAR_BOB:
+                if (creature->character_id == CHAR_BOB && creature->variant) {
+                    goto first;
+                }
+                if (AnakinGreenSabre_(creature)) {
+                    goto first;
+                }
+            second:
+                parts[0] = main_part = OBJ_LIGHTSABREHANDLE;
+                mirrored_parts[0] = OBJ_LIGHTSABREHANDLE_REF;
+                if (Cheat[CHEAT_PURPLE].on) {
+                    goto extra;
+                }
+                SET_PARTS(OBJ_LIGHTSABREBLUE, OBJ_LIGHTSABREBLUE_REF, OBJ_LIGHTSABREGLOW, OBJ_LIGHTSABREGLOW_REF);
+                break;
+            case CHAR_MACE_WINDU:
+            case CHAR_MACE_WINDU_EP3:
+                parts[0] = main_part = OBJ_LIGHTSABREHANDLE;
+                mirrored_parts[0] = OBJ_LIGHTSABREHANDLE_REF;
+            extra:
+                SET_PARTS(OBJ_LIGHTSABREPURPLE, OBJ_LIGHTSABREPURPLE_REF, OBJ_LIGHTSABREGLOWPURPLE,
+                    OBJ_LIGHTSABREGLOWPURPLE_REF);
+                break;
+            case CHAR_CLONE:
+            case CHAR_DISGUISEDCLONE:
+            case CHAR_CLONE_EP3:
+            case CHAR_CLONE_EP3_PILOT:
+            case CHAR_CLONE_EP3_SAND:
+            case CHAR_CLONE_EP3_SWAMP:
+            case CHAR_CLONE_EP3_WALKER:
+                parts[0] = OBJ_BLASTER_BLUE;
+                mirrored_parts[0] = OBJ_BLASTER_BLUE_REF;
+                is_simple = 1;
+                break;
+            case CHAR_ROYAL_GUARD:
+            case CHAR_PADME_CLAWED:
+            case CHAR_CAPTAIN_PANAKA:
+            case CHAR_REBEL_SCUM:
+            case CHAR_STORMTROOPER:
+            case CHAR_PRINCESS_LEIA:
+                parts[0] = OBJ_BLASTER;
+                mirrored_parts[0] = OBJ_BLASTER_REF;
+                is_simple = 1;
+                break;
+            case CHAR_PADME:
+            case CHAR_PADME_BATTLE:
+            case CHAR_PADME_GEO:
+            case CHAR_AMIDALA:
+                parts[0] = OBJ_PISTOLCHROME;
+                mirrored_parts[0] = OBJ_PISTOLCHROME_REF;
+                is_simple = 1;
+                break;
+            case CHAR_JANGOFETT:
+                parts[0] = OBJ_PISTOLGREY;
+                mirrored_parts[0] = OBJ_PISTOLGREY_REF;
+                is_simple = 1;
+                break;
+            case CHAR_CHEWBACCA:
+            case CHAR_WOOKIE:
+                parts[0] = OBJ_BOWCASTER;
+                mirrored_parts[0] = OBJ_BOWCASTER_REF;
+                is_simple = 1;
+                break;
+            }
+
+            if (is_blade) {
+                if (Cheat[CHEAT_MUGS].on || Cheat[CHEAT_BRUSHES].on) {
+                    parts[0] = main_part = -1;
+                    mirrored_parts[0] = main_part;
+                    parts[2] = main_part;
+                    mirrored_parts[2] = main_part;
+                    parts[3] = main_part;
+                    mirrored_parts[3] = main_part;
+                    if (Cheat[CHEAT_BRUSHES].on) {
+                        parts[1] = OBJ_BRUSH;
+                        mirrored_parts[1] = OBJ_BRUSH_REF;
+                    } else if (Cheat[CHEAT_MUGS].on) {
+                        parts[1] = OBJ_MUG;
+                        mirrored_parts[1] = OBJ_CUP_REF;
+                        if (creature->character_id == CHAR_GRIEVOUS && (i == 1 || i == 3)) {
+                            continue;
+                        }
+                    }
+                }
+            } else if (is_simple) {
+                if (Cheat[CHEAT_MUGS].on) {
+                    SET_FIRST(OBJ_MUG, OBJ_CUP_REF);
+                } else if (Cheat[CHEAT_BIG_BLASTERS].on) {
+                    SET_FIRST(OBJ_BLASTER_BIGGER, OBJ_BLASTER_BIGGER_REF);
+                } else if (Cheat[CHEAT_CLASSIC_BLASTERS].on) {
+                    SET_FIRST(OBJ_BLASTER_CLASSIC, OBJ_BLASTER_CLASSIC_REF);
+                } else if (Cheat[CHEAT_SILLY_BLASTERS].on) {
+                    SET_FIRST(OBJ_BLASTER_SILLY, OBJ_BLASTER_SILLY_REF);
+                }
+            }
+            if (parts[0] == -1 && parts[1] == -1 && parts[2] == -1) {
+                continue;
+            }
+
+            matrix = creature->packet->locators[number];
+            scale.x = scale.y = scale.z = creature->packet->weapon_out_amount;
+            if (main_part != -1) {
+                blade = matrix;
+                blade_scale.x = scale.x + scale.x;
+                if (blade_scale.x > 1.0f) {
+                    blade_scale.x = 1.0f;
+                }
+                blade_scale.y = blade_scale.z = blade_scale.x;
+                NuMtxPreScale_(&blade, &blade_scale);
+            }
+            again = 0;
+            if (angle) {
+                NuMtxPreRotateX(&matrix, angle);
+            }
+            if (has_turn) {
+                NuMtxMulC(&matrix, &turn, &matrix);
+            }
+            NuMtxPreScale_(&matrix, &scale);
+            saved = matrix;
+        draw:
+            for (k = 0; k < 4; k++) {
+                if (again && parts[k] == main_part) {
+                    continue;
+                }
+                if (parts[k] != -1) {
+                    if (k == 3) {
+                        matrix._30 += creature->packet->weapon_shake.x;
+                        matrix._31 += creature->packet->weapon_shake.y;
+                        matrix._32 += creature->packet->weapon_shake.z;
+                    }
+                    used = parts[k] == main_part ? &blade : &matrix;
+                    Draw3DObjectMtx_(parts[k], used);
+                    if (mirrored) {
+                        int model = mirrored_parts[k];
+
+                        if (model == -1 || !WORLD->objects[model].obj.display) {
+                            model = parts[k];
+                        }
+                        mirrored = MatrixReflection(used, creature->reflect_axis, creature->reflect_height, &mirror);
+                        NuRndrStartReflectionRender(0);
+                        Draw3DObjectMtx_(model, &mirror);
+                        NuRndrEndReflectionRender();
+                    }
+                }
+            }
+
+            if (!again && creature->character_id == CHAR_DARTHMAUL
+                && (Cheat[CHEAT_PURPLE].on || Cheat[CHEAT_BRUSHES].on)) {
+                again = 1;
+                scale.x = scale.z = 1.0f;
+                scale.y = -1.0f;
+                matrix = saved;
+                NuMtxPreScale_(&matrix, &scale);
+                goto draw;
+            }
+        }
+    }
+}
 
 void DrawShield(char *arg0, s32 arg1)
 {
@@ -2699,6 +4107,11 @@ void DrawParaphernalia(struct NUGAMEOBJECT_s *arg0)
     }
 }
 
+/* Retail .rodata 0x8019FD44..0x8019FD54 (stripped/unmatched pool). */
+static const u32 unk_8019FD44[4] = {
+    0x63686172, 0x735C2573, 0x5C25732E, 0x67736300,
+};
+
 void fn_800AA92C(void)
 {
     s32 i = 0;
@@ -2769,11 +4182,6 @@ void fn_800AAA2C(char *arg0, s32 arg1, struct CRMTX_s *arg2, struct CRMTX_s *arg
     }
 }
 
-/* Retail .rodata 0x8019FD44..0x8019FD54 (stripped/unmatched pool). */
-static const u32 unk_8019FD44[4] = {
-    0x63686172, 0x735C2573, 0x5C25732E, 0x67736300,
-};
-
 s32 AveragePlayerPos(struct nuvec_s *outPos, struct sockposition_s *outInfo)
 {
     struct CRVEC_s sum;
@@ -2801,6 +4209,18 @@ s32 AveragePlayerPos(struct nuvec_s *outPos, struct sockposition_s *outInfo)
     }
     return 0;
 }
+
+/* Retail .rodata 0x8019FD5C..0x8019FE5C (stripped/unmatched pool). */
+static const u32 unk_8019FD5C[64] = {
+    0x42455138, 0x32480000, 0x4C353459, 0x554B0000, 0x41333243, 0x414D0000, 0x56523833, 0x32550000,
+    0x4D533935, 0x324C0000, 0x52533645, 0x32350000, 0x4E335436, 0x50380000, 0x42485537, 0x32540000,
+    0x45523333, 0x4A4E0000, 0x53463332, 0x31590000, 0x5A545933, 0x39320000, 0x31345047, 0x4D4E0000,
+    0x45555738, 0x36320000, 0x43425239, 0x35340000, 0x44503535, 0x4D560000, 0x41373235, 0x58340000,
+    0x4C413831, 0x31590000, 0x504C3437, 0x4E480000, 0x585A4E52, 0x32310000, 0x4C4B3432, 0x55360000,
+    0x31394437, 0x4E420000, 0x46384234, 0x4C360000, 0x48333554, 0x55580000, 0x3932554A, 0x37440000,
+    0x50503433, 0x4A580000, 0x44483338, 0x32550000, 0x454E3131, 0x4B350000, 0x39383755, 0x59520000,
+    0x4B463939, 0x39410000, 0x52383430, 0x4A550000, 0x55363342, 0x32410000, 0x2D2D2D2D, 0x2D2D0000,
+};
 
 void *CollectIDUnlocked(s32 id)
 {
@@ -2855,18 +4275,6 @@ s32 fn_800AAE44(s32 id)
     }
     return 0;
 }
-
-/* Retail .rodata 0x8019FD5C..0x8019FE5C (stripped/unmatched pool). */
-static const u32 unk_8019FD5C[64] = {
-    0x42455138, 0x32480000, 0x4C353459, 0x554B0000, 0x41333243, 0x414D0000, 0x56523833, 0x32550000,
-    0x4D533935, 0x324C0000, 0x52533645, 0x32350000, 0x4E335436, 0x50380000, 0x42485537, 0x32540000,
-    0x45523333, 0x4A4E0000, 0x53463332, 0x31590000, 0x5A545933, 0x39320000, 0x31345047, 0x4D4E0000,
-    0x45555738, 0x36320000, 0x43425239, 0x35340000, 0x44503535, 0x4D560000, 0x41373235, 0x58340000,
-    0x4C413831, 0x31590000, 0x504C3437, 0x4E480000, 0x585A4E52, 0x32310000, 0x4C4B3432, 0x55360000,
-    0x31394437, 0x4E420000, 0x46384234, 0x4C360000, 0x48333554, 0x55580000, 0x3932554A, 0x37440000,
-    0x50503433, 0x4A580000, 0x44483338, 0x32550000, 0x454E3131, 0x4B350000, 0x39383755, 0x59520000,
-    0x4B463939, 0x39410000, 0x52383430, 0x4A550000, 0x55363342, 0x32410000, 0x2D2D2D2D, 0x2D2D0000,
-};
 
 void DrawCollection(s32 arg0, s32 arg1, s32 arg4, f32 farg0, f32 farg1, f32 farg2)
 {
@@ -2942,6 +4350,37 @@ void DrawCollection(s32 arg0, s32 arg1, s32 arg4, f32 farg0, f32 farg1, f32 farg
     }
 }
 
+typedef struct {
+    int first;
+    int second;
+} PLAYERIDS;
+
+extern int PlayerID[] asm("lbl_80409074");
+extern LEVELDATA LData[LEVEL_COUNT] asm("lbl_801D68E0");
+extern unsigned char CollectList[] asm("NuTimeBar_DefaultColours");
+
+static inline int Collected_inline(int kind) {
+    unsigned char *list;
+
+    for (list = CollectList; *list != NO_CHARACTER; list++) {
+        if (*list == kind) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void ResetPlayerIDs(int number) {
+    PLAYERIDS kinds = {LData[number].players[0], LData[number].players[1]};
+
+    if (Collected_inline(kinds.first) && Collected_inline(kinds.second) && kinds.first != kinds.second) {
+        PlayerID[0] = kinds.first;
+        PlayerID[1] = kinds.second;
+    } else if (Collected_inline(kinds.first) || Collected_inline(kinds.second)) {
+        RememberPlayerIDs_(0, kinds.first, kinds.second);
+    }
+}
+
 void RememberPlayerIDs(s32 force, s32 a, s32 b)
 {
     s32 pair[2];
@@ -3012,6 +4451,12 @@ void fn_800AB534(void)
         }
     }
 }
+
+/* Retail .rodata 0x8019FE90..0x8019FEB4 (stripped/unmatched pool). */
+static const u32 unk_8019FE90[9] = {
+    0x49F42400, 0x3DCCCCCD, 0xBF800000, 0, 0, 0x3E4CCCCD, 0, 0x3C75C28F,
+    0x3BC49BA6,
+};
 
 void GameLoadCharacterModels(s32 arg0, s32 arg1)
 {
@@ -3238,11 +4683,18 @@ void DrawGameObjects(void) {
     NuCameraCalcFrustrumPlanes(lbl_80313268);
 }
 
-/* Retail .rodata 0x8019FE90..0x8019FEC8 (stripped/unmatched pool). */
-static const u32 unk_8019FE90[14] = {
-    0x49F42400, 0x3DCCCCCD, 0xBF800000, 0, 0, 0x3E4CCCCD, 0, 0x3C75C28F,
-    0x3BC49BA6, 0, 0x3E800000, 0x42480000, 0, 0,
-};
+extern int COMPLEXSHADOWA asm("lbl_80409054+4");
+extern void NuRndrShadowDirCol(NUVEC *light, unsigned int colour, float fade, float far_fade) asm("fn_80027C0C");
+extern float COMPLEXSHADOWLENGTH asm("lbl_80409054");
+
+void ConfigureComplexShadow(void) {
+    NUVEC force = {0.0f, -(COMPLEXSHADOWLENGTH * 0.25f), 0.0f};
+
+    NuRndrShadowDirCol(&force, (COMPLEXSHADOWA & 0xFF) << 24, 50.0f, 50.0f);
+}
+
+/* Retail .rodata 0x8019FEC0..0x8019FEC8 (stripped/unmatched pool). */
+static const u32 unk_8019FEC0[2] __attribute__((section(".rodata"))) = { 0, 0 };
 
 void ResetCharacterIdle(void *arg0, s32 arg1) {
     f32 temp_f31;
@@ -3258,6 +4710,11 @@ void ResetCharacterIdle(void *arg0, s32 arg1) {
         }
     }
 }
+
+/* Retail .rodata 0x8019FED0..0x8019FEF0 (stripped/unmatched pool). */
+static const u32 unk_8019FED0[8] = {
+    0x37800080, 0x40E00000, 0x41000000, 0, 0, 0x437F0000, 0, 0,
+};
 
 void ResetRumble(u8* a)
 {
@@ -3293,16 +4750,16 @@ s32 NewBuzz(s32 arg0, f32 farg0) {
     return arg0;
 }
 
-/* Retail .rodata 0x8019FED0..0x8019FEF0 (stripped/unmatched pool). */
-static const u32 unk_8019FED0[8] = {
-    0x37800080, 0x40E00000, 0x41000000, 0, 0, 0x437F0000, 0, 0,
-};
-
 void NewBuzzFrames(s32 arg0, s32 arg1) {
     if (arg0 != 0) {
         fn_80044F28(arg0, 0, (f32) (f64) arg1 / lbl_8019FEF8[0], lbl_8019FEFC[0], lbl_8019FEFC[0]);
     }
 }
+
+/* Retail .rodata 0x8019FEF8..0x8019FF10 (stripped/unmatched pool). */
+static const u32 unk_8019FEF8[6] = {
+    0x42700000, 0, 0x437F0000, 0, 0, 0x3F800000,
+};
 
 f32 fn_800AC178(struct nuvec_s *arg0, f32 farg0, f32 farg1, f32 farg2) {
     struct nuvec_s sp8;
@@ -3518,11 +4975,6 @@ void PortalCreature(void *arg0, s32 arg1, s32 arg2, s16 arg3) {
     fl->b40 = 0;
 }
 
-/* Retail .rodata 0x8019FEF8..0x8019FF10 (stripped/unmatched pool). */
-static const u32 unk_8019FEF8[6] = {
-    0x42700000, 0, 0x437F0000, 0, 0, 0x3F800000,
-};
-
 void StoreInitialOffsetRootFn(void *arg0, struct levels_ac7ac_s *arg1, struct nuvec_s *arg2) {
     arg1->x = arg2->x;
     arg1->y = 0.0f;
@@ -3534,6 +4986,11 @@ void StoreInitialOffsetRootFn(void *arg0, struct levels_ac7ac_s *arg1, struct nu
         arg1->x = lbl_8019FF18[0];
     }
 }
+
+/* Retail .rodata 0x8019FF18..0x8019FF1C (stripped/unmatched pool; 4 trailing alignment padding bytes follow). */
+static const u32 __attribute__((section(".rodata"))) unk_8019FF18[1] = {
+    0x2D2FEBFF,
+};
 
 void LoadSingleCharacter(void) {
     s32 sp8;
@@ -3551,11 +5008,6 @@ void LoadSingleCharacter(void) {
     lbl_8040907C = -1;
     lbl_80409080 = tmp;
 }
-
-/* Retail .rodata 0x8019FF18..0x8019FF1C (stripped/unmatched pool; 4 trailing alignment padding bytes follow). */
-static const u32 __attribute__((section(".rodata"))) unk_8019FF18[1] = {
-    0x2D2FEBFF,
-};
 
 /* .bss: retail range, address order (tools/bss_promote.py) */
 f32 lbl_802DA01C[0xC / sizeof(f32)] __attribute__((section(".bss")));

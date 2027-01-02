@@ -1,5 +1,6 @@
 #include "types.h"
 
+#include "lsw/listman.h"
 
 struct PoolNode;
 struct Pool {
@@ -183,48 +184,49 @@ static inline void sl_card_release(void)
 void CARDInit(void);
 extern s32 lbl_80408244;
 
+#define ALIGN(x, a) (((x) + ((a) - 1)) & ~((a) - 1))
 
+extern volatile int nu_current_thread_id asm("lbl_8040810C");
 
-struct Pool* NuLstCreateBuff(s32 count, s32 size, u32* mem, u32* end, s32 align)
-{
-    struct Pool* pool;
-    struct Pool* ret;
-    struct PoolSlot* node;
-    struct PoolSlot* next;
-    u32 total;
-    s32 i;
-    s32 stride = (size + align + 0xf) & ~(align - 1);
+LISTHEAD *NuLstCreateBuff(int count, int itemsize, int *buffer, int *end, int align) {
+    LISTHEAD *list = 0;
+    LISTNODE *node;
+    LISTNODE *next;
+    int nodesize;
+    int size;
+    int limit;
+    int i;
 
-    total = count * stride + 0x20;
-    pool = (struct Pool*)((*mem + (align - 1)) & ~(align - 1));
-    ret = 0;
-    *mem = (u32)pool;
-    if (total < *end - (u32)pool) {
-        ret = pool;
-        *mem = (u32)ret + total;
-        node = (struct PoolSlot*)((u8*)ret + 0x20);
-        ret->free_head = (struct PoolNode*)node;
-        ret->used_head = 0;
-        ret->used_tail = 0;
-        ret->count = count;
-        ret->size = size;
-        ret->stride = stride;
-        ret->used = 0;
-        next = (struct PoolSlot*)((u8*)node + stride);
+    limit = *end;
+    nodesize = ALIGN(itemsize + (int)sizeof(LISTNODE), align);
+    *buffer = (*buffer + (align - 1)) & -align;
+    size = count * nodesize + sizeof(LISTHEAD);
+    if ((unsigned int)size < limit - *buffer) {
+        list = (LISTHEAD *)*buffer;
+        *buffer = (int)list + size;
+        list->free = (LISTNODE *)(list + 1);
+        node = (LISTNODE *)(list + 1);
+        list->first = 0;
+        list->last = 0;
+        list->count = count;
+        list->itemsize = itemsize;
+        list->nodesize = nodesize;
+        list->nused = 0;
+        next = (LISTNODE *)((char *)node + nodesize);
         for (i = 1; i < count; i++) {
             node->next = next;
-            node->pool = pool;
-            node->index = i - 1;
+            node->u.index = i - 1;
+            node->list = list;
             node = next;
-            next = (struct PoolSlot*)((u8*)node + stride);
+            next = (LISTNODE *)((char *)node + nodesize);
         }
         node->next = 0;
-        pool->free_tail = (struct PoolNode*)node;
-        node->index = i - 1;
-        node->pool = pool;
-        pool->owner = lbl_8040810C;
+        list->lastfree = node;
+        node->u.index = i - 1;
+        node->list = list;
+        list->owner = nu_current_thread_id;
     }
-    return ret;
+    return list;
 }
 
 void* NuLstAllocTail(struct Pool* pool)
@@ -297,7 +299,6 @@ void *NuLstGetNext(struct Pool *pool, void *data)
     }
     return NULL;
 }
-
 
 void fn_80040E48(void) {
     s32 *var_r4;
@@ -392,9 +393,6 @@ void fn_80040E48(void) {
 /* Retail lbl_80193B1C (0x54 bytes: __FILE__ followed by stripped buffer message). */
 static const char lbl_80193B1C[0x54] = "../nu2api.legogc/gamelib/ngc/ngc_obj/../saveload.c\0\0File buffer not large enough\n";
 
-
-
-
 void fn_800410B8(void)
 {
     u8 buf[0x1000];
@@ -414,8 +412,6 @@ void fn_800410B8(void)
         }
     }
 }
-
-
 
 void fn_800411EC(s32 unused, const char *asset, const struct sl_card_text *text)
 {
@@ -445,8 +441,6 @@ void fn_800411EC(s32 unused, const char *asset, const struct sl_card_text *text)
         lbl_80293580.b[1] = 'X';
     }
 }
-
-
 
 s32 NuTexAnimProgReadScript(void)
 {
@@ -538,8 +532,6 @@ ready:
     return 1;
 }
 
-
-
 s32 fn_80041674(void)
 {
     if (lbl_8040A444 == 0) {
@@ -594,8 +586,6 @@ s32 fn_80041914(void)
     return 1;
 }
 
-
-
 s32 fn_80041A74(void)
 {
     if (lbl_8040A438 != 0) {
@@ -612,8 +602,6 @@ s32 fn_80041A74(void)
     lbl_8040A460 = 0;
     return 1;
 }
-
-
 
 s32 fn_80041BB4(void)
 {
@@ -723,7 +711,6 @@ read_data:
     return 1;
 }
 
-
 s32 fn_80041F98(void)
 {
     u8* p;
@@ -800,7 +787,6 @@ s32 fn_80042378(void)
     return 1;
 }
 
-
 void fn_800424F4(void)
 {
 
@@ -876,9 +862,6 @@ void fn_800424F4(void)
         }
     }
 }
-
-
-
 
 void fn_80042730(void)
 {
@@ -1039,14 +1022,12 @@ s32 fn_80042E20(void)
     return 0;
 }
 
-
 void fn_80042E28(void) {
     if (((s32) lbl_8040A434 == 0xB) || ((s32) lbl_8040A434 == 0x1A) || ((s32) lbl_8040A434 == 0x17)) {
         lbl_8040A434 = 0x11;
         fn_800424F4();
     }
 }
-
 
 void fn_80042E6C(s32 arg0, s32 arg1, s32 arg2) {
     if (arg2 > 0x1C00) {
@@ -1062,6 +1043,28 @@ void fn_80042E6C(s32 arg0, s32 arg1, s32 arg2) {
     }
 }
 
+/* Extra TU stripped data: randtab.c and unreferenced header copies/pools (0x80193B90..0x80193D68). */
+static const char unk_80193B90[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+
+static const char unk_80193BB8[] = "VuMtxInitRot NOT fully implemented!";
+
+static const char unk_80193BDC[] = "../nu2api.legogc/gamelib/ngc/ngc_obj/../randtab.c";
+
+static const char unk_80193C10[] = "data\\rand.dat";
+
+static const char unk_80193C20[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+
+static const char unk_80193C48[] = "VuMtxInitRot NOT fully implemented!";
+
+static const char unk_80193C6C[] = "to many sections/n";
+
+static const u32 unk_80193C80[18] = { 0x3F000000, 0x3F800000, 0, 0, 0x43300000, 0x80000000, 0x3F000000, 0, 0x43300000, 0x80000000, 0, 0x3F800000, 0x40000000, 0xBF800000, 0x40400000, 0x3E800000, 0, 0x3F800000 };
+
+static const char unk_80193CC8[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+
+static const char unk_80193CF0[] = "VuMtxInitRot NOT fully implemented!";
+
+static const u32 unk_80193D14[21] = { 0, 0x40A00000, 0, 0x43300000, 0x80000000, 0, 0x40A00000, 0x43300000, 0x80000000, 0x4B189680, 0xCB189680, 0, 0x40A00000, 0x49F42400, 0x3F000000, 0x3F800000, 0x4B189680, 0xCB189680, 0x49F42400, 0x3F000000, 0x3F800000 };
 
 void fn_80042EE0(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     if (arg2 > 0x1C00) {
@@ -1077,16 +1080,3 @@ void fn_80042EE0(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
         fn_800424F4();
     }
 }
-
-/* Extra TU stripped data: randtab.c and unreferenced header copies/pools (0x80193B90..0x80193D68). */
-static const char unk_80193B90[] = "../nu2api.legogc/numath/ngc/VuMath.h";
-static const char unk_80193BB8[] = "VuMtxInitRot NOT fully implemented!";
-static const char unk_80193BDC[] = "../nu2api.legogc/gamelib/ngc/ngc_obj/../randtab.c";
-static const char unk_80193C10[] = "data\\rand.dat";
-static const char unk_80193C20[] = "../nu2api.legogc/numath/ngc/VuMath.h";
-static const char unk_80193C48[] = "VuMtxInitRot NOT fully implemented!";
-static const char unk_80193C6C[] = "to many sections/n";
-static const u32 unk_80193C80[18] = { 0x3F000000, 0x3F800000, 0, 0, 0x43300000, 0x80000000, 0x3F000000, 0, 0x43300000, 0x80000000, 0, 0x3F800000, 0x40000000, 0xBF800000, 0x40400000, 0x3E800000, 0, 0x3F800000 };
-static const char unk_80193CC8[] = "../nu2api.legogc/numath/ngc/VuMath.h";
-static const char unk_80193CF0[] = "VuMtxInitRot NOT fully implemented!";
-static const u32 unk_80193D14[21] = { 0, 0x40A00000, 0, 0x43300000, 0x80000000, 0, 0x40A00000, 0x43300000, 0x80000000, 0x4B189680, 0xCB189680, 0, 0x40A00000, 0x49F42400, 0x3F000000, 0x3F800000, 0x4B189680, 0xCB189680, 0x49F42400, 0x3F000000, 0x3F800000 };

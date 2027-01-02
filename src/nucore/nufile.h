@@ -109,10 +109,7 @@ struct BlockInfo {
     s32 pos;
 };
 
-enum nufilemode_e {
-    NUFILE_READ = 0,
-    NUFILE_WRITE = 1,
-};
+#include "lsw/nufiletypes.h"
 
 s32 NuFileOpen(char* path, enum nufilemode_e mode);
 s32 NuFileExists(char* name);
@@ -130,10 +127,8 @@ s32 NuFilePos(s32 handle);
 s32 NuFileLoadBuffer(char* name, void* buffer, s32 size);
 s32 NuFileBeginBlkRead(s32 handle, s32 tag);
 void NuFileEndBlkRead(s32 handle);
-struct nudathdr_s* NuDatOpenEx(char* path, void** buffer, s32* size, s32 mode);
 s32 NuDatFileLoadBuffer(struct nudathdr_s* ndh, char* name, void* buffer, s32 size);
 s32 NuDatFileLoadBufferLsn(struct nudathdr_s* ndh, char* name, void* buffer, s32 size);
-s32 NuDatFileOpen(struct nudathdr_s* ndh, char* path, s32 mode);
 s32 NuDatFileFindTree(struct nudathdr_s* ndh, char* name);
 
 extern struct nufileentry_s lbl_8030FE80[];

@@ -2,6 +2,9 @@
 #include "numath/VuMath.h"
 #include "numath/numath.h"
 
+#include "lsw/nugscntypes.h"
+#include "lsw/numath.h"
+
 typedef union {
     void* ptr;
     u32 addr;
@@ -425,17 +428,6 @@ static inline void portal_fix_axes(struct numtx_s* m)
     fn_8000ABDC(-m->_20, -m->_22);
 }
 
-
-
-
-
-
-
-
-
-
-
-
 NuPortalFrustum* NuFrustrumAllocate(s32 count)
 {
     NuPortalFrustum* frustum = (NuPortalFrustum*)lbl_8040A328.ptr;
@@ -452,7 +444,6 @@ NuPortalFrustum* NuFrustrumAllocate(s32 count)
         NuErrorProlog("../nu2api.legogc/nu3d/ngc_obj/../nuportal_gen.c", 0xeb)("Portal max frustra exceeded.");
     return frustum;
 }
-
 
 void drawPortal(NuPortalPortal* portal, NuPortalRoom* room)
 {
@@ -488,7 +479,6 @@ void drawPortal(NuPortalPortal* portal, NuPortalRoom* room)
         NuPs2CreateSkin();
     }
 }
-
 
 void drawSquare(NuPortalVec3* minimum, NuPortalVec3* maximum, u32 colour)
 {
@@ -533,7 +523,6 @@ void drawSquare(NuPortalVec3* minimum, NuPortalVec3* maximum, u32 colour)
     fn_80027824(lines, 0, 8);
 }
 
-
 void drawViewFrustrum(void)
 {
     struct nuvec_s corners[4];
@@ -561,49 +550,60 @@ void drawViewFrustrum(void)
     }
 }
 
+extern void NuCameraOverlayEnd(void) asm("NuPs2CreateSkin");
+extern void NuRndrLine3dDbg(float from_x, float from_y, float from_z, float to_x, float to_y, float to_z,
+    int colour) asm("fn_8002782C");
+extern float NuPlnLine3_(NUPLANE *plane, NUVEC *start, NUVEC *dir, NUVEC *hit) asm("NuPlnLine3");
+extern float NuVecNorm_(NUVEC *out, NUVEC *v) asm("NuVecNorm");
+extern void drawSquare_(NUVEC *min, NUVEC *max, int colour) asm("drawSquare");
+extern void NuCameraOverlayBegin(void) asm("NuCameraTransformScreenClip");
+extern NUVEC world_campos asm("lbl_8020D8E8");
+extern void NuCameraRayCast(NUVEC *dir, float x, float y) asm("NuCameraEnableClipping");
+extern int draw_portals asm("lbl_80407C90");
 
-void drawClippedPortal(NuPortalPlane* portal, NuPortalRoom* room, NuPortalVec3* minimum, NuPortalVec3* maximum)
-{
-    struct nuvec_s rays[4];
-    struct nuvec_s hits[4];
-    struct nuvec_s point;
-    struct nuvec_s nearest_point;
-    f32 nearest;
-    f32 distance;
-    s32 i;
-    s32 j;
-    if (lbl_80407C90 != 0) {
-        NuCameraEnableClipping(&rays[0], minimum->x, minimum->y);
-        NuCameraEnableClipping(&rays[1], minimum->x, maximum->y);
-        NuCameraEnableClipping(&rays[2], maximum->x, maximum->y);
-        NuCameraEnableClipping(&rays[3], maximum->x, minimum->y);
+void drawClippedPortal(NUPORTAL *portal, NUROOM *room, NUVEC *min, NUVEC *max, int colour) {
+    NUVEC rays[4];
+    NUVEC pts[4];
+    NUVEC hit;
+    NUVEC best;
+    NUVEC *from;
+    NUVEC *to;
+    float min_dist;
+    float dist;
+    int i;
+    int j;
+
+    if (draw_portals) {
+        NuCameraRayCast(&rays[0], min->x, min->y);
+        NuCameraRayCast(&rays[1], min->x, max->y);
+        NuCameraRayCast(&rays[2], max->x, max->y);
+        NuCameraRayCast(&rays[3], max->x, min->y);
         for (i = 0; i < 4; i++) {
-            NuPlnLine3(portal, &lbl_8020D8E8, &rays[i], &hits[i]);
+            NuPlnLine3_(&portal->plane_eqn, &world_campos, &rays[i], &pts[i]);
         }
-        NuCameraTransformScreenClip();
-        drawSquare(minimum, maximum, 0xff00);
+        NuCameraOverlayBegin();
+        drawSquare_(min, max, 0xFF00);
         for (i = 0; i < 4; i++) {
-            struct nuvec_s* a = &hits[i];
-            struct nuvec_s* b = &hits[(i + 1) % 4];
-            fn_8002782C(0xff0000ff, a->x, a->y, a->z, b->x, b->y, b->z);
+            from = &pts[i];
+            to = &pts[(i + 1) % 4];
+            NuRndrLine3dDbg(from->x, from->y, from->z, to->x, to->y, to->z, 0xFF0000FF);
         }
+
         for (i = 0; i < 4; i++) {
-            NuVecNorm(&rays[i], &rays[i]);
-            nearest = 3.4028234e+38f;
-            for (j = 0; j < room->plane_count; j++) {
-                distance = NuPlnLine3(&room->planes[j], &hits[i], &rays[i], &point);
-                if (distance > 0.0f && distance < nearest) {
-                    nearest_point = point;
-                    nearest = distance;
+            NuVecNorm_(&rays[i], &rays[i]);
+            min_dist = FLT_MAX;
+            for (j = 0; j < room->nplanes; j++) {
+                dist = NuPlnLine3_(&room->plane_eqns[j], &pts[i], &rays[i], &hit);
+                if (dist > 0.0f && dist < min_dist) {
+                    min_dist = dist;
+                    best = hit;
                 }
             }
-            fn_8002782C(0xff0000ff, nearest_point.x, nearest_point.y, nearest_point.z,
-                hits[i].x, hits[i].y, hits[i].z);
+            NuRndrLine3dDbg(best.x, best.y, best.z, pts[i].x, pts[i].y, pts[i].z, 0xFF0000FF);
         }
-        NuPs2CreateSkin();
+        NuCameraOverlayEnd();
     }
 }
-
 
 s32 NuPortalWhichRoom(u8* scene, NuPortalVec3* position)
 {
@@ -676,11 +676,6 @@ s32 NuPortalWhichRoom(u8* scene, NuPortalVec3* position)
     }
     return -1;
 }
-
-
-
-
-
 
 s32 clipTestSphere(NuPortalVec4* sphere, NuPortalFrustum* frustum)
 {
@@ -817,8 +812,6 @@ void transposeClipPlanes(void *arg0) {
         }
     }
 }
-
-
 
 NuPortalFrustum* buildFrustrum(NuPortalVec3* minimum, NuPortalVec3* maximum, s16 room_id)
 {

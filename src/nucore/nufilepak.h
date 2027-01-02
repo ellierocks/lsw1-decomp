@@ -37,8 +37,6 @@ static inline struct nupakitem_s* GetItems(struct nupakhdr_s* hdr)
     }
 }
 
-struct nupakhdr_s* NuFilePakLoadKey(char* name, char** buffer, char** end, s32 alignment, u8* key, s32 keySize);
-struct nupakhdr_s* NuFilePakLoad(char* name, char** buffer, char** end, s32 alignment);
 s32 NuFilePakGetItem(struct nupakhdr_s* hdr, char* name);
 s32 NuLightStoreCurrentLights(struct nupakhdr_s* hdr);
 s32 NuFilePakGetItemInfo(struct nupakhdr_s* hdr, s32 handle, void** addr, s32* size);

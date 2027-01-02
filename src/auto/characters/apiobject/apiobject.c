@@ -3,6 +3,11 @@
 #include "game/apiobject.h"
 #include "numath/numath.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/nutexanm.h"
+#include "lsw/world.h"
+
 extern s32 lbl_80408D2C;
 extern s32 lbl_80408D30;
 extern s32 lbl_80408D34;
@@ -289,7 +294,6 @@ void fn_8008F454(s32 a)
     lbl_80408D34 = a;
 }
 
-
 void AIMoveInstruction(struct aipacket_s *packet, struct aivec_s *destination,
                        struct aipathinfo_s *path_info, s32 mode,
                        f32 stopping_distance, f32 movement_parameter) {
@@ -316,8 +320,6 @@ void AIMoveInstruction(struct aipacket_s *packet, struct aivec_s *destination,
     packet->movement_parameter = movement_parameter;
     packet->movement_mode = mode;
 }
-
-
 
 void AISysCharacterSetPath(struct aipacket_s *packet, struct aipath_s *path)
 {
@@ -357,7 +359,6 @@ void AISysFindRoute(struct aipacket_s *packet)
         if (route >= packet->path_info.path->route_count) route = 0;
     } while (route != first);
 }
-
 
 struct object_entry3c* AIPathFindLocator(struct object_lookup* object, char* name)
 {
@@ -425,7 +426,6 @@ void ResetAIMessageSys(struct object_pool* pool)
             fn_80007610(pool->list, &pool->entries[i]);
     }
 }
-
 
 void SetAIMessage(struct aimessagesys_s *sys, char *name, f32 value, struct aimessage_s *message)
 {
@@ -500,8 +500,6 @@ void *QuickNewRayCast(struct nuvec_s *start, struct nuvec_s *delta, f32 radius, 
 fallback:
     return NewRayCast(start, delta, radius, arg);
 }
-
-
 
 void APIObjectLOSChecks(struct aisight_s *sys, s32 budget, s32 countA, struct NUAPIOBJECT_s **objsA,
                  s32 countB, struct NUAPIOBJECT_s **objsB)
@@ -687,7 +685,6 @@ s32 APIObjectCollision(struct NUAPIOBJECT_s *a, struct NUAPIOBJECT_s *b)
     return 1;
 }
 
-
 void GameObjectForceApart2D(struct NUAPIOBJECT_s* a, struct NUAPIOBJECT_s* b)
 {
     u16 angle = (s32)(fn_8000C038() * 65536.0f);
@@ -724,7 +721,6 @@ void GameObjectForceApart2D(struct NUAPIOBJECT_s* a, struct NUAPIOBJECT_s* b)
     b->responseZ = b->velocityZ;
 }
 
-
 struct aiscriptlist_s *InitGameDebris(s32 *buffer, s32 unused, s32 max, s32 count, char **names, s32 mode)
 {
     struct aiscriptlist_s *list;
@@ -759,7 +755,6 @@ struct aiscriptlist_s *InitGameDebris(s32 *buffer, s32 unused, s32 max, s32 coun
     }
     return NULL;
 }
-
 
 s32 APIObjectCollision2D(struct NUAPIOBJECT_s *a, struct NUAPIOBJECT_s *b)
 {
@@ -881,6 +876,56 @@ static const u32 unk_8019DE6C[8] = {
     0x80000000, 0x49F42400, 0x42700000, 0x47800000,
 };
 
+void APIObjectCollisions(int count, APIOBJECT_s **objects, NUVEC *low, NUVEC *high, APIOBJECTSMEET *call) {
+    int i;
+    int j;
+    APIOBJECT_s **a;
+    APIOBJECT_s **b;
+    NUVEC *low_a;
+    NUVEC *low_b;
+    NUVEC *high_a;
+    NUVEC *high_b;
+    NUVEC *pos;
+    NUVEC *other;
+    float x;
+    float y;
+    float z;
+    float distance;
+    float radius;
+
+    if (call) {
+        for (i = 1, b = objects + 1, low_b = low + 1, high_b = high + 1; i < count; i++, b++, low_b++, high_b++) {
+            pos = &(*b)->middle;
+            a = objects;
+            low_a = low;
+            high_a = high;
+            for (j = 0; j < i; j++, a++, low_a++, high_a++) {
+                if ((*a)->ignored != *b && (*b)->ignored != *a) {
+                    if ((low_a->x > high_b->x || high_a->x < low_b->x ||
+                         low_a->z > high_b->z || high_a->z < low_b->z ||
+                         low_a->y > high_b->y || high_a->y < low_b->y) == 0) {
+                        other = &(*a)->middle;
+                        x = pos->x - other->x;
+                        y = pos->y - other->y;
+                        z = pos->z - other->z;
+                        if ((*a)->width != (*a)->height || (*b)->width != (*b)->height) {
+                            y *= ((*a)->width + (*b)->width) / ((*a)->height + (*b)->height);
+                        }
+                        distance = x * x + y * y + z * z;
+                        radius = (*a)->width + (*b)->width;
+                        if (distance < radius * radius) {
+                            call(*a, *b);
+                            continue;
+                        }
+                    }
+                }
+                (*a)->touching &= ~(*b)->self;
+                (*b)->touching &= ~(*a)->self;
+            }
+        }
+    }
+}
+
 void APICharacterSysInit(u32 *buf, s32 unused, s32 count0, s32 entry_count, s32 count8, s32 count14,
                  s32 field20, s32 field34)
 {
@@ -944,10 +989,6 @@ void APICharacterSysInit(u32 *buf, s32 unused, s32 count0, s32 entry_count, s32 
     lbl_80408DF0->field20 = field20;
     lbl_80408DF0->field34 = field34;
 }
-
-
-
-
 
 void APILoadCharacterModels(struct charmodellist_s *list, s32 area_animation, struct variptr_s *buf,
                             struct variptr_s buf_end, s32 area_models)

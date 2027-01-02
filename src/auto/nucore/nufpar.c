@@ -3,6 +3,7 @@
 #include "nucore/nufile.h"
 
 extern s32 lbl_8040A2C4;
+struct nudathdr_s* NuDatOpenEx(char* path, void** buffer, s32* size, s32 mode);
 s32 NuFParGetWordW(struct nufpar_s* p);
 
 void NuDatFileClose(s32 id);

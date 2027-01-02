@@ -2,6 +2,26 @@
 
 #include "numath/VuMath.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/apimenu.h"
+#include "lsw/contexts.h"
+#include "lsw/gametypes.h"
+#include "lsw/nutrig.h"
+#include "lsw/world.h"
+#include "lsw/effects.h"
+#include "lsw/game.h"
+#include "lsw/gameflags.h"
+#include "lsw/gameids.h"
+#include "lsw/levels.h"
+#include "lsw/main.h"
+#include "lsw/nucameratypes.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/nurndr.h"
+#include "lsw/nutexanm.h"
+#include "lsw/pad_buttons.h"
+#include "lsw/text.h"
+#include "lsw/texts.h"
+
 void ViewCamSetActive(s32, s32);
 
 s32 DebugMenu_ToggleOption2(void);
@@ -15,6 +35,12 @@ s32 fn_800AC304(s32);
 struct levels_ac698_s;
 
 void DestroyCharacterScenes(struct levels_ac698_s *);
+
+static const u32 unk_801A1A64[22] = {
+    0x50726F74, 0x6F636F6C, 0, 0x41737472, 0x6F6D6563, 0x68000000, 0x54656C65, 0x706F7274,
+    0, 0x48696768, 0x4A756D70, 0, 0x5A697055, 0x70000000, 0x426C6173, 0x74657200,
+    0x4A656469, 0x42616464, 0x69650000, 0x4A656469, 0, 0,
+};
 
 extern f32 lbl_8019FEDC[];
 
@@ -208,7 +234,6 @@ void * lbl_802E0BDC[0x8 / sizeof(void *)] __attribute__((section(".bss")));
 struct levelstate_c6900_s lbl_802E0BE4 __attribute__((section(".bss")));
 static u8 lbl_802E0C7C[0x4] __attribute__((section(".bss")));
 
-
 extern s32 lbl_803EAD24[];
 
 extern s32 lbl_803EAD30[];
@@ -297,7 +322,6 @@ s32 DrawBossHitPoints();
 
 extern f32 lbl_801A4ED0[];
 
-
 s32 DrawPaintPuzzle();
 
 extern s32 lbl_804091F8;
@@ -321,7 +345,6 @@ s32 FindGameObject(s32, s32, s32);
 s32 DrawBossHitPoints();
 
 extern f32 lbl_801A4EEC[];
-
 
 extern s32 lbl_804091F8;
 
@@ -415,7 +438,7 @@ extern s32 lbl_803EAE44[];
 
 s32 NewRumbleAllPlayers(f32, f32);
 
-s32 UpdatePulses(s32 *);
+void UpdatePulses(PULSE_s *list);
 
 void SetLastDoor();
 
@@ -478,7 +501,6 @@ s32 DrawBossHitPoints();
 extern f32 lbl_801A4ECC[];
 
 extern s32 lbl_801A2220[];
-
 
 extern s32 lbl_803EAEC4[];
 
@@ -839,7 +861,6 @@ extern s32 lbl_801A1BD0[];
 
 extern s32 lbl_801A1BE4[];
 
-
 extern s32 lbl_8040A658;
 
 extern s32 lbl_8040A65C;
@@ -851,7 +872,6 @@ s32 NuSpecialGetDrawMtx(s32 *);
 extern s32 lbl_801A1BE4[];
 
 extern s32 lbl_801A1BEC[];
-
 
 extern s32 lbl_8040A660;
 
@@ -896,12 +916,6 @@ extern s32 lbl_801A26B4[];
 extern s32 lbl_801A26BC[];
 
 extern s32 lbl_801A26C4[];
-
-
-
-
-
-
 
 s32 InsideLineXZ(f32, f32, f32, f32, f32, f32);
 
@@ -1088,20 +1102,19 @@ extern f32 lbl_801A4ED8[];
 
 extern s32 lbl_8040B18C;
 
-s32 memset(s32 *, ...);
+extern void *memset();
 
 extern s32 lbl_803EAAA0[];
 
 extern s32 lbl_804091E0;
 
-s32 memset(s32 *, ...);
+extern void *memset();
 
 extern s32 lbl_803E8690[];
 
 extern s32 lbl_8040A64C;
 
-s32 memset(s32 *, ...);
-
+extern void *memset();
 
 s32 APIObjectDestroyAll(s32);
 
@@ -1763,7 +1776,7 @@ s32 NuStrCpy(s32 *, s32);
 
 s32 Shop_Init();
 
-s32 InitMapAI();
+void InitMapAI(void);
 
 s32 Map_InitMiniKits();
 
@@ -1801,7 +1814,6 @@ struct Fn800CA388Ep {
     u8 pad8[0x60];
 };
 extern struct Fn800CA388Ep lbl_801DC074[];
-
 
 s32 NuSpecialFind(s32, s32 *, s32 *, s32);
 
@@ -1977,11 +1989,9 @@ extern s32 lbl_801A2AF0[];
 
 extern f32 lbl_801A4EE8[];
 
-
 extern s32 lbl_80408F58;
 
 s32 CloseDoorObstacle(s32, void *);
-
 
 typedef struct {
     char pad[0x28];
@@ -2031,7 +2041,6 @@ extern f32 lbl_801A5244[];
 void VaderAStartCollapseStage(void);
 
 void DrawTimer(s32, s32, s32);
-
 
 s32 fn_80127518(s32);
 
@@ -2084,7 +2093,6 @@ extern f32 lbl_801A4EE0[];
 extern s32 lbl_801D6774[];
 
 extern f32 lbl_801A4F10[];
-
 
 extern f32 lbl_801A4EF0[];
 
@@ -3283,7 +3291,6 @@ typedef struct LevelSpecialTable {
 
 extern s32 lbl_801A1AC0[];
 
-
 extern struct numtx_s lbl_803EAF44;
 
 f32 fn_8000CB50(struct nuvec_s *);
@@ -3306,7 +3313,6 @@ extern f32 lbl_801A2874[];
 
 extern f32 lbl_801A2878[];
 
-
 typedef struct { char pad[0x6304]; s16 a; s16 b; f32 c; } C2F20Tbl;
 
 extern s32 lbl_801A2318[];
@@ -3322,7 +3328,6 @@ extern f32 lbl_801A2350[];
 s32 SetAIMessage(s32, s32 *, s32, f32);
 
 s32 fn_80107A6C(s32, s32);
-
 
 extern f32 lbl_801D640C[];
 
@@ -3408,7 +3413,6 @@ extern f32 lbl_801A286C[];
 
 extern f32 lbl_801A2870[];
 
-
 struct c2d14_ent { char pad[0x5C]; u32 flags; };
 
 struct c2d14_s {
@@ -3458,7 +3462,6 @@ struct c267c_s {
 };
 
 extern s32 lbl_801A2B40[];
-
 
 extern s32 lbl_8040A694;
 
@@ -3721,7 +3724,6 @@ void *NuCameraGetViewMtx(void);
 s32 TickTockSfx();
 
 void GameCameraMakeMiniCut2(void *, void *, f32, f32, f32, f32, s32, s32);
-
 
 extern f32 lbl_80409364;
 
@@ -4113,8 +4115,6 @@ struct levels_vector_pair {
 extern struct levels_vector_pair lbl_803E8414;
 
 void fn_80044D20(void);
-
-void UpdateGameComplete(void);
 
 extern u8 lbl_803E02A1[];
 
@@ -5035,12 +5035,6 @@ s32 FinishForceCompleteLevel(s32 arg0, s32 arg1, s32 arg2, f32 farg0) {
     }
 }
 
-static const u32 unk_801A1A64[22] = {
-    0x50726F74, 0x6F636F6C, 0, 0x41737472, 0x6F6D6563, 0x68000000, 0x54656C65, 0x706F7274,
-    0, 0x48696768, 0x4A756D70, 0, 0x5A697055, 0x70000000, 0x426C6173, 0x74657200,
-    0x4A656469, 0x42616464, 0x69650000, 0x4A656469, 0, 0,
-};
-
 void KillBossCompleteLevel(s32 arg0, s32 arg1, f32 farg0)
 {
     s32 triggered;
@@ -5117,6 +5111,11 @@ void TitlesInit(void)
     lbl_8040B150 = 1.0f;
 }
 
+/* Retail .rodata 0x801A1AD4..0x801A1AE4 (stripped/unmatched pool). */
+static const u32 unk_801A1AD4[2] __attribute__((section(".rodata"))) = {
+    0x3F800000, 0,
+};
+
 void TitlesUpdate(void) {
     f32 t;
     s32 m;
@@ -5132,11 +5131,6 @@ void TitlesUpdate(void) {
     }
     fn_800BB6D8_approach(&lbl_8040B150, lbl_801A1AD4[0]);
 }
-
-/* Retail .rodata 0x801A1AD4..0x801A1AE4 (stripped/unmatched pool). */
-static const u32 unk_801A1AD4[2] __attribute__((section(".rodata"))) = {
-    0x3F800000, 0,
-};
 
 void TitlesDraw(void)
 {
@@ -5156,6 +5150,16 @@ void TitlesDraw(void)
 }
 
 static const char levels_handle_lod4[] __asm__("lbl_801A1AEC") __attribute__((section(".rodata"))) = "handle_lod4";
+
+/* Retail .rodata 0x801A1AF8..0x801A1BB4 (stripped/unmatched pool). */
+static const u32 unk_801A1AF8[47] = {
+    0x68616E64, 0x6C655F6C, 0x6F643239, 0, 0x68616E64, 0x6C655F6C, 0x6F643131, 0,
+    0x68616E64, 0x6C655F6C, 0x6F643331, 0, 0x68616E64, 0x6C655F6C, 0x6F643137, 0,
+    0x68616E64, 0x6C655F6C, 0x6F643333, 0, 0x68616E64, 0x6C655F6C, 0x6F643336, 0,
+    0x68616E64, 0x6C655F6C, 0x6F643335, 0, 0x68616E64, 0x6C655F6C, 0x6F643338, 0,
+    0x68616E64, 0x6C655F6C, 0x6F643337, 0, 0x68616E64, 0x6C655F6C, 0x6F643430, 0,
+    0x68616E64, 0x6C655F6C, 0x6F643339, 0, 0x636F696E, 0x5F646F6F, 0x72000000,
+};
 
 s32 NegotiationsAInit(void) {
     s32 var_r3;
@@ -5186,6 +5190,99 @@ s32 NegotiationsAInit(void) {
 
 /* Negotiations_A exit (level table +0x24): on socks 3, 7 and 8 the side of the
  * spline picks Negotiations_C (4) or Negotiations_B (3); any other sock leads to _B. */
+extern force_s *LevForce[32] asm("lbl_803EAEC4");
+extern NUINSTANIM *NuSpecialGetInstAnim_(NUHSPECIAL *handle) asm("NuSpecialGetInstAnim");
+extern int PlaySfx(char *name, NUVEC *position) asm("fn_8006DCD4");
+extern int sfxlockbits asm("lbl_8040B154");
+extern unsigned char nega_canunlock asm("lbl_80409208");
+extern unsigned char nega_hasunlocked asm("lbl_80409209");
+extern float nega_coinmachstart asm("lbl_80409204");
+extern void NewPickupDebris_(int group) asm("NewPickupDebris");
+extern unsigned char LevPickupFlag[128] asm("lbl_803EAF84");
+extern unsigned char LevFlag[] asm("lbl_8040B060");
+extern float LevTime asm("lbl_8040B0C8");
+extern float FRAMETIME asm("lbl_80408E9C");
+extern void CompleteForceObjects_(force_s *force) asm("CompleteForceObjects");
+
+static inline int LevForceFinished(int first, int count) {
+    for (; count > 0; first++, count--) {
+        if (!LevForce[first] || !(LevForce[first]->flags & (FORCEOBJ_DONE | FORCEOBJ_FINISHED))) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static inline int FinishForce(int which, int first, int count, float delay) {
+    int i;
+
+    switch (*(LevFlag + which)) {
+    case 0:
+        if (LevForceFinished(first, count)) {
+            for (i = 0; i < count; i++) {
+                CompleteForceObjects_(LevForce[first + i]);
+            }
+            if (delay <= 0.0f) {
+                goto finished;
+            }
+            *(LevFlag + which) = 1;
+        }
+        break;
+    case 1:
+        LevTime += FRAMETIME;
+        if (LevTime >= delay) {
+finished:
+            *(LevFlag + which) = 2;
+            return 1;
+        }
+        break;
+    }
+    return 0;
+}
+
+void NegotiationsAUpdate(void) {
+    NUINSTANIM *state;
+
+    if (!LevPickupFlag[0] && FinishForce(0, 0, 6, 0.0f)) {
+        LevPickupFlag[0] = 1;
+        NewPickupDebris_(0);
+    }
+    if (!LevPickupFlag[1] && FinishForce(1, 6, 6, 0.0f)) {
+        LevPickupFlag[1] = 1;
+        NewPickupDebris_(1);
+    }
+    if (LevForce[12]) {
+        state = NuSpecialGetInstAnim_(&LevForce[12]->special);
+        if (state->playing) {
+            if (state->ltime >= nega_coinmachstart && state->ltime < nega_coinmachstart + 1.0f) {
+                if (!nega_hasunlocked) {
+                    nega_hasunlocked = nega_canunlock = 1;
+                } else {
+                    nega_canunlock = 0;
+                }
+            } else if (state->ltime < nega_coinmachstart) {
+                nega_hasunlocked = 0;
+                nega_canunlock = 0;
+            } else {
+                nega_canunlock = 0;
+            }
+            if (nega_canunlock) {
+                sfxlockbits &= ~SFXLOCK(0);
+            }
+            if (!(sfxlockbits & SFXLOCK(0))) {
+                sfxlockbits |= SFXLOCK(0);
+                PlaySfx("NegA_CoinMDoorUp", (NUVEC *)&NuSpecialGetInstAnim_(&LevForce[12]->special)->mtx._30);
+            }
+        }
+    }
+}
+
+/* Retail .rodata 0x801A1BD0..0x801A1BF8 (stripped/unmatched pool). */
+static const u32 unk_801A1BD0[10] = {
+    0x666F7263, 0x655F6669, 0x656C645F, 0x6D6F7665, 0x5F610000, 0x46466965, 0x6C640000, 0x7061645F,
+    0x67617465, 0x31630000,
+};
+
 void NegotiationsAAlwaysUpdate(void) {
     struct nuvec_s pos;
     struct sockposition_s sp;
@@ -5257,6 +5354,62 @@ block_16:
         fn_8006DE5C(lbl_8040A660, lbl_8040A664);
     }
 }
+
+extern NUHSPECIAL treelift asm("lbl_802DA394");
+extern worldinfo_s *WORLD asm("lbl_80409410");
+extern int NuSpecialFind_(NUGSCENE *scene, NUHSPECIAL *handle, char *name, int warn) asm("NuSpecialFind");
+extern int treefallsfxlock asm("lbl_80409210");
+extern NUHSPECIAL treespecial asm("lbl_802DA388");
+extern GUNGAN_A gungan_a asm("lbl_802DA27C");
+extern AILOCATOR_s *AIPathFindLocator_(aisys_s *system, char *name) asm("AIPathFindLocator");
+extern force_s *FindForceObject_(worldinfo_s *world, char *name, NUHSPECIAL *special) asm("FindForceObject");
+
+void GunganAInit(void) {
+    char name[32];
+    int i;
+
+    LevForce[0] = FindForceObject_(WORLD, "target_a1", 0);
+    LevForce[1] = FindForceObject_(WORLD, "trunk2_exp2", 0);
+    memset(&gungan_a, 0, sizeof(gungan_a));
+    for (i = 0; i < 32; i++) {
+        sprintf(name, "origin_%d", i);
+        gungan_a.places[i] = AIPathFindLocator_(WORLD->aisys, name);
+        sprintf(name, "target_%d", i);
+        gungan_a.goals[i] = AIPathFindLocator_(WORLD->aisys, name);
+        if (!gungan_a.places[i] || !gungan_a.goals[i]) {
+            break;
+        }
+        gungan_a.place_count++;
+    }
+    NuSpecialFind_(WORLD->scene, &treespecial, "branch1", 1);
+    treefallsfxlock = 0;
+    LevFlag[0] = 0;
+    NuSpecialFind_(WORLD->scene, &treelift, "treebit_1a", 1);
+    sfxlockbits = 0;
+}
+
+/* Retail .rodata 0x801A1C3C..0x801A1E8C (stripped/unmatched pool). */
+static const u32 unk_801A1C3C[148] = {
+    0x57696C64, 0x6C696665, 0, 0x53544150, 0, 0x42617474, 0x6C656472, 0x6F696400,
+    0x47756E41, 0x5F547265, 0x6546616C, 0x6C000000, 0x47756E41, 0x5F547265, 0x654C6966, 0x74000000,
+    0, 0x43710000, 0x43A10000, 0x3E99999A, 0x3F4CCCCD, 0x636F6C75, 0x6D6E3100, 0x636F6C75,
+    0x6D6E3200, 0x636F6C75, 0x6D6E3300, 0x636F6C75, 0x6D6E3400, 0x4A61724A, 0x61724869, 0x6E740000,
+    0x73746174, 0x75655F61, 0, 0x73746174, 0x75655F62, 0, 0x73746174, 0x75655F63,
+    0, 0x72696E67, 0x5F706C61, 0x74336300, 0x67617465, 0x5F6C6966, 0x74316100, 0x67617465,
+    0x5F6C6966, 0x74326100, 0x52657358, 0x5F4D6172, 0x62436F6C, 0x4C700000, 0x52657358, 0x5F506F6C,
+    0x654C6966, 0x745F5269, 0x73650000, 0x52657358, 0x5F506F6C, 0x654C6966, 0x745F4C6F, 0x77657200,
+    0x40C00000, 0x41D80000, 0x42180000, 0x426C0000, 0x3F800000, 0x40A00000, 0x42700000, 0x42800000,
+    0x41E00000, 0x42140000, 0x6C656674, 0x5F6E6970, 0x706C6500, 0x6D696464, 0x6C655F6E, 0x6970706C,
+    0x65000000, 0x72696768, 0x745F6E69, 0x70706C65, 0, 0x73746174, 0x75650000, 0x73687574,
+    0x74657232, 0, 0x77696E64, 0x6F775F61, 0x31340000, 0x77696E64, 0x6F775F61, 0x31350000,
+    0x77696E64, 0x6F775F61, 0x31370000, 0x77696E64, 0x6F775F62, 0x31340000, 0x77696E64, 0x6F775F62,
+    0x31350000, 0x77696E64, 0x6F775F62, 0x31370000, 0x77696E64, 0x6F775F65, 0x31340000, 0x77696E64,
+    0x6F775F65, 0x31350000, 0x77696E64, 0x6F775F65, 0x31370000, 0x77696E64, 0x6F775F66, 0x31340000,
+    0x77696E64, 0x6F775F66, 0x31350000, 0x77696E64, 0x6F775F66, 0x31370000, 0x77696E64, 0x6F775F67,
+    0x31340000, 0x77696E64, 0x6F775F67, 0x31350000, 0x77696E64, 0x6F775F67, 0x31370000, 0,
+    0x546F7461, 0x6C477561, 0x72647300, 0x47756172, 0x6473546F, 0x52657363, 0x75650000, 0x72325F64,
+    0x6F6F725F, 0x30310000, 0, 0x40400000,
+};
 
 void GunganBUpdate(void) {
     s32 i;
@@ -5594,6 +5747,69 @@ void RetakeGUpdate(void) {
             } \
         } \
     }
+
+extern void DrawMeleeTargets_(short *kinds, char *beaten, int total) asm("DrawMeleeTargets");
+extern AIMESSAGE_s *retake_g_guardstorescue_msg asm("lbl_80409228");
+extern AIMESSAGE_s *retake_g_totalguards_msg asm("lbl_80409224");
+
+void RetakeGPanel(void) {
+    short kinds[6] = { CHAR_ROYAL_GUARD, CHAR_ROYAL_GUARD, CHAR_ROYAL_GUARD, CHAR_ROYAL_GUARD, CHAR_ROYAL_GUARD,
+        CHAR_ROYAL_GUARD };
+    char missing[6] = { 1, 1, 1, 1, 1, 1 };
+    int total;
+    int rescued;
+    int i;
+
+    if (retake_g_totalguards_msg && retake_g_totalguards_msg->value > 0.0f) {
+        total = retake_g_totalguards_msg->value;
+        if (total > 6) {
+            total = 6;
+        }
+        if (retake_g_guardstorescue_msg && retake_g_guardstorescue_msg->value > 0.0f) {
+            rescued = retake_g_guardstorescue_msg->value;
+            if (rescued > 6) {
+                rescued = 6;
+            }
+            for (i = 0; i < rescued; i++) {
+                missing[i] = 0;
+            }
+            DrawMeleeTargets_(kinds, missing, total);
+        }
+    }
+}
+
+/* Retail .rodata 0x801A1EA4..0x801A2228 (stripped/unmatched pool). */
+static const u32 unk_801A1EA4[225] = {
+    0x67617465, 0, 0x67617465, 0x31000000, 0x67617465, 0x32000000, 0x72325F6C, 0x69667400,
+    0x52657358, 0x5F506F72, 0x7443756C, 0x4C700000, 0x52657358, 0x5F506F72, 0x7443756C, 0x456E6400,
+    0x4570315F, 0x355F4F75, 0x74646F6F, 0x72506C61, 0x74666F72, 0x6D000000, 0x3F800000, 0x6C696674,
+    0x5F72325F, 0x6C696674, 0x31000000, 0x6C696674, 0x5F72325F, 0x6C696674, 0x32000000, 0x73687574,
+    0x74657200, 0x3F800000, 0x706C6174, 0x666F726D, 0x31000000, 0x706C6174, 0x666F726D, 0x32000000,
+    0x706C6174, 0x666F726D, 0x33000000, 0x72617932, 0x61000000, 0x72617933, 0x61000000, 0x72696768,
+    0x745F6472, 0x6F69645F, 0x7261636B, 0x5F620000, 0x6C656674, 0x5F64726F, 0x69645F72, 0x61636B5F,
+    0x62000000, 0x73746172, 0x66696768, 0x7465725F, 0x33620000, 0x73746172, 0x66696768, 0x7465725F,
+    0x33630000, 0x646F6F72, 0x5F6C6566, 0x74360000, 0x646F6F72, 0x5F726967, 0x68743600, 0x73746172,
+    0x66696768, 0x7465725F, 0x31000000, 0x4D61756C, 0x4F6E5468, 0x6552756E, 0, 0x48697473,
+    0, 0x656E6769, 0x6E655F31, 0x62000000, 0x656E6769, 0x6E655F32, 0x62000000, 0x4570315F,
+    0x375F4244, 0x726F6964, 0x506C6174, 0x66000000, 0x4570315F, 0x375F5346, 0x506F7765, 0x72557000,
+    0x4570315F, 0x375F5346, 0x486F7665, 0x724C7000, 0x4570315F, 0x375F4269, 0x67446F75, 0x626C6544,
+    0x6F6F7200, 0x4570315F, 0x375F4269, 0x446F7562, 0x6C65446F, 0x6F720000, 0x4570315F, 0x375F5346,
+    0x54616B65, 0x4F666600, 0, 0x40000000, 0x42A00000, 0x41C00000, 0x3F800000, 0x61320000,
+    0x61330000, 0x61340000, 0x61350000, 0x61380000, 0x61390000, 0x61313200, 0x61313300, 0x61313600,
+    0x61313700, 0, 0x53746167, 0x65000000, 0x53686F77, 0x48656172, 0x74730000, 0x7468726F,
+    0x775F6F62, 0x6A656374, 0x31000000, 0x7468726F, 0x775F6F62, 0x6A656374, 0x32000000, 0x7468726F,
+    0x775F6F62, 0x6A656374, 0x33000000, 0x666F726D, 0x5F706970, 0x655F315F, 0x635F3100, 0x666F726D,
+    0x5F706970, 0x655F325F, 0x635F3100, 0x666F726D, 0x5F706970, 0x655F335F, 0x635F3100, 0x666F726D,
+    0x5F706970, 0x655F315F, 0x625F3100, 0x666F726D, 0x5F706970, 0x655F325F, 0x625F3100, 0x666F726D,
+    0x5F706970, 0x655F335F, 0x625F3100, 0x4570315F, 0x375F5374, 0x65616D50, 0x69706542, 0x656E6400,
+    0x4C65676F, 0x466F726D, 0, 0x4C65676F, 0x436C6963, 0x6B730000, 0x40400000, 0x3F800000,
+    0x70617468, 0x5F316100, 0x70617468, 0x5F316200, 0x4570315F, 0x375F466C, 0x6F617450, 0x6C617452,
+    0x69736500, 0x706F745F, 0x73686F74, 0, 0x706F745F, 0x73686F74, 0x38000000, 0x706F745F,
+    0x73686F74, 0x31000000, 0x706F745F, 0x73686F74, 0x39000000, 0x706F745F, 0x73686F74, 0x32000000,
+    0x706F745F, 0x73686F74, 0x31300000, 0x706F745F, 0x73686F74, 0x33000000, 0x706F745F, 0x73686F74,
+    0x31310000, 0x4570315F, 0x375F5265, 0x644C6173, 0x65724761, 0x74654C70, 0, 0x62727573,
+    0x68340000,
+};
 
 void RetakeDAlwaysUpdate(void) {
     struct nuinstanim_s *ia;
@@ -6148,68 +6364,6 @@ void MaulEUpdate(void) {
     } while (p <= (s32)(lbl_803EAEC4 + 7));
 }
 
-/* Retail .rodata 0x801A1AF8..0x801A2250 (stripped/unmatched pool). */
-static const u32 unk_801A1AF8[460] = {
-    0x68616E64, 0x6C655F6C, 0x6F643239, 0, 0x68616E64, 0x6C655F6C, 0x6F643131, 0,
-    0x68616E64, 0x6C655F6C, 0x6F643331, 0, 0x68616E64, 0x6C655F6C, 0x6F643137, 0,
-    0x68616E64, 0x6C655F6C, 0x6F643333, 0, 0x68616E64, 0x6C655F6C, 0x6F643336, 0,
-    0x68616E64, 0x6C655F6C, 0x6F643335, 0, 0x68616E64, 0x6C655F6C, 0x6F643338, 0,
-    0x68616E64, 0x6C655F6C, 0x6F643337, 0, 0x68616E64, 0x6C655F6C, 0x6F643430, 0,
-    0x68616E64, 0x6C655F6C, 0x6F643339, 0, 0x636F696E, 0x5F646F6F, 0x72000000, 0x4E656741,
-    0x5F436F69, 0x6E4D446F, 0x6F725570, 0, 0, 0x3F800000, 0x666F7263, 0x655F6669,
-    0x656C645F, 0x6D6F7665, 0x5F610000, 0x46466965, 0x6C640000, 0x7061645F, 0x67617465, 0x31630000,
-    0x74617267, 0x65745F61, 0x31000000, 0x7472756E, 0x6B325F65, 0x78703200, 0x6F726967, 0x696E5F25,
-    0x64000000, 0x74617267, 0x65745F25, 0x64000000, 0x6272616E, 0x63683100, 0x74726565, 0x6269745F,
-    0x31610000, 0x57696C64, 0x6C696665, 0, 0x53544150, 0, 0x42617474, 0x6C656472,
-    0x6F696400, 0x47756E41, 0x5F547265, 0x6546616C, 0x6C000000, 0x47756E41, 0x5F547265, 0x654C6966,
-    0x74000000, 0, 0x43710000, 0x43A10000, 0x3E99999A, 0x3F4CCCCD, 0x636F6C75, 0x6D6E3100,
-    0x636F6C75, 0x6D6E3200, 0x636F6C75, 0x6D6E3300, 0x636F6C75, 0x6D6E3400, 0x4A61724A, 0x61724869,
-    0x6E740000, 0x73746174, 0x75655F61, 0, 0x73746174, 0x75655F62, 0, 0x73746174,
-    0x75655F63, 0, 0x72696E67, 0x5F706C61, 0x74336300, 0x67617465, 0x5F6C6966, 0x74316100,
-    0x67617465, 0x5F6C6966, 0x74326100, 0x52657358, 0x5F4D6172, 0x62436F6C, 0x4C700000, 0x52657358,
-    0x5F506F6C, 0x654C6966, 0x745F5269, 0x73650000, 0x52657358, 0x5F506F6C, 0x654C6966, 0x745F4C6F,
-    0x77657200, 0x40C00000, 0x41D80000, 0x42180000, 0x426C0000, 0x3F800000, 0x40A00000, 0x42700000,
-    0x42800000, 0x41E00000, 0x42140000, 0x6C656674, 0x5F6E6970, 0x706C6500, 0x6D696464, 0x6C655F6E,
-    0x6970706C, 0x65000000, 0x72696768, 0x745F6E69, 0x70706C65, 0, 0x73746174, 0x75650000,
-    0x73687574, 0x74657232, 0, 0x77696E64, 0x6F775F61, 0x31340000, 0x77696E64, 0x6F775F61,
-    0x31350000, 0x77696E64, 0x6F775F61, 0x31370000, 0x77696E64, 0x6F775F62, 0x31340000, 0x77696E64,
-    0x6F775F62, 0x31350000, 0x77696E64, 0x6F775F62, 0x31370000, 0x77696E64, 0x6F775F65, 0x31340000,
-    0x77696E64, 0x6F775F65, 0x31350000, 0x77696E64, 0x6F775F65, 0x31370000, 0x77696E64, 0x6F775F66,
-    0x31340000, 0x77696E64, 0x6F775F66, 0x31350000, 0x77696E64, 0x6F775F66, 0x31370000, 0x77696E64,
-    0x6F775F67, 0x31340000, 0x77696E64, 0x6F775F67, 0x31350000, 0x77696E64, 0x6F775F67, 0x31370000,
-    0, 0x546F7461, 0x6C477561, 0x72647300, 0x47756172, 0x6473546F, 0x52657363, 0x75650000,
-    0x72325F64, 0x6F6F725F, 0x30310000, 0, 0x40400000, 0x00120012, 0x00120012, 0x00120012,
-    0x01010101, 0x01010000, 0, 0x67617465, 0, 0x67617465, 0x31000000, 0x67617465,
-    0x32000000, 0x72325F6C, 0x69667400, 0x52657358, 0x5F506F72, 0x7443756C, 0x4C700000, 0x52657358,
-    0x5F506F72, 0x7443756C, 0x456E6400, 0x4570315F, 0x355F4F75, 0x74646F6F, 0x72506C61, 0x74666F72,
-    0x6D000000, 0x3F800000, 0x6C696674, 0x5F72325F, 0x6C696674, 0x31000000, 0x6C696674, 0x5F72325F,
-    0x6C696674, 0x32000000, 0x73687574, 0x74657200, 0x3F800000, 0x706C6174, 0x666F726D, 0x31000000,
-    0x706C6174, 0x666F726D, 0x32000000, 0x706C6174, 0x666F726D, 0x33000000, 0x72617932, 0x61000000,
-    0x72617933, 0x61000000, 0x72696768, 0x745F6472, 0x6F69645F, 0x7261636B, 0x5F620000, 0x6C656674,
-    0x5F64726F, 0x69645F72, 0x61636B5F, 0x62000000, 0x73746172, 0x66696768, 0x7465725F, 0x33620000,
-    0x73746172, 0x66696768, 0x7465725F, 0x33630000, 0x646F6F72, 0x5F6C6566, 0x74360000, 0x646F6F72,
-    0x5F726967, 0x68743600, 0x73746172, 0x66696768, 0x7465725F, 0x31000000, 0x4D61756C, 0x4F6E5468,
-    0x6552756E, 0, 0x48697473, 0, 0x656E6769, 0x6E655F31, 0x62000000, 0x656E6769,
-    0x6E655F32, 0x62000000, 0x4570315F, 0x375F4244, 0x726F6964, 0x506C6174, 0x66000000, 0x4570315F,
-    0x375F5346, 0x506F7765, 0x72557000, 0x4570315F, 0x375F5346, 0x486F7665, 0x724C7000, 0x4570315F,
-    0x375F4269, 0x67446F75, 0x626C6544, 0x6F6F7200, 0x4570315F, 0x375F4269, 0x446F7562, 0x6C65446F,
-    0x6F720000, 0x4570315F, 0x375F5346, 0x54616B65, 0x4F666600, 0, 0x40000000, 0x42A00000,
-    0x41C00000, 0x3F800000, 0x61320000, 0x61330000, 0x61340000, 0x61350000, 0x61380000, 0x61390000,
-    0x61313200, 0x61313300, 0x61313600, 0x61313700, 0, 0x53746167, 0x65000000, 0x53686F77,
-    0x48656172, 0x74730000, 0x7468726F, 0x775F6F62, 0x6A656374, 0x31000000, 0x7468726F, 0x775F6F62,
-    0x6A656374, 0x32000000, 0x7468726F, 0x775F6F62, 0x6A656374, 0x33000000, 0x666F726D, 0x5F706970,
-    0x655F315F, 0x635F3100, 0x666F726D, 0x5F706970, 0x655F325F, 0x635F3100, 0x666F726D, 0x5F706970,
-    0x655F335F, 0x635F3100, 0x666F726D, 0x5F706970, 0x655F315F, 0x625F3100, 0x666F726D, 0x5F706970,
-    0x655F325F, 0x625F3100, 0x666F726D, 0x5F706970, 0x655F335F, 0x625F3100, 0x4570315F, 0x375F5374,
-    0x65616D50, 0x69706542, 0x656E6400, 0x4C65676F, 0x466F726D, 0, 0x4C65676F, 0x436C6963,
-    0x6B730000, 0x40400000, 0x3F800000, 0x70617468, 0x5F316100, 0x70617468, 0x5F316200, 0x4570315F,
-    0x375F466C, 0x6F617450, 0x6C617452, 0x69736500, 0x706F745F, 0x73686F74, 0, 0x706F745F,
-    0x73686F74, 0x38000000, 0x706F745F, 0x73686F74, 0x31000000, 0x706F745F, 0x73686F74, 0x39000000,
-    0x706F745F, 0x73686F74, 0x32000000, 0x706F745F, 0x73686F74, 0x31300000, 0x706F745F, 0x73686F74,
-    0x33000000, 0x706F745F, 0x73686F74, 0x31310000, 0x4570315F, 0x375F5265, 0x644C6173, 0x65724761,
-    0x74654C70, 0, 0x62727573, 0x68340000,
-};
-
 extern f32 lbl_80409248;
 extern f32 lbl_8040924C;
 extern f32 lbl_80409250;
@@ -6306,6 +6460,68 @@ void KaminoAUpdate(void)
     }
 }
 
+static const u32 unk_801A2260[1] __attribute__((section(".rodata"))) = { 0x40400000 };
+
+/* Retail .rodata 0x801A2264..0x801A226C (stripped/unmatched pool). */
+static const u32 unk_801A2264[2] __attribute__((section(".rodata"))) = { 0x40A00000, 0x49F42400 };
+
+extern NUHSPECIAL jangofield asm("lbl_802DA6CC");
+extern NUVEC *last asm("lbl_8040A688");
+extern NUHSPECIAL LevFadeHSpecial[8] asm("lbl_802DA1F8");
+extern AIAREA_s *AISysFindArea_(aisys_s *system, char *name) asm("AISysFindArea");
+extern KAMINO_DISCO kaminodisco asm("lbl_802DA3A0");
+extern int NuSpecialExists_(NUHSPECIAL *handle) asm("NuSpecialExists");
+
+void KaminoCInit(void) {
+    char name[32];
+
+    memset(&kaminodisco, 0, sizeof(kaminodisco));
+    for (kaminodisco.count = 0; kaminodisco.count < 16; kaminodisco.count++) {
+        if (kaminodisco.count < 9) {
+            sprintf(name, "dot_off_0%d", kaminodisco.count + 1);
+        } else {
+            sprintf(name, "dot_off_%d", kaminodisco.count + 1);
+        }
+        NuSpecialFind_(WORLD->scene, &kaminodisco.dot_off[kaminodisco.count], name, 1);
+        if (kaminodisco.count < 9) {
+            sprintf(name, "dot_flash_0%d", kaminodisco.count + 1);
+        } else {
+            sprintf(name, "dot_flash_%d", kaminodisco.count + 1);
+        }
+        NuSpecialFind_(WORLD->scene, &kaminodisco.dot_flash[kaminodisco.count], name, 1);
+        if (kaminodisco.count < 9) {
+            sprintf(name, "dot_select_0%d", kaminodisco.count + 1);
+        } else {
+            sprintf(name, "dot_select_%d", kaminodisco.count + 1);
+        }
+        NuSpecialFind_(WORLD->scene, &kaminodisco.dot_select[kaminodisco.count], name, 1);
+        if (kaminodisco.count < 9) {
+            sprintf(name, "dot_on_0%d", kaminodisco.count + 1);
+        } else {
+            sprintf(name, "dot_on_%d", kaminodisco.count + 1);
+        }
+        NuSpecialFind_(WORLD->scene, &kaminodisco.dot_on[kaminodisco.count], name, 1);
+        if (!NuSpecialExists_(&kaminodisco.dot_off[kaminodisco.count])
+            || !NuSpecialExists_(&kaminodisco.dot_flash[kaminodisco.count])
+            || !NuSpecialExists_(&kaminodisco.dot_select[kaminodisco.count]) || !NuSpecialExists_(&kaminodisco.dot_on[kaminodisco.count])) {
+            break;
+        }
+    }
+    kaminodisco.area = AISysFindArea_(WORLD->aisys, "DISCO");
+    NuSpecialFind_(WORLD->scene, &LevFadeHSpecial[0], "fade_window", 1);
+    LevForce[0] = FindForceObject_(WORLD, "turret01", 0);
+    LevForce[1] = FindForceObject_(WORLD, "turret02", 0);
+    sfxlockbits = 0;
+    last = 0;
+    NuSpecialFind_(WORLD->scene, &jangofield, "jangofield02", 1);
+}
+
+/* Retail .rodata 0x801A2318..0x801A2354 (stripped/unmatched pool). */
+static const u32 unk_801A2318[15] = {
+    0x4E657874, 0x44697363, 0x6F54696C, 0x65000000, 0x44697363, 0x6F436F6D, 0x706C6574, 0x65000000,
+    0x64697363, 0x6F5F6F66, 0x66000000, 0x64697363, 0x6F5F6F6E, 0, 0,
+};
+
 void KaminoCReset(void) {
     s32 i;
     u8 *p;
@@ -6342,24 +6558,6 @@ void KaminoDInit(void) {
     (*(s32 *)((s8 *)(lbl_803EAEC4) + (0x18))) = FindForceObject(lbl_80409410, lbl_801A244C, 0);
     lbl_803EAE44[0] = FindObstacle(lbl_80409410, lbl_801A2460);
 }
-
-
-
-
-
-
-static const u32 unk_801A2260[1] __attribute__((section(".rodata"))) = { 0x40400000 };
-/* Retail .rodata 0x801A2264..0x801A2354 (pools of the functions above). */
-static const u32 unk_801A2264[60] = {
-    0x40A00000, 0x49F42400, 0x646F745F, 0x6F66665F, 0x30256400, 0x646F745F, 0x6F66665F, 0x25640000,
-    0x646F745F, 0x666C6173, 0x685F3025, 0x64000000, 0x646F745F, 0x666C6173, 0x685F2564, 0,
-    0x646F745F, 0x73656C65, 0x63745F30, 0x25640000, 0x646F745F, 0x73656C65, 0x63745F25, 0x64000000,
-    0x646F745F, 0x6F6E5F30, 0x25640000, 0x646F745F, 0x6F6E5F25, 0x64000000, 0x44495343, 0x4F000000,
-    0x66616465, 0x5F77696E, 0x646F7700, 0x74757272, 0x65743031, 0, 0x74757272, 0x65743032,
-    0, 0x6A616E67, 0x6F666965, 0x6C643032, 0, 0x4E657874, 0x44697363, 0x6F54696C,
-    0x65000000, 0x44697363, 0x6F436F6D, 0x706C6574, 0x65000000, 0x64697363, 0x6F5F6F66, 0x66000000,
-    0x64697363, 0x6F5F6F6E, 0, 0,
-};
 
 extern void *fn_80013350(void *);
 extern f32 lbl_80409254;
@@ -6573,18 +6771,59 @@ void KaminoCUpdate(void) {
     }
 }
 
-#undef KC
-#undef KAMINO_IN_AREA
-
-/* Retail .rodata 0x801A23CC..0x801A2480 (pools of KaminoDInit and following functions). */
-static const u32 unk_801A23CC[45] = {
+/* Retail .rodata 0x801A23CC..0x801A246C (stripped/unmatched pool). */
+static const u32 unk_801A23CC[40] = {
     0x6C696768, 0x746C6576, 0x65725F6F, 0x66665F30, 0x31000000, 0x6C696768, 0x746C6576, 0x65725F6F,
     0x66665F30, 0x32000000, 0x6C696768, 0x746C6576, 0x65725F6F, 0x66665F30, 0x33000000, 0x6C696768,
     0x746C6576, 0x65725F6F, 0x66665F30, 0x34000000, 0x6C696768, 0x746C6576, 0x65725F6F, 0x66665F30,
     0x35000000, 0x6C696768, 0x746C6576, 0x65725F6F, 0x66665F30, 0x36000000, 0x496E506F, 0x64730000,
     0x73776974, 0x63685F6C, 0x65766572, 0x5F303162, 0, 0x636C6F73, 0x655F7665, 0x6E747300,
-    0, 0x656E6462, 0x6C6F636B, 0x5F623038, 0,
 };
+
+#undef KC
+#undef KAMINO_IN_AREA
+
+extern unsigned char object_switches[] asm("lbl_8038E7A0");
+extern OBSTACLE_s *LevObst[32] asm("lbl_803EAE44");
+extern void LockDoor(char *name, OBSTACLE_s *obstacle);
+extern void CloseDoorObstacle_(char *name, OBSTACLE_s *obstacle) asm("CloseDoorObstacle");
+extern void OpenDoorObstacle_(char *name, OBSTACLE_s *obstacle, float time, int show, int stay) asm("OpenDoorObstacle");
+extern void UnLockDoor(char *name, OBSTACLE_s *obstacle);
+extern int kamino_d_block_teleports asm("lbl_8040B15C");
+extern GameObject_s *Player[MAX_PLAYERS] asm("gPlayer1Pointer");
+extern AIAREA_s *kamino_d_in_pods_area asm("lbl_8040B160");
+
+void KaminoDUpdate(void) {
+    if (!LevPickupFlag[15] && FinishForce(0, 0, 6, 0.0f)) {
+        LevPickupFlag[15] = 1;
+        NewPickupDebris_(15);
+    }
+    if (kamino_d_in_pods_area) {
+        if (kamino_d_in_pods_area->inside || Player[0] && Player[0]->packet->context == CONTEXT_TELEPORT
+            || Player[1] && Player[1]->packet->context == CONTEXT_TELEPORT) {
+            kamino_d_block_teleports = 1;
+        } else {
+            kamino_d_block_teleports = 0;
+        }
+    } else {
+        kamino_d_block_teleports = 0;
+    }
+    if (LevObst[0]) {
+        if (kamino_d_block_teleports) {
+            if (LevObst[0]->flags & (OBST_LOCKED | OBST_CLOSED)) {
+                UnLockDoor(0, LevObst[0]);
+                OpenDoorObstacle_(0, LevObst[0], 0.0f, 1, 1);
+            }
+        } else if (LevObst[0]->flags & OBST_OPEN) {
+            CloseDoorObstacle_(0, LevObst[0]);
+            LockDoor(0, LevObst[0]);
+        }
+    }
+    object_switches[10] = LevForce[6] && LevForce[6]->flags & (FORCEOBJ_DONE | FORCEOBJ_FINISHED);
+}
+
+/* Retail .rodata 0x801A2470..0x801A2480 (stripped/unmatched pool). */
+static const u32 unk_801A2470[4] = { 0x656E6462, 0x6C6F636B, 0x5F623038, 0 };
 
 void KaminoEReset(void)
 {
@@ -6624,6 +6863,12 @@ void KaminoEReset(void)
         }
     }
 }
+
+/* Retail .rodata 0x801A2548..0x801A2580 (stripped/unmatched pool). */
+static const u32 unk_801A2548[14] = {
+    0x4B616D5F, 0x536C6176, 0x6531456E, 0x674C7000, 0x736C6176, 0x65315F64, 0x65627269, 0x73000000,
+    0x4B616D5F, 0x536C6176, 0x6531426C, 0x61737465, 0x72466972, 0x65000000,
+};
 
 s32 KaminoE_CheckPlatHit(void *arg0) {
 #define t ((C03BCTbl *)lbl_802DA6D8)
@@ -6830,12 +7075,6 @@ void FactoryFAlwaysUpdate(void) {
         fn_8006DCD4(lbl_801A2614, (s32) lbl_801D6530);
     }
 }
-
-/* Retail .rodata 0x801A2548..0x801A2580 (stripped/unmatched pool). */
-static const u32 unk_801A2548[14] = {
-    0x4B616D5F, 0x536C6176, 0x6531456E, 0x674C7000, 0x736C6176, 0x65315F64, 0x65627269, 0x73000000,
-    0x4B616D5F, 0x536C6176, 0x6531426C, 0x61737465, 0x72466972, 0x65000000,
-};
 
 s32 AddBolt(void *, struct nuvec_s *, struct numtx_s *, f32, f32, s32, f32, f32, s32);
 void fn_8000E318(struct numtx_s *, s32);
@@ -7332,6 +7571,12 @@ void FactoryDUpdate(void)
         }
     }
 }
+
+/* Retail .rodata 0x801A2734..0x801A2754 (stripped/unmatched pool). */
+static const u32 unk_801A2734[8] = {
+    0, 0x3F800000, 0x40A00000, 0x49F42400, 0x70686173, 0x655F6472, 0x6F696473, 0,
+};
+
 #undef NuSpecialGetName
 #undef SPECIAL
 
@@ -7384,12 +7629,6 @@ s32 JediBInitLocator(struct nuvec_s *pos, s32 id, struct jedib_locator_s *loc, f
     return 0;
 }
 
-static const u32 unk_801A2734[23] = {
-    0, 0x3F800000, 0x40A00000, 0x49F42400, 0x70686173, 0x655F6472, 0x6F696473, 0,
-    0x636F6C75, 0x6D6E5F30, 0x31000000, 0x636F6C75, 0x6D6E5F30, 0x32000000, 0x636F6C75, 0x6D6E5F30,
-    0x33000000, 0x636F6C75, 0x6D6E5F30, 0x34000000, 0, 0x40A00000, 0x49F42400,
-};
-
 struct JediBEnt {
     u8 pad0[0x10];
     s32 unk10;
@@ -7440,6 +7679,94 @@ static inline void JediBFindChar(s32 idx, u8 **players)
             break;
         }
     }
+}
+
+extern JEDI_B jedi_b asm("lbl_802DA798");
+extern float jedib_outer_r asm("lbl_80409300");
+extern int JediBInitLocator_(NUVEC *position, int angle, AILOCATOR_s *to, float radius) asm("JediBInitLocator");
+extern void NuVecAdd_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecAdd");
+extern void NuVecRotateY_(NUVEC *out, NUVEC *v, NUANG angle) asm("NuVecRotateY");
+extern NUANG NuAngAdd(NUANG a, NUANG b);
+extern int jedib_min_baddies_per_goody asm("lbl_804092F8");
+extern int jedib_max_baddies_per_goody asm("lbl_804092FC");
+extern unsigned int NuRandIntSeeded(unsigned long *seed) asm("NuRandIntPtr");
+extern float jedib_proximity asm("lbl_80409318");
+extern float NewShadow(NUVEC *pos, float unused, float max_height, int mask) asm("fn_8005A470");
+extern float jedib_inner asm("lbl_80409308");
+extern float NuRandFloatSeeded(unsigned long *seed) asm("NuRandIntSeeded");
+extern float jedib_offset asm("lbl_80409314");
+extern float jedib_create_step asm("lbl_8040931C");
+extern int jedib_seed asm("lbl_804092F0");
+
+void JediBInit(void) {
+    NUVEC offset;
+    NUVEC at;
+    AILOCATOR_s ground;
+    JEDI_B_OBJ_s *object;
+    JEDI_B_OBJ_s *other;
+    float x;
+    float z;
+    float distance;
+    float height;
+    int angle;
+    int count;
+    int i;
+
+    memset(&jedi_b, 0, sizeof(jedi_b));
+    jedi_b.seed = jedib_seed;
+
+    for (x = -jedib_outer_r; x <= jedib_outer_r; x += jedib_create_step) {
+        for (z = -jedib_outer_r; z <= jedib_outer_r; z += jedib_create_step) {
+            at.x = x + (jedib_offset - jedib_offset * 2.0f * NuRandFloatSeeded(&jedi_b.seed));
+            at.y = 0.0f;
+            at.z = z + (jedib_offset - jedib_offset * 2.0f * NuRandFloatSeeded(&jedi_b.seed));
+
+            distance = at.x * at.x + at.z * at.z;
+            if (distance < jedib_outer_r * jedib_outer_r && distance > jedib_inner * jedib_inner) {
+                height = NewShadow(&at, 0.0f, 5.0f, 0);
+                if (height != NO_GROUND) {
+                    at.y = height;
+                }
+                angle = NuRandIntSeeded(&jedi_b.seed);
+                if (JediBInitLocator_(&at, angle, &ground, jedib_outer_r) && jedi_b.object_count < 256) {
+                    object = &jedi_b.objects[jedi_b.object_count++];
+                    object->pos = at;
+                    object->locator = ground;
+                    object->follower = 0;
+                    offset.x = 0.0f;
+                    offset.y = 0.0f;
+                    offset.z = jedib_proximity;
+                    angle = NuRandIntSeeded(&jedi_b.seed);
+                    NuVecRotateY_(&offset, &offset, NuRandIntSeeded(&jedi_b.seed));
+                    count = jedib_min_baddies_per_goody + NuRandIntSeeded(&jedi_b.seed) % (unsigned
+                    int)(jedib_max_baddies_per_goody
+                        - jedib_min_baddies_per_goody);
+
+                    for (i = 0; i < count && jedi_b.object_count < 256; i++) {
+                        if (i) {
+                            angle = NuAngAdd(angle, NU_TURN / count);
+                        }
+                        NuVecRotateY_(&at, &offset, angle);
+                        NuVecAdd_(&at, &at, &object->pos);
+                        if (JediBInitLocator_(&at, angle, &ground, jedib_outer_r)) {
+                            other = &jedi_b.objects[jedi_b.object_count++];
+                            other->follower = 1;
+                            other->pos = at;
+                            other->locator = ground;
+                            other->yaw = angle;
+                            other->partner = object;
+                            object->partner = other;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    LevForce[0] = FindForceObject_(WORLD, "column_01", 0);
+    LevForce[1] = FindForceObject_(WORLD, "column_02", 0);
+    LevForce[2] = FindForceObject_(WORLD, "column_03", 0);
+    LevForce[3] = FindForceObject_(WORLD, "column_04", 0);
 }
 
 void JediBReset(void)
@@ -7570,6 +7897,7 @@ done:
 extern u8 lbl_801D6544[];
 extern u8 lbl_801D6584[];
 extern u8 lbl_801D65C4[];
+
 static const struct {
     u32 head[2];
     const void *ptrs[3];
@@ -7577,6 +7905,7 @@ static const struct {
     { 0, 0x3F000000 },
     { lbl_801D6544, lbl_801D6584, lbl_801D65C4 },
 };
+
 u8 *AddDynamicCreature(s32, void *, u32, char *, s32, s32, s32);
 
 struct JediBPhaseEnt {
@@ -7820,6 +8149,9 @@ void JediB_UpdatePhase(void) {
 #undef p
 }
 
+/* Retail .rodata 0x801A2868..0x801A287C (stripped/unmatched pool). */
+static const u32 unk_801A2868[5] = { 0x3F800000, 0x40A00000, 0, 0x3DCCCCCD, 0 };
+
 void fn_800C2F20(void) {
 #define t ((C2F20Tbl *)lbl_802DA798)
     struct episode_s *area;
@@ -7867,6 +8199,232 @@ void fn_800C2F20(void) {
     t->b = 0;
 #undef t
 }
+
+extern void CheckStackOrder_(char flag) asm("CheckStackOrder");
+extern int jedib_n_active asm("lbl_80409310");
+extern void JediBKilledCallback_(GameObject_s *character) asm("JediBKilledCallback");
+extern GameObject_s *AddDynamicCreature_(int id, NUVEC *pos, int yaw, char *script, AIPATHINFO_s *place,
+    AIGROUP_s *formation, int in_air) asm("AddDynamicCreature");
+extern PLAYPLANE PlayPlane[6] asm("lbl_803E82F8");
+extern int OnOrInsidePlane_(NUVEC *position, NUVEC *point, NUVEC *normal, NUVEC *to, float radius,
+    float *to_distance) asm("OnOrInsidePlane");
+extern void RemoveGameObject_(GameObject_s *obj) asm("RemoveGameObject");
+extern GameObject_s *player asm("lbl_80409004");
+extern GameObject_s *player2 asm("lbl_80409008");
+extern void JediB_EndPhase(void) asm("fn_800C2F20");
+extern void JediB_UpdatePhase_(void) asm("JediB_UpdatePhase");
+extern void JediB_StartPhase_(void) asm("JediB_StartPhase");
+extern float jedib_safe_r asm("lbl_80409304");
+extern int jedib_yrot[3] asm("lbl_801D6628");
+extern NUVEC jedib_offsets[3] asm("lbl_801D6604");
+extern NUVEC *NuSpecialGetDrawPos_(NUHSPECIAL *handle) asm("NuSpecialGetDrawPos");
+extern int NuSpecialGetVisibility_(NUHSPECIAL *handle) asm("NuSpecialGetVisibility");
+extern int JediB_playerids[3] asm("lbl_801D6634");
+extern int FreePlay asm("lbl_804091F8");
+extern float NuRandFloat(void) asm("fn_8000C038");
+
+static inline void JediBSetCreatureType(JEDI_B_OBJ_s *object) {
+    if (object) {
+        if (object->follower) {
+            if (!FreePlay && !jedi_b.luminara_came) {
+                object->type = CHAR_LUMINARA;
+                jedi_b.luminara_came = 1;
+            } else if (!FreePlay && !jedi_b.shaakti_came) {
+                object->type = CHAR_SHAAKTI;
+                jedi_b.shaakti_came = 1;
+            } else {
+                if (NuRandFloat() < 0.5f) {
+                    object->type = CHAR_BATTLE_DROID_GEONOSIAN;
+                } else {
+                    object->type = CHAR_GEONOSIAN;
+                }
+            }
+        } else {
+            object->type = CHAR_BOB;
+        }
+        object->layers = 0;
+        object->variant = 0;
+        object->wanted = 0;
+        object->called = 0;
+    }
+}
+
+void JediBUpdate(void) {
+    NUVEC position;
+    NUVEC *place;
+    JEDI_B_OBJ_s *object;
+    GameObject_s *other;
+    int i;
+    int j;
+
+    for (i = 0; i < 3; i++) {
+        if (FreePlay && !jedi_b.jedi[i]) {
+            for (j = 0; j < 4; j++) {
+                if (NuSpecialGetVisibility_(&jedi_b.pillars[i][j])) {
+                    place = NuSpecialGetDrawPos_(&jedi_b.pillars[i][j]);
+                    jedi_b.jedi[i] = AddDynamicCreature_(JediB_playerids[i], place, 0, "FreePlay_Rescuee", 0, 0, 1);
+                }
+            }
+        }
+        if (jedi_b.jedi[i] && jedi_b.restrain_message[i]->value == 1.0f) {
+            for (j = 0; j < 4; j++) {
+                if (NuSpecialGetVisibility_(&jedi_b.pillars[i][j])) {
+                    jedi_b.jedi[i]->api.position = *(NUVEC *)NuSpecialGetDrawPos_(&jedi_b.pillars[i][j]);
+                    NuVecAdd_(&jedi_b.jedi[i]->api.position, &jedi_b.jedi[i]->api.position, &jedib_offsets[i]);
+                    jedi_b.jedi[i]->api.yaw = jedib_yrot[i];
+                }
+            }
+        }
+    }
+
+    jedi_b.player_mask = 0;
+    if (jedi_b.phase_time < 4.0f) {
+        if (player) {
+            jedi_b.player_mask |= (uint64)1 << player->api.index;
+        }
+        if (player2) {
+            jedi_b.player_mask |= (uint64)1 << player2->api.index;
+        }
+    } else if (jedi_b.phase == JEDIB_JANGO) {
+        if (jedi_b.boss) {
+            if (player2 && jedi_b.boss->ai.opponent == player2) {
+                jedi_b.player_mask |= (uint64)1 << player2->api.index;
+            } else {
+                jedi_b.player_mask |= (uint64)1 << player->api.index;
+            }
+        }
+    } else {
+        if (player->api.middle.x * player->api.middle.x + player->api.middle.z * player->api.middle.z > jedib_safe_r * jedib_safe_r) {
+            jedi_b.player_mask |= (uint64)1 << player->api.index;
+        }
+        if (player2) {
+            float x = player2->api.middle.x;
+            float z = player2->api.middle.z;
+
+            if (x * x + z * z > jedib_safe_r * jedib_safe_r) {
+                jedi_b.player_mask |= (uint64)1 << player2->api.index;
+            }
+        }
+    }
+    switch (jedi_b.phase_state) {
+    case JEDIBPHASE_STARTS:
+        JediB_StartPhase_();
+        break;
+    case JEDIBPHASE_RUNS:
+        JediB_UpdatePhase_();
+        break;
+    case JEDIBPHASE_OVER:
+        JediB_EndPhase();
+        break;
+    }
+
+    jedib_n_active = 0;
+    for (i = 0; i < jedi_b.object_count; i++) {
+        object = &jedi_b.objects[i];
+        if (object->creature) {
+            if (object->called) {
+
+                object->creature->ai.locator = 0;
+                other = 0;
+
+                if (player->api.character->flags & CDATA_UNTARGETABLE
+                    || player->api.object->character_id == CHAR_JARJARBINKS && !player->api.is_player
+                    || player->api.character->game->variant == VARIANT_BATTLE && object->creature->api.character->game->variant == VARIANT_BATTLE) {
+                    if (object->creature->ai.opponent == player) {
+                        object->creature->ai.opponent = 0;
+                    }
+                    if (player2) {
+
+                        if (player2->api.character->flags & CDATA_UNTARGETABLE
+                            || player->api.object->character_id == CHAR_JARJARBINKS && !player->api.is_player
+                            || player->api.character->game->variant == VARIANT_BATTLE && object->creature->api.character->game->variant == VARIANT_BATTLE) {
+                            if (object->creature->ai.opponent == player2) {
+                                object->creature->ai.opponent = 0;
+                            }
+                        } else {
+                            other = player2;
+                        }
+                    }
+                } else {
+                    other = player;
+                }
+                if (other) {
+                    object->creature->ai.opponent = other;
+                }
+            } else {
+
+                if ((OnOrInsidePlane_(&object->creature->api.position, &PlayPlane[1].point, &PlayPlane[1].normal, 0,
+                    2.0f, 0)
+                    || OnOrInsidePlane_(&object->creature->api.position, &PlayPlane[2].point, &PlayPlane[2].normal, 0,
+                        2.0f, 0))
+                    && (OnOrInsidePlane_(&object->locator.position, &PlayPlane[1].point, &PlayPlane[1].normal, 0, 2.0f,
+                        0)
+                            || OnOrInsidePlane_(&object->locator.position, &PlayPlane[2].point, &PlayPlane[2].normal, 0,
+                                2.0f, 0))) {
+                    object->pos = object->creature->api.position;
+                    object->yaw = object->creature->api.yaw;
+                    RemoveGameObject_(object->creature);
+                    object->creature = 0;
+                }
+                if (object->creature && !object->creature->api.packet->opponent && object->partner
+                    && object->partner->creature) {
+                    object->creature->api.packet->opponent = &object->partner->creature->api;
+                }
+            }
+        } else if (object->called || !OnOrInsidePlane_(&object->pos, &PlayPlane[1].point, &PlayPlane[1].normal, 0, 1.5f,
+            0)
+            && !OnOrInsidePlane_(&object->pos, &PlayPlane[2].point, &PlayPlane[2].normal, 0, 1.5f, 0)) {
+
+            if (object->killed && !OnOrInsidePlane_(&object->pos, &PlayPlane[1].point, &PlayPlane[1].normal, 0, 0.5f, 0)
+                && !OnOrInsidePlane_(&object->pos, &PlayPlane[2].point, &PlayPlane[2].normal, 0, 0.5f, 0)) {
+                position = object->pos;
+                NuVecRotateY_(&position, &position, NU_HALF_TURN);
+            } else {
+                position = object->pos;
+            }
+            if (object->type == -1) {
+                JediBSetCreatureType(object);
+            }
+            object->creature = AddDynamicCreature_(object->type, &position, object->yaw, "gen_bdroids",
+                &object->locator.place, 0, 1);
+            if (object->creature) {
+                object->creature->ai.locator = (char *)&object->locator;
+                object->creature->killed_callback = JediBKilledCallback_;
+                if (object->type == CHAR_BOB) {
+                    if (!object->layers) {
+                        object->layers = object->creature->layers;
+                        if (object->creature->variant) {
+                            object->variant = 1;
+                        }
+                    } else {
+                        object->creature->layers = object->layers;
+                        if (object->variant) {
+                            object->creature->variant = 1;
+                        }
+                    }
+                }
+            }
+        }
+        if (object->creature) {
+            jedib_n_active++;
+            if (!object->called) {
+                object->creature->spared |= jedi_b.player_mask;
+            }
+        }
+    }
+    CheckStackOrder_(9);
+}
+
+/* Retail .rodata 0x801A28B0..0x801A2980 (stripped/unmatched pool). */
+static const u32 unk_801A28B0[52] = {
+    0x6C617365, 0x72313500, 0x6C617365, 0x72313400, 0x6C617365, 0x72313300, 0x6C617365, 0x72313200,
+    0x6C617365, 0x72313100, 0x6C617365, 0x72313000, 0x6C617365, 0x72390000, 0x6C617365, 0x72380000,
+    0x6C617365, 0x72370000, 0x6C617365, 0x72350000, 0x6C617365, 0x72340000, 0x6C617365, 0x72330000,
+    0x6C617365, 0x72320000, 0x6C617365, 0x72310000, 0x6C617365, 0x725F6432, 0, 0x6C617365,
+    0x725F6431, 0, 0x6C617365, 0x725F6332, 0, 0x6C617365, 0x725F6331, 0,
+    0x6C617365, 0x725F6232, 0, 0x6C617365, 0x725F6231, 0, 0x6C617365, 0x725F6132,
+    0, 0x6C617365, 0x725F6131, 0,
+};
 
 void JediBPanel(void)
 {
@@ -7919,20 +8477,6 @@ void JediBPanel(void)
 #undef p
 }
 
-
-/* Retail .rodata 0x801A2868..0x801A2980 (pools of the functions above). */
-static const u32 unk_801A2868[70] = {
-    0x3F800000, 0x40A00000, 0, 0x3DCCCCCD, 0, 0x46726565, 0x506C6179, 0x5F526573,
-    0x63756565, 0, 0x67656E5F, 0x6264726F, 0x69647300, 0x3F800000, 0x40800000, 0x40000000,
-    0x3FC00000, 0x3F000000, 0x6C617365, 0x72313500, 0x6C617365, 0x72313400, 0x6C617365, 0x72313300,
-    0x6C617365, 0x72313200, 0x6C617365, 0x72313100, 0x6C617365, 0x72313000, 0x6C617365, 0x72390000,
-    0x6C617365, 0x72380000, 0x6C617365, 0x72370000, 0x6C617365, 0x72350000, 0x6C617365, 0x72340000,
-    0x6C617365, 0x72330000, 0x6C617365, 0x72320000, 0x6C617365, 0x72310000, 0x6C617365, 0x725F6432,
-    0, 0x6C617365, 0x725F6431, 0, 0x6C617365, 0x725F6332, 0, 0x6C617365,
-    0x725F6331, 0, 0x6C617365, 0x725F6232, 0, 0x6C617365, 0x725F6231, 0,
-    0x6C617365, 0x725F6132, 0, 0x6C617365, 0x725F6131, 0,
-};
-
 void fn_800C3A24(s32 *table)
 {
     s32 i = 0;
@@ -7958,6 +8502,113 @@ void fn_800C3A24(s32 *table)
         } while (entry->name != NULL);
     }
 }
+
+extern int AddGameDebris_(APIDEBRISSYS *all, int index, NUVEC *position) asm("AddGameDebris");
+extern void NewRumble_(NUPAD *pad, float amount) asm("NewRumble");
+extern void NewBuzz_(NUPAD *pad, float time) asm("NewBuzz");
+extern void KillRumble_(GameObject_s *obj) asm("KillRumble");
+extern int ObjHitObj(GameObject_s *by, GameObject_s *obj, int hurt);
+extern float NuFabs(float x) asm("fn_8000ED40");
+extern void NuVecSub_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecSub");
+extern float NuVecNorm_(NUVEC *out, NUVEC *v) asm("NuVecNorm");
+extern int Level asm("lbl_804093AC");
+extern CHARACTERDATA GameCData[] asm("lbl_801D2DD0");
+extern NUHSPECIAL LevHSpecial[24] asm("lbl_803EAD24");
+extern void NuSpecialSetVisibility_(NUHSPECIAL *handle, int visible) asm("NuSpecialSetVisibility");
+
+void UpdatePulses(PULSE_s *list) {
+    NUVEC difference;
+    NUVEC direction;
+    NUVEC *position;
+    GameObject_s *character;
+    float reach;
+    float distance;
+    int i;
+    int j;
+
+    for (i = 0; list[i].name; i++) {
+        if (NuSpecialExists_(&LevHSpecial[i])) {
+
+            if (WORLD->level == LEVEL_GUNSHIP_B) {
+                j = i + 20;
+                if (LevForce[j] && LevForce[j]->flags & (FORCEOBJ_DONE | FORCEOBJ_FINISHED)) {
+                    list[i].disabled = 1;
+                    NuSpecialSetVisibility_(&LevHSpecial[i], 0);
+                }
+            }
+
+            if (!list[i].disabled) {
+                list[i].timer -= FRAMETIME;
+                if (list[i].timer <= 0.0f) {
+                    list[i].on = !list[i].on;
+                    list[i].timer = list[i].on ? list[i].on_time : list[i].off_time;
+                    NuSpecialSetVisibility_(&LevHSpecial[i], list[i].on);
+                    if (list[i].on) {
+                        PlaySfx("GC_LaserBeam", NuSpecialGetDrawPos_(&LevHSpecial[i]));
+                    }
+                }
+                if (list[i].on) {
+                    position = NuSpecialGetDrawPos_(&LevHSpecial[i]);
+                    reach = GameCData[CHAR_REPUBLIC_GUNSHIP].radius;
+
+                    if (Level == LEVEL_GUNSHIP_A) {
+                        reach *= 0.75f;
+                        direction.x = direction.y = 0.0f;
+                        direction.z = -1.0f;
+                    } else {
+                        reach *= 1.25f;
+                        direction.x = position->x;
+                        direction.y = 0.0f;
+                        direction.z = position->z;
+                        NuVecNorm_(&direction, &direction);
+                    }
+
+                    for (j = 0; j < 2; j++) {
+                        character = Player[j];
+                        if (character && character->api.is_player && !character->api.dead
+                            && !character->packet->kill_state && character->hit_time <= 0.0f &&
+                            !(character->invulnerable_time > 0.0f)
+                            && !character->invulnerable) {
+                            NuVecSub_(&difference, &character->api.middle, position);
+                            distance = difference.x * direction.x + difference.z * direction.z;
+                            if (WORLD->level == LEVEL_GUNSHIP_B) {
+                                if (distance < 0.0f) {
+                                    continue;
+                                }
+                                NuVecRotateY_(&difference, &difference, NU_QUARTER_TURN);
+                                distance = difference.x * direction.x + difference.z * direction.z;
+                            }
+                            if (NuFabs(distance) < reach) {
+                                if (ObjHitObj(0, character, 1) == OBJHIT_KILLED) {
+                                    KillRumble_(character);
+                                } else {
+                                    NewBuzz_(character->packet->controller->pad, 0.2f);
+                                    NewRumble_(character->packet->controller->pad, 0.8f);
+                                    character->packet->hit_side = distance < 0.0f ? HITSIDE_BEHIND : HITSIDE_BEFORE;
+                                    character->api.velocity.x = 0.0f;
+                                    character->api.velocity.z = 0.0f;
+                                    AddGameDebris_(WORLD->debris, GAMEDEB_BEAMHIT, &character->api.middle);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* Retail .rodata 0x801A29B8..0x801A2AB8 (stripped/unmatched pool). */
+static const u32 unk_801A29B8[64] = {
+    0x67756E73, 0x68697061, 0x5F6D6964, 0, 0x4141999A, 0, 0x3DCCCCCD, 0x706F6F70,
+    0, 0x676C6F62, 0x65320000, 0x676C6F62, 0x65330000, 0x63756265, 0x5F613162, 0x6C6F7700,
+    0x63756265, 0x5F613262, 0x6C6F7700, 0x63756265, 0x5F623362, 0x6C6F7700, 0x63756265, 0x5F623162,
+    0x6C6F7700, 0x63756265, 0x5F623262, 0x6C6F7700, 0x63756265, 0x5F633162, 0x6C6F7700, 0x63756265,
+    0x5F633262, 0x6C6F7700, 0x63756265, 0x5F633362, 0x6C6F7700, 0x63756265, 0x5F643162, 0x6C6F7700,
+    0x63756265, 0x5F643262, 0x6C6F7700, 0x63756265, 0x5F643362, 0x6C6F7700, 0x67756E5F, 0x61310000,
+    0x67756E5F, 0x61320000, 0x67756E5F, 0x62310000, 0x67756E5F, 0x62320000, 0x67756E5F, 0x63310000,
+    0x67756E5F, 0x63320000, 0x67756E5F, 0x64310000, 0x67756E5F, 0x64320000, 0x41700000, 0,
+};
 
 void GunshipAUpdate(void) {
     UpdatePulses(lbl_801D6648);
@@ -8134,20 +8785,6 @@ void CruiserDReset(void) {
     lbl_80409330 = 0;
 }
 
-/* Retail .rodata 0x801A2990..0x801A2AB8 (stripped/unmatched pool). */
-static const u32 unk_801A2990[74] = {
-    0x47435F4C, 0x61736572, 0x4265616D, 0, 0, 0x3F400000, 0xBF800000, 0x3FA00000,
-    0x3E4CCCCD, 0x3F4CCCCD, 0x67756E73, 0x68697061, 0x5F6D6964, 0, 0x4141999A, 0,
-    0x3DCCCCCD, 0x706F6F70, 0, 0x676C6F62, 0x65320000, 0x676C6F62, 0x65330000, 0x63756265,
-    0x5F613162, 0x6C6F7700, 0x63756265, 0x5F613262, 0x6C6F7700, 0x63756265, 0x5F623362, 0x6C6F7700,
-    0x63756265, 0x5F623162, 0x6C6F7700, 0x63756265, 0x5F623262, 0x6C6F7700, 0x63756265, 0x5F633162,
-    0x6C6F7700, 0x63756265, 0x5F633262, 0x6C6F7700, 0x63756265, 0x5F633362, 0x6C6F7700, 0x63756265,
-    0x5F643162, 0x6C6F7700, 0x63756265, 0x5F643262, 0x6C6F7700, 0x63756265, 0x5F643362, 0x6C6F7700,
-    0x67756E5F, 0x61310000, 0x67756E5F, 0x61320000, 0x67756E5F, 0x62310000, 0x67756E5F, 0x62320000,
-    0x67756E5F, 0x63310000, 0x67756E5F, 0x63320000, 0x67756E5F, 0x64310000, 0x67756E5F, 0x64320000,
-    0x41700000, 0,
-};
-
 extern f32 lbl_801A2AB0[];
 extern f32 lbl_801A2ACC[];
 extern f32 lbl_801A2AD0[];
@@ -8314,6 +8951,14 @@ void CruiserDUpdate(void) {
     }
 }
 
+/* Retail .rodata 0x801A2B78..0x801A2BDC (stripped/unmatched pool). */
+static const u32 unk_801A2B78[25] = {
+    0x3F800000, 0x68616E64, 0x6C653100, 0x68616E64, 0x6C653200, 0x40000000, 0, 0x3F800000,
+    0x726F636B, 0x735F3032, 0, 0, 0x6D616368, 0x5F666F72, 0x6D5F6131, 0,
+    0x546F7461, 0x6C576F6F, 0x6B696573, 0, 0x576F6F6B, 0x69657354, 0x6F526573, 0x63756500,
+    0,
+};
+
 DEFINE_INTRO_UPDATE(IntroUpdate_800C4C4C, lbl_801A2B90)
 
 void CruiserFUpdate(void)
@@ -8437,14 +9082,6 @@ void KashyyykAUpdate(void)
     }
 }
 
-/* Retail .rodata 0x801A2B78..0x801A2BDC (stripped/unmatched pool). */
-static const u32 unk_801A2B78[25] = {
-    0x3F800000, 0x68616E64, 0x6C653100, 0x68616E64, 0x6C653200, 0x40000000, 0, 0x3F800000,
-    0x726F636B, 0x735F3032, 0, 0, 0x6D616368, 0x5F666F72, 0x6D5F6131, 0,
-    0x546F7461, 0x6C576F6F, 0x6B696573, 0, 0x576F6F6B, 0x69657354, 0x6F526573, 0x63756500,
-    0,
-};
-
 void KashyyykAPanel(void) {
     s16 ids[3] = {0x63, 0x63, 0x63};
     u8 flags[3] = {1, 1, 1};
@@ -8469,6 +9106,17 @@ void KashyyykAPanel(void) {
         }
     }
 }
+
+/* Retail .rodata 0x801A2BE8..0x801A2CB4 (stripped/unmatched pool). */
+static const u32 unk_801A2BE8[51] = {
+    0, 0x6D696E65, 0x5F302564, 0, 0x63617272, 0x6F745F70, 0x6F6F7000, 0x3F800000,
+    0x72616674, 0x31000000, 0, 0x706F645F, 0x61310000, 0x62697431, 0, 0x62616C6C,
+    0x25690000, 0x62616C6C, 0x5F73746F, 0x70000000, 0x706F645F, 0x63757431, 0, 0x706F645F,
+    0x63757432, 0, 0x706F645F, 0x63757433, 0, 0x706F645F, 0x63757434, 0,
+    0, 0x4B61735F, 0x426F756C, 0x6465724C, 0x6F6F7000, 0x3F800000, 0x4B61735F, 0x426F756C,
+    0x64657245, 0x78706C6F, 0, 0x40000000, 0, 0xC0A00000, 0x3F333333, 0,
+    0x40000000, 0, 0x41000000,
+};
 
 void KashyyykBUpdate(void)
 {
@@ -8914,17 +9562,6 @@ void BonusBInit(void)
   NuSpecialFind(*((s32 *) (((s8 *) lbl_80409410) + 0x1C0)), lbl_803ED350, lbl_801A2EF4, 1);
 }
 
-/* Retail .rodata 0x801A2BE8..0x801A2CB4 (stripped/unmatched pool). */
-static const u32 unk_801A2BE8[51] = {
-    0, 0x6D696E65, 0x5F302564, 0, 0x63617272, 0x6F745F70, 0x6F6F7000, 0x3F800000,
-    0x72616674, 0x31000000, 0, 0x706F645F, 0x61310000, 0x62697431, 0, 0x62616C6C,
-    0x25690000, 0x62616C6C, 0x5F73746F, 0x70000000, 0x706F645F, 0x63757431, 0, 0x706F645F,
-    0x63757432, 0, 0x706F645F, 0x63757433, 0, 0x706F645F, 0x63757434, 0,
-    0, 0x4B61735F, 0x426F756C, 0x6465724C, 0x6F6F7000, 0x3F800000, 0x4B61735F, 0x426F756C,
-    0x64657245, 0x78706C6F, 0, 0x40000000, 0, 0xC0A00000, 0x3F333333, 0,
-    0x40000000, 0, 0x41000000,
-};
-
 f32 AIParamToFloat(void *, char *);
 void AIMoveInstruction(void *, void *, f32, void *, s32, f32);
 
@@ -9041,20 +9678,15 @@ static const char * const unk_801A2E48[10] = {
     unk_801A2E20, unk_801A2E28, unk_801A2E30, unk_801A2E38, unk_801A2E40,
 };
 
-/* Retail .rodata 0x801A2E70..0x801A2FD8 (stripped/unmatched pool). */
-static const u32 unk_801A2E70[90] = {
-    0x46696E61, 0x6C466967, 0x68740000, 0x646F6F72, 0x5F666967, 0x68740000,
-    0, 0x3F800000, 0x426F6E75, 0x734C6576, 0x656C436F, 0x6D706C65, 0x74650000, 0x4C5F3100,
-    0x4C5F3200, 0x4C5F3300, 0x4C5F3400, 0x4C5F3500, 0x455F3100, 0x455F3200, 0x455F3300, 0x455F3400,
-    0x455F3500, 0x475F3100, 0x475F3200, 0x475F3300, 0x475F3400, 0x475F3500, 0x4F5F3100, 0x4F5F3200,
-    0x4F5F3300, 0x4F5F3400, 0x4F5F3500, 0x4C45474F, 0x5F706F70, 0, 0x3F800000, 0x4F555453,
-    0x49444500, 0x45504953, 0x4F44455F, 0x33000000, 0x45504953, 0x4F44455F, 0x32000000, 0x45504953,
-    0x4F44455F, 0x31000000, 0x4D41494E, 0x524F4F4D, 0, 0x25735F25, 0x64000000, 0x41726561,
-    0, 0x53657276, 0x696E6743, 0x7573746F, 0x6D657200, 0x436F756E, 0x74657241, 0x5F256400,
-    0x436F756E, 0x74657242, 0x5F256400, 0, 0x5461626C, 0x655F0000, 0x436F756E, 0x74657241,
-    0x5F000000, 0x4D61696E, 0x526F6F6D, 0x5F426569, 0x6E675365, 0x72766564, 0, 0x3F800000,
-    0x70617274, 0x79000000, 0x44657874, 0x65725F4F, 0x72696769, 0x6E000000, 0x64657874, 0x65720000,
-    0x77616974, 0x72657373, 0, 0,
+/* Retail .rodata 0x801A2E70..0x801A2F3C (stripped/unmatched pool). */
+static const u32 unk_801A2E70[51] = {
+    0x46696E61, 0x6C466967, 0x68740000, 0x646F6F72, 0x5F666967, 0x68740000, 0, 0x3F800000,
+    0x426F6E75, 0x734C6576, 0x656C436F, 0x6D706C65, 0x74650000, 0x4C5F3100, 0x4C5F3200, 0x4C5F3300,
+    0x4C5F3400, 0x4C5F3500, 0x455F3100, 0x455F3200, 0x455F3300, 0x455F3400, 0x455F3500, 0x475F3100,
+    0x475F3200, 0x475F3300, 0x475F3400, 0x475F3500, 0x4F5F3100, 0x4F5F3200, 0x4F5F3300, 0x4F5F3400,
+    0x4F5F3500, 0x4C45474F, 0x5F706F70, 0, 0x3F800000, 0x4F555453, 0x49444500, 0x45504953,
+    0x4F44455F, 0x33000000, 0x45504953, 0x4F44455F, 0x32000000, 0x45504953, 0x4F44455F, 0x31000000,
+    0x4D41494E, 0x524F4F4D, 0,
 };
 
 struct MapEMsg {
@@ -9127,6 +9759,161 @@ static inline void MapE_GetRandomPos(struct nuvec_s *out)
         NuVecSub(out, pb, pa);
         NuVecScale(out, out, fn_8000C038());
         NuVecAdd(out, out, pa);
+    }
+}
+
+extern MAP_AI map_ai asm("lbl_803ED35C");
+extern AIMESSAGESYS_s *aimessagesys asm("lbl_80408F58");
+extern AIMESSAGE_s *SetAIMessage_(AIMESSAGESYS_s *messages, char *name, float value,
+    AIMESSAGE_s *message) asm("SetAIMessage");
+extern char *map_areas[5] asm("lbl_801D68B8");
+extern AIPATH_s *AISysFindPath(aisys_s *system, char *name);
+
+void InitMapAI(void) {
+    char name[32];
+    int i;
+    int j;
+
+    memset(&map_ai, 0, sizeof(map_ai));
+    for (i = 0; i < 5; i++) {
+        map_ai.areas[i] = AISysFindArea_(WORLD->aisys, map_areas[i]);
+        map_ai.paths[i] = AISysFindPath(WORLD->aisys, map_areas[i]);
+        for (j = 0; j < 2; j++) {
+            sprintf(name, "%s_%d", map_areas[i], j);
+            map_ai.locators[i][j] = AIPathFindLocator_(WORLD->aisys, name);
+        }
+    }
+    map_ai.area = -1;
+    map_ai.area_message = SetAIMessage_(aimessagesys, "Area", 0.0f, 0);
+    map_ai.serving_message = SetAIMessage_(aimessagesys, "ServingCustomer", 0.0f, 0);
+    map_ai.counter_count = 0;
+    for (i = 0; i < 4; i++) {
+        sprintf(name, "CounterA_%d", i);
+        map_ai.counters[0][i] = AIPathFindLocator_(WORLD->aisys, name);
+        sprintf(name, "CounterB_%d", i);
+        map_ai.counters[1][i] = AIPathFindLocator_(WORLD->aisys, name);
+        if (!map_ai.counters[0][i] || !map_ai.counters[1][i]) {
+            break;
+        }
+        map_ai.counter_count++;
+    }
+    map_ai.table_count = 0;
+    for (i = 0; i < 8; i++) {
+        map_ai.tables[i] = 0;
+    }
+}
+
+/* Retail .rodata 0x801A2F78..0x801A2FA8 (stripped/unmatched pool). */
+static const u32 unk_801A2F78[12] = {
+    0x5461626C, 0x655F0000, 0x436F756E, 0x74657241, 0x5F000000, 0x4D61696E, 0x526F6F6D, 0x5F426569,
+    0x6E675365, 0x72766564, 0, 0x3F800000,
+};
+
+extern APICHARACTERSYS *apicharsys asm("lbl_80408DF0");
+extern void MapEKilledCallback_(void) asm("MapEKilledCallback");
+extern unsigned int NuRandInt_(void) asm("NuRandInt");
+extern int n_map_area_characters[5] asm("lbl_801D68CC");
+extern float map_ai_create_time asm("lbl_8040937C");
+extern void MapEGoneThroughDoor_(void) asm("MapEGoneThroughDoor");
+extern int map_character_ready asm("lbl_80409080");
+extern void SetLevelSfxBits(worldinfo_s *world);
+extern int HIGHGAMEOBJECT asm("lbl_8040B058");
+extern GameObject_s *Obj asm("lbl_80409430");
+
+static inline int MapEGetRandomCharacter(short *table) {
+    int list[CHARACTER_COUNT];
+    int count = 0;
+    int i;
+
+    for (i = 0; i < CHARACTER_COUNT; i++) {
+        if (table[i] != -1) {
+            list[count++] = i;
+        }
+    }
+    return count ? list[NuRandInt_() % count] : -1;
+}
+
+static inline void MapEMakeListCharactersAvailable(short *table) {
+    GameObject_s *character;
+    int i;
+
+    for (i = 0; i < CHARACTER_COUNT; i++) {
+        table[i] = apicharsys->indices[i];
+    }
+    character = Obj;
+    for (i = 0; i < HIGHGAMEOBJECT; i++, character++) {
+        if (character->api.exists) {
+            table[character->character_id] = -1;
+        }
+    }
+    table[CHAR_DEXTER] = -1;
+    table[CHAR_SAUCER] = -1;
+    table[CHAR_TRAININGREMOTE] = -1;
+    table[CHAR_DESTROYER] = -1;
+    table[CHAR_WA7] = -1;
+}
+
+void UpdateMapAI(void) {
+    short table[CHARACTER_COUNT];
+    GameObject_s *character;
+    AILOCATOR_s *place;
+    int side;
+    int i;
+    int number;
+
+    if (map_character_ready != -1) {
+        SetLevelSfxBits(WORLD);
+        map_character_ready = -1;
+    }
+    if (map_ai.area == -1) {
+        MapEGoneThroughDoor_();
+    }
+
+    map_ai.create_time += FRAMETIME;
+    if (map_ai.create_time > map_ai_create_time && n_map_area_characters[map_ai.area] > map_ai.character_count) {
+        map_ai.create_time = 0.0f;
+        MapEMakeListCharactersAvailable(table);
+        number = MapEGetRandomCharacter(table);
+        if (number != -1) {
+            if (map_ai.area == MAPROOM_MAIN) {
+                place = map_ai.locators[map_ai.area][0];
+            } else {
+                side = NuRandInt_() & 1;
+                for (i = 0; i < 2; i++) {
+                    place = map_ai.locators[map_ai.area][(i + side) % 2];
+                    if (place) {
+                        break;
+                    }
+                }
+            }
+            if (place) {
+                character = AddDynamicCreature_(number, &place->position, place->yaw, "party", 0, 0, 0);
+                if (character) {
+                    character->killed_callback = MapEKilledCallback_;
+                    map_ai.character_count++;
+                }
+            }
+        }
+    }
+
+    if (map_ai.area == MAPROOM_MAIN) {
+        if (!map_ai.dexter && apicharsys->indices[CHAR_DEXTER] != -1) {
+            place = AIPathFindLocator_(WORLD->aisys, "Dexter_Origin");
+            if (place) {
+                map_ai.dexter = AddDynamicCreature_(CHAR_DEXTER, &place->position, place->yaw, "dexter", &place->place,
+                    0, 0);
+            }
+        }
+        if (!map_ai.waitress && apicharsys->indices[CHAR_WA7] != -1) {
+            place = map_ai.locators[0][1];
+            if (place) {
+                map_ai.waitress = AddDynamicCreature_(CHAR_WA7, &place->position, place->yaw, "waitress", &place->place,
+                    0, 0);
+            }
+        }
+        if (!map_ai.serving_message || map_ai.serving_message->value == 0.0f) {
+            map_ai.customer = 0;
+        }
     }
 }
 
@@ -9603,11 +10390,6 @@ static const u32 unk_801A4560[436] = {
 
 #undef UpdateRumble
 
-
-
-
-
-
 extern f32 lbl_801A2F00[];
 void BonusBUpdate(void)
 {
@@ -9857,6 +10639,33 @@ s32 StartDoorPositions(void) {
     return 0;
 }
 
+extern GAMESAVE BackupGame asm("lbl_803EA890");
+extern GAMESAVE Game asm("lbl_803E0298");
+extern AREADATA AData[22] asm("lbl_801DC074");
+extern int drawn_minipieces asm("lbl_8040B104");
+extern LEVELPROGRESS LevelProgressData[MAX_AREA_LEVELS] asm("lbl_803EB190");
+
+void ClearLevelProgress(int number, int again) {
+    AREADATA *area;
+    int i;
+    int j;
+
+    memset(LevelProgressData, 0, sizeof(LevelProgressData));
+    for (i = 0; i < MAX_AREA_LEVELS; i++) {
+        for (j = 0; j < 8; j++) {
+            memset(&LevelProgressData[i].stacks[j], 255, 16);
+        }
+    }
+    if (again && number != -1) {
+        drawn_minipieces = 0;
+        Game.areas[number] = BackupGame.areas[number];
+        for (i = 0; i < AData[number].level_count; i++) {
+            j = AData[number].levels[i];
+            Game.level_mini_kits[j] = BackupGame.level_mini_kits[j];
+        }
+    }
+}
+
 void InitDoors(void) {
     struct lbl_80409410_240_s *a;
     s32 i;
@@ -10041,36 +10850,121 @@ s32 GoThroughDoor(s32 arg0_i, s32 arg1)
     lbl_8040B190 = (s32)door;
 }
 
-static const u32 unk_801A4C34[187] = {
-    0x646F6F72, 0x5F746F5F, 0x65310000, 0x646F6F72, 0x5F746F5F,
-    0x65320000, 0x646F6F72, 0x5F746F5F, 0x65330000, 0x646F6F72, 0x5F636F6E, 0x74726F6C, 0,
-    0x3F000000, 0x3F800000, 0, 0x73747566, 0x665C7061, 0x72746963, 0x6C652E70, 0x6E740000,
-    0x73747566, 0x665C6765, 0x6E657261, 0x6C2E7074, 0x6C000000, 0x73747566, 0x665C6368, 0x61722E70,
-    0x746C0000, 0x73747566, 0x665C7374, 0x7265616B, 0x2E706E74, 0, 0x73747566, 0x665C6772,
-    0x61646965, 0x6E740000, 0x73747566, 0x665C7468, 0x696E6773, 0x2E677363, 0, 0x73747566,
-    0x665C6765, 0x6E657261, 0x6C2E7061, 0x72000000, 0x73637269, 0x70747300, 0, 0x3F010000,
-    0x3E800000, 0x3F100000, 0x3F800000, 0x3F7FBE77, 0x63726177, 0x6C000000, 0x69636F6E, 0x73000000,
-    0x3E99999A, 0x3F800000, 0, 0x3F000000, 0x3DCCCCCD, 0x3F19999A, 0x3ECCCCCD, 0x6C657665,
-    0x6C735C00, 0x5C000000, 0x2E706164, 0, 0x6C657665, 0x6C735C74, 0x69746C65, 0x735C0000,
-    0x7469746C, 0x65735F66, 0x72656E63, 0x68000000, 0x7469746C, 0x65735F67, 0x65726D61, 0x6E000000,
-    0x7469746C, 0x65735F69, 0x74616C69, 0x616E0000, 0x7469746C, 0x65735F73, 0x70616E69, 0x73680000,
-    0x7469746C, 0x65735F64, 0x75746368, 0, 0x6C657665, 0x6C735C73, 0x74617475, 0x735C0000,
-    0x73746174, 0x75735F66, 0x72656E63, 0x68000000, 0x73746174, 0x75735F67, 0x65726D61, 0x6E000000,
-    0x73746174, 0x75735F69, 0x74616C69, 0x616E0000, 0x73746174, 0x75735F73, 0x70616E69, 0x73680000,
-    0x73746174, 0x75735F64, 0x75746368, 0, 0x73746174, 0x75735F64, 0x616E6973, 0x68000000,
-    0x2E677363, 0, 0x6D747400, 0x61747400, 0x72657075, 0x626C6963, 0x67756E73, 0x68697000,
-    0x67756E67, 0x616E626F, 0x6E676F00, 0x726F7961, 0x6C6E6162, 0x6F6F7374, 0x61727368, 0x69700000,
-    0x73747566, 0x665C7665, 0x6869636C, 0x655F7468, 0x696E6773, 0x2E677363, 0, 0x61690000,
-    0x6C657665, 0x6C735C25, 0x735C2573, 0, 0x61695F66, 0x72656570, 0x6C617900, 0x3E99999A,
-    0x3F800000, 0, 0, 0x3F800000, 0, 0, 0, 0,
-    0, 0x3F800000, 0x3F800000, 0x3F800000, 0, 0, 0, 0,
-    0, 0x3F800000, 0x3F800000, 0x41020000, 0x40200000, 0x40A80000, 0x3F800000, 0,
-    0, 0x3F800000, 0x3F800000, 0x3F800000, 0, 0,
-};
-
 extern char lbl_801DC9F4[];
 extern char lbl_801A4560[];
 s32 NuStrLen(char *);
+
+#define DOOR_PLACE position
+#define DOOR_PLACE_BEFORE before
+
+extern void GoThroughDoor_(DOOR_s *door, int grab) asm("GoThroughDoor");
+extern float NuVecDistSqr(NUVEC *a, NUVEC *b, NUVEC *delta) asm("fn_8000CD08");
+extern float NuVecDot_(NUVEC *a, NUVEC *b) asm("NuVecDot");
+extern int NuStrICmp_(char *a, char *b) asm("NuStrICmp");
+extern VADER_A vader_a asm("lbl_802E0BBC");
+extern int CountOpenEpisodeAreas_(int episode) asm("CountOpenEpisodeAreas");
+extern int new_level asm("lbl_804093B0");
+
+static inline int crossed(DOOR_s *door, float before, float after) {
+    if (before < 0.0f && after >= 0.0f) {
+        return 1;
+    }
+    if (!(door->flags & DOORF_ONE_WAY) && before >= 0.0f && after < 0.0f) {
+        return 2;
+    }
+    return 0;
+}
+
+void CheckDoors(GameObject_s *obj) {
+    NUVEC at;
+    NUVEC from;
+    NUVEC before;
+    NUVEC to;
+    NUVEC after;
+    DOOR_s *door;
+    float height;
+    float side_before;
+    float side_after;
+    float part;
+    float radius;
+    int i;
+
+    if (!obj->api.is_player && !obj->api.dead) {
+        return;
+    }
+    if (new_level != -1) {
+        return;
+    }
+    door = WORLD->doors;
+    if (!door) {
+        return;
+    }
+    height = (obj->bottom + obj->top) * obj->api.scale * 0.5f;
+    from.x = obj->api.DOOR_PLACE_BEFORE.x;
+    from.y = obj->api.DOOR_PLACE_BEFORE.y + height;
+    from.z = obj->api.DOOR_PLACE_BEFORE.z;
+    to.x = obj->api.DOOR_PLACE.x;
+    to.y = obj->api.DOOR_PLACE.y + height;
+    to.z = obj->api.DOOR_PLACE.z;
+    for (i = 0; i < WORLD->ndoors; i++, door++) {
+        if (door->flags & DOORF_DO_NOT_USE) {
+            continue;
+        }
+
+        if (WORLD->area == AREA_MAP) {
+            if (door->episode == -1 && door->area != AREA_BONUS) {
+                if (door->area != AREA_MAP) {
+                    continue;
+                }
+                if (!NuStrICmp_(door->name, "door_to_e1") && !CountOpenEpisodeAreas_(0)) {
+                    continue;
+                }
+                if (!NuStrICmp_(door->name, "door_to_e2") && !CountOpenEpisodeAreas_(1)) {
+                    continue;
+                }
+                if (!NuStrICmp_(door->name, "door_to_e3") && !CountOpenEpisodeAreas_(2)) {
+                    continue;
+                }
+            } else if (!Game.areas[door->area].open) {
+                continue;
+            }
+        }
+        if (Level == LEVEL_VADER_A && vader_a.control_room_message && vader_a.control_room_message->value == 1.0f &&
+            !NuStrICmp_((char *)door->spline->name, "door_control")) {
+            return;
+        }
+        NuVecSub_(&before, &from, &door->centre);
+        NuVecSub_(&after, &to, &door->centre);
+
+        side_before = NuVecDot_(&door->normal, &before);
+        side_after = NuVecDot_(&door->normal, &after);
+        if (crossed(door, side_before, side_after)) {
+            side_before = NuFabs(side_before);
+            side_after = NuFabs(side_after);
+
+            part = side_before / (side_before + side_after);
+            at.x = from.x + (to.x - from.x) * part;
+            at.y = from.y + (to.y - from.y) * part;
+            at.z = from.z + (to.z - from.z) * part;
+            radius = door->radius;
+            side_before = NuVecDistSqr(&at, &door->centre, 0);
+            if (side_before < radius * radius) {
+                GoThroughDoor_(door, 1);
+                return;
+            }
+        }
+    }
+}
+
+/* Retail .rodata 0x801A4C74..0x801A4D18 (stripped/unmatched pool). */
+static const u32 unk_801A4C74[41] = {
+    0x73747566, 0x665C7061, 0x72746963, 0x6C652E70, 0x6E740000, 0x73747566, 0x665C6765, 0x6E657261,
+    0x6C2E7074, 0x6C000000, 0x73747566, 0x665C6368, 0x61722E70, 0x746C0000, 0x73747566, 0x665C7374,
+    0x7265616B, 0x2E706E74, 0, 0x73747566, 0x665C6772, 0x61646965, 0x6E740000, 0x73747566,
+    0x665C7468, 0x696E6773, 0x2E677363, 0, 0x73747566, 0x665C6765, 0x6E657261, 0x6C2E7061,
+    0x72000000, 0x73637269, 0x70747300, 0, 0x3F010000, 0x3E800000, 0x3F100000, 0x3F800000,
+    0x3F7FBE77,
+};
 
 s32 fn_800C9E44(void)
 {
@@ -10351,6 +11245,457 @@ struct cbd6c_b044_s {
     void *u0;
     void **u4;
     void **u8;
+};
+
+#define RGB24(red, green, blue) (0x80000000 | ((blue) & 0xFF) << 16 | ((green) & 0xFF) << 8 | ((red) & 0xFF))
+
+extern void SetMusicVolume_(float volume) asm("SetMusicVolume");
+extern void SoundKillAll_(void) asm("SoundKillAll");
+extern int no_crawl_episode_heading asm("lbl_8040B194");
+extern int loadareacharacters_no_starfield_reset asm("lbl_804093FC");
+extern float CutBorderScale asm("lbl_8040993C");
+extern int NextFadeUp_Wipe asm("lbl_80408F14");
+extern void FinishLoop_(int count) asm("FinishLoop");
+extern int finishloop_pause asm("lbl_80408ED0");
+extern float MainRenderTime asm("lbl_8040AF74");
+extern void bgSuspendMain(int time) asm("fn_8009D238");
+extern int NuRndrSwapScreen(int when) asm("NuRndrFootPrints");
+extern void GrabPauseScreen(void) asm("fn_800A1CEC");
+extern float LoadWait asm("lbl_8040A654");
+extern int AreaDataLoaded asm("lbl_804093E4");
+extern void NuRndrEndScene(void) asm("fn_80027564");
+extern float CRAWLSKIPSIZE asm("lbl_80409408");
+extern float CRAWLSKIPY asm("lbl_80409404");
+extern char *TTab[TTAB_SIZE] asm("lbl_803DED88");
+extern void Text3D_(unsigned char *text, float x, float y, float z, float scale_x, float scale_y, float scale_z,
+    int align, unsigned char red, unsigned char green, unsigned char blue) asm("Text3D");
+extern void SetQFont2D_(void) asm("SetQFont2D");
+extern float NuFmod_(float x, float y) asm("NuFmod");
+extern int Area asm("lbl_804093C8");
+extern void DrawLoadText(int area, float step, int repeat, float opacity) asm("fn_800E2D08");
+extern float LOADAREAFADETIME asm("lbl_804093F0");
+extern void DrawStarField_(float opacity) asm("DrawStarField");
+extern float LoadTime asm("lbl_8040A650");
+extern void NuRndrGradClear(int flags, int top, int bottom, float depth) asm("fn_80027668");
+extern float status_bot_b asm("lbl_8040918C");
+extern float status_bot_g asm("lbl_80409188");
+extern float status_bot_r asm("lbl_80409184");
+extern float status_top_b asm("lbl_80409180");
+extern float status_top_g asm("lbl_8040917C");
+extern float status_top_r asm("lbl_80409178");
+extern int NuRndrBeginScene(int target) asm("fn_800274BC");
+extern void NuSoundUpdate(void) asm("fn_80044D4C");
+extern int NOSOUND asm("lbl_804086E8");
+extern void UpdateStarFieldColours(void) asm("fn_800B5948");
+extern void UpdateStarField_(float time) asm("UpdateStarField");
+extern float MINLOADTIME asm("lbl_804093F8");
+extern GAMEPAD_s GamePad[MAX_GAMEPADS] asm("lbl_803D9A58");
+extern float MINSFXLOADTIME asm("lbl_804093F4");
+extern int NuSoundLoadingSfx(void) asm("fn_80044D84");
+extern void ReadPads(void);
+extern int readpads_always asm("lbl_80408FA0");
+extern NUCAMERA *pNuCam asm("lbl_8040AF5C");
+extern void NuCameraSet(NUCAMERA *camera) asm("NuCameraCalcFrustrumPlanes");
+extern void LoadAreaData_(void *data) asm("LoadAreaData");
+extern BGPROCINFO_s *bgPostRequest(void (*process)(BGPROCINFO_s *), void (*finish)(BGPROCINFO_s *), void *data,
+    int size) asm("fn_8009D160");
+extern short crawl_music[] asm("lbl_801DBA7C");
+extern void PlayMusic(int track, int how) asm("fn_8006D1BC");
+extern int NOMUSIC asm("lbl_804086EC");
+extern int CRAWLMUSIC asm("lbl_80409400");
+extern void ResetStarFieldColours_(void) asm("ResetStarFieldColours");
+extern float GameSetMusicVolume_(OptionsState *options) asm("GameSetMusicVolume");
+extern void InitLoadText(int restart) asm("fn_800E3278");
+extern float DEFAULTFRAMETIME asm("lbl_80408E98");
+extern NUMTX numtx_identity asm("lbl_801B0F08");
+extern int FadeLoop_Icons asm("lbl_80408ED8");
+extern void FadeLoop(char *text, int out, float speed) asm("fn_8009D5D0");
+extern int new_level_from_menu asm("lbl_804090E0");
+extern int last_level asm("lbl_804093B4");
+extern LEVELDATA LData[LEVEL_COUNT] asm("lbl_801D68E0");
+extern int GAMEDEMO asm("lbl_80408FE0");
+extern int last_area asm("lbl_8040AF98");
+extern int BGLOAD asm("gDebugLevelStreamingEnabled");
+extern int LOADEROFF asm("lbl_80408FD4");
+extern int VehicleArea asm("lbl_8040AFB8");
+
+void LoadAreaCharacters(void) {
+    int red[2];
+    int green[2];
+    int blue[2];
+    int skip;
+    int show;
+    float volume;
+    float shown;
+    float stars;
+    float alpha;
+    float time;
+    int direct = 0;
+
+    VehicleArea = Area != -1 && AData[Area].flags & AREAFLAG_VEHICLES;
+    AreaDataLoaded = 0;
+    FadeLoop_Icons = 0;
+
+    if ((direct || LOADEROFF || !BGLOAD || Area == -1 || Area == last_area
+            || AData[Area].flags & AREAFLAG_ENDING || new_level_from_menu && (!GAMEDEMO || last_level != LEVEL_STATUS)
+            || last_area != AREA_MAP && (!GAMEDEMO || last_level != LEVEL_TITLES && last_level != LEVEL_STATUS))
+        && (AData[Area].flags & AREAFLAG_ENDING || last_level == -1 || !(LData[last_level].flags & LEVELFLAG_STATUS)
+            || Area == -1 || Area == AREA_MAP)) {
+        if (direct && Area != -1 && Area != AREA_MAP) {
+            FadeLoop("crawl", 0, 0.3f);
+        }
+        bgPostRequest(LoadAreaData_, 0, 0, 0);
+        while (!AreaDataLoaded) {
+            NuRndrBeginScene(SCREEN_TARGET);
+            NuRndrEndScene();
+            NuRndrSwapScreen(SCREEN_TARGET);
+        }
+        MainRenderTime = 1.0f;
+        if (Level == LEVEL_MAP
+            && (LData[last_level].flags & LEVELFLAG_STATUS || last_level == LEVEL_CREDITS || last_level == LEVEL_TITLES
+            || new_level_from_menu)) {
+            pNuCam->mtx = numtx_identity;
+            NuCameraSet(pNuCam);
+            FadeLoop("icons", 0, 0.3f);
+            FadeLoop_Icons = 1;
+        }
+    } else {
+
+        pNuCam->mtx = numtx_identity;
+        NuCameraSet(pNuCam);
+        LoadTime = 0.0f;
+        LoadWait = LOADAREAFADETIME;
+        FRAMETIME = DEFAULTFRAMETIME;
+        InitLoadText(1);
+        CutBorderScale = alpha = 1.0f;
+        time = 0.0f;
+        skip = 0;
+        volume = GameSetMusicVolume_(&Game.options);
+        if (!loadareacharacters_no_starfield_reset) {
+            ResetStarFieldColours_();
+        }
+        if (CRAWLMUSIC && Game.options.music
+            && !NOSOUND && !NOMUSIC) {
+            PlayMusic(crawl_music[0], 1);
+            NuSoundUpdate();
+        }
+        bgPostRequest(LoadAreaData_, 0, 0, 0);
+        while (!AreaDataLoaded || LoadWait > 0.0f) {
+            NuCameraSet(pNuCam);
+            readpads_always = 1;
+            ReadPads();
+            show = 0;
+
+            if (AreaDataLoaded && LoadWait == LOADAREAFADETIME && LoadTime < MINLOADTIME && !skip
+                && (!NuSoundLoadingSfx() || !(LoadTime < MINSFXLOADTIME))) {
+                if (GamePad[0].pressed & PAD_START || GamePad[1].pressed & PAD_START) {
+                    skip = 1;
+                } else {
+                    show = 1;
+                }
+                time += FRAMETIME;
+            }
+            LoadTime += FRAMETIME;
+
+            if (AreaDataLoaded && LoadWait > 0.0f && (LoadTime >= MINLOADTIME || skip)) {
+                LoadWait -= FRAMETIME;
+                if (LoadWait < 0.0f) {
+                    LoadWait = 0.0f;
+                }
+            }
+            SetMusicVolume_(volume * (LoadWait / LOADAREAFADETIME));
+            if (AreaDataLoaded) {
+                shown = FRAMETIME * (LoadWait / LOADAREAFADETIME);
+            } else {
+                shown = FRAMETIME;
+            }
+            UpdateStarField_(shown);
+            UpdateStarFieldColours();
+            if (!NOSOUND) {
+                NuSoundUpdate();
+            }
+            if (NuRndrBeginScene(SCREEN_TARGET)) {
+                red[0] = status_top_r;
+                green[0] = status_top_g;
+                blue[0] = status_top_b;
+                red[1] = status_bot_r;
+                green[1] = status_bot_g;
+                blue[1] = status_bot_b;
+                NuRndrGradClear(CLEAR_ALL, RGB24(red[0], green[0], blue[0]),
+                    RGB24(red[1], green[1], blue[1]), 1.0f);
+                if (loadareacharacters_no_starfield_reset || LoadTime >= 0.5f) {
+                    stars = STARS_FULL;
+                } else {
+                    stars = LoadTime / 0.5f;
+                }
+                DrawStarField_(stars);
+
+                if (AreaDataLoaded) {
+                    if (LoadWait < 0.1f) {
+                        alpha = 0.0f;
+                    } else {
+                        alpha = (LoadWait - 0.1f) / (LOADAREAFADETIME - 0.1f);
+                    }
+                } else {
+                    alpha = 1.0f;
+                }
+                if (alpha > 0.0f) {
+                    DrawLoadText(Area, FRAMETIME, 0, alpha);
+                }
+                if (show && NuFmod_(time, 0.6f) < 0.4f) {
+                    SetQFont2D_();
+                    Text3D_(TTab[TXT_PRESS_START_BUTTON], 0.0f, CRAWLSKIPY, 1.0f, CRAWLSKIPSIZE, CRAWLSKIPSIZE,
+                        CRAWLSKIPSIZE, 0, 255, 255, 255);
+                }
+                NuRndrEndScene();
+            }
+            if (AreaDataLoaded && LoadWait < 0.1f) {
+                GrabPauseScreen();
+            }
+            NuRndrSwapScreen(SCREEN_TARGET);
+            bgSuspendMain(120);
+        }
+
+        MainRenderTime = 1.0f;
+        finishloop_pause = 1;
+        FinishLoop_(2);
+        NextFadeUp_Wipe = 1;
+        CutBorderScale = 0.0f;
+        loadareacharacters_no_starfield_reset = 0;
+        no_crawl_episode_heading = 1;
+        SoundKillAll_();
+        SetMusicVolume_(volume);
+    }
+}
+
+/* Retail .rodata 0x801A4D44..0x801A4EA8 (stripped/unmatched pool). */
+static const u32 unk_801A4D44[89] = {
+    0x6C657665, 0x6C735C00, 0x5C000000, 0x2E706164, 0, 0x6C657665, 0x6C735C74, 0x69746C65,
+    0x735C0000, 0x7469746C, 0x65735F66, 0x72656E63, 0x68000000, 0x7469746C, 0x65735F67, 0x65726D61,
+    0x6E000000, 0x7469746C, 0x65735F69, 0x74616C69, 0x616E0000, 0x7469746C, 0x65735F73, 0x70616E69,
+    0x73680000, 0x7469746C, 0x65735F64, 0x75746368, 0, 0x6C657665, 0x6C735C73, 0x74617475,
+    0x735C0000, 0x73746174, 0x75735F66, 0x72656E63, 0x68000000, 0x73746174, 0x75735F67, 0x65726D61,
+    0x6E000000, 0x73746174, 0x75735F69, 0x74616C69, 0x616E0000, 0x73746174, 0x75735F73, 0x70616E69,
+    0x73680000, 0x73746174, 0x75735F64, 0x75746368, 0, 0x73746174, 0x75735F64, 0x616E6973,
+    0x68000000, 0x2E677363, 0, 0x6D747400, 0x61747400, 0x72657075, 0x626C6963, 0x67756E73,
+    0x68697000, 0x67756E67, 0x616E626F, 0x6E676F00, 0x726F7961, 0x6C6E6162, 0x6F6F7374, 0x61727368,
+    0x69700000, 0x73747566, 0x665C7665, 0x6869636C, 0x655F7468, 0x696E6773, 0x2E677363, 0,
+    0x61690000, 0x6C657665, 0x6C735C25, 0x735C2573, 0, 0x61695F66, 0x72656570, 0x6C617900,
+    0x3E99999A,
+};
+
+extern int LevLock asm("lbl_8040B0CC");
+extern int LevDeaths asm("lbl_804093D4");
+extern char *setlastdoor_last asm("lbl_8040B110");
+extern void InitLevFadeHSpecials_(void) asm("InitLevFadeHSpecials");
+extern void InitPlayerSabreLights(void);
+extern int reset_restart asm("lbl_80409158");
+extern void LoadObjectAnimFile();
+extern float MiscTime asm("lbl_8040B168");
+extern TIMER_s LevelTimer asm("lbl_803EAB60");
+extern void ResetTimer_(TIMER_s *timer, float time) asm("ResetTimer");
+extern void NewMenu(int id, int y, int x) asm("Menu_Open");
+extern int GameMenuLevel asm("gMenuDepth");
+extern MENU GameMenu[MENU_LEVELS] asm("gMenuStack");
+extern int NextArea_FreePlay asm("lbl_804091FC");
+extern void InitCredits(void);
+extern void NewGame_(void) asm("NewGame");
+extern float newgamealpha asm("lbl_8040B0BC");
+extern int saveload_savepresent asm("lbl_80408230");
+extern int newgamefade asm("lbl_8040B0C0");
+extern unsigned char PlayerActive[] asm("lbl_8040B02C");
+extern int DoorNextSock asm("lbl_804093DC");
+extern int DoorStart asm("lbl_804093D8");
+extern char DoorExitName[0x60] asm("lbl_801DC964");
+extern OBSTACLE_s *InhibitGadget asm("lbl_8040B10C");
+extern BLOWUP *LevBlowUp[16] asm("lbl_803EB044");
+extern NUINSTANIM *LevInstAnim[12] asm("lbl_802DA1E8");
+extern uint64 LevForceBlownUp[6] asm("lbl_803ED4B0");
+extern AIANTINODE_s dynamic_antinodes[16] asm("lbl_801BC3F8");
+extern unsigned char LevCutPlayed[0x60] asm("lbl_803ED44C");
+extern void BurnoutInit(LEVELDATA *level);
+extern void SetPartRTLSet(void *set) asm("fn_80074B80");
+extern int rtlResetDynamic(void);
+extern void InitDoors_(void) asm("InitDoors");
+extern void InitPickups(worldinfo_s *world);
+extern void InitPlayers(void);
+extern void ClearGameObjects_(void) asm("ClearGameObjects");
+extern void InitPositions_(worldinfo_s *world) asm("InitPositions");
+extern void TerrainPlatformNewUpdate(void);
+extern NUVEC plr_lastpos asm("lbl_803E04C4");
+extern void NuFadeObjUpdate(NUVEC *place) asm("fn_80043484");
+extern void NuWindUpdate(NUVEC *place) asm("fn_80043F58");
+extern void edobjUpdateObjects(float step) asm("fn_80066524");
+extern void NuGScnUpdate(NUGSCENE *scene, float time) asm("fn_80029050");
+extern void TerrainPlatformOldUpdate(void) asm("fn_8004D4D0");
+extern void NuRndrInitWorld(void) asm("fn_80027D00");
+extern void edbitsRegisterBaseTerrain(void *terrain) asm("fn_80066484");
+extern void edanimRegisterBaseScene(NUGSCENE *scene) asm("fn_80066290");
+extern void edbitsRegisterBaseScene(NUGSCENE *scene) asm("fn_80066474");
+extern void edobjRegisterBaseScene(NUGSCENE *scene) asm("fn_800698B0");
+extern void FindTurretPlatIDs(TURRETSYS_s *sys);
+extern void FindLevObjPlatIDs(worldinfo_s *world) asm("fn_800BA6AC");
+extern void TerrainSetWallDeflectYScale(float scale) asm("fn_8005A8D4");
+extern void TerrainSetCur(TERRSET *terrain) asm("fn_8005A42C");
+extern void noterraininit(void) asm("fn_8005A560");
+extern void edpartStartPage(signed char page) asm("fn_80075C78");
+extern void edppStartPage(char page);
+extern void ResetCharacterBuffer(int always) asm("fn_800A1EE8");
+extern void DumpCharacterModels_(int all) asm("DumpCharacterModels");
+extern int ResetBits asm("lbl_8040915C");
+extern void ResetSounds(void) asm("fn_8006DBE8");
+
+void InitWorldInfo(worldinfo_s *world) {
+    int page = MENU_NONE;
+    int place = -1;
+
+    ResetSounds();
+    SetLevelSfxBits(world);
+    ResetBits |= RESETBIT_AI;
+    if (world->level_data->flags & LEVELFLAG_STATUS) {
+        DumpCharacterModels_(0);
+        ResetCharacterBuffer(1);
+    }
+    if (!NOSOUND) {
+        NuSoundUpdate();
+    }
+    if (world->debris_page != -1) {
+        edppStartPage(world->debris_page);
+    }
+    if (world->part_page != -1) {
+        edpartStartPage(world->part_page);
+    }
+
+    noterraininit();
+    TerrainSetCur(world->terrain);
+    TerrainPlatformOldUpdate();
+    TerrainPlatformNewUpdate();
+    TerrainSetWallDeflectYScale(1.0f);
+    FindLevObjPlatIDs(world);
+    FindTurretPlatIDs(world->turretsys);
+    if (!NOSOUND) {
+        NuSoundUpdate();
+    }
+    edobjRegisterBaseScene(world->scene);
+    edbitsRegisterBaseScene(world->scene);
+    edanimRegisterBaseScene(world->scene);
+    edbitsRegisterBaseTerrain(world->terrain);
+    NuRndrInitWorld();
+    TerrainPlatformOldUpdate();
+    if (world->scene) {
+        NuGScnUpdate(world->scene, 0.0f);
+    }
+    edobjUpdateObjects(0.0f);
+    NuWindUpdate(&plr_lastpos);
+    NuFadeObjUpdate(&plr_lastpos);
+    TerrainPlatformNewUpdate();
+    if (!NOSOUND) {
+        NuSoundUpdate();
+    }
+
+    InitPositions_(world);
+    if (world->progress) {
+        world->progress->been_there = 1;
+    }
+    Obj = world->objectsys->first;
+    ClearGameObjects_();
+    InitPlayers();
+    if (!NOSOUND) {
+        NuSoundUpdate();
+    }
+    InitPickups(world);
+    InitDoors_();
+    rtlResetDynamic();
+    SetPartRTLSet(world->lights);
+    BurnoutInit(world->level_data);
+    if (!NOSOUND) {
+        NuSoundUpdate();
+    }
+
+    memset(LevCutPlayed, 0, NCUTS);
+    memset(LevFlag, 0, 8);
+    memset(LevObst, 0, sizeof(LevObst));
+    memset(LevForce, 0, sizeof(LevForce));
+    memset(LevHSpecial, 0, sizeof(LevHSpecial));
+    memset(LevPickupFlag, 0, sizeof(LevPickupFlag));
+    memset(dynamic_antinodes, 0, 0x40);
+    memset(LevFadeHSpecial, 0, sizeof(LevFadeHSpecial));
+    memset(LevForceBlownUp, 0, sizeof(LevForceBlownUp));
+    memset(LevInstAnim, 0, sizeof(LevInstAnim));
+    memset(LevBlowUp, 0, sizeof(LevBlowUp));
+    InhibitGadget = 0;
+    if (world->level_data->init) {
+        world->level_data->init();
+    }
+    if (!NOSOUND) {
+        NuSoundUpdate();
+    }
+
+    if (world->level_data->flags & LEVELFLAG_STATUS) {
+        page = MENU_STATUS_SCREEN;
+    } else {
+        switch (world->level) {
+        case LEVEL_TITLES:
+            DoorExitName[0] = 0;
+            DoorStart = 0;
+            DoorNextSock = -1;
+            if (GAMEDEMO) {
+                page = MENU_TITLES;
+            } else {
+                page = MENU_NEW_GAME;
+                PlayerActive[1] = 0;
+                PlayerActive[0] = 0;
+                newgamefade = 0;
+                if (saveload_savepresent) {
+                    place = 1;
+                }
+            }
+            newgamealpha = 1.0f;
+            ResetStarFieldColours_();
+            if (!GAMEDEMO) {
+                NewGame_();
+            }
+            break;
+        case LEVEL_STATUS:
+            page = MENU_STATUS_SCREEN;
+            break;
+        case LEVEL_CREDITS:
+            InitCredits();
+            page = MENU_CREDITS;
+            break;
+        }
+    }
+    if (world->area == AREA_MAP) {
+        FreePlay = NextArea_FreePlay = 0;
+        no_crawl_episode_heading = 0;
+    }
+    GameMenu[GameMenuLevel].kind = MENU_NONE;
+    NewMenu(page, place, -1);
+    if (!NOSOUND) {
+        NuSoundUpdate();
+    }
+    ResetTimer_(&LevelTimer, 0.0f);
+    map_character_ready = -1;
+    MiscTime = 0.0f;
+    LoadObjectAnimFile(world);
+    world->initialised = 1;
+    reset_restart = 1;
+    InitPlayerSabreLights();
+    InitLevFadeHSpecials_();
+    setlastdoor_last = 0;
+    LevDeaths = 0;
+    LevLock = 0;
+    if (!NOSOUND) {
+        NuSoundUpdate();
+    }
+}
+
+/* Retail .rodata 0x801A4EB0..0x801A4F20 (stripped/unmatched pool). */
+static const u32 unk_801A4EB0[28] = {
+    0, 0x3F800000, 0, 0, 0, 0, 0, 0x3F800000,
+    0x3F800000, 0x3F800000, 0, 0, 0, 0, 0, 0x3F800000,
+    0x3F800000, 0x41020000, 0x40200000, 0x40A80000, 0x3F800000, 0, 0, 0x3F800000,
+    0x3F800000, 0x3F800000, 0, 0,
 };
 
 void DrawLevFadeHSpecials(void) {
@@ -10648,6 +11993,24 @@ s16 NextPlayLevel(s16 level)
         }
     }
     return level;
+}
+
+extern int GameComplete asm("lbl_804093E0");
+extern EPISODEDATA EData[3] asm("lbl_801DC9C4");
+
+void UpdateGameComplete(void) {
+    int i;
+    int j;
+
+    GameComplete = 1;
+    for (i = 0; GameComplete && i < 3; i++) {
+        for (j = 0; GameComplete && j < EData[i].area_count - 1; j++) {
+            if (!Game.areas[EData[i].areas[j]].complete) {
+                GameComplete = 0;
+                return;
+            }
+        }
+    }
 }
 
 void LoadPerm2(void) {

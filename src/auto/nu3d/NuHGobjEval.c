@@ -3,6 +3,8 @@
 #include "nu3dx/nuanim.h"
 #include "numath/numath.h"
 
+f32 NuAnimCurve2CalcValEx(struct nuanimcurve2_s* curves, struct nuanimtime_s* time, s32 type);
+
 extern void fn_8000EB24(struct numtx_s *m, struct nuangvec_s *ang);
 extern void fn_8000EB44(struct numtx_s *dst, struct numtx_s *a, struct numtx_s *b);
 

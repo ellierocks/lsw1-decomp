@@ -2,6 +2,11 @@
 
 #include "nu3dx/nuanim.h"
 
+#include "lsw/nuanimtypes.h"
+#include "lsw/nutrig.h"
+#include "lsw/nujointtypes.h"
+#include "lsw/nuanim.h"
+
 struct nutimebarview_s {
     u32 unknown00;
     u32 vals[16][2];
@@ -66,7 +71,6 @@ extern char lbl_80190074[];
 
 extern void (*NuErrorProlog(char* file, s32 line))();
 
-
 struct nuanimkey2float_s {
     f32 time, reciprocal, value, tangent;
 };
@@ -114,10 +118,12 @@ struct nuanimfilehdr_s {
     struct nuanimdata2_s* data;
 };
 
-extern void NuAnimCurve2SetApplyToJointTransLoc(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f, s32 g, s32 h, s32 i, s32 j, s32 k);
+void NuAnimCurve2SetApplyToJointTransLoc(NUANIMCURVE2 *curves, char *types, char flags, NUANIMTIME *time,
+    NUJOINTDATA *joint, NUVEC *scale, NUVEC *parent, NUMTX *m, NUJOINTANIM *adjust, NUVEC *moved, NUVEC *located);
 
-extern void NuAnimCurve2SetApplyBlendToJoint2TransLoc(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f, s32 g, s32 h, f32 weight, s32 i,
-                                                      s32 j, s32 k, s32 l, s32 m, s32 n, s32 o, s32 p);
+void NuAnimCurve2SetApplyBlendToJoint2TransLoc(NUANIMCURVE2 *curves, char *types, char curveflags, NUANIMTIME *time,
+    NUANIMCURVE2 *curves2, char *types2, char curveflags2, NUANIMTIME *time2, float blend, NUJOINTDATA *joint,
+    NUVEC *scale, NUVEC *parent, NUMTX *m, NUJOINTANIM *adjust, NUVEC *moved, NUVEC *moved2, NUVEC *located);
 
 extern void fn_8000EB24(struct numtx_s* m, s32* ang);
 
@@ -125,7 +131,7 @@ extern void fn_8000EA94(struct numtx_s* m, struct nuvec_s* s);
 
 extern void NuMtxSetIdentity(struct numtx_s* m);
 
-extern f32 NuAnimCurveCalcVal2(struct nuanimcurve_s* curve, struct nuanimtime_s* time);
+float NuAnimCurveCalcVal2(NUANIMCURVE *curve, NUANIMTIME *time);
 
 extern struct nuvec_s lbl_801B0ECC[];
 
@@ -148,7 +154,7 @@ void fn_80016944(struct nuanimdata_s* data, f32 time, struct nuanimtime_s* out);
 
 void NuAnimData2CalcTime(struct nuanimdata2_s* data, struct nuanimtime_s* out, f32 time);
 
-f32 NuAnimCurve2CalcValEx(struct nuanimcurve2_s* curves, struct nuanimtime_s* time, s32 type);
+float NuAnimCurve2CalcValEx(NUANIMCURVE2 *curve, NUANIMTIME *time, NUANIMKEYTYPES type);
 
 void NuAnimCurveSetApplyToMatrix(struct nuanimcurveset_s* cs, struct nuanimtime_s* time, struct numtx_s* mtx);
 
@@ -168,10 +174,6 @@ void* NuAnimData2LoadBuff(char* path, s32* buf, s32* end);
 
 void* NuAnimData2LoadBuffEx(char* path, s32* buf, s32* end, s32* out);
 
-void NuAnimCurve2SetApplyToJoint(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f, s32 g, s32 h, s32 i);
-
-void NuAnimCurve2SetApplyBlendToJoint2(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f, s32 g, s32 h, f32 weight, s32 i, s32 j, s32 k, s32 l, s32 m);
-
 struct nuanimdatachunk_s* NuAnimDataChunkCreate(s32 numnodes);
 
 void fn_80016558(s32 a, struct nuanimfilebuff_s buf)
@@ -180,6 +182,27 @@ void fn_80016558(s32 a, struct nuanimfilebuff_s buf)
     lbl_8040A314 = fn_800163F4(a, buf, 0);
     fn_8001662C(1.0f);
 }
+
+/* Retail .rodata 0x8018FFD4..0x801901E4 (stripped/unmatched pool). */
+static const u32 unk_8018FFD4[132] = {
+    0x3F800000, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F,
+    0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C,
+    0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100, 0, 0x2E2E2F6E, 0x75326170, 0x692E6C65,
+    0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74,
+    0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100,
+    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E7533, 0x642F6E67, 0x635F6F62, 0x6A2F2E2E,
+    0x2F6E7561, 0x6E696D2E, 0x63000000, 0x7F7FFFFF, 0x4F62736F, 0x6C657465, 0x202D2064, 0x6F206E6F,
+    0x74207573, 0x65212121, 0, 0x4E75416E, 0x696D4C6F, 0x6164203A, 0x20466169, 0x6C656420,
+    0x746F206F, 0x70656E20, 0x616E696D, 0x6174696F, 0x6E206669, 0x6C652025, 0x73210000, 0x436F756C,
+    0x64206E6F, 0x74207265, 0x61642066, 0x726F6D20, 0x3C25733E, 0x2C206569, 0x74686572, 0x2066696C,
+    0x65206973, 0x206E6F74, 0x20746865, 0x7265206F, 0x72207468, 0x65206275, 0x66666572, 0x206D6179,
+    0x20626520, 0x66756C6C, 0, 0x4E75416E, 0x696D4461, 0x74614C6F, 0x61644275, 0x66663A20,
+    0x49732069, 0x6E206E65, 0x7720666F, 0x726D6174, 0x2C206578, 0x70656374, 0x696E6720, 0x6F6C6420,
+    0x666F726D, 0x61742E00, 0x2A2A2A2A, 0x2A2A2A2A, 0x204D4953, 0x53494E47, 0x20414E49, 0x4D415449,
+    0x4F4E2025, 0x73202A2A, 0x2A2A2A2A, 0x2A2A2A2A, 0x2A0A0000, 0x4E75416E, 0x696D4461, 0x74614C6F,
+    0x61644275, 0x66663A20, 0x49732069, 0x6E206F6C, 0x6420666F, 0x726D6174, 0x2C206578, 0x70656374,
+    0x696E6720, 0x6E657720, 0x666F726D, 0x61742E00,
+};
 
 void fn_800165B4(struct nutimebarview_s* t, u32 i)
 {
@@ -269,27 +292,6 @@ struct nuanimdata2_s* NuAnimData2FixPtrs(struct nuanimdata2_s* data, s32 off)
     return d;
 }
 
-/* Retail .rodata 0x8018FFD4..0x801901E4 (stripped/unmatched pool). */
-static const u32 unk_8018FFD4[132] = {
-    0x3F800000, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F,
-    0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C,
-    0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100, 0, 0x2E2E2F6E, 0x75326170, 0x692E6C65,
-    0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74,
-    0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100,
-    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E7533, 0x642F6E67, 0x635F6F62, 0x6A2F2E2E,
-    0x2F6E7561, 0x6E696D2E, 0x63000000, 0x7F7FFFFF, 0x4F62736F, 0x6C657465, 0x202D2064, 0x6F206E6F,
-    0x74207573, 0x65212121, 0, 0x4E75416E, 0x696D4C6F, 0x6164203A, 0x20466169, 0x6C656420,
-    0x746F206F, 0x70656E20, 0x616E696D, 0x6174696F, 0x6E206669, 0x6C652025, 0x73210000, 0x436F756C,
-    0x64206E6F, 0x74207265, 0x61642066, 0x726F6D20, 0x3C25733E, 0x2C206569, 0x74686572, 0x2066696C,
-    0x65206973, 0x206E6F74, 0x20746865, 0x7265206F, 0x72207468, 0x65206275, 0x66666572, 0x206D6179,
-    0x20626520, 0x66756C6C, 0, 0x4E75416E, 0x696D4461, 0x74614C6F, 0x61644275, 0x66663A20,
-    0x49732069, 0x6E206E65, 0x7720666F, 0x726D6174, 0x2C206578, 0x70656374, 0x696E6720, 0x6F6C6420,
-    0x666F726D, 0x61742E00, 0x2A2A2A2A, 0x2A2A2A2A, 0x204D4953, 0x53494E47, 0x20414E49, 0x4D415449,
-    0x4F4E2025, 0x73202A2A, 0x2A2A2A2A, 0x2A2A2A2A, 0x2A0A0000, 0x4E75416E, 0x696D4461, 0x74614C6F,
-    0x61644275, 0x66663A20, 0x49732069, 0x6E206F6C, 0x6420666F, 0x726D6174, 0x2C206578, 0x70656374,
-    0x696E6720, 0x6E657720, 0x666F726D, 0x61742E00,
-};
-
 void fn_80016944(struct nuanimdata_s* data, f32 time, struct nuanimtime_s* out)
 {
     s32 tmp;
@@ -365,212 +367,217 @@ void NuAnimData2CalcTime(struct nuanimdata2_s* data, struct nuanimtime_s* out, f
     out->time_mask = (u8)((1 << (tmp - byte * 8 + 1)) - 1);
 }
 
-f32 NuAnimCurveCalcVal2(struct nuanimcurve_s* curve, struct nuanimtime_s* time)
-{
-    s32 idx = 0;
-    u8* mask_bytes = (u8*)&curve->mask;
+extern unsigned char BitCountTable[256] asm("ObjectAnim");
+
+float NuAnimCurveCalcVal2(NUANIMCURVE *curve, NUANIMTIME *time) {
+    unsigned char *mask = (unsigned char *)&curve->mask;
+    int count = 0;
+    NUANIMKEY *left;
+    NUANIMKEY *right;
+    float result;
+    float t;
+    float span;
+    float a;
+    float b;
+    float delta;
 
     switch (time->time_byte) {
     case 0:
-        idx = ObjectAnim[mask_bytes[3] & time->time_mask];
+        count = BitCountTable[mask[3] & time->time_mask];
         break;
     case 1:
-        idx = ObjectAnim[mask_bytes[3]];
-        idx += ObjectAnim[mask_bytes[2] & time->time_mask];
+        count = BitCountTable[mask[3]];
+        count += BitCountTable[mask[2] & time->time_mask];
         break;
     case 2:
-        idx = ObjectAnim[mask_bytes[3]];
-        idx += ObjectAnim[mask_bytes[2]];
-        idx += ObjectAnim[mask_bytes[1] & time->time_mask];
+        count = BitCountTable[mask[3]];
+        count += BitCountTable[mask[2]];
+        count += BitCountTable[mask[1] & time->time_mask];
         break;
     case 3:
-        idx = ObjectAnim[mask_bytes[3]];
-        idx += ObjectAnim[mask_bytes[2]];
-        idx += ObjectAnim[mask_bytes[1]];
-        idx += ObjectAnim[mask_bytes[0] & time->time_mask];
+        count = BitCountTable[mask[3]];
+        count += BitCountTable[mask[2]];
+        count += BitCountTable[mask[1]];
+        count += BitCountTable[mask[0] & time->time_mask];
         break;
     }
 
-    {
-        struct nuanimkey_s* curr = &curve->animkeys[idx];
-        struct nuanimkey_s* prev = curr - 1;
-        u32 flags = curve->flags;
+    right = &curve->animkeys[count];
+    left = right - 1;
 
-        if (flags & 1) {
-            do {
-                if ((flags & 2) && idx - 1 < curve->numkeys) {
-                    f32 d1 = time->time - curr[-1].time;
-                    f32 d2 = prev[1].time - time->time;
-                    if (d1 > d2) return prev[1].d;
-                }
-            } while (0);
-            return prev->d;
+    if (curve->flags & CURVE_STEP) {
+        if ((curve->flags & CURVE_NEAREST) && count - 1 < curve->numkeys) {
+            if (time->time - left->time > left[1].time - time->time) {
+                result = left[1].val;
+            } else {
+                result = left->val;
+            }
+        } else {
+            result = left->val;
         }
+    } else {
 
-        {
-            f32 value = prev->d;
-            f32 span = curr->time - curr[-1].time;
-            f32 delta = value - curr->d;
-            f32 t = (time->time - curr[-1].time) * prev->dtime;
-            f32 tangent0 = prev->c * span;
-            f32 tangent1 = curr->c * span;
-            f32 result = delta + delta;
-            result += tangent0;
-            result += tangent1;
-            result = t * result + delta * -3.0f;
-            result -= tangent0 + tangent0;
-            result -= tangent1;
-            tangent0 = t * result + tangent0;
-            return t * tangent0 + value;
-        }
-    }
-}
-
-const char str_NuAnimCurve2CalcVal_NoneAlreadyEvaluated[] =
-    "NuAnimCurve2CalcVal: should have already evaluated NUANIMKEYTYPE_NONE";
-
-const char str_NuAnimCurve2CalcVal_BooleanAlreadyEvaluated[] =
-    "NuAnimCurve2CalcVal: should have already evaluated NUANIMKEYTYPE_BOOLEAN";
-
-f32 NuAnimCurve2CalcValEx(struct nuanimcurve2_s* curves, struct nuanimtime_s* time, s32 type)
-{
-    struct nuanimcurvedata_s* data;
-    u32* masks = curves->data.curvedata->mask;
-    s32 chunk = time->chunk;
-    u8* mask = (u8*)&masks[chunk];
-    s32 key = 0;
-    s32 index;
-    f32 result;
-
-    if (type == 4) {
-        s32 frame = (s32)fn_8000B264(time->time_offset);
-        return (f32)((masks[chunk] >> (frame - 1)) & 1);
-    }
-    switch (time->time_byte) {
-    case 0:
-        key = ObjectAnim[mask[3] & time->time_mask];
-        break;
-    case 1:
-        key = ObjectAnim[mask[3]];
-        key += ObjectAnim[mask[2] & time->time_mask];
-        break;
-    case 2:
-        key = ObjectAnim[mask[3]];
-        key += ObjectAnim[mask[2]];
-        key += ObjectAnim[mask[1] & time->time_mask];
-        break;
-    case 3:
-        key = ObjectAnim[mask[3]];
-        key += ObjectAnim[mask[2]];
-        key += ObjectAnim[mask[1]];
-        key += ObjectAnim[mask[0] & time->time_mask];
-        break;
-    }
-    data = curves->data.curvedata;
-    index = data->key_ixs[time->chunk];
-    switch ((u32)type) {
-    case 0:
-        NuErrorProlog(lbl_80190074, 0x5C5)(str_NuAnimCurve2CalcVal_NoneAlreadyEvaluated);
-        goto zero;
-    case 1: {
-        struct nuanimkey2float_s* first = &((struct nuanimkey2float_s*)data->key_array)[index + key - 1];
-        struct nuanimkey2float_s* next = first + 1;
-        f32 value = first->value;
-        f32 span = next->time - first->time;
-        f32 delta = value - next->value;
-        f32 t = (time->time - first->time) * first->reciprocal;
-        f32 tangent0 = first->tangent * span;
-        f32 tangent1 = next->tangent * span;
-        result = delta + delta;
-        result += tangent0;
-        result += tangent1;
-        result = t * result + delta * -3.0f;
-        result -= tangent0 + tangent0;
-        result -= tangent1;
-        result = t * result + tangent0;
-        result = t * result + value;
-        break;
-    }
-    case 5: {
-        f32* header = data->key_array;
-        struct nuanimkey2wide_s* first = &((struct nuanimkey2wide_s*)data->key_array)[index + key + 2];
-        struct nuanimkey2wide_s* next = first + 1;
-        f32 firstTime = (f32)(u32)first->time;
-        f32 span = (f32)(u32)next->time - firstTime;
-        f32 reciprocal = 1.0f / span;
-        f32 tangent0 = (f32)first->tangent * ((f32*)data->key_array)[0] * span;
-        f32 tangent1 = (f32)next->tangent * ((f32*)data->key_array)[0] * span;
-        f32 value = (f32)first->value * ((f32*)data->key_array)[1] + ((f32*)data->key_array)[2];
-        f32 delta = value - ((f32)next->value * ((f32*)data->key_array)[1] + ((f32*)data->key_array)[2]);
-        f32 t = (time->time - 1.0f - firstTime) * reciprocal;
-        result = delta + delta;
-        result += tangent0;
-        result += tangent1;
-        result = t * result - delta * 3.0f;
-        result -= tangent0 + tangent0;
-        result -= tangent1;
-        result = t * result + tangent0;
-        result = t * result + value;
-        break;
-    }
-    case 6: {
-        f32* header = data->key_array;
-        struct nuanimkey2packed_s* first = &((struct nuanimkey2packed_s*)data->key_array)[index + key + 3];
-        struct nuanimkey2packed_s* next = first + 1;
-        f32 firstTime = (f32)(u32)first->time * ((f32*)data->key_array)[3];
-        f32 nextTime = (f32)(u32)next->time * ((f32*)data->key_array)[3];
-        f32 span, reciprocal, tangent0, tangent1, value, delta, t;
-        if (nextTime == firstTime) nextTime = firstTime + 1.0f;
-        span = nextTime - firstTime;
-        reciprocal = 1.0f / span;
-        tangent0 = (f32)first->tangent * ((f32*)data->key_array)[0] * span;
-        tangent1 = (f32)next->tangent * ((f32*)data->key_array)[0] * span;
-        value = (f32)first->value * ((f32*)data->key_array)[1] + ((f32*)data->key_array)[2];
-        delta = value - ((f32)next->value * ((f32*)data->key_array)[1] + ((f32*)data->key_array)[2]);
-        t = (time->time - 1.0f - firstTime) * reciprocal;
-        result = delta + delta;
-        result += tangent0;
-        result += tangent1;
-        result = t * result - delta * 3.0f;
-        result -= tangent0 + tangent0;
-        result -= tangent1;
-        result = t * result + tangent0;
-        result = t * result + value;
-        break;
-    }
-    case 2: {
-        f32* header = data->key_array;
-        struct nuanimkey2packed_s* first = &((struct nuanimkey2packed_s*)data->key_array)[index + key + 1];
-        struct nuanimkey2packed_s* next = first + 1;
-        f32 firstTime = (f32)(u32)first->time;
-        f32 span = (f32)(u32)next->time - firstTime;
-        f32 reciprocal = span == 0.0f ? 0.0f : 1.0f / span;
-        f32 tangent0 = (f32)first->tangent * ((f32*)data->key_array)[0] * span;
-        f32 tangent1 = (f32)next->tangent * ((f32*)data->key_array)[0] * span;
-        f32 value = (f32)first->value * ((f32*)data->key_array)[1];
-        f32 delta = value - (f32)next->value * ((f32*)data->key_array)[1];
-        f32 t = (time->time - 1.0f - firstTime) * reciprocal;
-        result = delta + delta;
-        result += tangent0;
-        result += tangent1;
-        result = t * result - delta * 3.0f;
-        result -= tangent0 + tangent0;
-        result -= tangent1;
-        result = t * result + tangent0;
-        result = t * result + value;
-        break;
-    }
-    case 3:
-        result = *(f32*)((u8*)data->key_array + (index + key - 1) * 8);
-        break;
-    case 4:
-        NuErrorProlog(lbl_80190074, 0x663)(str_NuAnimCurve2CalcVal_BooleanAlreadyEvaluated);
-    default:
-    zero:
-        result = 0.0f;
-        break;
+        t = (time->time - left->time) * left->dtime;
+        span = right->time - left->time;
+        a = left->grad * span;
+        b = right->grad * span;
+        delta = left->val - right->val;
+        result = t * (2.0f * delta + a + b) + (-3.0f * delta) - 2.0f * a - b;
+        result = t * (t * result + a) + left->val;
     }
     return result;
+}
+
+#define FILE_NAME lbl_80190074
+
+extern ErrorFunction *NuErrorProlog_(char *file, int line) asm("NuErrorProlog");
+extern float NuFloor(float x) asm("fn_8000B264");
+
+float NuAnimCurve2CalcValEx(NUANIMCURVE2 *curve, NUANIMTIME *time, NUANIMKEYTYPES type) {
+    NUANIMCURVEDATA *data;
+    unsigned char *mask;
+    int count = 0;
+    float result;
+    int first;
+
+    data = curve->curvedata;
+    mask = (unsigned char *)&data->mask[time->chunk];
+
+    if (type == NUANIMKEYTYPE_BOOLEAN) {
+        int bit = (int)NuFloor(time->time_offset) - 1;
+
+        return *(unsigned int *)mask >> bit & 1;
+    }
+
+    switch (time->time_byte) {
+    case 0:
+        count = BitCountTable[mask[3] & time->time_mask];
+        break;
+    case 1:
+        count = BitCountTable[mask[3]];
+        count += BitCountTable[mask[2] & time->time_mask];
+        break;
+    case 2:
+        count = BitCountTable[mask[3]];
+        count += BitCountTable[mask[2]];
+        count += BitCountTable[mask[1] & time->time_mask];
+        break;
+    case 3:
+        count = BitCountTable[mask[3]];
+        count += BitCountTable[mask[2]];
+        count += BitCountTable[mask[1]];
+        count += BitCountTable[mask[0] & time->time_mask];
+        break;
+    }
+    first = curve->curvedata->key_ixs[time->chunk];
+    switch (type) {
+    case NUANIMKEYTYPE_NONE:
+        NuErrorProlog_(FILE_NAME, 1477)("NuAnimCurve2CalcVal: should have already evaluated NUANIMKEYTYPE_NONE");
+        break;
+    case NUANIMKEYTYPE_BIG: {
+        NUANIMKEYBIG *left = (NUANIMKEYBIG *)curve->curvedata->key_array + (first + count - 1);
+        NUANIMKEYBIG *right = left + 1;
+        float t;
+        float span;
+        float a;
+        float b;
+
+        t = (time->time - left->time) * left->dtime;
+        span = right->time - left->time;
+        a = left->grad * span;
+        b = right->grad * span;
+        result = t * (t * (t * (2.0f * (left->val - right->val) + a + b) + -3.0f * (left->val - right->val) - 2.0f * a - b) + a) + left->val;
+        return result;
+    }
+    case NUANIMKEYTYPE_LONG: {
+        NuLongKeyArray *packed = curve->curvedata->key_array;
+        NUANIMKEYLONG *left = &packed->keys[first + count];
+        NUANIMKEYLONG *right = left + 1;
+        float gradient = packed->gradient;
+        float value = packed->value;
+        float offset = packed->offset;
+        float now = time->time - 1.0f;
+        float t0 = (float)left->time;
+        float t1 = (float)right->time;
+        float span = t1 - t0;
+        float a = left->grad * gradient * span;
+        float b = right->grad * gradient * span;
+        float start = left->val * value + offset;
+        float end = right->val * value + offset;
+        float t = (now - t0) * (1.0f / span);
+
+        return t * (t * (t * (2.0f * (start - end) + a + b) - 3.0f * (start - end) - 2.0f * a - b) + a) + start;
+    }
+    case NUANIMKEYTYPE_SCALED: {
+        NuScaledKeyArray *packed = curve->curvedata->key_array;
+        NUANIMKEYSMALL *left = &packed->keys[first + count - 1];
+        NUANIMKEYSMALL *right = left + 1;
+        float gradient = packed->gradient;
+        float value = packed->value;
+        float offset = packed->offset;
+        float scale = packed->scale;
+        float t0 = (float)left->time * scale;
+        float t1 = (float)right->time * scale;
+        float span;
+        float start;
+        float t;
+        float a;
+        float end;
+        float b;
+        float part;
+
+        if (t1 == t0) {
+            t1 = t0 + 1.0f;
+        }
+        span = t1 - t0;
+        part = 1.0f / span;
+        a = left->grad * gradient * span;
+        b = right->grad * gradient * span;
+        start = left->val * value + offset;
+        end = right->val * value + offset;
+        t = ((time->time - 1.0f) - t0) * part;
+        return t * (t * (t * (2.0f * (start - end) + a + b) - 3.0f * (start - end) - 2.0f * a - b) + a) + start;
+    }
+    case NUANIMKEYTYPE_SMALL: {
+        NUANIMKEYSMALL *left = &((NuSmallKeyArray *)curve->curvedata->key_array)->keys[first + count - 1];
+        NUANIMKEYSMALL *right = left + 1;
+        float t0 = (float)left->time;
+        float span = (float)right->time - t0;
+        float part;
+        float gradient;
+        float value;
+        float a;
+        float b;
+        float start;
+        float end;
+        float t;
+
+        if (span == 0.0f) {
+            part = 0.0f;
+        } else {
+            part = 1.0f / span;
+        }
+        gradient = ((NuSmallKeyArray *)curve->curvedata->key_array)->gradient;
+        value = ((NuSmallKeyArray *)curve->curvedata->key_array)->value;
+        a = left->grad * gradient * span;
+        b = right->grad * gradient * span;
+        start = left->val * value;
+        end = right->val * value;
+        t = ((time->time - 1.0f) - t0) * part;
+
+        return t * (t * (t * (2.0f * (start - end) + a + b) - 3.0f * (start - end) - 2.0f * a - b) + a) + start;
+    }
+    case NUANIMKEYTYPE_INTEGER:
+        {
+            NUANIMKEYINTEGER *key = (NUANIMKEYINTEGER *)curve->curvedata->key_array + (first + count - 1);
+
+            return key->val;
+        }
+    case NUANIMKEYTYPE_BOOLEAN:
+        NuErrorProlog_(FILE_NAME, 1635)("NuAnimCurve2CalcVal: should have already evaluated NUANIMKEYTYPE_BOOLEAN");
+        break;
+    }
+    return 0.0f;
 }
 
 /* Retail .rodata 0x801902D0..0x801902E4 (stripped pool). */
@@ -578,199 +585,216 @@ static const u32 unk_801902D0[5] = {
     0x3F800000, 0x40490FDB, 0x40C90FDB, 0, 0x4622F983,
 };
 
-void NuAnimCurve2SetApplyBlendToJoint2TransLoc(s32 a, s32 b, s32 flagsA, s32 d, s32 e, s32 f, s32 flagsB, s32 h,
-                                              f32 weight, s32 i, s32 j, s32 k, s32 l, s32 m, s32 n, s32 o, s32 p)
-{
-    struct nuvec_s negativePivot;
-    s32 angles[3];
-    struct nuvec_s rotation;
-    struct nuvec_s rotA;
-    struct nuvec_s rotB;
-    struct nuvec_s scaleA;
-    struct nuvec_s scaleB;
-    struct nuvec_s translation;
-    struct nuvec_s inverse;
-    struct nuanimcurve2_s* curvesA = (void*)a;
-    s8* typesA = (void*)b;
-    struct nuanimtime_s* timeA = (void*)d;
-    struct nuanimcurve2_s* curvesB = (void*)e;
-    s8* typesB = (void*)f;
-    struct nuanimtime_s* timeB = (void*)h;
-    u8* joint = (void*)i;
-    struct nuvec_s* scale = (void*)j;
-    struct nuvec_s* parentScale = (void*)k;
-    struct numtx_s* matrix = (void*)l;
-    struct NUJOINTANIM_s* override = (void*)m;
-    struct nuvec_s* rootA = (void*)n;
-    struct nuvec_s* rootB = (void*)o;
-    struct nuvec_s* locator = (void*)p;
-    f32 inverseWeight = 1.0f - weight;
-    s8 overrideFlags;
-    s32 component;
-    if (rootA != NULL) *rootA = lbl_801B0ECC[0];
-    if (rootB != NULL) *rootB = lbl_801B0ECC[0];
-    if (locator != NULL) *locator = lbl_801B0ECC[0];
-    if (override != NULL) overrideFlags = override->flags;
-    else overrideFlags = 0;
-    if ((flagsA & 1) || (flagsB & 1) || (overrideFlags & 1)) {
-        {
-            f32* outA = (f32*)&rotA;
-            s32 outputIndex = 0;
-            struct nuanimcurve2_s* curveA = curvesA + 3;
-            struct nuanimcurve2_s* curveB = curvesB + 3;
-            f32* constantA = (f32*)(curvesA + 3);
-            f32* constantB = (f32*)(curvesB + 3);
-            for (component = 3; component <= 5; component++) {
-                *outA = typesA[component] == 0 ? *constantA : NuAnimCurve2CalcValEx(curveA, timeA, typesA[component]);
-                *(f32*)((u8*)&rotB + outputIndex) = typesB[component] == 0 ? *constantB : NuAnimCurve2CalcValEx(curveB, timeB, typesB[component]);
-                outputIndex += 4;
-                outA++;
-                curveA++;
-                curveB++;
-                constantA++;
-                constantB++;
-            }
+#define TO_ANGLES(to, from) { \
+    (to).x = (from).x * RADIANS_TO_ANGLE; \
+    (to).y = (from).y * RADIANS_TO_ANGLE; \
+    (to).z = (from).z * RADIANS_TO_ANGLE; \
+}
+#define LIMIT_ANGLE(angle, low, high) { \
+    (angle) &= NU_ANGLE_MASK; \
+    if ((angle) >= NU_HALF_TURN) { \
+        (angle) -= NU_TURN; \
+    } \
+    if ((angle) > (high)) { \
+        (angle) = (high); \
+    } else if ((angle) < (low)) { \
+        (angle) = (low); \
+    } \
+}
+#define JOINT_ANGLES(to, from, adjust, flags) { \
+    if ((flags) & ADD_ROTATION) { \
+        (from).x += (adjust)->rx; \
+        (from).y += (adjust)->ry; \
+        (from).z += (adjust)->rz; \
+        TO_ANGLES(to, from); \
+        if ((flags) & LIMIT_X) { \
+            LIMIT_ANGLE((to).x, (adjust)->min_rx, (adjust)->max_rx); \
+        } \
+        if ((flags) & LIMIT_Y) { \
+            LIMIT_ANGLE((to).y, (adjust)->min_ry, (adjust)->max_ry); \
+        } \
+        if ((flags) & LIMIT_Z) { \
+            LIMIT_ANGLE((to).z, (adjust)->min_rz, (adjust)->max_rz); \
+        } \
+    } else { \
+        TO_ANGLES(to, from); \
+    } \
+}
+#define PI 3.1415927f
+#define INVERSE_SCALE(inverse, scale) { \
+    if ((scale)->x == 0.0f || (scale)->y == 0.0f || (scale)->z == 0.0f) { \
+        (inverse).x = 0.0f; \
+        (inverse).y = 0.0f; \
+        (inverse).z = 0.0f; \
+    } else { \
+        (inverse).x = 1.0f / (scale)->x; \
+        (inverse).y = 1.0f / (scale)->y; \
+        (inverse).z = 1.0f / (scale)->z; \
+    } \
+}
+#define CHANNEL_(curves, types, time, i) \
+    ((types)[i] == NUANIMKEYTYPE_NONE ? (curves)[i].constant : (NuAnimCurve2CalcValEx_(&(curves)[i], (time), (types)[i])))
+
+extern void NuVecSub_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecSub");
+extern void NuVecMtxRotate_(NUVEC *out, NUVEC *v, NUMTX *m) asm("NuVecMtxRotate");
+extern void NuMtxTranslate_(NUMTX *m, NUVEC *t) asm("NuMtxTranslate");
+extern void NuMtxPreTranslate_(NUMTX *m, NUVEC *t) asm("NuMtxPreTranslate");
+extern float NuAnimCurve2CalcValEx_(NUANIMCURVE2 *curve, NUANIMTIME *time,
+    NUANIMKEYTYPES type) asm("NuAnimCurve2CalcValEx");
+extern void NuMtxScaleVU0(NUMTX *m, NUVEC *scale) asm("NuVec4MtxTransformVU0x4");
+extern void NuMtxPreScaleVU0(NUMTX *m, NUVEC *scale) asm("fn_8000EA94");
+extern void NuMtxMulRVU0(NUMTX *out, NUMTX *a, NUMTX *b) asm("fn_8000EBC8");
+extern void NuMtxSetIdentity_(NUMTX *m) asm("NuMtxSetIdentity");
+extern void NuMtxSetRotateXYZVU0(NUMTX *m, NUIVEC *angles) asm("fn_8000EB24");
+extern NUVEC nuvec_zero asm("lbl_801B0ECC");
+
+static inline void flipZ(NUMTX *m) {
+    m->_02 = -m->_02;
+    m->_12 = -m->_12;
+    m->_20 = -m->_20;
+    m->_21 = -m->_21;
+    m->_23 = -m->_23;
+    m->_32 = -m->_32;
+}
+
+void NuAnimCurve2SetApplyBlendToJoint2TransLoc(NUANIMCURVE2 *curves, char *types, char curveflags, NUANIMTIME *time,
+    NUANIMCURVE2 *curves2, char *types2,
+    char curveflags2, NUANIMTIME *time2, float blend, NUJOINTDATA *joint, NUVEC *scale, NUVEC *parent, NUMTX *m, NUJOINTANIM *adjust, NUVEC *moved,
+    NUVEC *moved2, NUVEC *located) {
+    NUVEC offset;
+    NUIVEC angles;
+    NUVEC rotation;
+    float rot_a[3];
+    float rot_b[3];
+    float scale_a[3];
+    float scale_b[3];
+    NUVEC pos;
+    float *position;
+    float *out;
+    float *out2;
+    int i;
+    float a;
+    float b;
+    float weight = 1.0f - blend;
+    char extra;
+
+    if (moved) {
+        *moved = nuvec_zero;
+    }
+    if (moved2) {
+        *moved2 = nuvec_zero;
+    }
+    if (located) {
+        *located = nuvec_zero;
+    }
+    if (adjust) {
+        extra = adjust->flags;
+    } else {
+        extra = 0;
+    }
+
+    if ((curveflags & CURVE_ROTATE) || (curveflags2 & CURVE_ROTATE) || (extra & ADD_ROTATION)) {
+        for (i = NUANIM_X_ROTATION; i <= NUANIM_Z_ROTATION; i++) {
+            rot_a[i - NUANIM_X_ROTATION] = CHANNEL_(curves, types, time, i);
+            rot_b[i - NUANIM_X_ROTATION] = CHANNEL_(curves2, types2, time2, i);
         }
-        rotA.x -= rotA.x - rotB.x > 3.1415927f ? 6.2831855f : 0.0f;
-        rotB.x -= rotB.x - rotA.x > 3.1415927f ? 6.2831855f : 0.0f;
-        rotA.y -= rotA.y - rotB.y > 3.1415927f ? 6.2831855f : 0.0f;
-        rotB.y -= rotB.y - rotA.y > 3.1415927f ? 6.2831855f : 0.0f;
-        rotA.z -= rotA.z - rotB.z > 3.1415927f ? 6.2831855f : 0.0f;
-        rotB.z -= rotB.z - rotA.z > 3.1415927f ? 6.2831855f : 0.0f;
-        rotation.x = rotA.x * inverseWeight + rotB.x * weight;
-        rotation.y = rotA.y * inverseWeight + rotB.y * weight;
-        rotation.z = rotA.z * inverseWeight + rotB.z * weight;
-        if (overrideFlags & 1) {
-            f32 rx = rotation.x + override->rx;
-            f32 ry = rotation.y + override->ry;
-            f32 rz = rotation.z + override->rz;
-            s32 ax;
-            rotation.x = rx;
-            ax = (s32)(rx * 10430.378f);
-            rotation.y = ry;
-            angles[1] = (s32)(ry * 10430.378f);
-            rotation.z = rz;
-            angles[2] = (s32)(rz * 10430.378f);
-            angles[0] = ax;
-            if (overrideFlags & 8) {
-                angles[0] &= 0xffff;
-                if (angles[0] > 32767) angles[0] -= 65536;
-                if (angles[0] > override->max_rx) angles[0] = override->max_rx;
-                else if (angles[0] < override->min_rx) angles[0] = override->min_rx;
-            }
-            if (overrideFlags & 16) {
-                angles[1] &= 0xffff;
-                if (angles[1] > 32767) angles[1] -= 65536;
-                if (angles[1] > override->max_ry) angles[1] = override->max_ry;
-                else if (angles[1] < override->min_ry) angles[1] = override->min_ry;
-            }
-            if (overrideFlags & 32) {
-                angles[2] &= 0xffff;
-                if (angles[2] > 32767) angles[2] -= 65536;
-                if (angles[2] > override->max_rz) angles[2] = override->max_rz;
-                else if (angles[2] < override->min_rz) angles[2] = override->min_rz;
-            }
-        } else {
-            angles[0] = (s32)(rotation.x * 10430.378f);
-            angles[1] = (s32)(rotation.y * 10430.378f);
-            angles[2] = (s32)(rotation.z * 10430.378f);
+
+        rot_a[0] -= (rot_a[0] - rot_b[0] > PI) * (2.0f * PI);
+        rot_b[0] -= (rot_b[0] - rot_a[0] > PI) * (2.0f * PI);
+        rot_a[1] -= (rot_a[1] - rot_b[1] > PI) * (2.0f * PI);
+        rot_b[1] -= (rot_b[1] - rot_a[1] > PI) * (2.0f * PI);
+        rot_a[2] -= (rot_a[2] - rot_b[2] > PI) * (2.0f * PI);
+        rot_b[2] -= (rot_b[2] - rot_a[2] > PI) * (2.0f * PI);
+        rotation.x = rot_a[0] * weight + rot_b[0] * blend;
+        rotation.y = rot_a[1] * weight + rot_b[1] * blend;
+        rotation.z = rot_a[2] * weight + rot_b[2] * blend;
+        JOINT_ANGLES(angles, rotation, adjust, extra);
+        NuMtxSetRotateXYZVU0(m, &angles);
+    } else {
+        NuMtxSetIdentity_(m);
+    }
+
+    if ((curveflags & CURVE_ORIENT) || (curveflags2 & CURVE_ORIENT)) {
+        NuMtxMulRVU0(m, m, &joint->orient);
+    }
+
+    if ((curveflags & CURVE_SCALE) || (curveflags2 & CURVE_SCALE) || (extra & ADD_SCALE)) {
+        for (i = NUANIM_X_SCALE; i <= NUANIM_Z_SCALE; i++) {
+            scale_a[i - NUANIM_X_SCALE] = CHANNEL_(curves, types, time, i);
+            scale_b[i - NUANIM_X_SCALE] = CHANNEL_(curves2, types2, time2, i);
         }
-        fn_8000EB24(matrix, angles);
-    } else NuMtxSetIdentity(matrix);
-    if ((flagsA & 0x20) || (flagsB & 0x20)) fn_8000EBC8(matrix, matrix, joint);
-    if ((flagsA & 8) || (flagsB & 8) || (overrideFlags & 4)) {
-        {
-            f32* outA = (f32*)&scaleA;
-            s32 outputIndex = 0;
-            struct nuanimcurve2_s* curveA = curvesA + 6;
-            struct nuanimcurve2_s* curveB = curvesB + 6;
-            f32* constantA = (f32*)(curvesA + 6);
-            f32* constantB = (f32*)(curvesB + 6);
-            for (component = 6; component <= 8; component++) {
-                *outA = typesA[component] == 0 ? *constantA : NuAnimCurve2CalcValEx(curveA, timeA, typesA[component]);
-                *(f32*)((u8*)&scaleB + outputIndex) = typesB[component] == 0 ? *constantB : NuAnimCurve2CalcValEx(curveB, timeB, typesB[component]);
-                outputIndex += 4;
-                outA++;
-                curveA++;
-                curveB++;
-                constantA++;
-                constantB++;
-            }
+        scale->x = scale_a[0] * weight + scale_b[0] * blend;
+        scale->y = scale_a[1] * weight + scale_b[1] * blend;
+        scale->z = scale_a[2] * weight + scale_b[2] * blend;
+        if (extra & ADD_SCALE) {
+            scale->x += adjust->sx;
+            scale->y += adjust->sy;
+            scale->z += adjust->sz;
         }
-        scale->x = scaleA.x * inverseWeight + scaleB.x * weight;
-        scale->y = scaleA.y * inverseWeight + scaleB.y * weight;
-        scale->z = scaleA.z * inverseWeight + scaleB.z * weight;
-        if (overrideFlags & 4) {
-            scale->x += override->sx;
-            scale->y += override->sy;
-            scale->z += override->sz;
-        }
-        fn_8000EA94(matrix, scale);
-        scale->x *= parentScale->x;
-        scale->y *= parentScale->y;
-        scale->z *= parentScale->z;
-    } else *scale = *parentScale;
-    if ((flagsA | flagsB) & 0x10) {
-        if (parentScale->x == 0.0f || parentScale->y == 0.0f || parentScale->z == 0.0f) {
-            inverse.z = inverse.x = inverse.y = 0.0f;
-        } else {
-            inverse.z = 1.0f / parentScale->z;
-            inverse.x = 1.0f / parentScale->x;
-            inverse.y = 1.0f / parentScale->y;
-        }
-        NuVec4MtxTransformVU0x4(matrix, &inverse);
+        NuMtxPreScaleVU0(m, scale);
+        scale->x *= parent->x;
+        scale->y *= parent->y;
+        scale->z *= parent->z;
+    } else {
+        *scale = *parent;
+    }
+
+    if ((curveflags | curveflags2) & CURVE_COMPENSATE) {
+        NUVEC inverse;
+
+        INVERSE_SCALE(inverse, parent);
+        NuMtxScaleVU0(m, &inverse);
         scale->x *= inverse.x;
         scale->y *= inverse.y;
         scale->z *= inverse.z;
     }
-    {
-        f32* outA = (f32*)rootA;
-        f32* outB = (f32*)rootB;
-        f32* outT = (f32*)&translation;
-        struct nuanimcurve2_s* curveA = curvesA;
-        struct nuanimcurve2_s* curveB = curvesB;
-        f32* constantA = (f32*)curvesA;
-        f32* constantB = (f32*)curvesB;
-        for (component = 0; component < 3; component++) {
-            f32 valueA = typesA[component] == 0 ? *constantA : NuAnimCurve2CalcValEx(curveA, timeA, typesA[component]);
-            f32 valueB = typesB[component] == 0 ? *constantB : NuAnimCurve2CalcValEx(curveB, timeB, typesB[component]);
-            if (rootA != NULL) *outA = component == 2 ? -valueA : valueA;
-            if (rootB != NULL) *outB = component == 2 ? -valueB : valueB;
-            *outT = inverseWeight * valueA + weight * valueB;
-            outA++;
-            outB++;
-            outT++;
-            curveA++;
-            curveB++;
-            constantA++;
-            constantB++;
+
+    out2 = &moved2->x;
+    out = &moved->x;
+    position = &pos.x;
+    for (i = 0; i <= 2; i++) {
+        a = CHANNEL_(curves, types, time, i);
+        b = CHANNEL_(curves2, types2, time2, i);
+        if (moved) {
+            if (i == 2) {
+                *out = -a;
+            } else {
+                *out = a;
+            }
+        }
+        if (moved2) {
+            if (i == 2) {
+                *out2 = -b;
+            } else {
+                *out2 = b;
+            }
+        }
+        *position = weight * a + blend * b;
+        out2++;
+        out++;
+        position++;
+    }
+
+    if (extra & ADD_POSITION) {
+        pos.x += adjust->tx;
+        pos.y += adjust->ty;
+        pos.z += adjust->tz;
+    }
+    NuMtxTranslate_(m, &pos);
+
+    if (joint->flags & BONE_LOCATOR) {
+        NuMtxPreTranslate_(m, &joint->locator_offset);
+        offset.x = -joint->locator_offset.x;
+        offset.y = -joint->locator_offset.y;
+        offset.z = -joint->locator_offset.z;
+        NuMtxTranslate_(m, &offset);
+        if (located) {
+            NuVecMtxRotate_(located, &joint->locator_offset, m);
+            NuVecSub_(located, located, &joint->locator_offset);
+            located->z *= -1.0f;
         }
     }
-    if (overrideFlags & 2) {
-        translation.x += override->tx;
-        translation.y += override->ty;
-        translation.z += override->tz;
-    }
-    NuMtxTranslate(matrix, &translation);
-    if (joint[0x51] & 8) {
-        struct nuvec_s* pivot = (void*)(joint + 0x40);
-        NuMtxPreTranslate(matrix, pivot);
-        negativePivot.z = -pivot->z;
-        negativePivot.x = -pivot->x;
-        negativePivot.y = -pivot->y;
-        NuMtxTranslate(matrix, &negativePivot);
-        if (locator != NULL) {
-            NuVecMtxRotate(locator, pivot, matrix);
-            NuVecSub(locator, locator, pivot);
-            locator->z = -locator->z;
-        }
-    }
-    matrix->_02 = -matrix->_02;
-    matrix->_12 = -matrix->_12;
-    matrix->_32 = -matrix->_32;
-    matrix->_20 = -matrix->_20;
-    matrix->_21 = -matrix->_21;
-    matrix->_23 = -matrix->_23;
+    flipZ(m);
 }
 
 /* Retail .rodata 0x801902F8..0x80190304 (stripped pool). */
@@ -778,137 +802,105 @@ static const u32 unk_801902F8[3] = {
     0, 0x4622F983, 0x3F800000,
 };
 
-void NuAnimCurve2SetApplyToJointTransLoc(s32 a, s32 b, s32 flags, s32 d, s32 e, s32 f, s32 g, s32 h, s32 i, s32 j, s32 k)
-{
-    struct nuvec_s translation;
-    struct nuvec_s rotation;
-    struct nuvec_s negativePivot;
-    s32 angles[3];
-    struct nuvec_s inverse;
-    struct nuanimcurve2_s* curves = (void*)a;
-    s8* types = (void*)b;
-    struct nuanimtime_s* time = (void*)d;
-    u8* joint = (void*)e;
-    struct nuvec_s* scale = (void*)f;
-    struct nuvec_s* parentScale = (void*)g;
-    struct numtx_s* matrix = (void*)h;
-    struct NUJOINTANIM_s* override = (void*)i;
-    struct nuvec_s* root = (void*)j;
-    struct nuvec_s* locator = (void*)k;
-    s8 overrideFlags;
+void NuAnimCurve2SetApplyToJointTransLoc(NUANIMCURVE2 *curves, char *types, char flags, NUANIMTIME *time,
+    NUJOINTDATA *joint, NUVEC *scale,
+    NUVEC *parent, NUMTX *m, NUJOINTANIM *adjust, NUVEC *moved, NUVEC *located) {
+    NUVEC pos;
+    NUVEC rotation;
+    NUVEC offset;
+    NUIVEC angles;
+    char extra;
 
-    if (root != NULL) *root = lbl_801B0ECC[0];
-    if (locator != NULL) *locator = lbl_801B0ECC[0];
-    if (override != NULL) overrideFlags = override->flags;
-    else overrideFlags = 0;
-    if ((flags & 1) || (overrideFlags & 1)) {
-        if (flags & 1) {
-            rotation.x = types[3] == 0 ? curves[3].data.constant : NuAnimCurve2CalcValEx(&curves[3], time, types[3]);
-            rotation.y = types[4] == 0 ? curves[4].data.constant : NuAnimCurve2CalcValEx(&curves[4], time, types[4]);
-            rotation.z = types[5] == 0 ? curves[5].data.constant : NuAnimCurve2CalcValEx(&curves[5], time, types[5]);
+    if (moved) {
+        *moved = nuvec_zero;
+    }
+    if (located) {
+        *located = nuvec_zero;
+    }
+    if (adjust) {
+        extra = adjust->flags;
+    } else {
+        extra = 0;
+    }
+
+    if ((flags & CURVE_ROTATE) || (extra & ADD_ROTATION)) {
+        if (flags & CURVE_ROTATE) {
+            rotation.x = CHANNEL_(curves, types, time, NUANIM_X_ROTATION);
+            rotation.y = CHANNEL_(curves, types, time, NUANIM_Y_ROTATION);
+            rotation.z = CHANNEL_(curves, types, time, NUANIM_Z_ROTATION);
         } else {
-            rotation.x = rotation.z = rotation.y = 0.0f;
+            rotation.x = rotation.y = rotation.z = 0.0f;
         }
-        if (overrideFlags & 1) {
-            f32 rx = rotation.x + override->rx;
-            f32 ry = rotation.y + override->ry;
-            f32 rz = rotation.z + override->rz;
-            s32 ax;
-            rotation.x = rx;
-            ax = (s32)(rx * 10430.378f);
-            rotation.y = ry;
-            angles[1] = (s32)(ry * 10430.378f);
-            rotation.z = rz;
-            angles[2] = (s32)(rz * 10430.378f);
-            angles[0] = ax;
-            if (overrideFlags & 8) {
-                angles[0] &= 0xffff;
-                if (angles[0] > 32767) angles[0] -= 65536;
-                if (angles[0] > override->max_rx) angles[0] = override->max_rx;
-                else if (angles[0] < override->min_rx) angles[0] = override->min_rx;
-            }
-            if (overrideFlags & 16) {
-                angles[1] &= 0xffff;
-                if (angles[1] > 32767) angles[1] -= 65536;
-                if (angles[1] > override->max_ry) angles[1] = override->max_ry;
-                else if (angles[1] < override->min_ry) angles[1] = override->min_ry;
-            }
-            if (overrideFlags & 32) {
-                angles[2] &= 0xffff;
-                if (angles[2] > 32767) angles[2] -= 65536;
-                if (angles[2] > override->max_rz) angles[2] = override->max_rz;
-                else if (angles[2] < override->min_rz) angles[2] = override->min_rz;
-            }
+        JOINT_ANGLES(angles, rotation, adjust, extra);
+        NuMtxSetRotateXYZVU0(m, &angles);
+    } else {
+        NuMtxSetIdentity_(m);
+    }
+
+    if (flags & CURVE_ORIENT) {
+        NuMtxMulRVU0(m, m, &joint->orient);
+    }
+
+    if ((flags & CURVE_SCALE) || (extra & ADD_SCALE)) {
+        if (flags & CURVE_SCALE) {
+            scale->x = CHANNEL_(curves, types, time, NUANIM_X_SCALE);
+            scale->y = CHANNEL_(curves, types, time, NUANIM_Y_SCALE);
+            scale->z = CHANNEL_(curves, types, time, NUANIM_Z_SCALE);
         } else {
-            angles[0] = (s32)(rotation.x * 10430.378f);
-            angles[1] = (s32)(rotation.y * 10430.378f);
-            angles[2] = (s32)(rotation.z * 10430.378f);
+            scale->x = scale->y = scale->z = 0.0f;
         }
-        fn_8000EB24(matrix, angles);
-    } else NuMtxSetIdentity(matrix);
-    if (flags & 0x20) fn_8000EBC8(matrix, matrix, joint);
-    if ((flags & 8) || (overrideFlags & 4)) {
-        if (flags & 8) {
-            scale->x = types[6] == 0 ? curves[6].data.constant : NuAnimCurve2CalcValEx(&curves[6], time, types[6]);
-            scale->y = types[7] == 0 ? curves[7].data.constant : NuAnimCurve2CalcValEx(&curves[7], time, types[7]);
-            scale->z = types[8] == 0 ? curves[8].data.constant : NuAnimCurve2CalcValEx(&curves[8], time, types[8]);
-        } else scale->x = scale->z = scale->y = 0.0f;
-        if (overrideFlags & 4) {
-            scale->x += override->sx;
-            scale->y += override->sy;
-            scale->z += override->sz;
+        if (extra & ADD_SCALE) {
+            scale->x += adjust->sx;
+            scale->y += adjust->sy;
+            scale->z += adjust->sz;
         }
-        fn_8000EA94(matrix, scale);
-        scale->x *= parentScale->x;
-        scale->y *= parentScale->y;
-        scale->z *= parentScale->z;
-    } else *scale = *parentScale;
-    if ((flags & 0x10) && parentScale != NULL) {
-        if (parentScale->x == 0.0f || parentScale->y == 0.0f || parentScale->z == 0.0f) {
-            inverse.z = inverse.x = inverse.y = 0.0f;
-        } else {
-            inverse.z = 1.0f / parentScale->z;
-            inverse.x = 1.0f / parentScale->x;
-            inverse.y = 1.0f / parentScale->y;
-        }
-        NuVec4MtxTransformVU0x4(matrix, &inverse);
+        NuMtxPreScaleVU0(m, scale);
+        scale->x *= parent->x;
+        scale->y *= parent->y;
+        scale->z *= parent->z;
+    } else {
+        *scale = *parent;
+    }
+
+    if ((flags & CURVE_COMPENSATE) && parent) {
+        NUVEC inverse;
+
+        INVERSE_SCALE(inverse, parent);
+        NuMtxScaleVU0(m, &inverse);
         scale->x *= inverse.x;
         scale->y *= inverse.y;
         scale->z *= inverse.z;
     }
-    translation.x = types[0] == 0 ? curves[0].data.constant : NuAnimCurve2CalcValEx(&curves[0], time, types[0]);
-    translation.y = types[1] == 0 ? curves[1].data.constant : NuAnimCurve2CalcValEx(&curves[1], time, types[1]);
-    translation.z = types[2] == 0 ? curves[2].data.constant : NuAnimCurve2CalcValEx(&curves[2], time, types[2]);
-    if (root != NULL) {
-        root->z = -translation.z;
-        root->x = translation.x;
-        root->y = translation.y;
+
+    pos.x = CHANNEL_(curves, types, time, NUANIM_X_TRANSLATION);
+    pos.y = CHANNEL_(curves, types, time, NUANIM_Y_TRANSLATION);
+    pos.z = CHANNEL_(curves, types, time, NUANIM_Z_TRANSLATION);
+    if (moved) {
+        moved->x = pos.x;
+        moved->y = pos.y;
+        moved->z = -pos.z;
     }
-    if (overrideFlags & 2) {
-        translation.x += override->tx;
-        translation.y += override->ty;
-        translation.z += override->tz;
+
+    if (extra & ADD_POSITION) {
+        pos.x += adjust->tx;
+        pos.y += adjust->ty;
+        pos.z += adjust->tz;
     }
-    NuMtxTranslate(matrix, &translation);
-    if (joint[0x51] & 8) {
-        struct nuvec_s* pivot = (void*)(joint + 0x40);
-        NuMtxPreTranslate(matrix, pivot);
-        negativePivot.z = -pivot->z;
-        negativePivot.x = -pivot->x;
-        negativePivot.y = -pivot->y;
-        NuMtxTranslate(matrix, &negativePivot);
-        if (locator != NULL) {
-            NuVecMtxRotate(locator, pivot, matrix);
-            NuVecSub(locator, locator, pivot);
-            locator->z = -locator->z;
+    NuMtxTranslate_(m, &pos);
+
+    if (joint->flags & BONE_LOCATOR) {
+        NuMtxPreTranslate_(m, &joint->locator_offset);
+        offset.x = -joint->locator_offset.x;
+        offset.y = -joint->locator_offset.y;
+        offset.z = -joint->locator_offset.z;
+        NuMtxTranslate_(m, &offset);
+        if (located) {
+            NuVecMtxRotate_(located, &joint->locator_offset, m);
+            NuVecSub_(located, located, &joint->locator_offset);
+            located->z *= -1.0f;
         }
     }
-    matrix->_02 = -matrix->_02;
-    matrix->_12 = -matrix->_12;
-    matrix->_32 = -matrix->_32;
-    matrix->_20 = -matrix->_20;
-    matrix->_21 = -matrix->_21;
-    matrix->_23 = -matrix->_23;
+    flipZ(m);
 }
 
 /* Retail .rodata 0x80190310..0x80190314 (stripped pool). */
@@ -1145,15 +1137,27 @@ void* NuAnimDataLoadBuff(void* size, s32* buf)
     return ((struct nuanimfilehdr_s*)*buf)->data;
 }
 
-void NuAnimCurve2SetApplyToJoint(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f, s32 g, s32 h, s32 i)
-{
-    NuAnimCurve2SetApplyToJointTransLoc(a, b, c, d, e, f, g, h, i, 0, 0);
+extern void NuAnimCurve2SetApplyToJointTransLoc_(NUANIMCURVE2 *curves, char *types, char flags, NUANIMTIME *time,
+    NUJOINTDATA *joint, NUVEC *scale, NUVEC *parent, NUMTX *m, NUJOINTANIM *adjust, NUVEC *moved,
+    NUVEC *located) asm("NuAnimCurve2SetApplyToJointTransLoc");
+
+void NuAnimCurve2SetApplyToJoint(NUANIMCURVE2 *curves, char *types, char flags, NUANIMTIME *time, NUJOINTDATA *joint,
+    NUVEC *scale, NUVEC *parent,
+    NUMTX *m, NUJOINTANIM *adjust) {
+    NuAnimCurve2SetApplyToJointTransLoc_(curves, types, flags, time, joint, scale, parent, m, adjust, 0, 0);
 }
 
-void NuAnimCurve2SetApplyBlendToJoint2(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f, s32 g, s32 h, f32 weight, s32 i, s32 j, s32 k,
-                                       s32 l, s32 m)
-{
-    NuAnimCurve2SetApplyBlendToJoint2TransLoc(a, b, c, d, e, f, g, h, weight, i, j, k, l, m, 0, 0, 0);
+extern void NuAnimCurve2SetApplyBlendToJoint2TransLoc_(NUANIMCURVE2 *curves, char *types, char curveflags,
+    NUANIMTIME *time, NUANIMCURVE2 *curves2, char *types2, char curveflags2, NUANIMTIME *time2, float blend,
+    NUJOINTDATA *joint, NUVEC *scale, NUVEC *parent, NUMTX *m, NUJOINTANIM *adjust, NUVEC *moved, NUVEC *moved2,
+    NUVEC *located) asm("NuAnimCurve2SetApplyBlendToJoint2TransLoc");
+
+void NuAnimCurve2SetApplyBlendToJoint2(NUANIMCURVE2 *curves, char *types, char curveflags, NUANIMTIME *time,
+    NUANIMCURVE2 *curves2, char *types2,
+    char curveflags2, NUANIMTIME *time2, float blend, NUJOINTDATA *joint, NUVEC *scale, NUVEC *parent, NUMTX *m, NUJOINTANIM *adjust) {
+    NuAnimCurve2SetApplyBlendToJoint2TransLoc_(curves, types, curveflags, time, curves2, types2, curveflags2, time2,
+        blend, joint, scale, parent, m,
+        adjust, 0, 0, 0);
 }
 
 struct nuanimdatachunk_s* NuAnimDataChunkCreate(s32 numnodes)

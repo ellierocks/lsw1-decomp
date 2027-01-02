@@ -1,6 +1,9 @@
 #include "game/ai.h"
 #include "nucore/nufpar.h"
 #include "numath/VuMath.h"
+
+#include "lsw/aiscript.h"
+#include "lsw/world.h"
 static const char str_SourceFile_AIScriptC[] = "../gameapi.legogc/ai/aisys/ngc_obj/../aiscript.c";
 static const char str_AIScriptBufferAlloc_BufferTooSmall[] = "AIScriptBufferAlloc: Buffer not big enough!!!!!!!!!!!!";
 static const char str_AIScriptBufferAlloc_NoBuffer[] = "AIScriptBufferAlloc: No buffer!!!!!";
@@ -15,24 +18,13 @@ static const char str_ScriptToken_NotEquals[] __attribute__((section(".rodata"))
 static const char str_ScriptToken_ParamLower[] __attribute__((section(".rodata"))) = "param";
 static const char str_ScriptToken_Goto[] __attribute__((section(".rodata"))) = "goto";
 static const char str_ScriptToken_And[] __attribute__((section(".rodata"))) = "and";
+
 /* Retail pool retained from unreconstructed or stripped definitions. */
 static const char unk_8019BD5C[] = "REFERENCESCRIPT";
+
 static const u32 unk_8019BD6C[2] __attribute__((section(".rodata"))) = { 0x41435449, 0x4F4E5300 };
+
 static const char str_ScriptSection_Conditions[] = "CONDITIONS";
-static const char str_ScriptState_Base_2[] __attribute__((section(".rodata"))) = "Base";
-/* Retail pool retained from unreconstructed or stripped definitions. */
-static const char unk_8019BD88[] = "DERIVEFROMSCRIPT";
-static const u32 unk_8019BD9C[4] = { 0x50415241, 0x4D000000, 0x53544154, 0x45000000 };
-static const char str_ScriptSource_Script[] __attribute__((section(".rodata"))) = "Script";
-static const char str_ScriptSource_Source[] __attribute__((section(".rodata"))) = "Source";
-static const char str_ScriptSource_Global[] __attribute__((section(".rodata"))) = "Global";
-static const char str_ScriptSource_Level[] __attribute__((section(".rodata"))) = "Level";
-static const char str_ScriptState_ReturnState[] = "ReturnState";
-static const char str_ScriptCmd_xRefScript[] = "xRefScript";
-static const char str_ScriptExt_Scp[] __attribute__((section(".rodata"))) = ".scp";
-static const char str_ScriptPath_SubdirFormat[] __attribute__((section(".rodata"))) = "%s\\%s";
-static const char str_ScriptPath_ScriptTxtFormat[] = "%s\\script.txt";
-static const char str_ScriptPath_ScpFormat[] __attribute__((section(".rodata"))) = "%s.scp";
 static const char str_ScriptParam_From[] __attribute__((section(".rodata")));
 static const char str_ScriptParam_To[] __attribute__((section(".rodata")));
 static const char str_ScriptParam_BothWays[];
@@ -388,13 +380,13 @@ struct aiscriptparam_s {
     char *name;
     f32 value;
 };
-struct aiscript_s {
+struct aiscriptparams_s {
     u8 pad0[0x18];
     struct aiscriptparam_s params[4];
 };
 struct aiparamproc_s {
     u8 pad0[4];
-    struct aiscript_s *script;
+    struct aiscriptparams_s *script;
     u8 pad8[0x38];
     f32 actionTimer;
 };
@@ -1117,68 +1109,68 @@ void Text3DEx(void *arg0, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 unused, s32 f
     }
 }
 
-s32 FindNearestBreakAscii(u8 *s, s32 pos)
-{
-    s32 fwd;
-    s32 back;
-    s32 len;
-    s32 last;
-    s32 i;
-    u8 *pf;
-    u8 *pb;
-    u8 c;
+#define UTF8_BEHIND(c) ((c) >= 0x80 && (c) < 0xC0)
 
-    while (AISCRIPT_UTF8_CONT(s[pos])) {
-        pos--;
+extern unsigned int strlen(char *text) asm("NuStrLen");
+
+int FindNearestBreakAscii(unsigned char *text, int at) {
+    int right;
+    int left;
+    int length;
+    int i;
+
+    while (UTF8_BEHIND(text[at])) {
+        at--;
     }
-    back = fwd = pos;
-    len = NuStrLen((char *)s);
-    pb = s + pos;
-    last = len - 1;
-    i = 0;
-    pf = pb;
-    do {
-        if (fwd < len) {
-            c = pf[0];
-            if (AISCRIPT_IS_BREAK(c, pf)) {
-                goto found_fwd;
+    left = right = at;
+    length = strlen(text);
+
+    for (i = 0; i <= 10; i++) {
+        if (right < length) {
+
+            if (text[right] == ' ' && text[right + 1] != '!' && text[right + 1] != '?') {
+                return right;
+            }
+            if (text[right] == '.' && text[right + 1] != '.') {
+                return right;
+            }
+            if (text[right] == '-' || text[right] == ',') {
+                return right;
             }
         }
-        if (fwd < last) {
-            pf++;
-            fwd++;
+        if (right < length - 1) {
+            right++;
         }
-        while (AISCRIPT_UTF8_CONT(*pf)) {
-            pf++;
-            fwd++;
+        while (UTF8_BEHIND(text[right])) {
+            right++;
         }
-        if (back >= 0) {
-            c = pb[0];
-            if (AISCRIPT_IS_BREAK(c, pb)) {
-                goto found_back;
+        if (left >= 0) {
+            if (text[left] == ' ' && text[left + 1] != '!' && text[left + 1] != '?') {
+                return left;
             }
-            if (back > 0) {
-                pb--;
-                back--;
+            if (text[left] == '.' && text[left + 1] != '.') {
+                return left;
+            }
+            if (text[left] == '-' || text[left] == ',') {
+                return left;
+            }
+            if (left > 0) {
+                left--;
             }
         }
-        while (AISCRIPT_UTF8_CONT(*pb)) {
-            pb--;
-            back--;
+        while (UTF8_BEHIND(text[left])) {
+            left--;
         }
-    } while (++i <= 10);
-    if (s[pos] == '~') {
-        if (pos > 0 && s[pos - 1] == '~') {
-            pos--;
-        }
-    } else if (pos > 0 && s[pos - 1] == '~' && pos > 1 && s[pos - 2] != '~') {
-        pos--;
     }
-    return pos;
-found_fwd:
-    return fwd;
-found_back:
-    return back;
+
+    if (text[at] == '~') {
+        if (at > 0 && text[at - 1] == '~') {
+            at--;
+        }
+    } else if (at > 0 && text[at - 1] == '~' && at > 1 && text[at - 2] != '~') {
+        at--;
+    }
+    return at;
 }
 
 s32 LoadGameFont(void *name, void *texname, void *buf, void *end, s32 size)
@@ -1403,7 +1395,7 @@ void xState(struct nufpar_s *parser)
         if (lbl_80408CC4 != NULL) {
             memset(lbl_80408CC4, 0, sizeof(struct AISTATE_s));
             lbl_80408CC4->name = AIScriptCopyString((char *)parser->word.b, lbl_80408CB8, lbl_80408CBC);
-            if (NuStrICmp(lbl_80408CC4->name, (char *)str_ScriptState_Base_2) == 0) {
+            if (NuStrICmp(lbl_80408CC4->name, (char *)"Base") == 0) {
                 fn_80007648(&lbl_80408CC0->states, lbl_80408CC4);
             } else {
                 fn_80007610(&lbl_80408CC0->states, lbl_80408CC4);
@@ -1421,6 +1413,31 @@ void xState(struct nufpar_s *parser)
         }
     }
 }
+
+/* Retail pool retained from unreconstructed or stripped definitions. */
+static const char unk_8019BD88[] = "DERIVEFROMSCRIPT";
+
+static const u32 unk_8019BD9C[4] = { 0x50415241, 0x4D000000, 0x53544154, 0x45000000 };
+
+static const char str_ScriptSource_Script[] __attribute__((section(".rodata"))) = "Script";
+
+static const char str_ScriptSource_Source[] __attribute__((section(".rodata"))) = "Source";
+
+static const char str_ScriptSource_Global[] __attribute__((section(".rodata"))) = "Global";
+
+static const char str_ScriptSource_Level[] __attribute__((section(".rodata"))) = "Level";
+
+static const char str_ScriptState_ReturnState[] = "ReturnState";
+
+static const char str_ScriptCmd_xRefScript[] = "xRefScript";
+
+static const char str_ScriptExt_Scp[] __attribute__((section(".rodata"))) = ".scp";
+
+static const char str_ScriptPath_SubdirFormat[] __attribute__((section(".rodata"))) = "%s\\%s";
+
+static const char str_ScriptPath_ScriptTxtFormat[] = "%s\\script.txt";
+
+static const char str_ScriptPath_ScpFormat[] __attribute__((section(".rodata"))) = "%s.scp";
 
 void xParam(struct nufpar_s *parser)
 {
@@ -1786,6 +1803,61 @@ void AIScriptFindRefScripts(struct aisys_rr_sys_s *sys, struct aisys_rr_script_s
     }
 }
 
+extern void AIScriptFindRefScripts_(aisys_s *system, aiscript_s *script) asm("AIScriptFindRefScripts");
+extern NULISTLNK *NuListGetNext(NULISTHDR *list, NULISTLNK *link) asm("fn_800076CC");
+extern NULISTLNK *NuListGetHead(NULISTHDR *list) asm("fn_800076C4");
+extern NULISTHDR global_aiscripts asm("lbl_8040AF30");
+extern int NuStrICmp_(char *a, char *b) asm("NuStrICmp");
+
+static inline aistate_s *AIStateFind(char *name, aiscript_s *script) {
+    aistate_s *state;
+
+    state = NuListGetHead(&script->states);
+    if (name == 0) {
+        return 0;
+    }
+    while (state) {
+        if (NuStrICmp_(name, state->name) == 0) {
+            return state;
+        }
+        state = NuListGetNext(&script->states, state);
+    }
+    return 0;
+}
+
+void AIScriptInitConditions(aisys_s *system) {
+    aiscript_s *script;
+    aistate_s *state;
+    AISCRIPTCONDITION_s *condition;
+
+    script = NuListGetHead(&global_aiscripts);
+    if (system) {
+        for (script = NuListGetHead(&system->scripts); script; script = NuListGetNext(&system->scripts, script)) {
+            for (state = NuListGetHead(&script->states); state; state = NuListGetNext(&script->states, state)) {
+                for (condition = NuListGetHead(&state->conditions); condition; condition = NuListGetNext(&state->conditions, condition)) {
+                    if (condition->type->init) {
+                        condition->value = condition->type->init(system, condition->text);
+                    }
+                }
+            }
+            script->base = AIStateFind("Base", script);
+            AIScriptFindRefScripts_(system, script);
+        }
+    }
+    for (script = NuListGetHead(&global_aiscripts); script; script = NuListGetNext(&global_aiscripts, script)) {
+        for (state = NuListGetHead(&script->states); state; state = NuListGetNext(&script->states, state)) {
+            for (condition = NuListGetHead(&state->conditions); condition; condition = NuListGetNext(&state->conditions,
+                condition)) {
+                if (condition->type->init) {
+                    condition->value = condition->type->init(system, condition->text);
+                }
+            }
+        }
+        script->base = AIStateFind("Base", script);
+        AIScriptFindRefScripts_(system, script);
+    }
+}
+
 s32 AIScriptSetStateByName(void *procArg, void *nameArg)
 {
     struct aisys_proc_s *proc = (struct aisys_proc_s *)procArg;
@@ -1840,7 +1912,7 @@ void AIScriptProcessorInit(struct aisys_init_sys_s *sys, void *packet, struct ai
             if (state != 0) {
                 aisys_set_state_init(proc, state);
             } else {
-                AIScriptSetStateByName(proc, (char *)str_ScriptState_Base_2);
+                AIScriptSetStateByName(proc, (char *)"Base");
             }
         }
         proc->unk44 = 0;
@@ -2890,91 +2962,176 @@ void AIScriptSetState(u8* process, u8* script)
 }
 
 static const char str_ScriptParam_Character[] = "character";
+
 /* Retail pool retained from unreconstructed or stripped definitions. */
 static const char unk_8019BFEC[] = "StuckTime";
+
 static const u32 unk_8019BFF8[1] __attribute__((section(".rodata"))) = { 0x49416D00 };
+
 static const char unk_8019BFFC[] = "InterruptID";
+
 static const char unk_8019C008[] = "PathBlocked";
+
 static const char unk_8019C014[] = "TimeOffPath";
+
 static const u32 unk_8019C020[2] __attribute__((section(".rodata"))) = { 0x4F6E5061, 0x74680000 };
+
 static const char unk_8019C028[] = "NearestPlayerToLocator";
+
 static const char unk_8019C040[] = "PlayerToLocator";
+
 static const char unk_8019C050[] = "OpponentToLocatorY";
+
 static const char unk_8019C064[] = "OpponentToLocatorXZ";
+
 static const char unk_8019C078[] = "OpponentToLocator";
+
 static const char unk_8019C08C[] = "PlayerToOrigin";
+
 static const char unk_8019C09C[] = "OpponentToOrigin";
+
 static const char unk_8019C0B0[] = "OriginRange";
+
 static const char unk_8019C0BC[] = "OpponentBelow";
+
 static const char unk_8019C0CC[] = "YawToOpponent";
+
 static const char unk_8019C0DC[] = "NearestOpponentRange";
+
 static const char unk_8019C0F4[] = "OpponentRange";
+
 static const char unk_8019C104[] = "OpponentOnSamePath";
+
 static const char unk_8019C118[] = "OpponentIsAThreat";
+
 static const char unk_8019C12C[] = "GotOpponent";
+
 static const char unk_8019C138[] = "OpponentInTriggerArea";
+
 static const char unk_8019C150[] = "GoodyInTriggerArea";
+
 static const char unk_8019C164[] = "BaddyInTriggerArea";
+
 static const char unk_8019C178[] = "EitherPlayerInTriggerArea";
+
 static const char unk_8019C194[] = "Player2InTriggerArea";
+
 static const char unk_8019C1AC[] = "PlayerInTriggerArea";
+
 static const char unk_8019C1C0[] = "GotTriggerArea";
+
 static const char unk_8019C1D0[] = "NodeRange";
+
 static const char unk_8019C1DC[] = "EitherPlayerInLevelNode";
+
 static const char unk_8019C1F4[] = "PlayerInLevelNode";
+
 static const char unk_8019C208[] = "InLevelNode";
+
 static const char unk_8019C214[] = "NearestPlayerRange";
+
 static const char unk_8019C228[] = "PlayerRange";
+
 static const char unk_8019C234[] = "InTriggerArea";
+
 static const char unk_8019C244[] = "CurrentLocatorIs";
+
 static const char unk_8019C258[] = "GotLocator";
+
 static const u32 unk_8019C264[4] = { 0x52616E64, 0x6F6D0000, 0x54696D65, 0x72000000 };
+
 static const char unk_8019C274[] = "LocatorRangeXZ";
+
 static const char unk_8019C284[] = "LocatorRange";
+
 static const char unk_8019C294[] = "NoShadows";
+
 static const char unk_8019C2A0[] = "SetIgnoreAntinodes";
+
 static const char unk_8019C2B4[] = "ClearInterrupt";
+
 static const char unk_8019C2C4[] = "SetInterrupt";
+
 static const char unk_8019C2D4[] = "ResetToOrigin";
+
 static const char unk_8019C2E4[] = "NoLosCheck";
+
 static const char unk_8019C2F0[] = "PathConnectionMaxLength";
+
 static const char unk_8019C308[] = "PathConnectionObstacle";
+
 static const char unk_8019C320[] = "BlockPath";
+
 static const char unk_8019C32C[] = "OverrideAnimation";
+
 static const char unk_8019C340[] = "MoveAwayFromNode";
+
 static const char unk_8019C354[] = "FollowPath";
+
 static const char unk_8019C360[] = "SetLocator";
+
 static const char unk_8019C36C[] = "GoToLocator";
+
 static const char unk_8019C378[] = "GoToOrigin";
+
 static const char unk_8019C384[] = "GoToNodeRandom";
+
 static const char unk_8019C394[] = "GoToNode";
+
 static const char unk_8019C3A0[] = "SetMoveRadius";
+
 static const char unk_8019C3B0[] = "SetHearDistance";
+
 static const char unk_8019C3C0[] = "SetMinViewHeight";
+
 static const char unk_8019C3D4[] = "SetMaxViewHeight";
+
 static const char unk_8019C3E8[] = "SetViewDistance";
+
 static const char unk_8019C3F8[] = "SetFullPathSearch";
+
 static const char unk_8019C40C[] = "RequiresLOS";
+
 static const char unk_8019C418[] = "CanSeeBehind";
+
 static const char unk_8019C428[] = "DontPush";
+
 static const char unk_8019C434[] = "DontUseShadowTerrain";
+
 static const char unk_8019C44C[] = "ShadowTerrain";
+
 static const char unk_8019C45C[] = "FlatTerrain";
+
 static const char unk_8019C468[] = "NoTerrain";
+
 static const char unk_8019C474[] = "CheckWallSplines";
+
 static const char unk_8019C488[] = "IgnoreWallSplines";
+
 static const char unk_8019C49C[] = "FaceOpponent";
+
 static const char unk_8019C4AC[] = "FacePlayer";
+
 static const char unk_8019C4B8[] = "FollowOpponent";
+
 static const char unk_8019C4C8[] = "MoveAwayFromOpponent";
+
 static const char unk_8019C4E0[] = "FollowPlayer";
+
 static const char unk_8019C4F0[] = "CirclePlayer";
+
 static const char unk_8019C500[] = "CircleOpponent";
+
 static const char unk_8019C510[] = "MoveAwayFromPlayer";
+
 static const char unk_8019C524[] = "RetreatFromOpponent";
+
 static const char unk_8019C538[] = "RetreatFromNearestOpponent";
+
 static const char unk_8019C554[] = "ResetTimer";
+
 static const char unk_8019C560[] = "SetState";
+
 static const u32 unk_8019C56C[2] __attribute__((section(".rodata"))) = { 0x49646C65, 0 };
 
 f32 AIParamToFloat(struct aiparamproc_s *processor, char *param) {

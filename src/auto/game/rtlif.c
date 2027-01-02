@@ -1,5 +1,12 @@
 #include "types.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/gametypes.h"
+#include "lsw/nutrig.h"
+#include "lsw/world.h"
+#include "lsw/game.h"
+#include "lsw/gameids.h"
+#include "lsw/nudlisttypes.h"
 
 s32 fn_80063E40(s32, void *, s32, s32, s32);
 s32 ParticlesPerSecond(f32, f32);
@@ -29,8 +36,6 @@ int sprintf(char *, const char *, ...);
 s32 fn_800701F8(char *, void *, u32 *);
 void (*NuErrorProlog(const char *, s32))(void *, ...);
 
-
-
 void PartUpdate_Heart(void *arg0) {
     struct RtlV v;
     s32 a;
@@ -45,7 +50,6 @@ void PartUpdate_Heart(void *arg0) {
     }
     NuMtxTranslate(arg0, &v);
 }
-
 
 void PartMove_VehicleHeart(void *arg0) {
     struct RtlV v;
@@ -67,6 +71,17 @@ void PartMove_VehicleHeart(void *arg0) {
     *(f32 *)((s8 *)arg0 + 0x38) = (*(f32 *)(p + 0x98) - v.z) * t + v.z;
 }
 
+/* Stripped words and VuMath.h header copies (0x801AEE24..0x801AEEC8; unreferenced). */
+static const u32 unk_801AEE24[3] = { 0, 0x3F000000, 0 };
+
+static const char unk_801AEE30[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+
+static const char unk_801AEE58[] = "VuMtxInitRot NOT fully implemented!";
+
+static const char unk_801AEE7C[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+
+static const char unk_801AEEA4[] = "VuMtxInitRot NOT fully implemented!";
+
 void PartExtra_BlueCoin(void *arg0) {
     s32 temp_r31;
     s32 temp_r3;
@@ -86,125 +101,135 @@ s32 GetCoinDataSize(void)
     return 16384;
 }
 
+extern float INVULNERABLETIME asm("lbl_80409440");
+extern float NuFmod_(float x, float y) asm("NuFmod");
+extern float NuSinApprox_(int angle) asm("NuSinApprox");
+extern float HITBMUL asm("lbl_80409A50");
+extern float HITGMUL asm("lbl_80409A4C");
+extern float HITRMUL asm("lbl_80409A48");
+extern void SetZeroLights_(void) asm("SetZeroLights");
+extern CHEAT_s Cheat[10] asm("lbl_801D5994");
+extern int NuRndrSetAmbientLight(NUVEC *colour) asm("fn_8002DAD0");
+extern int NuRndrSetDirectionalLights(NUVEC *dir0, NUVEC *colour0, NUVEC *dir1, NUVEC *colour1, NUVEC *dir2,
+    NUVEC *colour2) asm("fn_8002D9E8");
 
-/* Stripped words and VuMath.h header copies (0x801AEE24..0x801AEEC8; unreferenced). */
-static const u32 unk_801AEE24[3] = { 0, 0x3F000000, 0 };
-static const char unk_801AEE30[] = "../nu2api.legogc/numath/ngc/VuMath.h";
-static const char unk_801AEE58[] = "VuMtxInitRot NOT fully implemented!";
-static const char unk_801AEE7C[] = "../nu2api.legogc/numath/ngc/VuMath.h";
-static const char unk_801AEEA4[] = "VuMtxInitRot NOT fully implemented!";
-
-void SetCreatureLights(void **arg0) {
-    struct RtlV amb;
-    struct RtlV dir[3];
-    struct RtlV col[4];
-    f32 var_f31, var_f29, var_f28;
-    f32 temp_f0, temp_f11, temp_f1, temp_f30, temp_f1_2, temp_f13, temp_f1_3, temp_f13_2, var_f11, temp_f13_3, temp_f0_2, var_f11_2;
-    s8 *c = *arg0;
-    s8 *o;
-
-    if (lbl_801D59A6[0] != 0) {
-        SetZeroLights();
-        return;
-    }
-    if (*(u8 *)(c + 0x28F) != 0) {
-        fn_8002D9E8(c + 0x504, c + 0x4E0, c + 0x510, c + 0x4EC, c + 0x51C, c + 0x4F8);
-        fn_8002DAD0(c + 0x528);
-        return;
-    }
-    amb = *(struct RtlV *)(c + 0x5AC);
-    col[0] = *(struct RtlV *)(c + 0x5B8);
-    dir[0] = *(struct RtlV *)(c + 0x5DC);
-    col[1] = *(struct RtlV *)(c + 0x5C4);
-    dir[1] = *(struct RtlV *)(c + 0x5E8);
-    col[2] = *(struct RtlV *)(c + 0x5D0);
-    var_f31 = 1.0f;
-    var_f29 = var_f31;
-    var_f28 = var_f31;
-    dir[2] = *(struct RtlV *)(c + 0x5F4);
-    temp_f0 = *(f32 *)(c + 0x1044);
-    if (temp_f0 > 0.0f) {
-        temp_f11 = temp_f0 / 0.4f;
-        var_f28 = (lbl_80409A48 - var_f31) * temp_f11 + var_f31;
-        var_f29 = (lbl_80409A4C - var_f31) * temp_f11 + var_f31;
-        var_f31 += (lbl_80409A50 - var_f31) * temp_f11;
-    } else if ((*(s32 *)(c + 0x20C) & 0x01000000) && (temp_f1 = *(f32 *)(*(s8 **)(c + 0xEEC) + 0x6F8), temp_f1 > 0.0f) && ((temp_f30 = 2.0f, temp_f1 >= temp_f30) || (temp_f1_2 = NuFmod(temp_f1, 0.4f), temp_f1_2 >= 0.2f))) {
-        if (*(u8 *)(c + 0x284) == 1) {
-            var_f28 = 1.7f;
-            var_f29 = temp_f30;
-            var_f31 = 1.4f;
-        } else {
-            var_f28 = 1.4f;
-            var_f31 = temp_f30;
-            var_f29 = 1.85f;
-        }
-    } else {
-        temp_f13 = *(f32 *)(c + 0x102C);
-        if (temp_f13 > 0.0f && *(s8 *)(c + 0x284) != -1) {
-            temp_f1_3 = 2.0f * NuFmod(lbl_80409440 - temp_f13, 0.5f) * 65536.0f;
-            var_f31 = NuSinApprox((u16)(s32)temp_f1_3) + 1.0f;
-            var_f29 = var_f31;
-            var_f28 = var_f31;
-        }
-        o = *(s8 **)(c + 0xEEC);
-        temp_f13_2 = *(f32 *)(o + 0x70C);
-        if (temp_f13_2 > 0.0f) {
-            if (temp_f13_2 >= 1.0f) {
-                var_f11 = 0.666f;
-            } else {
-                var_f11 = 1.0f - temp_f13_2 * 0.334f;
-            }
-            if (var_f11 != 1.0f) {
-                var_f29 = var_f31 * var_f11;
-                var_f28 = var_f29;
-                var_f31 = var_f29;
-            }
-        }
-        temp_f13_3 = *(f32 *)(o + 0x710);
-        if (temp_f13_3 > 0.0f) {
-            temp_f0_2 = *(f32 *)(o + 0x70C);
-            if (temp_f0_2 >= 1.0f) {
-                var_f11_2 = 1.5f;
-            } else {
-                var_f11_2 = 1.0f - temp_f13_3 * -0.5f;
-            }
-            if (var_f11_2 != 1.0f) {
-                var_f31 *= var_f11_2;
-                var_f28 *= var_f11_2;
-                var_f29 *= var_f11_2;
-            }
-        }
-    }
-    if (var_f28 != 1.0f) {
-        amb.x *= var_f28;
-        col[0].x *= var_f28;
-        col[1].x *= var_f28;
-        col[2].x *= var_f28;
-    }
-    if (var_f29 != 1.0f) {
-        amb.y *= var_f29;
-        col[0].y *= var_f29;
-        col[1].y *= var_f29;
-        col[2].y *= var_f29;
-    }
-    if (var_f31 != 1.0f) {
-        amb.z *= var_f31;
-        col[0].z *= var_f31;
-        col[1].z *= var_f31;
-        col[2].z *= var_f31;
-    }
-    if (*(s16 *)(c + 0x1074) == 0x24) {
-        col[2].z = 0.0f;
-        col[1].x = 0.0f;
-        col[1].y = 0.0f;
-        col[1].z = 0.0f;
-        col[2].x = 0.0f;
-        col[2].y = 0.0f;
-    }
-    fn_8002D9E8(&dir[0], &col[0], &dir[1], &col[1], &dir[2], &col[2]);
-    fn_8002DAD0(&amb);
+static inline void SetLights(NUVEC *colour0, NUVEC *direction0, NUVEC *colour1,
+    NUVEC *direction1, NUVEC *colour2, NUVEC *direction2, NUVEC *ambient) {
+    NuRndrSetDirectionalLights(direction0, colour0, direction1, colour1, direction2, colour2);
+    NuRndrSetAmbientLight(ambient);
 }
 
+void SetCreatureLights(APIOBJECT_s *api) {
+    NUVEC ambient;
+    NUVEC dir[3];
+    NUVEC colour[3];
+    GameObject_s *obj = api->object;
+    float red;
+    float green;
+    float blue;
+    float scale;
+
+    if (Cheat[CHEAT_SILHOUETTES].on) {
+        SetZeroLights_();
+        return;
+    }
+    if (obj->api.dead) {
+        SetLights(&obj->lights.data.colours[0], &obj->lights.data.dirs[0], &obj->lights.data.colours[1],
+            &obj->lights.data.dirs[1],
+            &obj->lights.data.colours[2], &obj->lights.data.dirs[2], &obj->lights.data.ambient);
+    } else {
+
+        ambient = obj->ambient;
+        colour[0] = obj->light_colour[0];
+        dir[0] = obj->light_dir[0];
+        colour[1] = obj->light_colour[1];
+        dir[1] = obj->light_dir[1];
+        colour[2] = obj->light_colour[2];
+        dir[2] = obj->light_dir[2];
+        blue = 1.0f;
+        green = 1.0f;
+        red = 1.0f;
+
+        if (obj->hit_time > 0.0f) {
+            scale = obj->hit_time / 0.4f;
+            red = (HITRMUL - 1.0f) * scale + 1.0f;
+            green = (HITGMUL - 1.0f) * scale + 1.0f;
+            blue = (HITBMUL - 1.0f) * scale + 1.0f;
+        } else if (obj->api.is_player && obj->packet->flash_time > 0.0f && (obj->packet->flash_time >= 2.0f ||
+            NuFmod_(obj->packet->flash_time, 0.4f) >= 0.2f)) {
+
+            if (obj->api.player_number == 1) {
+                red = 1.7f;
+                green = 2.0f;
+                blue = 1.4f;
+            } else {
+                red = 1.4f;
+                green = 1.85f;
+                blue = 2.0f;
+            }
+        } else {
+
+            if (obj->invulnerable_time > 0.0f && obj->api.player_number != -1) {
+                red = green = blue = NuSinApprox_((unsigned short)((NuFmod_(INVULNERABLETIME - obj->invulnerable_time,
+                    0.5f) / 0.5f) * NU_TURN)) + 1.0f;
+            }
+
+            if (obj->packet->shade > 0.0f) {
+                if (obj->packet->shade >= 1.0f) {
+                    scale = 0.666f;
+                } else {
+                    scale = 1.0f - obj->packet->shade * (1.0f - 0.666f);
+                }
+                if (scale != 1.0f) {
+                    red *= scale;
+                    green *= scale;
+                    blue *= scale;
+                }
+            }
+
+            if (obj->packet->glare > 0.0f) {
+                if (obj->packet->shade >= 1.0f) {
+                    scale = 1.5f;
+                } else {
+                    scale = 1.0f - obj->packet->glare * -0.5f;
+                }
+                if (scale != 1.0f) {
+                    red *= scale;
+                    green *= scale;
+                    blue *= scale;
+                }
+            }
+        }
+        if (red != 1.0f) {
+            ambient.x *= red;
+            colour[0].x *= red;
+            colour[1].x *= red;
+            colour[2].x *= red;
+        }
+        if (green != 1.0f) {
+            ambient.y *= green;
+            colour[0].y *= green;
+            colour[1].y *= green;
+            colour[2].y *= green;
+        }
+        if (blue != 1.0f) {
+            ambient.z *= blue;
+            colour[0].z *= blue;
+            colour[1].z *= blue;
+            colour[2].z *= blue;
+        }
+
+        if (obj->character_id == CHAR_MTT) {
+            colour[1].x = 0.0f;
+            colour[1].y = 0.0f;
+            colour[1].z = 0.0f;
+            colour[2].x = 0.0f;
+            colour[2].y = 0.0f;
+            colour[2].z = 0.0f;
+        }
+        SetLights(&colour[0], &dir[0], &colour[1], &dir[1], &colour[2], &dir[2], &ambient);
+    }
+}
 
 void LoadLights(void *arg0) {
     char name[256];

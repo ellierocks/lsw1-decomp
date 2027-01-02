@@ -1,6 +1,10 @@
 #include "types.h"
 #include "game/levels.h"
 
+#include "lsw/nudlisttypes.h"
+#include "lsw/nufnttypes.h"
+#include "lsw/varargs.h"
+
 /* Texture animation types: CrashWOC DWARF (nutexanimprog_s, nutexanimenv_s) with the
  * OpenSaga additions (mask at 0x1B8, code at 0x1BA), both confirmed against the pfta*
  * handlers and NuTexAnimEnvCreate below. */
@@ -225,7 +229,6 @@ extern s32 lbl_8040AD28;
 extern s32 lbl_8040AD2C;
 s32 NuTexAnimEnvCreate(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
-
 /* Instance animation behind a special handle (levels.h: nuinstanim_s). Through the
  * special: special+0x40 -> +0x48. Through the display special: +0xC4, where -1 and 0 mean
  * none. */
@@ -255,7 +258,6 @@ s32 fn_80013890(void *arg0, void *arg1) {
     return 0;
 }
 
-
 struct nugspline_s *NuSplineFind(struct nugscn_s *scene, const char *name) {
     struct nugspline_s *spline;
     s32 i;
@@ -270,9 +272,6 @@ struct nugspline_s *NuSplineFind(struct nugscn_s *scene, const char *name) {
     }
     return NULL;
 }
-
-
-
 
 /* Formats into a scratch buffer and returns the widest line in fixed-point pixels;
  * "#h", "#d" and digit runs closed by '#' are inline codes with no width. */
@@ -330,69 +329,195 @@ s32 fn_8001394C(char *fmt, void *args)
     return lbl_8040AD08;
 }
 
+extern void (*lbl_80407B1C)(void);             /* critical section enter */
+extern void (*lbl_80407B20)(void);             /* critical section leave */
 
-s32 NuFntPrintChar(s32 c)
-{
-    struct nutxtfont_s *f;
-    struct nutxtglyph_s *g;
-    struct nutxtglyph_s *dg;
-    s32 gw;
-    s32 gh;
-    s32 adv;
-    s32 dw;
-    s32 dadv;
-    s32 off;
-    u8 ix;
+#define FONT_COLOUR(rgba) ((unsigned char)(rgba)[3] << 24 | (unsigned char)(rgba)[2] << 16 | (unsigned char)(rgba)[1] << 8 | ((rgba)[0] & 0xFF))
 
-    f = lbl_80407BC0;
-    dw = 0;
-    off = 0;
-    if (f != NULL) {
-    ix = f->map[(u8)c];
-    if (ix != 0xFF) {
-        g = &f->glyph[ix];
-        gw = ((g->w << 4) * lbl_80407BD4) >> 4;
-        gh = (((g->h - 1) << 3) * lbl_80407BD8) >> 4;
-        adv = (((g->w + lbl_80407BC4) << 4) * lbl_80407BD4) >> 4;
-        if (lbl_8040AD10 != 0 && c > '/' && c <= '9') {
-            dg = &f->glyph[f->map['0']];
-            if (dg != NULL) {
-                dw = ((dg->w << 4) * lbl_80407BD4) >> 4;
-                dadv = (((dg->w + lbl_80407BC4) << 4) * lbl_80407BD4) >> 4;
+extern int vscale_x asm("lbl_80407BD4");
+extern int vNuFntICGap asm("lbl_80407BC8");
+extern NUFNT *NuFntCur asm("lbl_80407BC0");
+extern int fnt_fg_rgba[4] asm("lbl_801B14D8");
+extern int nurndr_pixel_height asm("lbl_8040AD2C");
+extern int PS2_VREZ_H asm("lbl_8040AD24");
+extern int nurndr_pixel_width asm("lbl_8040AD28");
+extern int PS2_VREZ_W asm("lbl_8040AD20");
+extern int crsr_y asm("lbl_80407BE0");
+extern int crsr_x asm("lbl_80407BDC");
+extern void NuRndrRectUV2di(int x, int y, int w, int h, float umin, float vmin, float umax, float vmax, int colour,
+    NUMTL *mtl) asm("fn_80027868");
+extern int NuFntICGap asm("lbl_80407BC4");
+extern int NuFntFixedWidthNumerals asm("lbl_8040AD10");
+extern int vscale_y asm("lbl_80407BD8");
+
+int NuFntPrintChar(char ch) {
+    NUFNT *font;
+    NUFNTCHAR *glyph;
+    NUFNTCHAR *zero;
+    int index;
+    int width;
+    int height;
+    int step;
+    int zero_width;
+    int zero_step;
+    int offset;
+
+    font = NuFntCur;
+    zero_width = 0;
+    offset = 0;
+    if (font) {
+        index = font->chrix[(unsigned char)ch];
+        if (index != NO_GLYPH) {
+            glyph = &font->chars[index];
+            width = (glyph->w << 4) * vscale_x >> 4;
+            height = ((glyph->h - 1) << 3) * vscale_y >> 4;
+            step = ((glyph->w + NuFntICGap) << 4) * vscale_x >> 4;
+
+            if (NuFntFixedWidthNumerals && ch >= '0' && ch <= '9') {
+                zero = &font->chars[font->chrix['0']];
+                if (zero) {
+                    zero_width = (zero->w << 4) * vscale_x >> 4;
+                    zero_step = ((zero->w + NuFntICGap) << 4) * vscale_x >> 4;
+                }
+                offset = (zero_width - width) >> 1;
             }
-            off = (dw - gw) >> 1;
+            NuRndrRectUV2di((crsr_x + offset) * PS2_VREZ_W / nurndr_pixel_width,
+                crsr_y * PS2_VREZ_H / nurndr_pixel_height,
+                            width * PS2_VREZ_W / nurndr_pixel_width, height * PS2_VREZ_H / nurndr_pixel_height, glyph->x1, glyph->y1, glyph->x2, glyph->y2,
+                            FONT_COLOUR(fnt_fg_rgba), NuFntCur->mtl);
+            if (zero_width) {
+                step = zero_step;
+            }
+        } else {
+            step = ((font->chars[0].w + vNuFntICGap) << 4) * vscale_x >> 4;
         }
-        fn_80027868((lbl_80407BDC + off) * lbl_8040AD20 / lbl_8040AD28,
-                    lbl_80407BE0 * lbl_8040AD24 / lbl_8040AD2C,
-                    gw * lbl_8040AD20 / lbl_8040AD28,
-                    gh * lbl_8040AD24 / lbl_8040AD2C,
-                    g->u0, g->v0, g->u1, g->v1,
-                    (u8)lbl_801B14D8[3] << 24 | (u8)lbl_801B14D8[2] << 16 |
-                        (u8)lbl_801B14D8[1] << 8 | (u8)lbl_801B14D8[0],
-                    f->mtl);
-        if (dw != 0) {
-            adv = dadv;
-        }
-    } else {
-        adv = (((f->glyph[0].w + lbl_80407BC8) << 4) * lbl_80407BD4) >> 4;
-    }
-    return adv;
+        return step;
     }
     return 0;
 }
 
-extern void (*lbl_80407B1C)(void);             /* critical section enter */
-extern void (*lbl_80407B20)(void);             /* critical section leave */
+#define LARGER(a, b) ((b) > (a) ? (b) : (a))
 
+extern int NuFntPrintLength asm("lbl_8040AD08");
+extern int NuFntPrintChar_(char ch) asm("NuFntPrintChar");
+extern int nufnt_upcase asm("lbl_80407E00");
+extern int colour_codes[] asm("lbl_80312950");
+extern int num_colour_codes asm("lbl_80407BE4");
+extern int isdigit_() asm("isdigit");
+extern int sscanf(char *text, char *format, ...);
+extern unsigned char NuToLower(unsigned char c);
+extern int NuFntPrintHeight asm("lbl_8040AD0C");
+extern int NuFntHeight asm("lbl_8040AD04");
 
+static inline FORCE_INLINE void set_colour(int colour) {
+    fnt_fg_rgba[0] = colour & 0xFF;
+    fnt_fg_rgba[1] = colour >> 8 & 0xFF;
+    fnt_fg_rgba[2] = colour >> 16 & 0xFF;
+    fnt_fg_rgba[3] = colour >> 24 & 0xFF;
+}
 
+int NuFntPrintV(char *format, va_list arguments) {
+    char text[1024];
+    char *p;
+    char *code;
+    char ch;
+    float width = 0.0f;
+    float start_x;
+    float advance;
+    int colour;
+    int half;
+    int twice;
+    int index;
 
+    NuFntPrintLength = 0;
+    NuFntPrintHeight = NuFntHeight >> 3;
+    if (NuFntCur) {
+        vsprintf(text, format, arguments);
+        start_x = crsr_x;
+        for (p = text; *p; p++) {
+            switch (*p) {
+            case '\n':
+                crsr_y += NuFntPrintHeight;
+                crsr_x = start_x;
+                NuFntPrintLength = LARGER(NuFntPrintLength, width);
+                NuFntPrintHeight += NuFntPrintHeight;
+                width = 0.0f;
+                break;
+            case '\r':
+                crsr_y += NuFntPrintHeight;
+                crsr_x = 0;
+                NuFntPrintLength = LARGER(NuFntPrintLength, width);
+                NuFntPrintHeight += NuFntPrintHeight;
+                width = 0.0f;
+                break;
+            case '\t':
+                break;
+            case '#':
 
+                code = p + 1;
+                half = 0;
+                if (NuToLower(*code) == 'h') {
+                    half = 1;
+                    code++;
+                }
+                twice = 0;
+                if (NuToLower(*code) == 'd') {
+                    twice = 1;
+                    code++;
+                }
+                index = 1;
+                if (NuToLower(code[0]) == '0' && NuToLower(code[1]) == 'x') {
+                    index = 0;
+                    sscanf(code, "0x%x", &colour);
+                    code += 10;
+                } else {
+                    colour = 0;
+                    while (isdigit_(*code)) {
+                        colour *= 10;
+                        colour += *code - '0';
+                        code++;
+                    }
+                }
 
+                if (*code == '#') {
+                    if (index && colour < num_colour_codes) {
+                        set_colour(colour_codes[colour]);
+                    } else {
+                        set_colour(colour);
+                    }
+                    if (half) {
+                        fnt_fg_rgba[0] >>= 1;
+                        fnt_fg_rgba[1] >>= 1;
+                        fnt_fg_rgba[2] >>= 1;
+                        fnt_fg_rgba[3] >>= 1;
+                    }
+                    if (twice) {
+                        fnt_fg_rgba[0] <<= 1;
+                        fnt_fg_rgba[1] <<= 1;
+                        fnt_fg_rgba[2] <<= 1;
+                        fnt_fg_rgba[3] <<= 1;
+                    }
+                    p = code;
+                    break;
+                }
+            default:
+                ch = *p;
+                if (nufnt_upcase) {
+                    ch = toupper(ch);
+                }
+                advance = NuFntPrintChar_(ch);
+                width += advance;
+                crsr_x += (int)advance;
+                NuFntPrintLength = LARGER(NuFntPrintLength, width);
+                break;
+            }
+        }
+    }
+    return NuFntPrintLength;
+}
 
-
-
-
+/* Retail .rodata 0x8018FBC8..0x8018FBD0 (stripped/unmatched pool). */
+static const u32 unk_8018FBC8[2] __attribute__((section(".rodata"))) = { 0x43300000, 0x80000000 };
 
 void fn_800140EC(struct nutxtfont_s *f)
 {
@@ -436,7 +561,6 @@ void fn_80014214(s32 a, s32 b)
     lbl_80407BDC = a * lbl_8040AD28 / lbl_8040AD20;
 }
 
-
 void fn_80014248(u32 v)
 {
     lbl_801B14D8[0] = v & 0xff;
@@ -444,11 +568,6 @@ void fn_80014248(u32 v)
     lbl_801B14D8[2] = (v >> 16) & 0xff;
     lbl_801B14D8[3] = v >> 24;
 }
-
-/* Retail .rodata 0x8018FBB4..0x8018FBD0. */
-static const u32 unk_8018FBB4[7] = {
-    0x30782578, 0, 0, 0x43300000, 0x80000000, 0x43300000, 0x80000000,
-};
 
 /* .bss: retail range, address order (tools/bss_promote.py) */
 char lbl_8020A158[0x400 / sizeof(char)] __attribute__((section(".bss")));

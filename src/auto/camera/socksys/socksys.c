@@ -5,6 +5,20 @@
 
 #include "numath/numath.h"
 
+#include "lsw/nualign.h"
+#include "lsw/numtltypes.h"
+#include "lsw/nutrig.h"
+#include "lsw/socktypes.h"
+#include "lsw/socksys.h"
+
+/* Retail .rodata 0x8019E024..0x8019E0A0 (stripped/unmatched pool). */
+static const u32 unk_8019E024[31] = {
+    0x736F636B, 0x5F63616D, 0x5F000000, 0x736F636B, 0x5F615F00, 0x736F636B, 0x5F625F00, 0x736F636B,
+    0x5F635F00, 0x736F636B, 0x5F645F00, 0x736F636B, 0x5F6D6964, 0x5F000000, 0x736F636B, 0x5F6C6566,
+    0x745F0000, 0x736F636B, 0x5F726967, 0x68745F00, 0x736F636B, 0x5F6C6F6F, 0x6B5F0000, 0x736F636B,
+    0x5F6C6174, 0x6572616C, 0x5F000000, 0x736F636B, 0x5F747261, 0x636B696E, 0x5F000000,
+};
+
 /* 0x10 bytes and up of a character animation record (OpenSaga CHARACTERANIM_s). */
 struct socksys_anim_rec_s {
     u8 pad0[0x10];
@@ -78,6 +92,13 @@ struct socksys_fx_s {
     struct socksys_fx_item_s *items;
 };
 
+static const char lbl_8019E0A0[] = "../gameapi.legogc/camera/socksys/ngc_obj/../socksys.c";
+
+static const char unk_8019E0D8[] = "Not enough memory to create SOCK system. Eejit.";
+
+/* Retail .rodata 0x8019E108..0x8019E124 (stripped/unmatched pool). */
+static const u32 unk_8019E108[7] = { 0x252E3269, 0, 0x2573252E, 0x32690000, 0x3F800000, 0x40A00000, 0x3F000000 };
+
 extern struct socksys_a_s* lbl_80408DF0;
 
 extern s32 lbl_80408DE4;
@@ -126,12 +147,11 @@ struct relation_pool { s32 stride; struct relation_object* objects; u64 masks[64
 
 extern u64 __ashldi3();
 
-extern void* memset();
+extern void *memset();
 
-s32 memset(s32, s32, s32);
+extern void *memset();
 
 s32 NuStrICmp(s32, s32);
-
 
 void fn_80093D84(void *, void *, void *, void *, void *, f32, s32);
 
@@ -397,7 +417,6 @@ extern struct socksys_position_s lbl_803D996C[];
 
 extern struct socksys_position_s *const lbl_8019E17C[];
 
-
 extern s32 lbl_80408E3C;
 
 extern struct socksys_position_s *lbl_8040AF4C;
@@ -411,8 +430,7 @@ struct socksys_pair_s {
 
 extern struct socksys_pair_s lbl_8040AF44;
 
-f32 BestSockPosition(struct socksys_rails_s *system, struct nuvec_s *pos,
-                struct socksys_position_s *entry, s32 rail, s32 segment);
+float BestSockPosition(SOCKSYS *all, NUVEC *position, SOCKPOSITION *place, int index, int frame);
 
 static inline void socksys_segment_endpoints(struct socksys_rail_s *rail,
                                             struct socksys_position_s *position,
@@ -556,7 +574,7 @@ void fn_80095B7C(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4, f32
 
 void FillSockPosition(struct socksys_rails_s *system, struct socksys_position_s *position);
 
-void ComplexSockPosition(struct socksys_rails_s *system, struct nuvec_s *pos, s32 rail, s32 segment, struct socksys_position_s *out);
+void ComplexSockPosition(SOCKSYS *all, NUVEC *position, int index, int frame, SOCKPOSITION *place);
 
 void MoveSockPosition(struct socksys_rails_s *system, const struct socksys_position_s *source, f32 distance, struct socksys_position_s *position);
 
@@ -587,20 +605,342 @@ struct socksys_model_full_s {
     void **anim_data;
 };
 
-/* Retail .rodata 0x8019E024..0x8019E0A0 (stripped/unmatched pool). */
-static const u32 unk_8019E024[31] = {
-    0x736F636B, 0x5F63616D, 0x5F000000, 0x736F636B, 0x5F615F00, 0x736F636B, 0x5F625F00, 0x736F636B,
-    0x5F635F00, 0x736F636B, 0x5F645F00, 0x736F636B, 0x5F6D6964, 0x5F000000, 0x736F636B, 0x5F6C6566,
-    0x745F0000, 0x736F636B, 0x5F726967, 0x68745F00, 0x736F636B, 0x5F6C6F6F, 0x6B5F0000, 0x736F636B,
-    0x5F6C6174, 0x6572616C, 0x5F000000, 0x736F636B, 0x5F747261, 0x636B696E, 0x5F000000,
-};
+#define KEY(keys, index) ((NUVEC *)((char *)(keys)->pts + (index) * (keys)->ptsize))
 
-/* Pool of asm-only fn_80095BA0, SockSysGenerateData, SockRailAngles (retail .rodata 0x8019E0A0..0x8019E168). */
-static const char unk_8019E0A0[] = "../gameapi.legogc/camera/socksys/ngc_obj/../socksys.c";
-static const char unk_8019E0D8[] = "Not enough memory to create SOCK system. Eejit.";
-static const u32 unk_8019E108[9] = { 0x252E3269, 0, 0x2573252E, 0x32690000, 0x3F800000, 0x40A00000, 0x3F000000, 0x3E800000, 0x3F000000 };
-static const char unk_8019E12C[] = "Buffer too small to generate SOCK information.";
-static const u32 unk_8019E15C[3] = { 0, 0x3E800000, 0x3F000000 };
+extern void NuVecScale_(NUVEC *out, NUVEC *v, float scale) asm("NuVecScale");
+extern void NuVecAdd_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecAdd");
+extern NUANG NuAtan2D(float y, float x) asm("fn_8000ABDC");
+extern float NuFsqrt_(float x) asm("NuFsqrt");
+
+static inline int RotDiff_(int from, int to) {
+    int d = to - from;
+
+    if (d > NU_HALF_TURN) {
+        d -= NU_TURN;
+    } else if (d < -NU_HALF_TURN) {
+        d += NU_TURN;
+    }
+    return d;
+}
+
+static inline void SockEdgeAnglesXY(NUVEC *from, NUVEC *to, unsigned short *x, unsigned short *y) {
+    float dx = to->x - from->x;
+    float dz = to->z - from->z;
+
+    *x = -NuAtan2D(to->y - from->y, NuFsqrt_(dx * dx + dz * dz));
+    *y = NuAtan2D(dx, dz);
+}
+
+SOCKANGLES *SockRailAngles(SOCK *rail, NUGSPLINE *keys, SOCKANGLES *angles) {
+    NUVEC before;
+    NUVEC here;
+    NUVEC after;
+    unsigned short x[2];
+    unsigned short y[2];
+    int at[3];
+    float scale;
+    int count;
+    int i;
+
+    for (i = 0; i < rail->cam->len; i++) {
+
+        at[0] = i - 1;
+        if (at[0] < 0) {
+            at[0] = rail->cam->len - 1;
+        }
+        at[1] = i;
+        at[2] = i + 1;
+        if (at[2] >= rail->cam->len) {
+            at[2] = 0;
+        }
+
+        if (keys) {
+            before = *KEY(keys, at[0]);
+            here = *KEY(keys, at[1]);
+            after = *KEY(keys, at[2]);
+        } else {
+            NuVecAdd_(&before, KEY(rail->a, at[0]), KEY(rail->b, at[0]));
+            if (!(rail->flags & SOCK_FLAT)) {
+                NuVecAdd_(&before, &before, KEY(rail->c, at[0]));
+                NuVecAdd_(&before, &before, KEY(rail->d, at[0]));
+                scale = 0.25f;
+            } else {
+                scale = 0.5f;
+            }
+            NuVecScale_(&before, &before, scale);
+            NuVecAdd_(&here, KEY(rail->a, at[1]), KEY(rail->b, at[1]));
+            if (!(rail->flags & SOCK_FLAT)) {
+                NuVecAdd_(&here, &here, KEY(rail->c, at[1]));
+                NuVecAdd_(&here, &here, KEY(rail->d, at[1]));
+                scale = 0.25f;
+            } else {
+                scale = 0.5f;
+            }
+            NuVecScale_(&here, &here, scale);
+            NuVecAdd_(&after, KEY(rail->a, at[2]), KEY(rail->b, at[2]));
+            if (!(rail->flags & SOCK_FLAT)) {
+                NuVecAdd_(&after, &after, KEY(rail->c, at[2]));
+                NuVecAdd_(&after, &after, KEY(rail->d, at[2]));
+                scale = 0.25f;
+            } else {
+                scale = 0.5f;
+            }
+            NuVecScale_(&after, &after, scale);
+        }
+
+        x[0] = x[1] = 0;
+        y[0] = y[1] = 0;
+        count = 2;
+        if (i == 0) {
+            if (!rail->loop) {
+                SockEdgeAnglesXY(&here, &after, &x[0], &y[0]);
+                count = 1;
+            }
+        } else if (i == rail->cam->len - 1) {
+            if (!rail->loop) {
+                SockEdgeAnglesXY(&before, &here, &x[0], &y[0]);
+                count = 1;
+            }
+        }
+        if (count == 2) {
+            SockEdgeAnglesXY(&before, &here, &x[0], &y[0]);
+            SockEdgeAnglesXY(&here, &after, &x[1], &y[1]);
+        }
+        angles->x = x[0];
+        angles->y = y[0];
+
+        if (count > 1) {
+            angles->x += RotDiff_(x[0], x[1]) / 2;
+            angles->y += RotDiff_(y[0], y[1]) / 2;
+        }
+        angles++;
+    }
+    return angles;
+}
+
+#define FILE_NAME lbl_8019E0A0
+#define RAILS 32
+
+extern void SetSockBit_(SOCK *rail, int index) asm("SetSockBit");
+extern float NuVecDist_(NUVEC *a, NUVEC *b, NUVEC *delta) asm("NuVecDist");
+extern void NuVecSurfaceNormal(NUVEC *out, NUVEC *a, NUVEC *b, NUVEC *c) asm("fn_8000CBF4");
+extern SOCKANGLES *SockRailAngles(SOCK *rail, NUGSPLINE *keys, SOCKANGLES *angles);
+extern float NuVecMag_(NUVEC *v) asm("fn_8000CB50");
+extern void NuVecSub_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecSub");
+extern ErrorFunction *NuErrorProlog_(char *file, int line) asm("NuErrorProlog");
+
+static inline float SplineLength_(NUGSPLINE *keys, int loop) {
+    NUVEC delta;
+    NUVEC *from;
+    NUVEC *to;
+    float length;
+    int count;
+    int next;
+    int i;
+
+    if (!keys) {
+        return 0.0f;
+    }
+    if (keys->len < 2) {
+        return 0.0f;
+    }
+    if (loop) {
+        count = keys->len;
+    } else {
+        count = keys->len - 1;
+    }
+    length = 0.0f;
+    from = keys->pts;
+    for (i = 0; i < count; i++) {
+        if (i == keys->len - 1) {
+            next = 0;
+        } else {
+            next = i + 1;
+        }
+        to = KEY(keys, next);
+        NuVecSub_(&delta, to, from);
+        length += NuVecMag_(&delta);
+        from = to;
+    }
+    return length;
+}
+
+static inline void AdjustMinMaxBox(NUVEC *low, NUVEC *high, NUVEC *point) {
+    if (point->x < low->x) {
+        low->x = point->x;
+    }
+    if (point->x > high->x) {
+        high->x = point->x;
+    }
+    if (point->y < low->y) {
+        low->y = point->y;
+    }
+    if (point->y > high->y) {
+        high->y = point->y;
+    }
+    if (point->z < low->z) {
+        low->z = point->z;
+    }
+    if (point->z > high->z) {
+        high->z = point->z;
+    }
+}
+
+static inline void SockDataError(void) {
+    NuErrorProlog_(FILE_NAME, 787)("Buffer too small to generate SOCK information.");
+}
+
+void SockSysGenerateData(SOCKSYS *all, variptr_t *buffer, variptr_t end) {
+    SOCK *rail;
+    SOCK *other;
+    SOCKFRAME *box;
+    SOCKFRAME *a;
+    SOCKFRAME *b;
+    float start;
+    int count;
+    int others;
+    int next;
+    int flat;
+    int i;
+    int j;
+    int k;
+    int m;
+
+    if (all == 0) {
+        return;
+    }
+    rail = all->rails;
+    for (i = 0; i < RAILS; i++, rail++) {
+
+        if (rail->exists) {
+            if (buffer->address + rail->cam->len * sizeof(SOCKANGLES) >= end.address) {
+                SockDataError();
+                return;
+            }
+            rail->angles = buffer->any;
+            buffer->any = SockRailAngles(rail, rail->cam, rail->angles);
+            if (buffer->address + rail->cam->len * sizeof(SOCKANGLES) >= end.address) {
+                SockDataError();
+                return;
+            }
+            rail->mid_angles = buffer->any;
+            buffer->any = SockRailAngles(rail, rail->mid, rail->mid_angles);
+            if (buffer->address + rail->cam->len * sizeof(SOCKFRAME) >= end.address) {
+                SockDataError();
+                return;
+            }
+            rail->frames = buffer->any;
+            box = rail->frames;
+
+            start = 0.0f;
+            for (j = 0; j < rail->cam->len; j++, box++) {
+                next = (j + 1) % rail->cam->len;
+                if (!(rail->flags & SOCK_FLAT)) {
+                    NuVecSurfaceNormal(&box->normals[0], KEY(rail->a, j), KEY(rail->b, j), KEY(rail->d, j));
+                    NuVecSurfaceNormal(&box->normals[1], KEY(rail->a, next), KEY(rail->b, next), KEY(rail->b, j));
+                    NuVecSurfaceNormal(&box->normals[2], KEY(rail->b, next), KEY(rail->c, next), KEY(rail->c, j));
+                    NuVecSurfaceNormal(&box->normals[3], KEY(rail->c, next), KEY(rail->d, next), KEY(rail->d, j));
+                    NuVecSurfaceNormal(&box->normals[4], KEY(rail->d, next), KEY(rail->a, next), KEY(rail->a, j));
+                    NuVecSurfaceNormal(&box->normals[5], KEY(rail->b, next), KEY(rail->a, next), KEY(rail->c, next));
+                    NuVecAdd_(&box->low, KEY(rail->a, j), KEY(rail->b, j));
+                    NuVecAdd_(&box->low, &box->low, KEY(rail->c, j));
+                    NuVecAdd_(&box->low, &box->low, KEY(rail->d, j));
+                    NuVecScale_(&box->low, &box->low, 0.25f);
+                    NuVecAdd_(&box->high, KEY(rail->a, next), KEY(rail->b, next));
+                    NuVecAdd_(&box->high, &box->high, KEY(rail->c, next));
+                    NuVecAdd_(&box->high, &box->high, KEY(rail->d, next));
+                    NuVecScale_(&box->high, &box->high, 0.25f);
+                    box->boxhigh = *KEY(rail->a, j);
+                    box->boxlow = box->boxhigh;
+                    AdjustMinMaxBox(&box->boxlow, &box->boxhigh, KEY(rail->b, j));
+                    AdjustMinMaxBox(&box->boxlow, &box->boxhigh, KEY(rail->c, j));
+                    AdjustMinMaxBox(&box->boxlow, &box->boxhigh, KEY(rail->d, j));
+                    AdjustMinMaxBox(&box->boxlow, &box->boxhigh, KEY(rail->a, next));
+                    AdjustMinMaxBox(&box->boxlow, &box->boxhigh, KEY(rail->b, next));
+                    AdjustMinMaxBox(&box->boxlow, &box->boxhigh, KEY(rail->c, next));
+                    AdjustMinMaxBox(&box->boxlow, &box->boxhigh, KEY(rail->d, next));
+                } else {
+                    NuVecAdd_(&box->low, KEY(rail->a, j), KEY(rail->b, j));
+                    NuVecScale_(&box->low, &box->low, 0.5f);
+                    NuVecAdd_(&box->high, KEY(rail->a, next), KEY(rail->b, next));
+                    NuVecScale_(&box->high, &box->high, 0.5f);
+                    box->boxhigh = *KEY(rail->a, j);
+                    box->boxlow = box->boxhigh;
+                    AdjustMinMaxBox(&box->boxlow, &box->boxhigh, KEY(rail->b, j));
+                    AdjustMinMaxBox(&box->boxlow, &box->boxhigh, KEY(rail->a, next));
+                    AdjustMinMaxBox(&box->boxlow, &box->boxhigh, KEY(rail->b, next));
+                }
+                if (rail->mid) {
+                    box->length = NuVecDist_(KEY(rail->mid, j), KEY(rail->mid, next), 0);
+                } else {
+                    box->length = NuVecDist_(&rail->frames[j].low, &rail->frames[j].high, 0);
+                }
+                box->start = start;
+                start += box->length;
+            }
+
+            if (rail->mid) {
+                rail->length = SplineLength_(rail->mid, rail->loop);
+            } else {
+                rail->length = 0.0f;
+                if (rail->loop) {
+                    next = rail->count + 1;
+                } else {
+                    next = rail->count;
+                }
+                for (j = 0; j < next; j++) {
+                    rail->length += NuVecDist_(&rail->frames[j].low, &rail->frames[j].high, 0);
+                }
+            }
+            buffer->any = box;
+        }
+    }
+    buffer->address = ALIGN16(buffer->address);
+
+    rail = all->rails;
+    for (i = 0; i < RAILS; i++, rail++) {
+        if (rail->exists) {
+            other = all->rails;
+            for (j = 0; j < RAILS; other++, j++) {
+                if (j != i && other->exists) {
+                    if ((rail->flags & SOCK_FLAT) || (other->flags & SOCK_FLAT)) {
+                        flat = 1;
+                    } else {
+                        flat = 0;
+                    }
+                    if (rail->high.x < other->low.x || rail->low.x > other->high.x || rail->high.z < other->low.z
+                        || rail->low.z > other->high.z || (!flat
+                            && (rail->high.y < other->low.y || rail->low.y > other->high.y))) {
+                        SetSockBit_(rail, j);
+                    } else {
+                        count = rail->count;
+                        if (rail->loop) {
+                            count++;
+                        }
+                        others = other->count;
+                        if (other->loop) {
+                            others++;
+                        }
+                        for (k = 0; k < count; k++) {
+                            for (m = 0; m < others; m++) {
+                                if (rail->frames[k].boxhigh.x >= other->frames[m].boxlow.x
+                                    && rail->frames[k].boxlow.x <= other->frames[m].boxhigh.x
+                                    && rail->frames[k].boxhigh.z >= other->frames[m].boxlow.z
+                                    && rail->frames[k].boxlow.z <= other->frames[m].boxhigh.z
+                                    && (flat || (rail->frames[k].boxhigh.y >= other->frames[m].boxlow.y
+                                        && rail->frames[k].boxlow.y <= other->frames[m].boxhigh.y))) {
+                                    goto near;
+                                }
+                            }
+                        }
+                        SetSockBit_(rail, j);
+                    }
+                }
+            near:;
+            }
+        }
+    }
+}
 
 void FillSockPosition(struct socksys_rails_s *system, struct socksys_position_s *position)
 {
@@ -630,106 +970,310 @@ void FillSockPosition(struct socksys_rails_s *system, struct socksys_position_s 
     }
 }
 
-/* Pool of asm-only BestSockPosition (retail .rodata 0x8019E170..0x8019E178). */
-static const u32 unk_8019E170[2] __attribute__((section(".rodata"))) = { 0, 0x49742400 };
+#define RAIL_FAR_AWAY 1000000.0f
+#define SEARCH_UP 1
+#define SEARCH_DOWN 2
 
-void ComplexSockPosition(struct socksys_rails_s *system, struct nuvec_s *pos, s32 rail, s32 segment,
-                 struct socksys_position_s *out)
-{
-    s32 retried = 0;
-    s32 forced;
-    s32 current;
-    s32 count;
-    s32 tries;
-    s32 i;
-    s32 blocked;
-    u32 mask;
-    struct socksys_position_s *best;
-    struct socksys_position_s *entry;
-    f32 best_dist;
-    f32 dist;
+extern SOCKSPOT TempSLoc asm("lbl_8040AF44");
+extern void FillSockPosition_(SOCKSYS *all, SOCKPOSITION *place) asm("FillSockPosition");
+extern NUVEC temp_sockmidpos asm("lbl_802C4EDC");
+extern float NuVecDistSqr(NUVEC *a, NUVEC *b, NUVEC *delta) asm("fn_8000CD08");
+extern float NuSinApprox(int angle);
+extern float NuCosApprox(int angle);
+extern float NuFabs(float x) asm("fn_8000ED40");
 
-    if (system == NULL) {
-        out->rail = -1;
-        out->segment = -1;
-        out->flag2b = retried;
+static inline void SockSysPointAlongMID(SOCK *rail, SOCKPOSITION *place, NUVEC *to) {
+    NUVEC *a;
+    NUVEC *b;
+
+    if (rail->mid) {
+        a = KEY(rail->mid, place->spot.frame);
+        b = KEY(rail->mid, place->next);
+    } else {
+        a = &rail->frames[place->spot.frame].low;
+        b = &rail->frames[place->spot.frame].high;
+    }
+    if (to == 0) {
+        to = &temp_sockmidpos;
+    }
+    to->x = a->x + (b->x - a->x) * place->spot.part;
+    to->y = a->y + (b->y - a->y) * place->spot.part;
+    to->z = a->z + (b->z - a->z) * place->spot.part;
+}
+
+static inline int InsideLineXZ_(float x, float z, float ax, float az, float bx, float bz) {
+    if ((x - ax) * (bz - az) + (z - az) * (ax - bx) >= 0.0f) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline int OnOrOutsidePlane(NUVEC *position, NUVEC *point, NUVEC *normal) {
+    if ((position->x - point->x) * normal->x + (position->y - point->y) * normal->y + (position->z - point->z) * normal->z >= 0.0f) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline float DistanceToLineXZ(NUVEC *position, NUVEC *a, NUVEC *b) {
+    unsigned short angle = -NuAtan2D(b->x - a->x, b->z - a->z);
+
+    return NuFabs((position->x - a->x) * NuCosApprox(angle) + (position->z - a->z) * NuSinApprox(angle));
+}
+
+static inline float RatioBetweenEdgesXZ(NUVEC *position, NUVEC *a, NUVEC *a2, NUVEC *b,
+                                     NUVEC *b2) {
+    float to_a = DistanceToLineXZ(position, a, a2);
+    float to_b = DistanceToLineXZ(position, b, b2);
+
+    return to_a / (to_a + to_b);
+}
+
+static inline FORCE_INLINE float DistanceToPlane(NUVEC *position, NUVEC *point, NUVEC *normal) {
+    return (position->x - point->x) * normal->x + (position->y - point->y) * normal->y + (position->z - point->z) * normal->z;
+}
+
+static inline float RatioBetweenPlanes(NUVEC *position, NUVEC *a, NUVEC *normal_a, NUVEC *b,
+                                     NUVEC *normal_b) {
+    float to_a = DistanceToPlane(position, a, normal_a);
+    float to_b = DistanceToPlane(position, b, normal_b);
+
+    return to_a / (to_a + to_b);
+}
+
+float BestSockPosition(SOCKSYS *all, NUVEC *position, SOCKPOSITION *place, int index, int frame) {
+    SOCK *rail;
+    SOCKFRAME *box;
+    NUVEC *a;
+    NUVEC *b;
+    NUVEC *next_a;
+    NUVEC *next_b;
+    NUVEC *next_c = 0;
+    NUVEC *next_d;
+    float distance = 0.0f;
+    int count;
+    int start;
+    int up;
+    int down;
+    int step;
+    int done;
+    int at;
+    int next;
+    int inside;
+
+    rail = &all->rails[index];
+    place->spot.rail = -1;
+    if (rail->exists == 0) {
+        return distance;
+    }
+
+    if (!(rail->flags & SOCK_FLAT)) {
+        if (position->x < rail->low.x || position->x > rail->high.x || position->y < rail->low.y
+            || position->y > rail->high.y
+            || position->z < rail->low.z || position->z > rail->high.z) {
+            return 0.0f;
+        }
+    } else {
+        if (position->x < rail->low.x || position->x > rail->high.x || position->z < rail->low.z
+            || position->z > rail->high.z) {
+            return 0.0f;
+        }
+    }
+    if (rail->loop) {
+        count = rail->count + 1;
+    } else {
+        count = rail->count;
+    }
+    if (frame == -1) {
+        start = count / 2;
+    } else {
+        start = frame;
+    }
+    up = start + 1;
+    down = start - 1;
+    step = 0;
+    done = 0;
+    distance = RAIL_FAR_AWAY;
+
+again:
+    {
+        if (step == 0) {
+            at = start;
+        } else if (step == SEARCH_UP) {
+            at = up++;
+        } else {
+            at = down--;
+        }
+        if (at >= 0 && at < count) {
+            next = at + 1;
+            if (next == count && rail->loop) {
+                next = 0;
+            }
+            a = KEY(rail->a, at);
+            b = KEY(rail->b, at);
+            next_a = KEY(rail->a, next);
+            next_b = KEY(rail->b, next);
+            box = &rail->frames[at];
+            inside = 0;
+
+            if (!(rail->flags & SOCK_FLAT)) {
+                next_c = KEY(rail->c, next);
+                next_d = KEY(rail->d, next);
+                if (position->x >= box->boxlow.x && position->x <= box->boxhigh.x && position->y >= box->boxlow.y
+                    && position->y <= box->boxhigh.y && position->z >= box->boxlow.z && position->z <= box->boxhigh.z
+                    && OnOrOutsidePlane(position, a, &box->normals[0]) && OnOrOutsidePlane(position, next_a,
+                        &box->normals[1])
+                    && OnOrOutsidePlane(position, next_b, &box->normals[2]) && OnOrOutsidePlane(position, next_c,
+                        &box->normals[3])
+                    && OnOrOutsidePlane(position, next_d, &box->normals[4]) && OnOrOutsidePlane(position, next_b,
+                        &box->normals[5])) {
+                    inside = 1;
+                }
+            } else {
+
+                if (position->x >= box->boxlow.x && position->x <= box->boxhigh.x && position->z >= box->boxlow.z
+                    && position->z <= box->boxhigh.z && InsideLineXZ_(position->x, position->z, b->x, b->z, a->x, a->z)
+                    && InsideLineXZ_(position->x, position->z, a->x, a->z, next_a->x, next_a->z)
+                    && InsideLineXZ_(position->x, position->z, next_a->x, next_a->z, next_b->x, next_b->z)
+                    && InsideLineXZ_(position->x, position->z, next_b->x, next_b->z, b->x, b->z)) {
+                    inside = 1;
+                }
+            }
+
+            if (inside) {
+                place->spot.rail = index;
+                place->spot.frame = at;
+                if (!(rail->flags & SOCK_FLAT)) {
+                    place->spot.part = RatioBetweenPlanes(position, a, &box->normals[0], next_c, &box->normals[5]);
+                } else {
+                    place->spot.part = RatioBetweenEdgesXZ(position, b, a, next_b, next_a);
+                }
+                place->next = next;
+                SockSysPointAlongMID(rail, place, &temp_sockmidpos);
+                distance = NuVecDistSqr(position, &temp_sockmidpos, 0);
+                FillSockPosition_(all, place);
+                TempSLoc = place->spot;
+                return distance;
+            }
+        } else {
+            done |= step;
+        }
+        if (done != (SEARCH_UP | SEARCH_DOWN)) {
+            if (step == SEARCH_UP) {
+                step = SEARCH_DOWN;
+            } else {
+                step = SEARCH_UP;
+            }
+            goto again;
+        }
+        return distance;
+    }
+}
+
+extern int TempSPosCount asm("lbl_8040AF50");
+extern SOCKPOSITION *TempBestSPos asm("lbl_8040AF4C");
+extern NUVEC temp_sockcampos asm("lbl_802C4EE8");
+extern float BestSockPosition_(SOCKSYS *all, NUVEC *position, SOCKPOSITION *place, int rail,
+    int frame) asm("BestSockPosition");
+extern int SockBitSet_(SOCK *rail, int other) asm("SockBitSet");
+extern NUVEC temp_pos asm("lbl_803D9A4C");
+extern SOCKPOSITION TempSPosList[SOCK_PLACES] asm("lbl_803D996C");
+extern int complexsockposition_forcesock asm("lbl_80408E3C");
+
+void ComplexSockPosition(SOCKSYS *all, NUVEC *position, int index, int frame, SOCKPOSITION *place) {
+    SOCKPOSITION *best;
+    float nearest;
+    float distance;
+    int i;
+    int count;
+    int bits;
+    int only;
+    int start;
+    int found;
+    int left;
+    int again;
+    SOCKPOSITION *places = TempSPosList;
+
+    again = 0;
+    if (!all) {
+        place->spot.rail = -1;
+        place->spot.frame = -1;
+        place->valid = 0;
         return;
     }
-    forced = lbl_80408E3C;
-    lbl_80408E3C = -1;
-    ((void *(*)())memset)(lbl_8019E17C[0], 0, 0xE0);
-    lbl_803D9A4C = *pos;
-    current = rail;
-    count = 0;
-    best = NULL;
-    best_dist = 1.0e+06f;
-    tries = 0x20;
-    if (forced != -1) {
-        rail = forced;
-        segment = -1;
-        tries = 1;
+    start = index;
+    only = complexsockposition_forcesock;
+    complexsockposition_forcesock = -1;
+    found = 0;
+    memset(TempSPosList, 0, sizeof(TempSPosList));
+    best = 0;
+    nearest = RAIL_FAR_AWAY;
+    temp_pos = *position;
+    count = RAILS;
+    if (only != -1) {
+        index = only;
+        frame = -1;
+        count = 1;
     }
-    if (rail == -1) {
-        rail = 0;
-        segment = -1;
+
+    if (index == -1) {
+        index = 0;
+        frame = -1;
     }
 retry:
-    blocked = 0;
-    mask = 0;
-    for (i = 0; i < tries; i++) {
-        if (!(*(u16 *)((u8 *)&system->rails[rail] + 0x64) & 0x200)) {
-            if (forced == -1 && !retried && current != -1 && rail != current &&
-                SockBitSet(&system->rails[current], rail)) {
-                blocked = 1;
+    bits = 0;
+    left = 0;
+    for (i = 0; i < count; i++) {
+        if (!(all->rails[index].flags & SOCK_OFF)) {
+            if (only == -1 && !again && start != -1 && index != start && SockBitSet_(&all->rails[start], index)) {
+                left = 1;
             } else {
-                entry = &lbl_803D996C[count];
-                dist = BestSockPosition(system, pos, entry, rail, segment);
-                if (entry->rail != -1) {
-                    entry->rail_point = lbl_802C4EDC;
-                    entry->camera_point = lbl_802C4EE8;
-                    if (best == NULL || dist < best_dist) {
-                        best_dist = dist;
-                        best = entry;
+                distance = BestSockPosition_(all, position, &places[found], index, frame);
+                if (places[found].spot.rail != -1) {
+                    places[found].position = temp_sockmidpos;
+                    places[found].campos = temp_sockcampos;
+                    if (!best || distance < nearest) {
+                        best = &places[found];
+                        nearest = distance;
                     }
-                    mask |= 1 << rail;
-                    count++;
-                    if (count == 4) {
+                    bits |= 1 << index;
+                    found++;
+                    if (found == SOCK_PLACES) {
                         break;
                     }
                 }
             }
         }
-        rail = (rail + 1) % 32;
-        segment = -1;
+        index = (index + 1) % RAILS;
+        frame = -1;
     }
-    if (best != NULL) {
-        *out = *best;
-        out->rail_mask = mask;
-        out->flag2b = 0;
-        if (retried) {
-            out->flag2b = 1;
+
+    if (best) {
+        *place = *best;
+        place->socks = bits;
+        place->valid = 0;
+        if (again) {
+            place->valid = 1;
         }
-    } else if (blocked) {
-        retried = 1;
-        rail = 0;
-        segment = -1;
-        forced = -1;
-        count = 0;
-        tries = 0x20;
+    } else if (left) {
+        again = 1;
+        index = 0;
+        frame = -1;
+        only = -1;
+        found = 0;
+        count = RAILS;
         goto retry;
     } else {
-        out->rail = -1;
-        out->segment = -1;
-        out->flag2b = 0;
-    }
-    out->flag2a = count;
-    lbl_8040AF4C = best;
-    lbl_8040AF50 = count;
-    lbl_8040AF44 = *(struct socksys_pair_s *)out;
-}
 
-/* Pool of asm-only ComplexSockPosition (retail .rodata 0x8019E17C..0x8019E180). */
-static struct socksys_position_s *const unk_8019E17C[1] __attribute__((section(".rodata"))) = { lbl_803D996C };
+        place->spot.rail = -1;
+        place->spot.frame = -1;
+        place->valid = 0;
+    }
+    place->nfound = found;
+    TempBestSPos = best;
+    TempSPosCount = found;
+    TempSLoc = place->spot;
+}
 
 void MoveSockPosition(struct socksys_rails_s *system, const struct socksys_position_s *source,
                       f32 distance, struct socksys_position_s *position)
@@ -822,8 +1366,58 @@ void MoveSockPosition(struct socksys_rails_s *system, const struct socksys_posit
     }
 }
 
-/* Pool of asm-only ComplexSockAngles (retail .rodata 0x8019E184..0x8019E198). */
-static const u32 unk_8019E184[5] = { 0x3F800000, 0, 0, 0x43300000, 0x80000000 };
+static inline FORCE_INLINE void PointBetween(NUVEC *to, NUVEC *a, NUVEC *b, float t) {
+    to->x = (a->x + (b->x - a->x) * t);
+    to->y = (a->y + (b->y - a->y) * t);
+    to->z = a->z + (b->z - a->z) * t;
+}
+
+void ComplexSockAngles(SOCKANGLES *angles) {
+    NUVEC a;
+    NUVEC b;
+    NUVEC dir;
+    NUVEC from;
+    NUVEC pos;
+    float length;
+    float scale;
+    float dot;
+    int count = TempSPosCount;
+    SOCKPOSITION *first = TempSPosList;
+    int i;
+
+    if (count > 0) {
+        angles->x = first->mid_angles.x;
+        angles->y = first->mid_angles.y;
+        if (count > 1) {
+            pos = first->position;
+            for (i = 1; i < count; i++) {
+                a = pos;
+                b = first[i].position;
+                NuVecSub_(&dir, &b, &a);
+                length = NuFsqrt_(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+                scale = 1.0f / length;
+                dir.x *= scale;
+                dir.y *= scale;
+                dir.z *= scale;
+                NuVecSub_(&from, &temp_pos, &a);
+                dot = from.x * dir.x + from.y * dir.y + from.z * dir.z;
+                if (dot > 0.0f) {
+
+                    if (dot >= 1.0f) {
+                        angles->x = first[i].mid_angles.x;
+                        angles->y = first[i].mid_angles.y;
+                        pos = b;
+                    } else {
+                        scale = dot / length;
+                        angles->x = angles->x + RotDiff_(angles->x, first[i].mid_angles.x) * scale;
+                        angles->y = angles->y + RotDiff_(angles->y, first[i].mid_angles.y) * scale;
+                        PointBetween(&pos, &pos, &b, scale);
+                    }
+                }
+            }
+        }
+    }
+}
 
 void SetSockPostion(struct socksys_rails_s *system, struct socksys_position_s *position,
                  s32 rail_id, s32 segment, f32 fraction)
@@ -1738,7 +2332,168 @@ s32 SockSysCamera(struct socksys_rails_s *sock_sys, struct nuvec_s *fallback_cam
     return 1;
 }
 
-static const u32 unk_8019E4E8[3] = { 0x43300000, 0x80000000, 0x3F800000 };
+#define ROW(matrix, row) ((NUVEC *)&(matrix)._##row##0)
+
+extern void NuQuatToMtx(NUQUAT *q, NUMTX *m) asm("fn_8000B518");
+extern void NuQuatHermiteInt(NUQUAT *out, NUQUAT *q0, NUQUAT *q1, NUQUAT *q2, NUQUAT *q3, float t) asm("fn_8000B8CC");
+extern void NuQuatCubicInt(NUQUAT *out, NUQUAT *q0, NUQUAT *q1, NUQUAT *q2, NUQUAT *q3, float t) asm("fn_8000B5F4");
+extern void NuQuatSlerp(NUQUAT *out, NUQUAT *from, NUQUAT *to, float t) asm("fn_8000BAFC");
+extern void NuQuatLerp(NUQUAT *out, NUQUAT *from, NUQUAT *to, float t) asm("fn_8000BCB0");
+extern float NuVecNorm_(NUVEC *out, NUVEC *v) asm("NuVecNorm");
+extern void NuMtxToQuat(NUMTX *mtx, NUQUAT *quat) asm("NuMtxMulR");
+extern void NuVecCross_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecCross");
+extern void NuMtxSetIdentity_(NUMTX *m) asm("NuMtxSetIdentity");
+
+void SockRotationMatrix(SOCKSYS *all, SOCKSPOT *spot, NUMTX *mtx, int step, int method) {
+    SOCKFRAME *frames[4];
+    int at[4];
+    NUVEC side;
+    NUVEC up;
+    NUVEC dir;
+    NUMTX mtxs[4];
+    NUQUAT turns[4];
+    NUQUAT turn;
+    float widths[4];
+    float heights[4];
+    SOCK *rail;
+    NUVEC *a;
+    NUVEC *b;
+    NUVEC *c;
+    NUVEC *d;
+    float width;
+    float height;
+    float ratio;
+    float wide;
+    float high;
+    int frame;
+    int first;
+    int last;
+    int i;
+
+    NuMtxSetIdentity_(mtx);
+    if (spot->rail != -1) {
+        if (method == SOCK_CUBIC || method == SOCK_HERMITE) {
+            first = 0;
+            last = 3;
+        } else {
+            first = 1;
+            last = 2;
+        }
+        rail = &all->rails[spot->rail];
+        frame = spot->frame;
+
+        at[1] = frame;
+        at[1] -= frame % step;
+        at[2] = at[1] + step;
+        at[3] = at[2] + step;
+        at[0] = at[1] - step;
+        if (at[0] < 0) {
+            at[0] = 0;
+        }
+        if (at[2] > rail->count) {
+            at[2] = rail->count;
+        }
+        if (at[3] > rail->count) {
+            at[3] = rail->count;
+        }
+        for (i = first; i <= last; i++) {
+            frames[i] = &rail->frames[at[i]];
+        }
+
+        for (i = first; i <= last; i++) {
+            NuMtxSetIdentity_(&mtxs[i]);
+            a = KEY(rail->a, at[i]);
+            b = KEY(rail->b, at[i]);
+            c = KEY(rail->c, at[i]);
+            d = KEY(rail->d, at[i]);
+            side.x = (b->x - a->x) + (c->x - d->x);
+            side.y = (b->y - a->y) + (c->y - d->y);
+            side.z = (b->z - a->z) + (c->z - d->z);
+            up.x = (b->x - c->x) + (a->x - d->x);
+            up.y = (b->y - c->y) + (a->y - d->y);
+            up.z = (b->z - c->z) + (a->z - d->z);
+            widths[i] = NuVecMag_(&side);
+            heights[i] = NuVecMag_(&up);
+            NuVecNorm_(&side, &side);
+            NuVecNorm_(&up, &up);
+            NuVecCross_(&dir, &side, &up);
+            NuVecNorm_(&dir, &dir);
+            NuVecCross_(&up, &dir, &side);
+            NuVecNorm_(&up, &up);
+            *ROW(mtxs[i], 0) = side;
+            *ROW(mtxs[i], 1) = up;
+            *ROW(mtxs[i], 2) = dir;
+            NuMtxToQuat(&mtxs[i], &turns[i]);
+        }
+
+        a = KEY(rail->a, 0);
+        b = KEY(rail->b, 0);
+        c = KEY(rail->c, 0);
+        d = KEY(rail->d, 0);
+        side.x = (b->x - a->x) + (c->x - d->x);
+        side.y = (b->y - a->y) + (c->y - d->y);
+        side.z = (b->z - a->z) + (c->z - d->z);
+        up.x = (b->x - c->x) + (a->x - d->x);
+        up.y = (b->y - c->y) + (a->y - d->y);
+        up.z = (b->z - c->z) + (a->z - d->z);
+        width = NuVecMag_(&side);
+        height = NuVecMag_(&up);
+        ratio = spot->part;
+        ratio += frame % step;
+        ratio /= step;
+
+        if (rail->flags & SOCK_CAM_SCALE_LATERAL) {
+            wide = (widths[1] / width) * (1.0f - ratio) + (widths[2] / width) * ratio;
+            if (wide <= 1.0f) {
+                rail->lateral_ratio_x = rail->cam_lateral_ratio * wide;
+            } else {
+                rail->lateral_ratio_x = rail->cam_lateral_ratio + (1.0f - rail->cam_lateral_ratio) * (1.0f - 1.0f / wide);
+            }
+            high = (heights[1] / height) * (1.0f - ratio) + (heights[2] / height) * ratio;
+            if (high <= 1.0f) {
+                rail->lateral_ratio_y = rail->cam_lateral_ratio * high;
+            } else {
+                rail->lateral_ratio_y = rail->cam_lateral_ratio + (1.0f - rail->cam_lateral_ratio) * (1.0f - 1.0f / high);
+            }
+            if (wide > 1.0f) {
+                rail->look_ratio = rail->cam_look_ratio / wide;
+            }
+            if (high > 1.0f) {
+                rail->look_ratio_y = rail->cam_look_ratio_y / high;
+            }
+        } else {
+            rail->lateral_ratio_x = rail->lateral_ratio_y = rail->cam_lateral_ratio;
+        }
+        if (method == SOCK_BLEND_AXES) {
+            mtx->_00 = mtxs[1]._00 + ratio * (mtxs[2]._00 - mtxs[1]._00);
+            mtx->_01 = mtxs[1]._01 + ratio * (mtxs[2]._01 - mtxs[1]._01);
+            mtx->_02 = mtxs[1]._02 + ratio * (mtxs[2]._02 - mtxs[1]._02);
+            mtx->_10 = mtxs[1]._10 + ratio * (mtxs[2]._10 - mtxs[1]._10);
+            mtx->_11 = mtxs[1]._11 + ratio * (mtxs[2]._11 - mtxs[1]._11);
+            mtx->_12 = mtxs[1]._12 + ratio * (mtxs[2]._12 - mtxs[1]._12);
+            mtx->_20 = mtxs[1]._20 + ratio * (mtxs[2]._20 - mtxs[1]._20);
+            mtx->_21 = mtxs[1]._21 + ratio * (mtxs[2]._21 - mtxs[1]._21);
+            mtx->_22 = mtxs[1]._22 + ratio * (mtxs[2]._22 - mtxs[1]._22);
+            NuVecNorm_(ROW(*mtx, 0), ROW(*mtx, 0));
+            NuVecNorm_(ROW(*mtx, 1), ROW(*mtx, 1));
+            NuVecNorm_(ROW(*mtx, 2), ROW(*mtx, 2));
+        } else if (method == SOCK_LERP) {
+            NuQuatLerp(&turn, &turns[1], &turns[2], ratio);
+            NuQuatToMtx(&turn, mtx);
+        } else if (method == SOCK_SLERP) {
+            NuQuatSlerp(&turn, &turns[1], &turns[2], ratio);
+            NuQuatToMtx(&turn, mtx);
+        } else if (method == SOCK_CUBIC) {
+            NuQuatCubicInt(&turn, &turns[0], &turns[1], &turns[2], &turns[3], ratio);
+            NuQuatToMtx(&turn, mtx);
+        } else if (method == SOCK_HERMITE) {
+            NuQuatHermiteInt(&turn, &turns[0], &turns[1], &turns[2], &turns[3], ratio);
+            NuQuatToMtx(&turn, mtx);
+        } else {
+            *mtx = mtxs[1];
+        }
+    }
+}
 
 f32 MidDistanceFromSockStart(s32 *arg0, void *arg1) {
     u8 temp_r0;

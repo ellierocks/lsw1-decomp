@@ -2,6 +2,20 @@
 #include "game/gamemenu.h"
 #include "numath/numath.h"
 
+#include "lsw/menutypes.h"
+
+static const char unk_8019AFF8[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+
+static const char unk_8019B020[] = "VuMtxInitRot NOT fully implemented!";
+
+static const u32 unk_8019B044[1] __attribute__((section(".rodata"))) = { 0 };
+
+static const char unk_8019B048[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+
+static const char unk_8019B070[] = "VuMtxInitRot NOT fully implemented!";
+
+static const u32 unk_8019B094[2] __attribute__((section(".rodata"))) = { 0x47616D65, 0 };
+
 extern s32 lbl_8040889C;
 
 extern s32 lbl_803D9020[];
@@ -99,7 +113,7 @@ extern f32 lbl_80408A84;
 extern char *lbl_80408AB0;
 extern char *lbl_80408B18;
 extern u8 lbl_80408A57;
-void DrawMenuEntryEx(void *, char *, u32);
+void DrawMenuEntryEx(MENU *menu, char *text, unsigned char alpha);
 
 extern char *lbl_80408B44;
 extern char *lbl_80408B30;
@@ -346,12 +360,6 @@ void KillPart(Part *part, s32 reason);
 /* The compiler pads the cast constant by four bytes. Use the retail label
  * for the final float so the following function starts at its retail offset. */
 extern const f32 lbl_8019B7E8[];
-static const char unk_8019AFF8[] = "../nu2api.legogc/numath/ngc/VuMath.h";
-static const char unk_8019B020[] = "VuMtxInitRot NOT fully implemented!";
-static const u32 unk_8019B044[1] __attribute__((section(".rodata"))) = { 0 };
-static const char unk_8019B048[] = "../nu2api.legogc/numath/ngc/VuMath.h";
-static const char unk_8019B070[] = "VuMtxInitRot NOT fully implemented!";
-static const u32 unk_8019B094[2] __attribute__((section(".rodata"))) = { 0x47616D65, 0 };
 
 /* Menu_RegisterDescriptors references these strings before the menu pools. */
 static const char str_Menu_RegisterDescriptors_MenusUsed[] = "Menus used: %d";
@@ -434,12 +442,85 @@ void fn_80076194(void) {
         lbl_80408A54 = 0;
     }
 }
-/* Asm-only menu pools and the first two floats in the fn_80076B94 pool.
- * Its generated double takes the retail slot for the last float. */
-static const u32 unk_8019B0EC[11] = {
-    0x3F800000, 0x46800000, 0x43000000, 0, 0x3DCCCCCD, 0x3F000000, 0, 0x3F000000,
-    0x3F800000, 0, 0x3F800000,
-};
+
+/* Retail .rodata 0x8019B0EC..0x8019B104 (stripped/unmatched pool). */
+static const u32 unk_8019B0EC[6] = { 0x3F800000, 0x46800000, 0x43000000, 0, 0x3DCCCCCD, 0x3F000000 };
+
+extern int dme_rgb asm("lbl_80408A9C");
+extern float dme_sy asm("lbl_80408A98");
+extern float dme_sx asm("lbl_80408A94");
+extern void Text3DEx_(unsigned char *text, float x, float y, float z, float scale_x, float scale_y, float scale_z,
+    int align, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha) asm("Text3DEx");
+extern unsigned char MENUNORMALB asm("lbl_80408A8A");
+extern unsigned char MENUNORMALG asm("lbl_80408A89");
+extern unsigned char MENUNORMALR asm("lbl_80408A88");
+extern unsigned char dme_b asm("lbl_8040AF16");
+extern unsigned char dme_g asm("lbl_8040AF15");
+extern unsigned char dme_r asm("lbl_8040AF14");
+extern unsigned char MENUFLASH1B asm("lbl_80408A90");
+extern unsigned char MENUFLASH1G asm("lbl_80408A8F");
+extern unsigned char MENUFLASH1R asm("lbl_80408A8E");
+extern unsigned char MENUFLASH0B asm("lbl_80408A8D");
+extern unsigned char MENUFLASH0G asm("lbl_80408A8C");
+extern unsigned char MENUFLASH0R asm("lbl_80408A8B");
+extern int menu_flash asm("lbl_8040AF10");
+extern void Text3DEx2(unsigned char *text, float x, float y, float z, float scale_x, float scale_y, float scale_z,
+    int align, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha);
+extern float MENUDY asm("lbl_80408A84");
+
+void DrawMenuEntryEx(MENU *menu, char *text, unsigned char alpha) {
+    unsigned char red;
+    unsigned char green;
+    unsigned char blue;
+    float size;
+    float line_height;
+    float height;
+
+    alpha = alpha > 0x80 ? 0x80 : alpha;
+    size = (menu->scale == 0.0f ? 0.5f : menu->scale) * dme_sy;
+    line_height = (menu->line_height == 0.0f ? MENUDY : menu->line_height) * dme_sy;
+    if (menu->shift) {
+        float x = menu->draw_x;
+        float y = menu->draw_y;
+
+        x += menu->shift->x * menu->shift_scale;
+        y += (menu->shift->y * menu->shift_scale);
+        height = size;
+        Text3DEx2(text, x, y, menu->draw_z, height * dme_sx, height, height, 0, 0, 0, 0, alpha >> 2);
+    }
+    if (menu->line >= menu->min_y && menu->line <= menu->max_y) {
+        if (menu->line == menu->y) {
+            if (menu_flash) {
+                red = MENUFLASH0R;
+                green = MENUFLASH0G;
+                blue = MENUFLASH0B;
+            } else {
+                red = MENUFLASH1R;
+                green = MENUFLASH1G;
+                blue = MENUFLASH1B;
+            }
+        } else if (dme_rgb) {
+            red = dme_r;
+            green = dme_g;
+            blue = dme_b;
+        } else {
+            red = MENUNORMALR;
+            green = MENUNORMALG;
+            blue = MENUNORMALB;
+        }
+        height = size;
+        Text3DEx_(text, menu->draw_x, menu->draw_y, menu->draw_z, height * dme_sx, height, height, 0, red, green, blue,
+            alpha);
+    }
+    menu->line++;
+    menu->draw_y += line_height;
+    dme_sx = 1.0f;
+    dme_sy = 1.0f;
+    dme_rgb = 0;
+}
+
+/* Retail .rodata 0x8019B110..0x8019B118 (stripped/unmatched pool). */
+static const u32 unk_8019B110[2] __attribute__((section(".rodata"))) = { 0, 0x3F800000 };
 
 void fn_80076B94(s32 arg0) {
     s32 busy = lbl_80408BE0;
@@ -478,6 +559,114 @@ void fn_80076B94(s32 arg0) {
 /* the last float of the fn_80076B94 pool, read through lbl_8019B120 after its generated double */
 static const u32 unk_8019B120[1] __attribute__((section(".rodata"))) = { 0x3F000000 };
 
+/* Menu messages and table data preceding fn_80076DF0. */
+static const u32 unk_8019B124[13] = {
+    0x59657300, 0x4E6F0000, 0x4F4B0000, 0x43616E63, 0x656C0000, 0x52657472, 0x79000000, 0x536C6F74,
+    0, 0x50726573, 0x656E7400, 0x456D7074, 0x79000000,
+};
+
+static const char unk_8019B158[] = "No Space";
+
+static const char unk_8019B164[] = "Continue";
+
+static const char unk_8019B170[] = "Save Game";
+
+static const char unk_8019B17C[] = "Load Game";
+
+static const char unk_8019B188[] = "Delete Game";
+
+static const char unk_8019B194[] = "Game Saved";
+
+static const char unk_8019B1A0[] = "Game Loaded";
+
+static const char unk_8019B1AC[] = "Delete complete";
+
+static const char unk_8019B1BC[] = "Formatting complete";
+
+static const char unk_8019B1D0[] = "Deleting...";
+
+static const char unk_8019B1DC[] = "Formatting...";
+
+static const char unk_8019B1EC[] = "Overwriting data...";
+
+static const char unk_8019B200[] = "Load Corrupted";
+
+static const char unk_8019B210[] = "Failed to Load";
+
+static const char unk_8019B220[] = "Failed to Overwrite";
+
+static const char unk_8019B234[] = "Failed to Format";
+
+static const char unk_8019B248[] = "Confirm Load?";
+
+static const char unk_8019B258[] = "Confirm Save?";
+
+static const char unk_8019B268[] = "Do you wish to overwrite previous Save?";
+
+static const char unk_8019B290[] = "Do you want to start the game?";
+
+static const char unk_8019B2B0[] = "Do you want to abort the save?";
+
+static const char unk_8019B2D0[] = "Do you want to abort the load?";
+
+static const char unk_8019B2F0[] = "Continue without Saving";
+
+static const char unk_8019B308[] = "No Save data present on the Memory Card inserted in Slot A";
+
+static const char unk_8019B344[] = "Saving game...";
+
+static const char unk_8019B354[] = "Loading game...";
+
+static const char unk_8019B364[] = "Failed to Save";
+
+static const char unk_8019B374[] = "Failed to Create";
+
+static const char unk_8019B388[] = "Do not touch the Memory Card or the POWER button.";
+
+static const char unk_8019B3BC[] = "No Memory Card found in Slot A.";
+
+static const char unk_8019B3DC[] = "The Memory Card in Slot A is corrupted and needs to be Formatted.";
+
+static const char unk_8019B420[] = "Do you want to Format?";
+
+static const char unk_8019B438[] = "%s requires 1 file and %i blocks to save.";
+
+static const char unk_8019B464[] = "Checking the Memory Card in Slot A";
+
+static const char unk_8019B488[] = "There is not enough free space on the Memory Card in Slot A.";
+
+static const char unk_8019B4C8[] = "Autosave will now use Game %i on the Memory Card inserted in Slot A";
+
+static const char unk_8019B50C[] = "Do not touch the Memory Card or the POWER button whenever you see the icon above on screen.";
+
+static const char unk_8019B568[] = "The Memory Card in Slot A has been removed.";
+
+static const char unk_8019B594[] = "Autosave has now been disabled.";
+
+static const char unk_8019B5B4[] = "Autosave will be re-enabled when you Load or Save any game.";
+
+static const char unk_8019B5F0[] = "Creating file...";
+
+static const char unk_8019B604[] = "File creation complete";
+
+static const char unk_8019B61C[] = "No file found on the Memory Card";
+
+static const char unk_8019B640[] = "Create a new file on the Memory Card?";
+
+static const char unk_8019B668[] = "The %s file on Memory Card in Slot A is corrupted. This file needs to be deleted.";
+
+static const char unk_8019B6BC[] = "Delete file";
+
+static const char unk_8019B6C8[] = "Wrong device in Slot A. Please insert a Memory Card.";
+
+static const char unk_8019B700[] = "Formatting the Memory Card will erase all previously saved data. Continue?";
+
+static const char unk_8019B74C[] = "Manage Memory Card";
+
+static const char unk_8019B760[] = "The Memory Card in Slot A is damaged and cannot be used.";
+
+static const char unk_8019B79C[] = "The Memory Card in Slot A has been changed.";
+
 void Menu_OpenSpecial(MenuFrame *arg0) {
     s32 var_r3;
     s32 var_r4;
@@ -509,63 +698,6 @@ void Menu_OpenSpecial(MenuFrame *arg0) {
         Menu_Open(0x3FB, 1, -1);
     }
 }
-/* Menu messages and table data preceding fn_80076DF0. */
-static const u32 unk_8019B124[13] = {
-    0x59657300, 0x4E6F0000, 0x4F4B0000, 0x43616E63, 0x656C0000, 0x52657472, 0x79000000, 0x536C6F74,
-    0, 0x50726573, 0x656E7400, 0x456D7074, 0x79000000,
-};
-static const char unk_8019B158[] = "No Space";
-static const char unk_8019B164[] = "Continue";
-static const char unk_8019B170[] = "Save Game";
-static const char unk_8019B17C[] = "Load Game";
-static const char unk_8019B188[] = "Delete Game";
-static const char unk_8019B194[] = "Game Saved";
-static const char unk_8019B1A0[] = "Game Loaded";
-static const char unk_8019B1AC[] = "Delete complete";
-static const char unk_8019B1BC[] = "Formatting complete";
-static const char unk_8019B1D0[] = "Deleting...";
-static const char unk_8019B1DC[] = "Formatting...";
-static const char unk_8019B1EC[] = "Overwriting data...";
-static const char unk_8019B200[] = "Load Corrupted";
-static const char unk_8019B210[] = "Failed to Load";
-static const char unk_8019B220[] = "Failed to Overwrite";
-static const char unk_8019B234[] = "Failed to Format";
-static const char unk_8019B248[] = "Confirm Load?";
-static const char unk_8019B258[] = "Confirm Save?";
-static const char unk_8019B268[] = "Do you wish to overwrite previous Save?";
-static const char unk_8019B290[] = "Do you want to start the game?";
-static const char unk_8019B2B0[] = "Do you want to abort the save?";
-static const char unk_8019B2D0[] = "Do you want to abort the load?";
-static const char unk_8019B2F0[] = "Continue without Saving";
-static const char unk_8019B308[] = "No Save data present on the Memory Card inserted in Slot A";
-static const char unk_8019B344[] = "Saving game...";
-static const char unk_8019B354[] = "Loading game...";
-static const char unk_8019B364[] = "Failed to Save";
-static const char unk_8019B374[] = "Failed to Create";
-static const char unk_8019B388[] = "Do not touch the Memory Card or the POWER button.";
-static const char unk_8019B3BC[] = "No Memory Card found in Slot A.";
-static const char unk_8019B3DC[] = "The Memory Card in Slot A is corrupted and needs to be Formatted.";
-static const char unk_8019B420[] = "Do you want to Format?";
-static const char unk_8019B438[] = "%s requires 1 file and %i blocks to save.";
-static const char unk_8019B464[] = "Checking the Memory Card in Slot A";
-static const char unk_8019B488[] = "There is not enough free space on the Memory Card in Slot A.";
-static const char unk_8019B4C8[] = "Autosave will now use Game %i on the Memory Card inserted in Slot A";
-static const char unk_8019B50C[] = "Do not touch the Memory Card or the POWER button whenever you see the icon above on screen.";
-static const char unk_8019B568[] = "The Memory Card in Slot A has been removed.";
-static const char unk_8019B594[] = "Autosave has now been disabled.";
-static const char unk_8019B5B4[] = "Autosave will be re-enabled when you Load or Save any game.";
-static const char unk_8019B5F0[] = "Creating file...";
-static const char unk_8019B604[] = "File creation complete";
-static const char unk_8019B61C[] = "No file found on the Memory Card";
-static const char unk_8019B640[] = "Create a new file on the Memory Card?";
-static const char unk_8019B668[] = "The %s file on Memory Card in Slot A is corrupted. This file needs to be deleted.";
-static const char unk_8019B6BC[] = "Delete file";
-static const char unk_8019B6C8[] = "Wrong device in Slot A. Please insert a Memory Card.";
-static const char unk_8019B700[] = "Formatting the Memory Card will erase all previously saved data. Continue?";
-static const char unk_8019B74C[] = "Manage Memory Card";
-static const char unk_8019B760[] = "The Memory Card in Slot A is damaged and cannot be used.";
-static const char unk_8019B79C[] = "The Memory Card in Slot A has been changed.";
-
 
 void fn_80076DF0(s16 *arg0, f32 y) {
     char buf[0x20];
