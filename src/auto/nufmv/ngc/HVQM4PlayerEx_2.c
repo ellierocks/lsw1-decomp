@@ -335,8 +335,8 @@ extern s32 lbl_8040A5BC;
 extern s32 lbl_8040A5E8;
 extern terrainsphere_s lbl_802B13B4[];
 
-s32 fn_80052590(terrainpoly_s *, f32, f32, f32, f32);
-void fn_80052CAC(void);
+s32 HitPoly(terrainpoly_s *, f32, f32, f32, f32);
+void HitWallSpline(void);
 
 s32 fn_8000AE18(f32, f32);
 
@@ -380,13 +380,13 @@ extern u8 lbl_801BAE20[];
 
 
 
-void fn_8005592C(void);
+void TerrainMoveImpactData(void);
 extern const f32 lbl_8019510C[];
 extern const f32 lbl_80195110[];
 extern const f32 lbl_80195114[];
 
 
-extern void (*fn_80009948(char *file, s32 line))(char *, ...);
+extern void (*NuErrorProlog(char *file, s32 line))(char *, ...);
 extern u8 *lbl_804083A4;
 extern u8 *lbl_8040A5F0;
 
@@ -451,7 +451,7 @@ typedef struct TerrSet {
     u16 file_version;
 } TerrSet;
 
-extern void (*fn_80009970(char *file, s32 line))(char *, ...);
+extern void (*NuDebugMsgProlog(char *file, s32 line))(char *, ...);
 extern s32 NuFileLoadBuffer(char *path, void *buf, s32 max_size);
 extern char *strcpy(char *dst, const char *src);
 extern char *strcat(char *dst, const char *src);
@@ -525,10 +525,10 @@ extern s32 HVQM4DecSoundDecode(void* sound, HVQM4RecHeader* rec, u32 samples, co
 
 
 
-extern void fn_8004F164(void);
-extern void fn_800533F8(void);
-extern void fn_800559FC(void);
-extern void fn_80055C64(void *, void *, void *);
+extern void DerotateMovementVector(void);
+extern void HitTerrain(void);
+extern void TerrainImpactNorm(void);
+extern void TerrainImpact(void *, void *, void *);
 extern s32 lbl_8040A5C4;
 
 
@@ -557,8 +557,8 @@ s32 fn_8004B3EC(HVQM4VideoQueue* queue);
 s32 fn_8004BCB8(HVQM4DvdStream* stream);
 s32 fn_8004BCD8(void *arg0);
 void fn_8004BDD0(void *arg0);
-void fn_8004F164(void);
-void fn_8004F590(void *arg0);
+void DerotateMovementVector(void);
+void DeRotatePoint(void *arg0);
 s32 HVQM4PlayerExControlCheckNormal(void *arg0);
 void HVQM4BufaSetSend(void *arg0, void *arg1);
 void HVQM4BufvSetDisp(void *arg0, void *arg1);
@@ -576,22 +576,22 @@ HVQM4VideoNode* HVQM4BufvGetFree(HVQM4VideoQueue* queue);
 s32 fn_8004BC1C(HVQM4DvdStream* stream);
 HVQM4DvdStream* fn_8004B79C(const char* path, void (*onStatusChange)(s32, s32, s32), s32 callbackArg0, s32 callbackArg1);
 void fn_8004BE2C(u8* src, u32* dst, u32 width, u32 height);
-s32 fn_8005241C(terrainvec_s *p, f32 r);
-s32 fn_80052224(s32 idx);
-s32 fn_80056A38(u8 *flags);
+s32 CheckSphereTer(terrainvec_s *p, f32 r);
+s32 CheckSphere(s32 idx);
+s32 TerrainImpactPlatform(u8 *flags);
 void fn_8005A338(u8 **cursor, u8 **limit);
-void fn_8005592C(void);
-void fn_800559FC(void);
-void fn_80058F04(const struct nuvec_s *axis, struct nuvec_s *offset);
+void TerrainMoveImpactData(void);
+void TerrainImpactNorm(void);
+void TerrainSideClamp(const struct nuvec_s *axis, struct nuvec_s *offset);
 s32 fn_8005A160(s32 index);
 s32 ReadTerrain(char *base_path, s32 first_group, s16 **buffer, TerrSet *terrain);
-void fn_8004F240(terrainpoly_s *poly);
+void DeRotateTerrain(terrainpoly_s *poly);
 void fn_8004DB9C(terrainpoly_s *poly, s32 nodeIdx);
 void fn_8004DE90(terrainpoly_s *poly, s32 nodeIdx);
 void SkinPlatform(TerrainSkinGroup *group, u8 *buffer, TerrainSkin *info);
 s32 fn_80049F24(HVQM4PlayerState* player, HVQM4GopHeader* gop);
 s32 fn_8004A2AC(HVQM4PlayerState* player);
-s32 fn_80058FD8(void);
+s32 TerrShapeSideStep(void);
 
 s32 fn_80049F24(HVQM4PlayerState* player, HVQM4GopHeader* gop)
 {

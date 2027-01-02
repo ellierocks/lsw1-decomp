@@ -340,7 +340,7 @@ extern s32 fn_80024DC8(char* name, VARIPTR* buf, VARIPTR* end);
 extern struct nuqfnt_mtl_s* fn_80024BF0(s32 n);
 extern void fn_80024CD4(struct nuqfnt_mtl_s* mtl);
 extern void NuFileWrite(s32 tid);
-extern void (*fn_80009970(char* file, s32 line))(char* fmt, ...);
+extern void (*NuDebugMsgProlog(char* file, s32 line))(char* fmt, ...);
 
 NUQFNT_NGC* fn_8002C460(char* name, char* texname, s32 a2, s32 a3, VARIPTR* buf, VARIPTR* end)
 {
@@ -388,7 +388,7 @@ NUQFNT_NGC* fn_8002C460(char* name, char* texname, s32 a2, s32 a3, VARIPTR* buf,
             NuFileWrite(tid);
         }
     }
-    fn_80009970(lbl_80191D80, 988)(lbl_80191DB4, name);
+    NuDebugMsgProlog(lbl_80191D80, 988)(lbl_80191DB4, name);
     *buf = start;
     return NULL;
 }

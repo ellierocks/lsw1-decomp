@@ -120,17 +120,17 @@ compound statement; `function` is the fallback.
 | `NuGCutSceneSysPostBackgroundLoad` | block | 105 | 105 | 554 → 591 | 12.3 | 13.1 |
 | `fn_8011C090` | block | 105 | 105 | 515 → 569 | 11.4 | 12.6 |
 | `NuSpecialFind` | block | 110 | 110 | 418 → 580 | 9.3 | 12.9 |
-| `fn_80126B44` | block | 110 | 110 | 523 → 593 | 11.6 | 13.2 |
+| `DecStackHeight` | block | 110 | 110 | 523 → 593 | 11.6 | 13.2 |
 | `NuFParGetWord` | block | 115 | 115 | 502 → 590 | 11.2 | 13.1 |
 | `fn_800FC72C` | function | 115 | 115 | 349 → 317 | 7.8 | 7.0 |
 | `fn_80126584` | function | 120 | 120 | 533 → 526 | 11.8 | 11.7 |
 | `fn_80006398` | block | 135 | 135 | 458 → 551 | 10.2 | 12.2 |
-| `fn_800D3814` | function | 135 | 135 | 285 → 337 | 6.3 | 7.5 |
+| `GameObjectOrigin` | function | 135 | 135 | 285 → 337 | 6.3 | 7.5 |
 | `fn_80107A6C` | block | 135 | 135 | 379 → 403 | 8.4 | 9.0 |
-| `fn_800AC8C8` | block | 140 | 140 | 336 → 408 | 7.5 | 9.1 |
+| `UpdateGameCameraShake` | block | 140 | 140 | 336 → 408 | 7.5 | 9.1 |
 | `NuPPLoadBuffer` | function | 145 | 145 | 540 → 576 | 12.0 | 12.8 |
-| `fn_80107BFC` | function | 145 | 145 | 371 → 416 | 8.2 | 9.2 |
-| `fn_8013C8E8` | block | 155 | 155 | 524 → 667 | 11.6 | 14.8 |
+| `SetGadgetOn` | function | 145 | 145 | 371 → 416 | 8.2 | 9.2 |
+| `PartStolen_Coin` | block | 155 | 155 | 524 → 667 | 11.6 | 14.8 |
 | `fn_800A1EE8` | block | 160 | 160 | 670 → 783 | 14.9 | 17.4 |
 | `Action_SnapToSockPosition` | block | 185 | 185 | 409 → 502 | 9.1 | 11.2 |
 
@@ -169,25 +169,25 @@ by 4. Times are one `score_fn.py` invocation each and include the compile.
 | `fn_80012C44` | report 93% | 847 B | 573 B | 0.34 s | 0.41 s | same |
 | `__cvt_fp2unsigned` | report 94% | 512 B | 584 B | 0.28 s | 0.34 s | same |
 | `clipPortal` | report 95% | 8,306 B | 893 B | 0.35 s | 0.47 s | same |
-| `fn_80008E78` | report 84% | 11,241 B | 806 B | 0.33 s | 0.43 s | same |
+| `NuFilePakLoadKey` | report 84% | 11,241 B | 806 B | 0.33 s | 0.43 s | same |
 | `NuAnimCurve2CalcVal` | report 86% | 28,869 B | 868 B | 0.47 s | 0.62 s | same |
 | `NuFileOpen` | report 92% | 11,791 B | 959 B | 0.45 s | 0.53 s | same |
-| `fn_80013B28` | report 91% | 5,705 B | 927 B | 0.30 s | 0.41 s | same |
+| `NuFntPrintChar` | report 91% | 5,705 B | 927 B | 0.30 s | 0.41 s | same |
 | `NuFParGetWord` | farm 115 | 764 B | 500 B | 0.28 s | 0.36 s | same |
 | `fn_80006398` | farm 135 | 2,298 B | 803 B | 0.31 s | 0.39 s | same |
 | `fn_8011C090` | farm 105 | 510 B | 412 B | 0.30 s | 0.45 s | same |
-| `fn_80126B44` | farm 110 | 937 B | 541 B | 0.33 s | 0.50 s | same |
+| `DecStackHeight` | farm 110 | 937 B | 541 B | 0.33 s | 0.50 s | same |
 | `fn_800FC72C` | farm 115 | 1,430 B | 596 B | 0.48 s | 2.23 s | same |
 | `fn_800A1EE8` | farm 160 | 681 B | 474 B | 0.34 s | 0.49 s | same |
 | `NuSpecialFind` | farm 110 | 863 B | 500 B | 0.30 s | 0.36 s | same |
-| `fn_8013C8E8` | farm 155 | 2,493 B | 845 B | 0.29 s | 0.40 s | same |
+| `PartStolen_Coin` | farm 155 | 2,493 B | 845 B | 0.29 s | 0.40 s | same |
 | **15 functions** | | **77,247 B** | **10,281 B** | **5.15 s** | **8.39 s** | **15/15** |
 
 `__cvt_fp2unsigned` is the one compact text that grew: the listing is two
 mismatched instructions, and the header is longer than the rows it replaces.
 `fn_800FC72C`'s object is large, and one-shot JSON includes every symbol, which
 is why that call took 2.23 s. A strict code match with unverified references
-(`fn_8013C620`, exit 3) has no `!!` row; compact was 543 B against a 499 B
+(`InitPickups`, exit 3) has no `!!` row; compact was 543 B against a 499 B
 listing, so the brief keeps `--diff` for a short listing. The matching brief
 uses `--diff-json` where the listing is the long one.
 

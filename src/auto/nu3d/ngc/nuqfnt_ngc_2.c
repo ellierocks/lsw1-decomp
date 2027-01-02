@@ -121,7 +121,7 @@ extern u32 lbl_8040AD00; /* write cursor */
 extern u32 lbl_8040AD88; /* buffer end */
 extern char lbl_80191EE8[];
 extern char lbl_80191F18[];
-extern void (*fn_80009948(char* file, s32 line))();
+extern void (*NuErrorProlog(char* file, s32 line))();
 extern u32 NuMemAlloc(u32 size, char* file, s32 line);
 extern void* memset();
 /* NONMATCHING 122/232: retail keeps mode != 0 in cr4 and reloads 16.0f; see work/fn_8002C644/status.md. */

@@ -136,14 +136,14 @@ specific consumers listed below. These are conservative counts.
 
 ## Round 2: API-object prefix
 
-The GC collision routines `fn_80090FB0` and `fn_8009083C` use the same
-object view. `fn_80090FB0` reads three floats at `+0x90`, `+0x94`, `+0x98`
+The GC collision routines `APIObjectCollisions` and `GameObjectForceApart2D` use the same
+object view. `APIObjectCollisions` reads three floats at `+0x90`, `+0x94`, `+0x98`
 for the collision separation, floats at `+0x1EC` and `+0x1F0` for its
 radius/height calculation, and two 32-bit mask words each at `+0x1F8` and
-`+0x200` (including the adjacent words). `fn_8009083C` reads the 32-bit
+`+0x200` (including the adjacent words). `GameObjectForceApart2D` reads the 32-bit
 flags at `+0x20C` and reads/writes floats at `+0x78`, `+0x80`, `+0x210`
 and `+0x218`; its typed C strictly matches 84/84 instructions. The middle
-velocity word at `+0x7C` is read by `fn_800902C0`. These facts add the sparse
+velocity word at `+0x7C` is read by `APIObjectCollision`. These facts add the sparse
 `NUAPIOBJECT_s` fields; other bytes remain opaque.
 
 `fn_800A3224` accesses character model and data at `+0x60` and `+0x64`,
@@ -158,16 +158,16 @@ control this layout.
 
 | Offset | Width | GC access evidence |
 | --- | --- | --- |
-| `0x04` | word flags | `fn_800A2A9C` and `fn_800A3650` load and mask it |
+| `0x04` | word flags | `DrawLocatorShadows` and `InitPlayerAI` load and mask it |
 | `0x1C` | callback pointer | `fn_800AA92C` loads and calls it; strict match retained |
-| `0x20` | pointer | `fn_800A474C` loads it and accesses the pointed-to data |
-| `0x2C` | float | `fn_800A2498` and `fn_800A41D8` use `lfs` |
-| `0x38` | float | `fn_800A39A8` and `fn_800A41D8` use `lfs` |
-| `0x40` | word flags | `fn_800A3650` loads it and combines flag masks |
+| `0x20` | pointer | `InitPlayerSabreLights` loads it and accesses the pointed-to data |
+| `0x2C` | float | `UpdateLocatorShadows` and `NewPlayerCharacter` use `lfs` |
+| `0x38` | float | `ResetPlayer` and `NewPlayerCharacter` use `lfs` |
+| `0x40` | word flags | `InitPlayerAI` loads it and combines flag masks |
 
-`fn_800A41D8` multiplies the character index by `0x48`, adds it to the
+`NewPlayerCharacter` multiplies the character index by `0x48`, adds it to the
 character-data array pointer, and stores the result at object `+0x64`
-(`0x800A4224` and `0x800A4274`–`0x800A4280`). `fn_800A55D4` repeats
+(`0x800A4224` and `0x800A4274`–`0x800A4280`). `AddCreature` repeats
 that indexing and then dereferences the resulting `+0x20` pointer. This
 establishes a GC array stride of `0x48`; the last four bytes stay opaque.
 OpenSaga uses a `0x4C` record and its callback is at `0x20`, four bytes later
@@ -175,20 +175,20 @@ than GC, so those donor offsets do not transfer.
 
 ### Pickup records
 
-`fn_8013C620` iterates six groups, loading pointers at `+0x71C` and
+`InitPickups` iterates six groups, loading pointers at `+0x71C` and
 counts at `+0x734` from the pool and stepping each record by `0x40`. It
 stores a float at record `+0x2C` and bytes at `+0x38` and `+0x39`;
-`fn_8013D2F4` reads and writes words at `+0x18` and `+0x1C`.
-The strictly matched `fn_8013D2F4` converts negative links to null and
+`SetupPickupList` reads and writes words at `+0x18` and `+0x1C`.
+The strictly matched `SetupPickupList` converts negative links to null and
 nonnegative links from either record indices or byte offsets to addresses.
 It also saves Y and clamps signed kinds above two when the first record
 selects that kind family.
-The group initialization `fn_8013C620` remains parked at 41/51: loop
+The group initialization `InitPickups` remains parked at 41/51: loop
 register allocation and float-load placement differ. Its earlier 45-second
 permuter run found no match. The next hypothesis is to preserve the loop
 index in r11 and defer the float load until after the count check.
 
-The matched `fn_8013D9FC` confirms record floats at `+0x04` (current Y),
+The matched `ResetAllPickupShadows` confirms record floats at `+0x04` (current Y),
 `+0x20` (base Y) and `+0x24` (saved Y), and a signed kind byte at `+0x3E`.
 Its height table has a `0x34`-byte stride. The comparison stores the computed
 height for ordered values (`y <= height || y > height`); preserving its NaN
@@ -197,7 +197,7 @@ behavior is necessary for the strict match.
 `fn_8013EF38` aligns pool `+0x184` to four bytes, checks the resulting end
 against `+0x188`, and reserves `0x4000` plus `0x1000` bytes. It records the
 buffer starts at `+0x714` and `+0x718` and clears the index at `+0x750`.
-`fn_8013F0AC` confirms the signed record halfword at `+0x36` and passes the
+`NewPickupDebris` confirms the signed record halfword at `+0x36` and passes the
 pool pointer at `+0x1B8` to the pickup effect helper. Both functions strictly
 match; the full pool size remains unknown.
 
@@ -242,8 +242,8 @@ no same-name hits and a pickup search did not establish an equivalent.
 
 `fn_8014068C` aligns and clears an allocation of `0xF08` bytes and stores
 the incoming word at `+0xF04`; its typed allocation consumer strictly matches.
-`fn_801403BC` walks a separate record at stride `0x78`, copying halfwords
-`+0x70` to `+0x6E` and bytes `+0x74` to `+0x73`; `fn_80140504` loads and
+`ResetTurrets` walks a separate record at stride `0x78`, copying halfwords
+`+0x70` to `+0x6E` and bytes `+0x74` to `+0x73`; `HitTurret` loads and
 modifies `+0x6E` as a halfword flag field and `+0x73` as a byte counter.
 The relationship between this array and the allocated turret record remains
 unconfirmed. OpenSaga lookup found no same-name hit and a turret search did not
@@ -258,12 +258,29 @@ without renaming the global. These are sparse views, not complete object sizes.
 | --- | --- | --- |
 | scene `0x198`, `0x19C` | 32-bit level and mode values | levels comparisons; pickups mode checks |
 | scene `0x1A8`, `0x1AC` | opaque pointers | levels flag and nested-object accesses |
-| scene `0x1C0` | scene handle | `fn_800CD2B4`, `fn_800CD364`: first argument to `NuSpecialFind` |
+| scene `0x1C0` | scene handle | `RetakeDInit`, `RetakeEInit`: first argument to `NuSpecialFind` |
 | scene `0x240`, `0x244` | area array and signed count | `fn_800C9490`: array stride `0x94` |
-| scene `0x1974` | spline pointer | `fn_800CCDE4` family |
+| scene `0x1974` | spline pointer | `GunganBAlwaysUpdate` family |
 | spline `0x2`, `0x8` | signed point stride and point storage pointer | spline family: `lha`, `lwz`, then x/z reads at points and points + stride |
 | area `0x60`, `0x64`, `0x70`, `0x74` | spline, centre vector, radius, opaque block | `fn_800C9490`: four-point centre and maximum distance; block passed to `fn_8000CBF4` |
 
-`fn_800AAC04` takes a vector output: it clears 12 bytes and uses `NuVecAdd`
+`AveragePlayerPos` takes a vector output: it clears 12 bytes and uses `NuVecAdd`
 and `NuVecScale`. Its second output remains opaque. Header types feed the
 sweep's m2c context; strict matches of the consumers validate their code generation.
+
+## Full layouts from lsw-decomp
+
+[`include/lsw`](../include/lsw) holds the engine and game types of
+[lsw-decomp](https://github.com/Byrgenwerth-Labs/lsw-decomp), the matching
+decompilation of the PlayStation 2 version of this game (CC0), with the
+GameCube layout of the members that differ. The functions that came with them
+pass `verify_fn.py --strict-symbols`. A comment that begins with `guess:` marks
+what no function proves. These headers name the same records as the sparse
+views in `include/game`, so a unit uses one of the two for a given type.
+
+`docs/symbol_donors/lsw_decomp_names.tsv` lists the functions that got their
+names with this import, and the evidence of each.
+
+`SmartTextEx` (0x8007B298) has a matching source there as well, but its
+constants stand at 0x8019BC34..0x8019BC48, just before the `.rodata` range of
+`auto/ai/aisys/aiscript`. It can go in when that split begins at 0x8019BC34.

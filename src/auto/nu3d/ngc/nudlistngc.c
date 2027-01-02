@@ -28,7 +28,7 @@ struct nudlist_scene_s {
     void* displayScene;
 };
 void fn_8002A5DC(struct nudlist_scene_s*);
-void fn_80015E48(void*);
+void NuTexAnimRemoveList(void*);
 void fn_80024D44(struct numtl_s*);
 void fn_80024C64(struct numtl_s*);
 void NuFileWrite(s16);
@@ -45,7 +45,7 @@ void fn_8002B3A0(struct nudlist_scene_s* scene)
             break;
         case 1:
             if (scene->allocations != 0) {
-                fn_80015E48(scene->allocations);
+                NuTexAnimRemoveList(scene->allocations);
             }
             for (i = 0; i < scene->materialCount; i++) {
                 while (scene->materials[i]->next != 0) {

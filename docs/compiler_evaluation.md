@@ -74,7 +74,7 @@ preprocessing defines (`--ngccc-defines`, plus `-G N` forwarded as `-GN`), cc1
 flags, and the experimental alias patch.
 
 Results on the four ProDG units (`nufile`, `nurand`, `nuvec`, `numtx`) and the
-conversion-heavy draft functions `fn_8001448C`/`fn_8001459C`, all compared with
+conversion-heavy draft functions `pftaWait`/`pftaRate`, all compared with
 the strict verifier:
 
 | Variant | Outcome |

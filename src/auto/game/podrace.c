@@ -1,5 +1,12 @@
 #include "types.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/world.h"
+#include "lsw/game.h"
+#include "lsw/gameids.h"
+#include "lsw/nucameratypes.h"
+#include "lsw/nudlisttypes.h"
+
 extern s32 lbl_8040B2BC;
 
 extern s32 lbl_8040B2B8;
@@ -11,11 +18,11 @@ extern s32 lbl_8040B2CC;
 s32 DrawTopShelf(s32);
 extern s32 gShopCurrentCategory;
 extern s32 lbl_80409B98;
-s32 fn_8014ABAC();
+s32 DrawSubItems();
 void fn_800203A4(void* font, f32 value);
 void fn_8002043C(f32, f32, f32, f32, f32, f32, f32, void*, u16*, u32, s32);
 void fn_8007BD64(u8* text, u16* glyphs);
-void fn_8007BF24(void);
+void SetQFont2D(void);
 extern u8* lbl_803DEE58[];
 extern void* lbl_80408C7C;
 extern f32 lbl_80409C60;
@@ -23,24 +30,24 @@ extern f32 lbl_80409C64;
 extern f32 lbl_80409C68;
 extern f32 lbl_80409C6C;
 extern s32 lbl_8040B100;
-s32 PodraceUpdateStartLights();
-void fn_8014D7C8(void);
-void fn_8014DA40(void);
-void fn_8014EBBC(void);
+s32 PodRaceUpdate();
+void UpdatePodRaceMines(void);
+void PodRaceMineGenerator(void);
+void UpdatePacemakerDisplay(void);
 extern s32 lbl_804093B8;
 extern s32 lbl_8040B108;
-s32 fn_801451A4(void *);
+s32 ResetSpaceLevel(void *);
 extern void *lbl_80409410;
-void PodraceCreateMine(void);
-void fn_8010BD90(void);
-s32 fn_80142BA8(s32, s32);
+void InitPodRaceMines(void);
+void PodKeyReset(void);
+s32 FlightSpline_Init(s32, s32);
 extern void *lbl_80409410;
 extern s32 lbl_80409C94;
 extern s32 str_Assert_Podrace_NotWorking[];
 extern s32 str_SourceFile_Podrace[];
 s32 ProcessSpaceLevel(s32);
-s32 fn_800D875C(s32, s32);
-s32 fn_80145F18(void *, s32 *);
+s32 SetHint(s32, s32);
+s32 ProcessCurrentSpeed(void *, s32 *);
 extern f32 lbl_801AF6FC[];
 extern s32 lbl_801E184C[];
 extern u8 lbl_803E0411[];
@@ -48,21 +55,21 @@ extern f32 lbl_803E8420[];
 extern s32 lbl_804093D0;
 extern void *lbl_80409410;
 extern u8 lbl_8040B060[];
-s32 fn_800130F4(void *);
-s32 fn_80013200(void *, s32);
+s32 NuSpecialExists(void *);
+s32 NuSpecialSetVisibility(void *, s32);
 typedef struct { s32 a, b, c; } PodSnd12;
 extern PodSnd12 lbl_80407154[];
-s32 PodraceUpdateStartLights();
-s32 fn_8014D1F8();
-void fn_8014EBBC(void);
+s32 PodRaceUpdate();
+s32 PodRaceSnipersUpdate();
+void UpdatePacemakerDisplay(void);
 extern PodSnd12 lbl_803EAD24[];
-void PodraceCreateMine(void);
+void InitPodRaceMines(void);
 extern f32 lbl_801AFF48[];
 extern s32 lbl_80409CFC;
 extern s32 lbl_8040A820;
 extern s32 lbl_8040A824;
-s32 NuSpecialFindMultiWC(s32 *, s32);
-s32 fn_800133FC(void *);
+s32 NuSpecialDrawAt(s32 *, s32);
+s32 NuSpecialGetDrawMtx(void *);
 extern s32 lbl_80407184[];
 extern PodSnd12 lbl_80407190[];
 f32 AIParamToFloat(s32, s32);
@@ -87,7 +94,7 @@ extern s32 str_Podrace_TriggerCrash[];
 s32 FindForceObject(void *, s32 *, s32);
 s32 FindObstacle(void *, s32);
 s32 NuSpecialFind(s32, void *, s32 *, s32);
-s32 fn_800B9ED4();
+s32 qrand();
 extern s32 lbl_801AFC08[];
 extern s32 lbl_801AFC14[];
 extern s32 *lbl_801E1924[];
@@ -101,11 +108,11 @@ extern s8 lbl_80409C8C;
 extern s32 lbl_8040B2AC;
 extern s32 lbl_8040B2B0;
 extern s32 lbl_8040B2B4;
-s32 PodraceUpdateStartLights();
-s32 fn_800133FC(void *);
-s32 fn_800137D0(void *, s32);
-void fn_8011E9C4(s32);
-void fn_8014EBBC(void);
+s32 PodRaceUpdate();
+s32 NuSpecialGetDrawMtx(void *);
+s32 NuSpecialClipTestExtents(void *, s32);
+void NewCutScene(s32);
+void UpdatePacemakerDisplay(void);
 extern f32 NuRndrHackWaterLevel[];
 extern f32 lbl_801AFEA4[];
 extern f32 lbl_801AFEA8[];
@@ -115,11 +122,11 @@ extern u8 lbl_803E03C1[];
 extern f32 lbl_80408E9C;
 extern void *lbl_80409CF8;
 extern f32 lbl_80409D10;
-void fn_800D6C50(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
-s32 fn_8014BBE0();
-extern s32 Shop_UpdateCodes[];
-extern s32 Shop_UpdateMainMenu[];
-extern s32 Shop_UpdateSubMenu[];
+void DrawPlayerIconPrompts(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
+s32 IsShopItemBuyable();
+extern s32 CodeMenu[];
+extern s32 ItemMenu[];
+extern s32 SubItemMenu[];
 extern s32 gShopUpdateCallback;
 extern f32 lbl_801AF9A8[];
 extern f32 lbl_801AF9AC[];
@@ -127,9 +134,10 @@ extern u8 lbl_8040B0DC;
 extern u8 lbl_8040B0DD;
 extern s32 lbl_80409AF8;
 extern s32 lbl_801E1830[];
-void fn_8006E370(f32);
-s32 fn_80145BCC(s32);
-s32 fn_80146588(s32, s32, s32, s32, s32);
+void SetPreSeekStartPoint(f32);
+s32 DrawSpaceLevel(s32);
+void DrawCameraPoints(SOCKSYS *sys, SOCKSPOT *place, int spacing, int kind, int count);
+
 extern s32 lbl_80409AE0;
 extern s32 lbl_8040B27C;
 extern f32 lbl_801AFF50[];
@@ -139,11 +147,11 @@ extern f32 lbl_801AFF5C[];
 extern f32 lbl_801AFF60[];
 extern f32 lbl_801AFF64[];
 extern f32 lbl_801AFF68[];
-void fn_800958F8(s32, s32, s32);
+void AddGameDebris(s32, s32, s32);
 void fn_80074D14(s32, s32, s32);
 extern u8 lbl_804072F4[];
 extern s32 lbl_80409C90;
-s32 fn_8014D0A8();
+s32 PodRaceSnipersReset();
 extern f32 lbl_801AFF4C[];
 extern s32 lbl_80409C98;
 extern s32 lbl_8040A810;
@@ -153,13 +161,13 @@ extern s32 lbl_803E04F0[];
 extern u8 lbl_803EACDE[];
 extern s32 lbl_804091F8;
 extern s32 str_Podrace_Boost[];
-s32 fn_8011EBF4(void *, s32);
+s32 FindCutSceneInst(void *, s32);
 s32 fn_8003AD00(void);
 extern f32 lbl_801AFEA0[];
 extern s32 str_Podrace_CollapsingMush[];
 f32 NuFmod(f32, f32);
-void fn_8007AC80(void *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
-void fn_800D9264(f32, f32, f32, f32, f32, f32, f32, s32, s32, s32, void *, s32);
+void Text3DEx(void *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
+void DrawPanel3DObject(f32, f32, f32, f32, f32, f32, f32, s32, s32, s32, void *, s32);
 extern f32 lbl_801AFDD0[];
 extern f32 lbl_801AFDD4[];
 extern f32 lbl_801AFDD8[];
@@ -181,7 +189,7 @@ typedef struct PodracePlayerTiming {
     f32 value62c;
 } PodracePlayerTiming;
 extern PodracePlayerTiming *gPlayer1Pointer[];
-void fn_8007B298(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, f32, s32, void *, s32, s32);
+void SmartTextEx(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, f32, s32, void *, s32, s32);
 extern char str_Format_StringExclaim[];
 extern char *gShopUnlockedCodeItem;
 extern f32 lbl_80409BF4;
@@ -245,7 +253,8 @@ extern ShopIcon atoz0to9icon[];
 extern char str_Format_ShopChar[];
 typedef struct { s32 x, y, z; } BoltVec;
 typedef struct { char pad0[0xE0]; char obj[5][0x130]; } BoltRow;
-extern s32 CollideBoltStarFighter(void *, void *, void *, void *);
+int CollideBoltStarFighter(bolt_s *bolt, starfighter_s *ship, VUVEC4 *pos, VUVEC4 *velocity);
+
 typedef struct { s16 count; s16 stride; s32 pad4; char *data; } ShopSpline;
 extern ShopSpline *NuSplineFind(void *, void *);
 extern s32 lbl_801AF754[];
@@ -269,8 +278,8 @@ extern f32 lbl_80409BFC;
 extern f32 lbl_8040A7DC;
 extern f32 lbl_8040A7E0;
 extern f32 lbl_8040B0D4;
-extern s32 Shop_DrawSubMenuTitle();
-void *fn_800AAD10(s32);
+extern s32 DrawItemMenu2D();
+void *CollectIDUnlocked(s32);
 s32 fn_800AAE44(s32);
 extern s32 gTotalStudsBalance[];
 typedef struct ShopExtraDef { u16 nameIdx; u8 pad2[6]; s32 price; char *model; } ShopExtraDef;
@@ -294,7 +303,7 @@ extern s32 NuStrCpy(char *, char *);
 extern void NuStrCat(char *, const char *);
 typedef struct SplineKnots { u8 pad[0x400]; s32 n; u8 pad2[0xc]; f32 len; f32 knots[1]; } SplineKnots;
 s32 CalcSplinePoint(void *, f32);
-s32 fn_800E6484();
+s32 TickTockSfx();
 extern f32 NuRndrHackWaterLevel[];
 extern f32 lbl_80408E9C;
 extern f32 lbl_80408F00;
@@ -328,9 +337,9 @@ typedef struct PodStartState {
     s32 iB018, iB01C;
 } PodStartState;
 #define ST ((PodStartState *) lbl_80409C94)
-s32 fn_800D4F70(void *, s32, s32, void *);
-s32 fn_800D5378(void *, s32);
-s32 fn_8014DDEC(void *);
+s32 KillPlayer(void *, s32, s32, void *);
+s32 LoseCoins(void *, s32);
+s32 ProcessRacePod(void *);
 extern void *gPlayerPointers[];
 extern f32 lbl_80408F00;
 extern s32 lbl_80409004;
@@ -356,7 +365,7 @@ extern s32 lbl_8040B2DC;
 s32 AISysFindArea(s32, void *);
 s16 FindGameDebris(s32, s32 *);
 s32 PARTLookupType(s32 *);
-f32 fn_80013764(void *);
+f32 NuSpecialGetOriginRadius(void *);
 extern s32 str_Format_NoMine[];
 extern s32 str_Podrace_Mine[];
 extern s32 str_Podrace_MinePart[];
@@ -373,7 +382,7 @@ typedef struct PodMineData {
     f32 unk744;
 } PodMineData;
 #define MINE ((PodMineData *)lbl_804072F4)
-void *fn_800D5680(s32, s32, s32, s32, s32, s32, s32, f32, f32, f32);
+void *AddGameMessage(s32, s32, s32, s32, s32, s32, s32, f32, f32, f32);
 f32 NuSinApprox(s32);
 extern f32 lbl_801AFDF8[];
 extern f32 lbl_801AFDFC[];
@@ -390,7 +399,7 @@ extern f32 lbl_8040AFA4;
 s32 NuVecAdd(f32 *, f32 *, void *);
 void NuVecRotateY(void *, void *, s32);
 extern f32 fn_8000C038(void);
-s32 fn_8014D5A0(f32 *);
+s32 CreatePodRaceMine(f32 *);
 extern char MenuHeader[];
 #define MENUF(o) (*(f32 *)(mh + (o)))
 #define P2F4F(o) (*(f32 *)(pp + (o)))
@@ -405,8 +414,8 @@ extern f32 lbl_80409CB8;
 extern s32 lbl_8040B108;
 s32 CloseDoorObstacle(s32, s32);
 s32 ProcessForceObject(s32);
-s32 fn_80108710(s32, s32);
-s32 fn_8014C8B0();
+s32 LockDoor(s32, s32);
+s32 UpdatePaintAnim();
 extern s8 lbl_801AFC2C[];
 extern s8 lbl_801AFC3C[];
 extern f32 lbl_801AFC4C[];
@@ -435,57 +444,57 @@ static inline s32 PodPairId(s32 a, s32 b) {
     return -1;
 }
 /* Forward declarations for retail .text order */
-s32 fn_80146194(void *arg0);
-void fn_80146B8C(SplineKnots *s, f32 t);
-void fn_80146C74(void);
-void fn_80146CA4(void);
+s32 ShipDropCoins(void *arg0);
+void CalcSplinePointFromDist(SplineKnots *s, f32 t);
+void SpaceAudioPoint(void);
+void SpaceResetAudioPoint(void);
 void fn_80146D34(void);
-void fn_80146D5C(void);
-void fn_80146DF8(void);
-void fn_80146E94(void);
-void fn_80146EF4(void);
+void ChrisDogFightAInit(void);
+void ChrisDogFightAUpdate(void);
+void ChrisDogFightADraw(void);
+void ChrisDogFightAReset(void);
 void fn_80146F1C(void);
-s32 fn_80146F20(void *arg0, void *arg1);
-void fn_80147088(void *arg0);
-void fn_801470AC(void);
-void Shop_InitShelfItemPositions(void);
-void Shop_InitExtras(void);
+s32 ChrisExtraBoltCollision(void *arg0, void *arg1);
+void ChrisUnallocLevelStuff(void *arg0);
+void DrawBlowUps(void);
+void LoadShelfSplines(void);
+void InitExtraList(void);
 void Shop_InitCodeChars(void);
 s32 BuyShopItem(ShopItem *items, s32 index, s32 charge);
 s32 SelectShopItem(ShopItem *items, s32 index);
-s32 Shop_UpdateMenu(void);
-void Shop_DrawCodeBuyFeedback(void);
-void Shop_DrawSubMenuAndTopShelf(void);
-void fn_8014BD04(void);
-void fn_8014BD40(void);
-void fn_8014BE18(PodV12 *out);
-void fn_8014BE90(void);
+s32 UpdateShop(void);
+void DrawCodeMenu(void);
+void DrawShop3D(void);
+void DrawShopPanel(void);
+void DrawShopPrompts(void);
+void GetShopCamLookPos(PodV12 *out);
+void DrawSubItemMenu3D(void);
 void fn_8014BEB0(u32 alpha);
 void fn_8014BFEC(s32 *arg0, void *arg1, void *arg2);
-void fn_8014C728(void *arg0);
-void fn_8014CAE8(void);
+void InitPaintPuzzle(void *arg0);
+void UpdatePaintPuzzle(void);
 void fn_8014CF8C(void);
-void fn_8014CFA4(void);
-void fn_8014D01C(u32 arg0);
-void fn_8014E734(void);
-void fn_8014E9B8(void);
-void fn_8014ECEC(void);
-s32 PodraceLoadTimeTrialSettings(s32 pad0, s32 pad1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
-s32 PodraceCreateCollapsingMush(void);
-void fn_8014F058(void);
-void PodraceInitBoost(void);
-void fn_8014FD18(void);
-void fn_8014FD9C(void);
+void DrawPaintPuzzle(void);
+void TurnOnPaintPanel(u32 arg0);
+void PodRacePanel(void);
+void UpdatePodRaceLapDisplay(void);
+void PodRaceAReset(void);
+s32 Action_MushroomCollapse(s32 pad0, s32 pad1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
+s32 PodRaceBReset(void);
+void PodRaceBUpdate(void);
+void PodRaceCInit(void);
+void PodRaceAInit(void);
+void PodRaceAUpdate(void);
 void fn_8014FDC8(void);
-void fn_8014FE74(void);
-void fn_8014FE90(void);
-void fn_8014FF48(void);
-void fn_8014FFE8(void);
-s32 fn_80150068(void);
-s32 fn_801500F0(void);
-s32 fn_8015015C(void);
-void fn_801501C8(s32 arg0);
-s32 PodraceLoadLapSettings(s32 pad0, s32 pad1, s32 arg2, s32 *arg3, s32 arg4, s32 arg5);
+void PodRaceAAlwaysUpdate(void);
+void PodRaceBInit(void);
+void PodRaceCReset(void);
+void PodRaceCUpdate(void);
+s32 PodSeekMushCutSound(void);
+s32 PodSeekSubCutSound(void);
+s32 PodSeekTuskanCutSound(void);
+void Mine_Kill(s32 arg0);
+s32 Action_SetLapTime(s32 pad0, s32 pad1, s32 arg2, s32 *arg3, s32 arg4, s32 arg5);
 extern void *lbl_80409430;
 extern f32 lbl_80408E9C;
 extern f32 lbl_80409CBC;
@@ -494,7 +503,7 @@ extern s32 lbl_8040B2DC;
 extern void *lbl_80409410;
 extern f32 gCameraState[];
 extern void NuVecSub(void *, void *, void *);
-extern void fn_80104144(void *, s32, s32);
+extern void PodLoseSpeed(void *, s32, s32);
 struct pod_vec_s { f32 x, y, z; };
 struct pod_menu_s {
     u8 pad0[0xD0];
@@ -545,421 +554,19 @@ void fn_801508F4(void)
 
 }
 
-
-
 extern s32 (*gShopDrawAltCallback)();
 
 extern s32 (*gShopDrawCallback)();
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-s32 (*fn_80009948(s32 *, s32))();
-
-
+s32 (*NuErrorProlog(s32 *, s32))();
 
 s32 memset();
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-s32 (*fn_80009948(s32 *, s32))();
+s32 (*NuErrorProlog(s32 *, s32))();
 
 s32 memset();
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-s32 fn_80146194(void *arg0) {
+s32 ShipDropCoins(void *arg0) {
     s32 i;
     i = 0;
     for (; i < SHOP()->count; i++) {
@@ -971,15 +578,225 @@ s32 fn_80146194(void *arg0) {
     return 0;
 }
 
-/* Retail .rodata 0x801AF668..0x801AF6D4 (stripped/unmatched pool). */
-static const u32 unk_801AF668[27] = {
-    0x446F6742, 0x69747300, 0x446F675F, 0x44726F69, 0x64466967, 0x68746572, 0x48697400, 0x446F675F,
-    0x54726946, 0x69676874, 0x65724869, 0x74000000, 0x4570335F, 0x315F4578, 0x706C6F73, 0x696F6E58,
-    0x584C0000, 0, 0x40800000, 0x40000000, 0x3F800000, 0x49F42400, 0x471C4000, 0x3E800000,
-    0x3F800000, 0x3F733333, 0,
-};
+#define SHIP_SOUND_RANGE 200.0f
+#define IS_JEDI_LINE(line) ((line)->type == CHAR_JEDI_STARFIGHTER_RED_EP3 || (line)->type == CHAR_JEDI_STARFIGHTER_YELLOW_EP3)
 
-void fn_80146B8C(SplineKnots *s, f32 t) {
+extern int PlaySfx(char *name, NUVEC *position) asm("fn_8006DCD4");
+extern NUCAMERA global_camera asm("lbl_80313268");
+extern int PARTLookupType_(char *name) asm("PARTLookupType");
+extern int AddFiniteShotPART(int type, NUVEC *position, int shots) asm("fn_80074D14");
+extern int ReleaseHearts(void);
+extern void AddCoins(int count, int hearts, NUVEC *position, NUVEC *direction, float unused, int player, float speed,
+    float floor, GameObject_s *target, int random) asm("fn_8013CBAC");
+extern int ShipDropCoins_(starfighter_s *ship) asm("ShipDropCoins");
+extern void BoltDebris(bolt_s *bolt, NUVEC *positions, int which, NUVEC *direction);
+extern float FRAMETIME asm("lbl_80408E9C");
+extern float NuFsqrt(float x);
+extern float STARFIGHTERRADIUS asm("lbl_80409B14");
+extern void NuVecScale(NUVEC *out, NUVEC *v, float scale);
+extern float NuVecMagSqr(NUVEC *v);
+extern float NuVecDot(NUVEC *a, NUVEC *b);
+
+static inline void vu_add(VUVEC4 *result, VUVEC4 *a, VUVEC4 *b) {
+    __asm__ __volatile__("psq_l 1,0(%1),0,0\n\tpsq_l 3,0(%2),0,0\n\tpsq_l 2,8(%1),1,0\n\tpsq_l 4,8(%2),1,0\n\t"
+        "ps_add 1,1,3\n\tps_add 2,2,4\n\tpsq_st 1,0(%0),0,0\n\tpsq_st 2,8(%0),1,0"
+        : : "b"(result), "b"(a), "b"(b) : "fr1", "fr2", "fr3", "fr4", "memory");
+}
+
+static inline void vu_scale(VUVEC4 *result, VUVEC4 *a, float s) {
+    NuVecScale((NUVEC *)result, (NUVEC *)a, s);
+}
+
+static inline float vu_square(VUVEC4 *a) {
+    return NuVecMagSqr((NUVEC *)a);
+}
+
+static inline float vu_dot(VUVEC4 *a, VUVEC4 *b) {
+    return NuVecDot((NUVEC *)a, (NUVEC *)b);
+}
+
+static inline void vu_sub(VUVEC4 *result, VUVEC4 *a, VUVEC4 *b) {
+    __asm__ __volatile__("psq_l 1,0(%1),0,0\n\tpsq_l 3,0(%2),0,0\n\tpsq_l 2,8(%1),1,0\n\tpsq_l 4,8(%2),1,0\n\t"
+        "ps_sub 1,1,3\n\tps_sub 2,2,4\n\tpsq_st 1,0(%0),0,0\n\tpsq_st 2,8(%0),1,0"
+        : : "b"(result), "b"(a), "b"(b) : "fr1", "fr2", "fr3", "fr4", "memory");
+}
+
+int CollideBoltStarFighter(bolt_s *bolt, starfighter_s *ship, VUVEC4 *pos, VUVEC4 *velocity) {
+    VUVEC4 offset;
+    VUVEC4 path;
+    VUVEC4 step;
+    float a;
+    float b;
+    float c;
+    float d;
+    float root;
+    float first;
+    float last;
+    int hit = 0;
+    int count;
+
+    vu_sub(&offset, pos, &ship->rows[3]);
+    vu_sub(&path, velocity, &ship->velocity);
+    a = vu_square(&path);
+    b = 2.0f * vu_dot(&path, &offset);
+    c = vu_square(&offset) - STARFIGHTERRADIUS;
+
+    if (a > 0.0f) {
+        d = b * b - 4.0f * a * c;
+        if (d >= 0.0f) {
+            root = NuFsqrt(d);
+            last = (-b + root) / (2.0f * a);
+            first = (-b - root) / (2.0f * a);
+            if (last >= -FRAMETIME && first <= 0.0f) {
+                if (first < -FRAMETIME) {
+                    first = -FRAMETIME;
+                }
+                vu_scale(&step, &path, first);
+                vu_add(pos, pos, &step);
+                hit = 1;
+            }
+        }
+    } else if (c <= 0.0f) {
+        hit = 1;
+    }
+    if (hit) {
+
+        if (!ship->spline || !IS_JEDI_LINE(ship->spline)) {
+            BoltDebris(bolt, pos, 0, &ship->velocity);
+            bolt->active = 0;
+            if (ShipDropCoins_(ship)) {
+                count = ship->type == -OBJ_DTF ? 500 : 1000;
+            } else {
+                count = 0;
+            }
+            AddCoins(count, ReleaseHearts(), (NUVEC *)&ship->rows[3], 0, 2.0f,
+                bolt->owner ? bolt->owner->api.player_number : -1, 1.0f,
+                NO_GROUND, 0, 1);
+            AddFiniteShotPART(PARTLookupType_("DogBits"), (NUVEC *)&ship->rows[3], 1);
+            if (((ship->rows[3].f[0] - global_camera.mtx.m[3][0]) * (ship->rows[3].f[0] - global_camera.mtx.m[3][0])) +
+                ((ship->rows[3].f[1] - global_camera.mtx.m[3][1]) * (ship->rows[3].f[1] - global_camera.mtx.m[3][1])) +
+                ((ship->rows[3].f[2] - global_camera.mtx.m[3][2]) * (ship->rows[3].f[2] - global_camera.mtx.m[3][2])) < SHIP_SOUND_RANGE * SHIP_SOUND_RANGE) {
+                if (ship->hit_points > 0) {
+                    switch (ship->type) {
+                    case -OBJ_BVD:
+                    case -OBJ_VD:
+                        PlaySfx("Dog_DroidFighterHit", (NUVEC *)&ship->rows[3]);
+                        break;
+                    case -OBJ_DTF:
+                        PlaySfx("Dog_TriFighterHit", (NUVEC *)&ship->rows[3]);
+                        break;
+                    }
+                } else {
+                    PlaySfx("Ep3_1_ExplosionXXL", (NUVEC *)&ship->rows[3]);
+                }
+            }
+        }
+        ship->hits++;
+        return 1;
+    }
+    return 0;
+}
+
+#define RAIL_POINT(line, number) PLACE_OF(line, number)
+
+extern float MovementY asm("lbl_80409B78");
+extern float MovementX asm("lbl_80409B74");
+extern float NuVecMag(NUVEC *v) asm("fn_8000CB50");
+
+static inline float vu_length(VUVEC4 *a) {
+    return NuVecMag((NUVEC *)a);
+}
+
+void DrawCameraPoints(SOCKSYS *sys, SOCKSPOT *place, int spacing, int kind, int count) {
+    VUVEC4 corner[4];
+    VUVEC4 centre;
+    VUVEC4 along;
+    VUVEC4 across;
+    VUVEC4 dx;
+    VUVEC4 dy;
+    SOCK *rail;
+    float first_width;
+    float first_height;
+    float width;
+    float height;
+    float shift_x;
+    float shift_y;
+    int i;
+    int k;
+    VUVEC4 *point;
+    float x;
+    int start;
+    int end;
+
+    if (place->rail != -1 && kind == 5) {
+        rail = &sys->rails[place->rail];
+        *(NUVEC *)&corner[0] = *(NUVEC *)rail->a->pts;
+        *(NUVEC *)&corner[1] = *(NUVEC *)rail->b->pts;
+        *(NUVEC *)&corner[2] = *(NUVEC *)rail->c->pts;
+        *(NUVEC *)&corner[3] = *(NUVEC *)rail->d->pts;
+
+        vu_add(&dx, &corner[1], &corner[2]);
+        vu_sub(&dx, &dx, &corner[0]);
+        vu_sub(&dx, &dx, &corner[3]);
+        first_width = vu_length(&dx);
+        vu_add(&dy, &corner[0], &corner[1]);
+        vu_sub(&dy, &dy, &corner[2]);
+        vu_sub(&dy, &dy, &corner[3]);
+        first_height = vu_length(&dy);
+        start = place->frame - spacing * (count >> 1);
+        end = start + spacing * count;
+
+        for (i = start; i < end; i++) {
+            *(NUVEC *)&corner[0] = *RAIL_POINT(rail->a, i);
+            *(NUVEC *)&corner[1] = *RAIL_POINT(rail->b, i);
+            *(NUVEC *)&corner[2] = *RAIL_POINT(rail->c, i);
+            *(NUVEC *)&corner[3] = *RAIL_POINT(rail->d, i);
+            vu_add(&centre, &corner[0], &corner[1]);
+            vu_add(&centre, &centre, &corner[2]);
+            vu_add(&centre, &centre, &corner[3]);
+            vu_scale(&centre, &centre, 0.25f);
+            vu_add(&along, &corner[1], &corner[2]);
+            vu_sub(&along, &along, &corner[0]);
+            vu_sub(&along, &along, &corner[3]);
+            width = vu_length(&along);
+            vu_scale(&along, &along, 1.0f / width);
+            vu_add(&across, &corner[0], &corner[1]);
+            vu_sub(&across, &across, &corner[2]);
+            vu_sub(&across, &across, &corner[3]);
+            height = vu_length(&across);
+            vu_scale(&across, &across, 1.0f / height);
+            width = rail->cam_lateral_ratio * width / first_width;
+            height = rail->cam_lateral_ratio * height / first_height;
+            if (width >= 0.95f) {
+                width = 0.95f;
+            }
+            if (height >= 0.95f) {
+                height = 0.95f;
+            }
+            shift_x = MovementX / (1.0f - width);
+            shift_y = MovementY / (1.0f - height);
+            vu_scale(&dx, &along, shift_x);
+            vu_scale(&dy, &across, shift_y);
+            vu_sub(&corner[0], &centre, &dx);
+            vu_add(&corner[0], &corner[0], &dy);
+            vu_add(&corner[1], &centre, &dx);
+            vu_add(&corner[1], &corner[1], &dy);
+            vu_add(&corner[2], &centre, &dx);
+            vu_sub(&corner[2], &corner[2], &dy);
+            vu_sub(&corner[3], &centre, &dx);
+            vu_sub(&corner[3], &corner[3], &dy);
+
+            for (k = 0; k < 4; k++) {
+                point = &corner[k];
+            }
+        }
+    }
+}
+
+/* Retail .rodata 0x801AF6D0..0x801AF6D4 (stripped/unmatched pool). */
+static const u32 unk_801AF6D0[1] __attribute__((section(".rodata"))) = { 0 };
+
+void CalcSplinePointFromDist(SplineKnots *s, f32 t) {
     s32 i;
     f32 lo;
     if (t >= s->len) {
@@ -997,23 +814,28 @@ void fn_80146B8C(SplineKnots *s, f32 t) {
     CalcSplinePoint(s, t);
 }
 
-void fn_80146C74(void) {
-    fn_8006E370(*(f32 *)(*(s8 **)((s8 *)lbl_80409410 + 0x1984) + 0x6371C));
+void SpaceAudioPoint(void) {
+    SetPreSeekStartPoint(*(f32 *)(*(s8 **)((s8 *)lbl_80409410 + 0x1984) + 0x6371C));
 }
 
-void fn_80146CA4(void)
+void SpaceResetAudioPoint(void)
 {
     f32 first = gPlayer1Pointer[0]->value62c;
     f32 second;
 
     if (first > 435.0f || (second = gPlayer1Pointer[1]->value62c) > 435.0f) {
-        fn_8006E370(133.1f);
+        SetPreSeekStartPoint(133.1f);
     } else if (first > 196.0f || second > 196.0f) {
-        fn_8006E370(59.449684f);
+        SetPreSeekStartPoint(59.449684f);
     } else {
-        fn_8006E370(0.0f);
+        SetPreSeekStartPoint(0.0f);
     }
 }
+
+/* Retail .rodata 0x801AF6FC..0x801AF778 (stripped/unmatched pool). */
+static const u32 unk_801AF6FC[3] = {
+    0x40400000, 0, 0x4105C28F,
+};
 
 void fn_80146D34(void) {
     s32 i;
@@ -1022,13 +844,13 @@ void fn_80146D34(void) {
     }
 }
 
-void fn_80146D5C(void)
+void ChrisDogFightAInit(void)
 {
     s32 i;
     s32 offset;
     PodraceSpaceEntry *entry;
 
-    fn_801451A4(((PodraceSpaceScene *)lbl_80409410)->space);
+    ResetSpaceLevel(((PodraceSpaceScene *)lbl_80409410)->space);
     for (i = 0, offset = 0; i < 256; ++i, offset += 0x530) {
         PodraceSpaceEntries *space = ((PodraceSpaceScene *)lbl_80409410)->space;
         PodraceSpaceEntries *offsetSpace = (PodraceSpaceEntries *)((u8 *)space + offset);
@@ -1036,7 +858,7 @@ void fn_80146D5C(void)
     }
 
     if (((PodraceSpaceScene *)lbl_80409410)->level == 0x56) {
-        fn_80142BA8((s32)((PodraceSpaceScene *)lbl_80409410)->space->entries, 256);
+        FlightSpline_Init((s32)((PodraceSpaceScene *)lbl_80409410)->space->entries, 256);
     }
 
     entry = ((PodraceSpaceScene *)lbl_80409410)->space->entries;
@@ -1046,25 +868,25 @@ void fn_80146D5C(void)
     }
 }
 
-void fn_80146DF8(void) {
-    fn_80145F18(lbl_80409410, lbl_801E184C);
+void ChrisDogFightAUpdate(void) {
+    ProcessCurrentSpeed(lbl_80409410, lbl_801E184C);
     ProcessSpaceLevel((*(s32 *)((s8 *)(lbl_80409410) + (0x1984))));
     if (((s32) lbl_804093D0 == 0) && ((s32) lbl_8040B060[0] == 0) && ((s32) lbl_803E0411[0] == 0) && ((lbl_803E8420[0] >= lbl_801AF6FC[0]))) {
-        fn_800D875C(0x26A, 0);
+        SetHint(0x26A, 0);
         lbl_8040B060[0] = 1;
     }
 }
 
-void fn_80146E94(void) {
-    fn_80145BCC(*(s32 *)((s8 *)lbl_80409410 + 0x1984));
+void ChrisDogFightADraw(void) {
+    DrawSpaceLevel(*(s32 *)((s8 *)lbl_80409410 + 0x1984));
     if (lbl_80409AE0 != 0 && lbl_8040B27C != 0) {
-        fn_80146588(*(s32 *)((s8 *)lbl_80409410 + 0x2DC), lbl_80409AE0, 4, 5, 8);
+        DrawCameraPoints(*(s32 *)((s8 *)lbl_80409410 + 0x2DC), lbl_80409AE0, 4, 5, 8);
     }
-    ((void (*)(void *))fn_801470AC)(lbl_80409410);
+    ((void (*)(void *))DrawBlowUps)(lbl_80409410);
 }
 
-void fn_80146EF4(void) {
-    fn_801451A4((*(s32 *)((s8 *)(lbl_80409410) + (0x1984))));
+void ChrisDogFightAReset(void) {
+    ResetSpaceLevel((*(s32 *)((s8 *)(lbl_80409410) + (0x1984))));
 }
 
 void fn_80146F1C(void)
@@ -1072,7 +894,7 @@ void fn_80146F1C(void)
 
 }
 
-s32 fn_80146F20(void *arg0, void *arg1) {
+s32 ChrisExtraBoltCollision(void *arg0, void *arg1) {
     BoltVec b;
     BoltVec a;
     char *w;
@@ -1104,7 +926,7 @@ s32 fn_80146F20(void *arg0, void *arg1) {
     return 0;
 }
 
-void fn_80147088(void *arg0) {
+void ChrisUnallocLevelStuff(void *arg0) {
     s32 old = lbl_80409AF8;
     *(s32 *)((s8 *)arg0 + 0x1984) = 0;
     if (old == *(s32 *)((s8 *)arg0 + 0x1988)) {
@@ -1113,13 +935,8 @@ void fn_80147088(void *arg0) {
     *(s32 *)((s8 *)arg0 + 0x1988) = 0;
 }
 
-void fn_801470AC(void) {
+void DrawBlowUps(void) {
     volatile s32 pad[4];
 }
-
-/* Retail .rodata 0x801AF6FC..0x801AF778 (stripped/unmatched pool). */
-static const u32 unk_801AF6FC[3] = {
-    0x40400000, 0, 0x4105C28F,
-};
 
 extern void *memset(void *, s32, u32);

@@ -1,6 +1,9 @@
 #include "types.h"
 #include "numath/VuMath.h"
 
+#include "lsw/nu2types.h"
+#include "lsw/nuheap.h"
+
 /* Three-word headers plus a four-byte footer give 16 bytes of overhead.
  * The high size bit marks allocation; the footer follows the payload. */
 struct nuheap_block_s {
@@ -17,8 +20,6 @@ struct nuheap_s {
 };
 
 struct nuheap_s* fn_80008A60(u8** cursor, s32 unused, u32 size);
-void* NuHeap(struct nuheap_s* heap, s32 size, s32 alignment);
-
 struct nuheap_s* fn_80008A60(u8** cursor, s32 unused, u32 size)
 {
     struct nuheap_s* heap;
@@ -60,57 +61,97 @@ struct nuheap_s* fn_80008A60(u8** cursor, s32 unused, u32 size)
     return 0;
 }
 
-void (*fn_8000995C(char* file, s32 line))();
-static const char lbl_8018DFA4[] = "../nu2api.legogc/nucore/ngc_obj/../nuheap.c";
-static const char lbl_8018DFD0[0x18] = "NuHeap: Out of memory\n";
+void (*NuWarningProlog(char* file, s32 line))();
 
-void* NuHeap(struct nuheap_s* heap, s32 size, s32 alignment)
-{
-    struct nuheap_block_s* head = (struct nuheap_block_s*)((u8*)heap->base + 0x10);
-    struct nuheap_block_s* block;
-    struct nuheap_block_s* allocated;
-    s32 remaining;
-    s32 request;
-    u32 delta;
-    u8* tail;
-    if (!size) return 0;
-    request = size + alignment;
-    block = head;
-    if (block) goto search;
-failed:
-    fn_8000995C(lbl_8018DFA4, 0x1be)(lbl_8018DFD0);
-    return 0;
-search:
-    for (;;) {
-        if ((block->sizeFlags & 0x7fffffff) > (u32)(request + 0x10)) break;
+#define FILE_NAME lbl_8018DFA4
+#define WARNING_(line) NuWarningProlog_(FILE_NAME, line)
+
+extern ErrorFunction *NuWarningProlog_(char *file, int line) asm("NuWarningProlog");
+
+static inline void link_block(NuHeapBlock *first, NuHeapBlock *block) {
+    if (first->next != 0) {
+        first->next->prev = block;
+    }
+    block->next = first->next;
+    block->prev = first;
+    first->next = block;
+}
+
+static inline void write_end(NuHeapBlock *block) {
+    *(NuHeapBlock **)((char *)&block[1] + BLOCK_SIZE(block)) = block;
+}
+
+static inline void unlink_block(NuHeapBlock *block) {
+    if (block->prev != 0) {
+        block->prev->next = block->next;
+    }
+    if (block->next != 0) {
+        block->next->prev = block->prev;
+    }
+}
+
+static const char lbl_8018DFA4[] = "../nu2api.legogc/nucore/ngc_obj/../nuheap.c";
+static const char lbl_8018DFD0[24] = "NuHeap: Out of memory\n";
+
+void *NuHeapAllocAlignedNamed(NuHeap *heap, int size, int alignment, char *name) {
+    NuHeapBlock *first = (NuHeapBlock *)(heap->start + BLOCK_EXTRA);
+    NuHeapBlock *block;
+    NuHeapBlock *new_block;
+    int enough;
+    int used;
+    int wanted;
+    int free;
+    int free_size;
+    int data;
+    int shift;
+    char *end;
+
+    if (size == 0) {
+        return 0;
+    }
+    used = wanted = size + alignment;
+    enough = wanted + BLOCK_EXTRA;
+
+    block = first;
+    while (1) {
+        if (block == 0) {
+            WARNING_(446)(lbl_8018DFD0);
+            return 0;
+        }
+        if (BLOCK_SIZE(block) > enough) {
+            break;
+        }
         block = block->next;
-        if (!block) goto failed;
     }
-    if (block->prev) block->prev->next = block->next;
-    if (block->next) block->next->prev = block->prev;
-    remaining = (block->sizeFlags & 0x7fffffff) - request - 8;
-    tail = (u8*)((u32)block + (remaining + 4));
-    remaining -= 8;
-    allocated = (struct nuheap_block_s*)(tail + 4);
-    if (alignment) {
-        delta = (((u32)tail + 15 + alignment) & -alignment) - ((u32)tail + 16);
-        request -= delta;
-        allocated = (struct nuheap_block_s*)((u8*)allocated + delta);
-        remaining += delta;
+    unlink_block(block);
+
+    free = BLOCK_SIZE(block) - wanted;
+    free -= 8;
+    end = (char *)block + (free + 4);
+    free_size = free - 8;
+    new_block = (NuHeapBlock *)(end + 4);
+    if (alignment != 0) {
+        data = (int)end + BLOCK_EXTRA;
+        shift = (int)end + BLOCK_EXTRA - 1;
+        shift += alignment;
+        shift &= -alignment;
+        shift -= data;
+        used = wanted - shift;
+        free_size += shift;
+        new_block = (NuHeapBlock *)((char *)new_block + shift);
     }
-    allocated->sizeFlags = request | 0x80000000;
-    allocated->next = 0;
-    allocated->prev = 0;
-    *(struct nuheap_block_s**)(((allocated->sizeFlags & 0x7fffffff) + (u32)allocated) + 12) = allocated;
-    block->prev = 0;
-    block->sizeFlags = remaining;
+
+    new_block->size |= BLOCK_USED;
+    new_block->size = (new_block->size & BLOCK_USED) | used;
+    new_block->next = 0;
+    new_block->prev = 0;
+    write_end(new_block);
+    block->size = free_size;
     block->next = 0;
-    *(struct nuheap_block_s**)(((remaining & 0x7fffffff) + (u32)block) + 12) = block;
-    if (head->next) head->next->prev = block;
-    block->prev = head;
-    block->next = head->next;
-    head->next = block;
-    heap->allocations++;
-    heap->used += 0x10 + (allocated->sizeFlags & 0x7fffffff);
-    return (u8*)allocated + 12;
+    block->prev = 0;
+    write_end(block);
+    link_block(first, block);
+    heap->blocks_used++;
+    heap->bytes_used += BLOCK_SIZE(new_block) + BLOCK_EXTRA;
+    return new_block + 1;
 }

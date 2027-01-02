@@ -231,7 +231,7 @@ extern void fn_800281EC(void);
 extern void NuAnimInit(s32, u32 *, u32 *);
 extern void NuSoundInitV(u32 *, u32 *, ...);
 extern void fn_800410B8(void);
-extern void (*fn_80009948(const char *, s32))(const char *, ...);
+extern void (*NuErrorProlog(const char *, s32))(const char *, ...);
 
 extern s32 lbl_80407A54;
 extern void *lbl_8040AD9C;
@@ -382,7 +382,7 @@ s32 NuInitHardware(u32 *arg0, u32 *arg1, ...) {
         *v25 = fn_800163F4(arg0, &bufEnd, 0);
     }
     if (*arg0 > origEnd) {
-        fn_80009948(unk_80192CA8, 0x1EA)("NuInitHardware : Insufficient buffer space");
+        NuErrorProlog(unk_80192CA8, 0x1EA)("NuInitHardware : Insufficient buffer space");
     }
     for (i = 0; i < 5; i++) {
         fn_800274BC(-1);

@@ -3,6 +3,8 @@
 #include "nu3dx/nuanim.h"
 #include "numath/numath.h"
 
+f32 NuAnimCurve2CalcValEx(struct nuanimcurve2_s* curves, struct nuanimtime_s* time, s32 type);
+
 extern void fn_8000EB24(struct numtx_s *m, struct nuangvec_s *ang);
 extern void fn_8000EB44(struct numtx_s *dst, struct numtx_s *a, struct numtx_s *b);
 
@@ -261,7 +263,7 @@ f32 **NuHGobjEvalDwa2(s32 nlayers, s16 *layers, struct nuanimdata2_s *vtxanim, f
                 flags = vtxanim->curveflags + vtxanim->ncurves * node;
                 if (w != NULL) {
                     for (j = 0; j < ncurves; j++) {
-                        w[j + 6] = flags[j] == 0 ? curves[j].data.constant : NuAnimCurve2CalcVal(&curves[j], &atime, flags[j]);
+                        w[j + 6] = flags[j] == 0 ? curves[j].data.constant : NuAnimCurve2CalcValEx(&curves[j], &atime, flags[j]);
                     }
                 }
             }
@@ -345,7 +347,7 @@ f32 **NuHGobjEvalDwaBlend2(s32 nlayers, s16 *layers, struct nuanimdata2_s *vtxan
                             if (flags1[j] == 0) {
                                 v1 = curves1[j].data.constant;
                             } else {
-                                v1 = NuAnimCurve2CalcVal(&curves1[j], &atime1, flags1[j]);
+                                v1 = NuAnimCurve2CalcValEx(&curves1[j], &atime1, flags1[j]);
                             }
                         } else {
                             v1 = 0.0f;
@@ -354,7 +356,7 @@ f32 **NuHGobjEvalDwaBlend2(s32 nlayers, s16 *layers, struct nuanimdata2_s *vtxan
                             if (flags2[j] == 0) {
                                 v2 = curves2[j].data.constant;
                             } else {
-                                v2 = NuAnimCurve2CalcVal(&curves2[j], &atime2, flags2[j]);
+                                v2 = NuAnimCurve2CalcValEx(&curves2[j], &atime2, flags2[j]);
                             }
                         } else {
                             v2 = 0.0f;

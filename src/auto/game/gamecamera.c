@@ -2,6 +2,15 @@
 
 #include "numath/VuMath.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/gametypes.h"
+#include "lsw/world.h"
+#include "lsw/effects.h"
+#include "lsw/game.h"
+#include "lsw/gameids.h"
+#include "lsw/nucameratypes.h"
+#include "lsw/nudlisttypes.h"
+
 extern s32 lbl_801D5744[];
 
 extern s32 lbl_801D5768[];
@@ -13,8 +22,6 @@ extern void *lbl_80409004;
 extern f32 lbl_80408E9C;
 
 f32 fn_8000ED40(f32);
-
-
 
 extern s32 lbl_8040AFA8;
 extern s32 lbl_8040B0AC;
@@ -31,9 +38,9 @@ typedef struct {
     s8 b174, b175, b176, b177;
 } AFFD8Obj;
 
-s32 fn_800B2ED4();
+s32 GetMenuID();
 
-u16 fn_800B9ED4(void);
+u16 qrand(void);
 
 extern f32 NuRndrHackWaterLevel[];
 
@@ -42,8 +49,6 @@ extern f32 lbl_80408F00;
 extern void *lbl_804093A8;
 
 extern s32 MenuHeader[];
-
-
 
 extern s32 lbl_80409088;
 
@@ -85,10 +90,9 @@ struct levels_fade_s {
     u8 b178;
 };
 
-
 extern s32 lbl_8040AFB8;
 
-s32 fn_80059C44(struct nuvec_s *, struct nuvec_s *, f32, void *);
+s32 NewRayCast(struct nuvec_s *, struct nuvec_s *, f32, void *);
 
 extern struct nuvec_s gCameraState[];
 
@@ -122,8 +126,6 @@ struct levels_water_s {
     s32 fC;
 };
 
-
-
 extern struct nuvec_s lbl_803E83E4[2];
 
 struct levels_vector_pair {
@@ -140,7 +142,7 @@ void fn_800ACAF8(void *arg0, struct nuvec_s *arg1, struct nuvec_s *arg2);
 
 void NuPs2CreateSkinNorm(void);
 
-void DebugMenu_ToggleOption1(s32 arg0, s32 arg1);
+void ViewCamSetActive(s32 arg0, s32 arg1);
 
 s32 DebugMenu_ToggleOption2(void);
 
@@ -150,13 +152,13 @@ void fn_800AFF54(void);
 
 void JudderGameCamera(AFFD8Obj *o, s8 arg1, s8 arg2, f32 farg0);
 
-void fn_800B00B8(struct levels_fade_s *o, f32 a, f32 b);
+void BlendGameCamera(struct levels_fade_s *o, f32 a, f32 b);
 
-void fn_800B0120(s32 arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3);
+void GameCameraMakeMiniCut(s32 arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3);
 
-void fn_800B01C4(void *start, void *end, f32 a, f32 b, f32 c, f32 d, s32 use_end, s32 mode);
+void GameCameraMakeMiniCut2(void *start, void *end, f32 a, f32 b, f32 c, f32 d, s32 use_end, s32 mode);
 
-void fn_800B02E0(f32 x, f32 y, f32 z, u8* a);
+void NewGameCameraShake(f32 x, f32 y, f32 z, u8* a);
 
 struct NUCAMERASHAKE_s {
     u8 pad0[0x40];
@@ -173,7 +175,7 @@ struct NUCAMERASHAKE_s {
 };
 
 f32 fn_8000CD08(struct nuvec_s *a, struct nuvec_s *b, struct nuvec_s *out);
-void fn_8010388C(void *out, void *a, void *b, f32 blend);
+void SeekVec(void *out, void *a, void *b, f32 blend);
 void fn_8000E318(struct numtx_s *matrix, s32 angle);
 void fn_8000E498(struct numtx_s *matrix, s32 angle);
 
@@ -185,7 +187,7 @@ extern f32 lbl_804090C4;
 extern f32 lbl_804090C8;
 extern f32 lbl_804090CC;
 
-void fn_800AC8C8(struct NUCAMERASHAKE_s *camera, f32 strength)
+void UpdateGameCameraShake(struct NUCAMERASHAKE_s *camera, f32 strength)
 {
     struct nuvec_s offset;
     struct nuvec_s *sample;
@@ -243,11 +245,11 @@ adjusted:
         f32 y;
         f32 targetZero = lbl_8019FF6C[0];
         camera->target.x = targetZero;
-        random = (f32)(s32)fn_800B9ED4();
+        random = (f32)(s32)qrand();
         y = lbl_804090C0 * (random * (1.0f / 65535.0f));
         camera->target.z = targetZero;
         camera->target.y = y;
-        NuVecRotateZ(target, target, fn_800B9ED4());
+        NuVecRotateZ(target, target, qrand());
         camera->target.x *= (4.0f / 3.0f);
     }
 
@@ -256,14 +258,14 @@ adjusted:
     if (camera->timer > blendZero) {
         blend *= camera->timedBlend;
     }
-    fn_8010388C(sample, sample, target, blend);
+    SeekVec(sample, sample, target, blend);
 
     blend = lbl_804090CC;
     if (camera->timer > blendZero) {
         blend *= camera->timedBlend;
     }
     shake = &camera->shake;
-    fn_8010388C(shake, shake, sample, blend);
+    SeekVec(shake, shake, sample, blend);
 
     matrix = &camera->matrix;
     NuVecScale(&offset, shake, camera->strength);
@@ -330,10 +332,57 @@ void fn_800ACAF8(void *arg0, struct nuvec_s *arg1, struct nuvec_s *arg2) {
     }
 }
 
-/* Retail literals for the unmatched fn_800ACCC8. */
-static const u32 __attribute__((section(".rodata"))) unk_8019FF88[] = {
-    0x3EAA7EFA, 0x3E800000,
-};
+extern PLAYPLANE PlayPlane[6] asm("lbl_803E82F8");
+extern float PP_dist asm("lbl_804090D0");
+extern float NuVecNorm_(NUVEC *out, NUVEC *v) asm("NuVecNorm");
+extern void NuVecAdd_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecAdd");
+extern void NuVecMtxRotate_(NUVEC *out, NUVEC *v, NUMTX *m) asm("NuVecMtxRotate");
+extern NUVEC PP_pos[4] asm("lbl_801D5714");
+extern float PANEL3DMULY asm("lbl_8040B094");
+extern float PANEL3DMULX asm("lbl_8040B098");
+extern void NuVecCross_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecCross");
+extern void NuVecSub_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecSub");
+
+static inline void MakePlayPlane(PLAYPLANE *side, NUVEC *a, NUVEC *b, NUVEC *c, NUVEC *d) {
+    NUVEC first;
+    NUVEC second;
+
+    side->point.x = (a->x + b->x + c->x + d->x) * 0.25f;
+    side->point.y = (a->y + b->y + c->y + d->y) * 0.25f;
+    side->point.z = (a->z + b->z + c->z + d->z) * 0.25f;
+    NuVecSub_(&first, b, a);
+    NuVecSub_(&second, c, a);
+    NuVecCross_(&side->normal, &first, &second);
+    NuVecNorm_(&side->normal, &side->normal);
+}
+
+void MakePlayPlanes(GameCamera *camera) {
+    NUVEC way;
+    NUVEC corners[4][2];
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        way.x = PP_pos[i].x * PANEL3DMULX;
+        way.y = PP_pos[i].y * PANEL3DMULY;
+        way.z = PP_pos[i].z;
+        NuVecMtxRotate_(&way, &way, &camera->mtx);
+        NuVecAdd_(&corners[i][0], &way, &camera->pos);
+        NuVecNorm_(&way, &way);
+        corners[i][1].x = corners[i][0].x + way.x * PP_dist;
+        corners[i][1].y = corners[i][0].y + way.y * PP_dist;
+        corners[i][1].z = corners[i][0].z + way.z * PP_dist;
+        corners[i][0].x = corners[i][0].x - (way.x * 0.333f);
+        corners[i][0].y = corners[i][0].y - (way.y * 0.333f);
+        corners[i][0].z = corners[i][0].z - (way.z * 0.333f);
+    }
+
+    MakePlayPlane(&PlayPlane[1], &corners[0][0], &corners[0][1], &corners[2][1], &corners[2][0]);
+    MakePlayPlane(&PlayPlane[2], &corners[1][1], &corners[1][0], &corners[3][0], &corners[3][1]);
+    MakePlayPlane(&PlayPlane[3], &corners[0][0], &corners[1][0], &corners[1][1], &corners[0][1]);
+    MakePlayPlane(&PlayPlane[4], &corners[2][0], &corners[2][1], &corners[3][1], &corners[3][0]);
+    MakePlayPlane(&PlayPlane[0], &corners[0][0], &corners[2][0], &corners[3][0], &corners[1][0]);
+    MakePlayPlane(&PlayPlane[5], &corners[0][1], &corners[1][1], &corners[3][1], &corners[2][1]);
+}
 
 void NuPs2CreateSkinNorm(void) {
     struct nuvec_s sp8;
@@ -348,7 +397,7 @@ void NuPs2CreateSkinNorm(void) {
                     || p->b28F != 0
                     || *(u8 *)((s8 *)p->pEEC + 0x7D5) != 0
                     || *(f32 *)((s8 *)p->pEEC + 0x6F8) > 0.0f
-                    || fn_800B2ED4() != -1
+                    || GetMenuID() != -1
                     || *(u8 *)((s8 *)p->pEEC + 0x7DF) == 0x12) {
                     *(u32 *)((s8 *)p + 0xF28) &= ~0xC0;
                     *(f32 *)((s8 *)p + 0xF20) = 0.0f;
@@ -357,13 +406,13 @@ void NuPs2CreateSkinNorm(void) {
                     if ((((struct levels_water_s *)NuRndrHackWaterLevel)->fC & 1) == i) {
                         sp8.y = 0.0f;
                         sp8.x = 0.0f;
-                        sp8.z = (f32)(s32)fn_800B9ED4() * (1.0f / 65535.0f) * p->f1EC;
-                        NuVecRotateX(&sp8, &sp8, (s32)((f32)(s32)fn_800B9ED4() * (1.0f / 65535.0f) * -16384.0f));
+                        sp8.z = (f32)(s32)qrand() * (1.0f / 65535.0f) * p->f1EC;
+                        NuVecRotateX(&sp8, &sp8, (s32)((f32)(s32)qrand() * (1.0f / 65535.0f) * -16384.0f));
                         sp8.y *= p->f1F0 / p->f1EC;
-                        NuVecRotateY(&sp8, &sp8, fn_800B9ED4());
+                        NuVecRotateY(&sp8, &sp8, qrand());
                         NuVecAdd(&sp8, &sp8, &p->pos90);
                         NuVecSub(&sp18, &sp8, gCameraState);
-                        p->bf_bit7 = fn_80059C44(gCameraState, &sp18, 0.0f, NULL);
+                        p->bf_bit7 = NewRayCast(gCameraState, &sp18, 0.0f, NULL);
                     }
                     if ((s32)p->bf_bit7 == prev) {
                         if (p->fF20 < lbl_804090D4) {
@@ -382,7 +431,55 @@ void NuPs2CreateSkinNorm(void) {
     }
 }
 
-void DebugMenu_ToggleOption1(s32 arg0, s32 arg1) {
+/* Retail .rodata 0x8019FFA8..0x801A0024 (stripped/unmatched pool). */
+static const u32 unk_8019FFA8[31] = {
+    0, 0x3F000000, 0x3F800000, 0x3FC00000, 0x40000000, 0, 0x43300000, 0x80000000,
+    0x46000000, 0x41200000, 0x40A00000, 0x49F42400, 0x43300000, 0, 0x40800000, 0x3DCCCCCD,
+    0x42C80000, 0x41000000, 0x411522D1, 0x47800000, 0x40B95810, 0x3D4CCCCD, 0x40E5DB23, 0x40400000,
+    0x44088000, 0x3EAA7EFA, 0x3F000000, 0x3F800000, 0, 0x3E800000, 0x3E800000,
+};
+
+extern int NuRndrSetSpecularLight(NUVEC *place, NUCOLOUR4F *colour) asm("NuTexReadBitmapMM");
+extern worldinfo_s *WORLD asm("lbl_80409410");
+extern int Level asm("lbl_804093AC");
+extern LEVELDATA LData[LEVEL_COUNT] asm("lbl_801D68E0");
+extern int NuRndrSetFxMtx(NUMTX *mtx) asm("fn_80027BEC");
+extern void NuMtxScale_(NUMTX *m, NUVEC *scale) asm("NuMtxScale");
+extern NUCAMERA global_camera asm("lbl_80313268");
+extern void NuMtxInvR(NUMTX *out, NUMTX *m) asm("fn_8000E76C");
+
+static inline void SetEnviroMtx(void) {
+    NUMTX mtx;
+    NUVEC scale = {0.5f, 0.5f, 0.5f};
+
+    NuMtxInvR(&mtx, &global_camera.mtx);
+    NuMtxScale_(&mtx, &scale);
+    mtx._30 = 0.5f;
+    mtx._31 = 0.5f;
+    mtx._32 = 0.0f;
+    mtx._33 = 1.0f;
+    mtx._23 = 0.0f;
+    mtx._13 = 0.0f;
+    mtx._03 = 0.0f;
+    NuRndrSetFxMtx(&mtx);
+}
+
+void SetCameraMatrices(void) {
+    NUVEC direction = {0.75f, 0.9f, 0.25f};
+
+    if (Level == LEVEL_STATUS || LData[Level].flags & LEVELFLAG_STATUS) {
+        direction.x = -0.7071068f;
+        direction.y = -0.7071068f;
+        direction.z = -0.7071068f;
+    }
+    if (WORLD->light_position) {
+        direction = *(NUVEC *)WORLD->light_position;
+    }
+    NuRndrSetSpecularLight(&direction, 0);
+    SetEnviroMtx();
+}
+
+void ViewCamSetActive(s32 arg0, s32 arg1) {
     if (lbl_80409004 != NULL) {
         lbl_801D5744[0] = arg0;
         if (arg0 != 0) {
@@ -409,10 +506,7 @@ void fn_800AFF54(void)
 
 }
 
-/* Asm-only pools for fn_800AD4C4, fn_800AFDC0 (0x8019FFA8..0x801A004C). */
-static const u32 unk_8019FFA8[41] = { 0, 0x3F000000, 0x3F800000, 0x3FC00000, 0x40000000, 0, 0x43300000, 0x80000000, 0x46000000, 0x41200000, 0x40A00000, 0x49F42400, 0x43300000, 0, 0x40800000, 0x3DCCCCCD, 0x42C80000, 0x41000000, 0x411522D1, 0x47800000, 0x40B95810, 0x3D4CCCCD, 0x40E5DB23, 0x40400000, 0x44088000, 0x3EAA7EFA, 0x3F000000, 0x3F800000, 0, 0x3E800000, 0x3E800000, 0x3F000000, 0x3F000000, 0x3F000000, 0x3F400000, 0x3F666666, 0x3E800000, 0xBF3504F4, 0x3F000000, 0, 0x3F800000 };
-
-void fn_800AFF58(AFFD8Obj *cam)
+void ResetGameCamera(AFFD8Obj *cam)
 {
     f32 x;
     struct NULEVELINFO_s *info;
@@ -467,7 +561,7 @@ void JudderGameCamera(AFFD8Obj *o, s8 arg1, s8 arg2, f32 farg0) {
     }
 }
 
-void fn_800B00B8(struct levels_fade_s *o, f32 a, f32 b) {
+void BlendGameCamera(struct levels_fade_s *o, f32 a, f32 b) {
     f32 zero = 0.0f;
     if (a > zero) {
         s8 *p = (s8 *)MenuHeader;
@@ -482,7 +576,7 @@ void fn_800B00B8(struct levels_fade_s *o, f32 a, f32 b) {
     }
 }
 
-void fn_800B0120(s32 arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
+void GameCameraMakeMiniCut(s32 arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     if (arg0 != 0) {
         lbl_8040B06C = arg0;
         lbl_8040B074 = farg1;
@@ -503,7 +597,7 @@ void fn_800B0120(s32 arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3)
     }
 }
 
-void fn_800B01C4(void *start, void *end, f32 a, f32 b, f32 c, f32 d,
+void GameCameraMakeMiniCut2(void *start, void *end, f32 a, f32 b, f32 c, f32 d,
                  s32 use_end, s32 mode)
 {
     struct levels_vector_pair *pair = &lbl_803E8414;
@@ -543,7 +637,7 @@ void fn_800B01C4(void *start, void *end, f32 a, f32 b, f32 c, f32 d,
     }
 }
 
-void fn_800B02E0(f32 x, f32 y, f32 z, u8* a)
+void NewGameCameraShake(f32 x, f32 y, f32 z, u8* a)
 {
     *(f32*)(a + 328) = x;
     *(f32*)(a + 332) = y;

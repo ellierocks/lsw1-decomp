@@ -161,7 +161,7 @@ void fn_8002CEF4(void)
         lbl_8040A374 = lbl_8040A370;
     }
     if (lbl_8040A370 > lbl_80407ED4) {
-        fn_80009948("../nu2api.legogc/nu3d/ngc/ngc_obj/../nustream.c", 0x74)("Render stream buffer overflow.");
+        NuErrorProlog("../nu2api.legogc/nu3d/ngc/ngc_obj/../nustream.c", 0x74)("Render stream buffer overflow.");
         for (;;) {
         }
     }

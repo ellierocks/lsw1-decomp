@@ -37,7 +37,7 @@ extern char lbl_80192E68[];
 
 
 
-extern void (*fn_80009970(char*, s32))();
+extern void (*NuDebugMsgProlog(char*, s32))();
 
 nudmacursor_s fn_80039DB4(nudmacursor_s in)
 {
@@ -47,11 +47,11 @@ nudmacursor_s fn_80039DB4(nudmacursor_s in)
 
     end = in.address;
     if (lbl_8040AE08[0] == NULL) {
-        fn_80009948("../nu2api.legogc/nungc/ngc_obj/../ps2dma.c", 0xDB)("Attempted to DmaTag_End without Begin or Add");
+        NuErrorProlog("../nu2api.legogc/nungc/ngc_obj/../ps2dma.c", 0xDB)("Attempted to DmaTag_End without Begin or Add");
     }
     size = ((end - (u32)lbl_8040AE08[0]) >> 4) - 1;
     if (size > 0xFFFF) {
-        fn_80009970("../nu2api.legogc/nungc/ngc_obj/../ps2dma.c", 0xDF)("Warning - dma packet exceeds 1MB");
+        NuDebugMsgProlog("../nu2api.legogc/nungc/ngc_obj/../ps2dma.c", 0xDF)("Warning - dma packet exceeds 1MB");
     }
     *(s16*)lbl_8040AE08[0] = size;
     lbl_8040AE08[0] = NULL;

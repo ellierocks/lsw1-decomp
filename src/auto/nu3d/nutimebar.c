@@ -15,20 +15,20 @@ void fn_800162A0(void)
     t->ids[t->count++] = 12;
 }
 
-void fn_80016360(void)
+void pftaRepend(void)
 {
     struct nutimebar_s* t = lbl_8040A2F8;
     t->ids[t->count++] = 14;
 }
 
-void fn_80016388(void)
+void pftaEnd(void)
 {
     struct nutimebar_s* t = lbl_8040A2F8;
     t->ids[t->count++] = 16;
 }
 
 s32 NuFParGetInt(void*);
-void fn_800162C8(void* parser)
+void pftaRepeat(void* parser)
 {
     s32 first = NuFParGetInt(parser);
     s32 second;
@@ -45,7 +45,7 @@ void fn_800162C8(void* parser)
 
 void NuFParGetWord(void*);
 char* strcpy(char*, const char*);
-void fn_800163B0(u8* parser)
+void pftaScriptname(u8* parser)
 {
     NuFParGetWord(parser);
     parser[0x32a] = 0;

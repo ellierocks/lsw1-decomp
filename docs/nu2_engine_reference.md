@@ -139,13 +139,13 @@ kept field has an LSW1 load or store of the stated width. Unconfirmed ranges are
 
 | Struct | Size | Field (offset, access) | Evidence |
 |---|---|---|---|
-| `nugscn_s` | ≥ 0x1A4 | `gobjs` 0x14 `lwz`; `numInstance` 0x18; `instances` 0x1C (0x50 stride); `numSpecial` 0x20; `specials` 0x24; `displayScene` 0x1A0 `lwz` | `NuSpecialFind`, `NuSpecialFindMulti`, `fn_800135B0` |
-| `nuinstance_s` | 0x50 | `mtx` 0x00; `objid` 0x40 `lha`; flag word 0x44: `visible` bit 31, `onScreen` bit 30, `noVisiTest` bit 28; `animMtx` 0x48 | `fn_800131B8`..`fn_80013310`, `fn_80013380`, `fn_80013618` |
+| `nugscn_s` | ≥ 0x1A4 | `gobjs` 0x14 `lwz`; `numInstance` 0x18; `instances` 0x1C (0x50 stride); `numSpecial` 0x20; `specials` 0x24; `displayScene` 0x1A0 `lwz` | `NuSpecialFind`, `NuSpecialFindMulti`, `NuSpecialGetInstanceix` |
+| `nuinstance_s` | 0x50 | `mtx` 0x00; `objid` 0x40 `lha`; flag word 0x44: `visible` bit 31, `onScreen` bit 30, `noVisiTest` bit 28; `animMtx` 0x48 | `NuSpecialGetVisibility`..`fn_80013310`, `NuSpecialGetDrawPos`, `NuSpecialGetBounds` |
 | `nuspecial_s` | 0x50 | `mtx` 0x00; `instance` 0x40; `name` 0x44 | `NuSpecialFind*`, `fn_80013350`, `NuSpecialGetInstAnim` |
 | `nudisplayscene_s` | ≥ 0x74 | `numSpecials` 0x6C; `specials` 0x70 (0xD0 stride) | `NuSpecialFind*` |
-| `nudisplayspecial_s` | 0xD0 | `mtx` 0x00; `drawMtx` 0x40; `boundsMin` 0x80; `boundsMax` 0x90; `center` 0xA0; `radius` 0xAC `lfs`; `name` 0xB4; `flags` 0xB8 (0x2 visible, 0x80 no visibility test); `instanceIx` 0xC0; `animMtx` 0xC4 (NULL or -1 means none) | `fn_800133FC`, `fn_80013454`, `fn_800136CC`, `fn_800137D0`, `fn_800135B0` |
+| `nudisplayspecial_s` | 0xD0 | `mtx` 0x00; `drawMtx` 0x40; `boundsMin` 0x80; `boundsMax` 0x90; `center` 0xA0; `radius` 0xAC `lfs`; `name` 0xB4; `flags` 0xB8 (0x2 visible, 0x80 no visibility test); `instanceIx` 0xC0; `animMtx` 0xC4 (NULL or -1 means none) | `NuSpecialGetDrawMtx`, `fn_80013454`, `NuSpecialGetRadius`, `NuSpecialClipTestExtents`, `NuSpecialGetInstanceix` |
 | `nuhspecial_s` | 0xC | `scene` 0x0; `special` 0x4; `display` 0x8 | every accessor; set by `NuSpecialFind*` |
-| `nugobj_s` | ≥ 0x50 | `boundingRadiusFromOrigin` 0x14; `boundingBoxMin/Max/Center` 0x1C/0x28/0x34; `boundingRadiusFromCenter` 0x40; `nextGobj` 0x4C | `fn_80013618`, `fn_800136CC`, `fn_80013764` |
+| `nugobj_s` | ≥ 0x50 | `boundingRadiusFromOrigin` 0x14; `boundingBoxMin/Max/Center` 0x1C/0x28/0x34; `boundingRadiusFromCenter` 0x40; `nextGobj` 0x4C | `NuSpecialGetBounds`, `NuSpecialGetRadius`, `NuSpecialGetOriginRadius` |
 
 `nuhspecial_s` is a handle: exactly one of `special` (legacy scene) and `display`
 (display scene) is set. In the legacy path, `NuSpecialFindMulti` stores a display
@@ -257,8 +257,8 @@ and neither does the OpenSaga (PC) layout for `numtl_s`.
 | `nufaceongeom_s` | ≥ 0x20 | `next` 0x00; freed buffers 0x10, 0x1C | `NuGobjInit`, `fn_800247FC` |
 | `nugobj_s` | ≥ 0x50 | adds `sysnext` 0x00, `syslast` 0x04 (list head `lbl_80407D0C`), `geom` 0x0C, `faceonGeom` 0x10 | `NuGobjInit`, `NuGobjClose` |
 | `nugscn_s` | ≥ 0x1A4 | adds `tids` 0x00 (**words**, not the donor's `s16`), `numtid` 0x04, `mtls` 0x08, `nummtl` 0x0C, `texanims` 0x80 | `fn_800282E8`, `fn_8002A3A8` |
-| `nuanimdata2_s` | — | `endframe` 0x0 `lfs`; `nnodes` 0x4, `ncurves` 0x6, `nchunks` 0x8 `lha`; `curves` 0xC; `curveflags` 0x10; `curvesetflags` 0x14 | `fn_8001678C`, `NuAnimData2CalcTime`, `NuAnimData2LoadBuff` |
-| `nuanimcurvedata_s` | 0xC | `mask` 0x0; `key_ixs` 0x4; `key_array` 0x8 | `fn_8001678C` (pointer relocation) |
+| `nuanimdata2_s` | — | `endframe` 0x0 `lfs`; `nnodes` 0x4, `ncurves` 0x6, `nchunks` 0x8 `lha`; `curves` 0xC; `curveflags` 0x10; `curvesetflags` 0x14 | `NuAnimData2FixPtrs`, `NuAnimData2CalcTime`, `NuAnimData2LoadBuff` |
+| `nuanimcurvedata_s` | 0xC | `mask` 0x0; `key_ixs` 0x4; `key_array` 0x8 | `NuAnimData2FixPtrs` (pointer relocation) |
 | `nuanimtime_s` | 0x18 | `time` 0x0; `time_offset` 0x4; `chunk` 0x8; `time_mask` 0xC; `time_byte` 0x10 | `fn_80016944`, `NuAnimData2CalcTime` |
 | `nuanimdata_s` / `nuanimdatachunk_s` / `nuanimcurveset_s` / `nuanimcurve_s` | 0x10 / 0x14 / 0x10 / 0x10 | `time` 0, `nchunks` 8, `chunks` 0xC; `numnodes` 0, `animcurvesets` 8; `constants` 4, `set` 8, `ncurves` 0xC `stb`; `animkeys` 4, `numkeys` 8 (key stride 0x10) | `NuAnimDataCreate`, `NuAnimDataChunkCreate`, `NuAnimCurveSetCreate`, `NuAnimCurveCreate` |
 | curve-set slot order | — | Both apply-to-matrix functions use nine slots: 0-2 translation, 3-5 rotation (radians, scaled by 65536/2π into `s32` angles), 6-8 scale. `flags` bit 0 selects rotation, bit 3 scale. A zero `set[i]` (or `curveflags[i]`) means use `constants[i]`. Z-related matrix entries (`_02 _12 _20 _21 _23 _32`) are negated last | `NuAnimCurveSetApplyToMatrix`, `NuAnimCurve2SetApplyToMatrix` |

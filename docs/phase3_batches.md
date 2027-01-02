@@ -26,7 +26,7 @@ Failure modes, in order of cost:
   sense before suspecting types.
 - **Missing types.** Off-SDA data needs `extern T x[]` (array of unknown size) to get
   `lis`/`lfs` instead of an SDA21 access.
-- **Handler thunks.** `fn_80009948` returns a function pointer that is called with the
+- **Handler thunks.** `NuErrorProlog` returns a function pointer that is called with the
   message; model it as `((void(*)(char*, ...))fn(file, line))(msg)`.
 - **Out of scope for C.** Paired-single (`psq_l`/`ps_*`) functions are hand-written asm.
 
@@ -59,7 +59,7 @@ bytes per function are low.
 
 New failure modes seen:
 
-- **Signedness of switch values.** `fn_80009408`/`fn_800094C4` need `u32 type` (the
+- **Signedness of switch values.** `NuFilePakGetItemInfo`/`fn_800094C4` need `u32 type` (the
   retail tree emits `cmplw`) and an explicit `case 0x12345679:` sharing the default.
 - **Float bit tricks.** A pointer cast `*(f32*)&bits` allocates `f0`/`f1` the wrong
   way round; a `union { s32 i; f32 f; }` reproduces retail (`NuRandIntSeeded`).
@@ -155,7 +155,7 @@ Failure modes, in order of cost:
 
 - **Families with a shared shape.** One template matches many siblings (the 76 guarded
   setters in `auto/game/cut`). Do the template once, then batch-score; do not hand-draft.
-- **Store order and compare sense.** `fn_8011B378` matched only with stores ordered
+- **Store order and compare sense.** `CC_air_gravity` matched only with stores ordered
   32, 40, 44. `cror so,eq,lt` + `bnslr` is `if (x <= limit) store`, not `x > limit`.
 - **Pointer-as-integer globals.** cut.c declares `lbl_8040B250` as `s32` and indexes it
   with integer arithmetic; a struct pointer conflicts with sibling externs in the same unit.
@@ -228,7 +228,7 @@ symbols: CalculateCentre, both AngleFromPlayer conditions and NumForceObjects. T
 strict verifier checked their retail constant bytes. Thus the report adds 43 functions
 and 6,692 bytes, distinct from 47 strict matches and 7,288 bytes.
 Permuter: 3 genuine nonzero-base plateau runs (`Condition_PlayerInTriggerArea`,
-`Action_SetGravityHeight`, `instNuGCutSceneCalculateCentre`) plus `fn_8008F968`, and all four
+`Action_SetGravityHeight`, `instNuGCutSceneCalculateCentre`) plus `ResetAIMessageSys`, and all four
 reached score 0, so 4 of 4 hits in about 25 to 700 iterations. Additional `--run` calls
 started at an already-matching seed; they are confirmations and excluded from the hit rate.
 This four-case hit rate is too small to generalize; CalculateCentre was also solved
@@ -236,7 +236,7 @@ independently by order_search.
 
 Parked:
 
-- `fn_80095128` (`auto/camera/socksys`, 53 insns) is at 49/53. Retail copies `pool->masks`
+- `APIObjectDestroy` (`auto/camera/socksys`, 53 insns) is at 49/53. Retail copies `pool->masks`
   into `r26` through `addic. r0,r29,8; mr r26,r0`, and the draft allocates `addic. r26`
   directly, which also shifts two branch targets. Nine pointer-expression variants did not solve it. Next: inline a LOS helper with
   independent address expressions to separate the address-test and mask-base lifetimes.
@@ -269,9 +269,9 @@ Failure modes new to this batch, in order of cost:
 The second game-header batch extends the API-object collision view, establishes
 `NUCHARACTERDATA_s`'s GC array stride of `0x48`, and starts pickup and turret
 records ([field evidence and access ranking](game_structs.md)). Four new
-consumers strictly match: `fn_8009083C`, `fn_8013F1B0`, `fn_8013F1DC`,
+consumers strictly match: `GameObjectForceApart2D`, `fn_8013F1B0`, `fn_8013F1DC`,
 and `fn_8014068C`. The existing `fn_800AA92C` remains strict after the
-character-data extension. One consumer, `fn_8013C620`, is parked at 41/51;
+character-data extension. One consumer, `InitPickups`, is parked at 41/51;
 the bounded permuter run did not match. No unit is complete or promoted.
 
 The active interval recorded in `work/gameheaders2_timing.txt` is about
@@ -348,7 +348,7 @@ literals have no `.rodata` split range, and the batch did not change splits. Bot
 `nuanim_1` and `nu3dx/nuanim` hit the same `.rodata` limit; `nuanim_2` and `nufile_3`
 still have unmatched functions.
 
-Parked: `fn_80005A4C` (`nufile_3`) is at 47/52 after about 9 attempts and 420 s of
+Parked: `NuFileWriteString` (`nufile_3`) is at 47/52 after about 9 attempts and 420 s of
 the permuter, which reached a best score of 215. Retail copies the handle into `r3`
 before the inlined write's range tests, as for an inlined parameter. Next: make the
 callee a separate static copy with its own parameter temporaries. Plateau notes are
@@ -358,13 +358,13 @@ Measurement (`work/headers2_timing.txt`):
 
 - The four delegated workers were rate-limited, and no matches came from them. Their
   salvaged drafts seeded `nuanim_1`, `nugscn` and the nufile view.
-- Local acceptance ran from 21:47 to 22:05, plus a permuter tail (`fn_80005BC0`). That
+- Local acceptance ran from 21:47 to 22:05, plus a permuter tail (`NuFileReldirFix`). That
   is about 35 active minutes, or roughly 65 functions per active hour.
 - The rate is about 8 per hour if the whole wall-clock span counts, including the worker
   wait and the earlier header analysis.
 
 The permuter solved 2 of 3 plateaus. `fn_800166C4` needed a `u16` index cast, and
-`fn_80005BC0` matched by comparing the back-scan against `src[3]` instead of a local.
+`NuFileReldirFix` matched by comparing the back-scan against `src[3]` instead of a local.
 
 Failure modes new to this batch:
 
@@ -444,9 +444,9 @@ Useful observations:
 ## Levels sprint 3
 
 Unit `auto/game/levels`: 11 functions strict-verified (3,428 code bytes), DOL
-byte-identical, no promotion. `fn_800D2E44`, `fn_800BCD9C`, `fn_800C535C`,
-`fn_800C4FDC`, `fn_800C5B9C`, `fn_800C4DAC`, `fn_800C4614`, `fn_800AB98C`,
-`Menu_Unknown5_HandleSelection`, `fn_800B2E10` and `fn_800D9AB0`. The sweep gained a
+byte-identical, no promotion. `GameObjectRotation`, `RetakeBUpdate`, `KashyyykCUpdate`,
+`KashyyykAUpdate`, `KashyyykDUpdate`, `CruiserGUpdate`, `DookuCUpdate`, `AICreatureResumeScript`,
+`Menu_Unknown5_HandleSelection`, `DrawGameSlots` and `StatusRumble`. The sweep gained a
 switch-to-if/else-chain repair for small m2c switches; it found no direct wins in the
 rerun. OpenSaga had no name hits.
 
@@ -454,24 +454,24 @@ Plateaus to resume from (best bodies kept locally under `work/t/`):
 
 | Function | Score | Mismatch | Next hypothesis |
 |---|---|---|---|
-| `fn_800BFF08` | 141/151 | target hoists `lis lbl_803EAEC4@ha` to entry for the count-6 loop | inline helper or loop shape |
-| `fn_800AC8C8` | 130/140 | target copies the arg (`fmr f11,f1`) and allocates zero to f12 in the first clamp | inline clamp helper |
-| `fn_800D4A50` | 88/108 | near/mid/range/best FPRs reversed (target f26–f29) | constant/loop shape that hoists like the target |
+| `KaminoDUpdate` | 141/151 | target hoists `lis lbl_803EAEC4@ha` to entry for the count-6 loop | inline helper or loop shape |
+| `UpdateGameCameraShake` | 130/140 | target copies the arg (`fmr f11,f1`) and allocates zero to f12 in the first clamp | inline clamp helper |
+| `TargetGameObject` | 88/108 | near/mid/range/best FPRs reversed (target f26–f29) | constant/loop shape that hoists like the target |
 | `PlayerTakeHit` | 67/68 | `lfs lbl_801A510C` scheduled above `stfs 0x714` only in target | aliasing: field type at 0x714 |
 | `fn_800D5580` | 57/64 | `lis` order for `52DC/52E0`; `li r5`/`addi r6`/`li r7` order in final call | argument temps for the pointer and zero args |
 | `Menu_Unknown13_BuildOptions` | 52/54 | `li r5`/`lfs` scheduling around `fmr f6,f5` | argument temp order |
-| `fn_800C48A4` | 49/53 | extra `mr r10,r9` copy of the struct pointer | different struct or local typing |
+| `CruiserDInit` | 49/53 | extra `mr r10,r9` copy of the struct pointer | different struct or local typing |
 | `Menu_Unknown12_BuildOptions` | 39/43 | same scheduling as Unknown13 | shared fix with Unknown13 |
-| `fn_800CC628` | 33/39 | phantom `stmw r30` with r31 unused | dead local or inline call keeping r31 reserved |
+| `MaulAReset` | 33/39 | phantom `stmw r30` with r31 unused | dead local or inline call keeping r31 reserved |
 
-Not attempted: `Menu_Unknown1_HandleSelection` (238/255 draft), `fn_800C169C`
-(372/451), `fn_800CB8F0` (241/287), `MaulFUpdate` (243/280), `fn_800B203C` (212/246),
-`fn_800CFD80` (draft does not compile), and the small `next_target.py` functions.
+Not attempted: `Menu_Unknown1_HandleSelection` (238/255 draft), `FactoryDUpdate`
+(372/451), `InitWorldInfo` (241/287), `MaulFUpdate` (243/280), `fn_800B203C` (212/246),
+`FindAnglesZX` (draft does not compile), and the small `next_target.py` functions.
 
 Observations:
 
 - **Early-continue loop bodies.** The permuter's `do { } while (0)` wrapper in
-  `fn_800D4A50` corresponds to a body written with `continue`s; a named row-pointer
+  `TargetGameObject` corresponds to a body written with `continue`s; a named row-pointer
   temp for the `u64` mask lookup fixed the index load order.
 - **Local float before a store.** `PlayerTakeHit` went from 61 to 67/68 once
   `lbl_801A510C` was read into a local just before the `0x7DF` byte store.
@@ -487,31 +487,31 @@ Merged: debris (#95, 24 functions), podrace (#96, 23), main (#97, 24), levels sp
 functions (1,964 bytes) across 14 units. Code is now 22.0% matched. All functions
 were strict-verified; none were promoted. The credits sprint hit a rate limit before
 doing any work and has not started. `auto/game/credits` still has open near misses
-(`fn_8010BA24` 52/57).
+(`AddSlamDebris` 52/57).
 
 Plateaus to resume from (the sprints' best bodies are kept locally under their worktrees'
 `work/`):
 
 | Function | Unit | Score | Mismatch; next hypothesis |
 |---|---|---|---|
-| `fn_80146D5C` | podrace | 38/39 | `add r9,r9,r11` operand order on the `items[i]` index; inline accessor or pointer-increment form |
-| `fn_80146CA4` | podrace | 29/36 | f0/f13 register swap only; inline helper |
-| `fn_8014E9B8` | podrace | 117/129 | f12/f13 swap in the 0x818/0x81C clamp blocks; shared clamp helper or macro |
+| `ChrisDogFightAInit` | podrace | 38/39 | `add r9,r9,r11` operand order on the `items[i]` index; inline accessor or pointer-increment form |
+| `SpaceResetAudioPoint` | podrace | 29/36 | f0/f13 register swap only; inline helper |
+| `UpdatePodRaceLapDisplay` | podrace | 117/129 | f12/f13 swap in the 0x818/0x81C clamp blocks; shared clamp helper or macro |
 | `fn_8014BEB0` | podrace | 70/79 | call-argument evaluation order (r3 set first in all three calls); true `fn_8002043C`/`fn_800203A4` float signatures |
-| `fn_8009E8B4` | main | 173/179 | `lwz r0; mr r9,r0` on `lbl_804093B0`; AreaEnt or pointer-first reads |
-| `fn_8009EC80` | main | 63/65 | missing `fmr f12,f0`; callee float position |
+| `HandlePauseRender` | main | 173/179 | `lwz r0; mr r9,r0` on `lbl_804093B0`; AreaEnt or pointer-first reads |
+| `PauseGame` | main | 63/65 | missing `fmr f12,f0`; callee float position |
 | `fn_8009D320` | main | 56/61 | r27/r28 swap of the `PostMsg` function pointers; non-inline helper or macro |
-| `fn_800A1B50` | main | 28/33 | shared return tail, `lwzx` order; packed bitfield or pointer-first |
+| `NoPad` | main | 28/33 | shared return tail, `lwzx` order; packed bitfield or pointer-first |
 | `fn_800A1EE8` | main | 26/27 | `mr r3,r0` scheduling; return-type or temp variants |
-| `fn_8009E7DC` | main | 40/54 | reloads after a store; volatile or alias forms |
-| `fn_800ECE68` | obstacle | 232/235 | `fmr f29` prologue slot, `stfs lbl_8040A734` should follow `lwz r9,0xeec`; one 0xeec temp loaded before both stores |
-| `fn_800F01C4` | obstacle | 195/208 | f30/f31 swap between the first `fn_800956DC` result and the clamp constant; the new do-while dimension over the clamp `if`s, or a MAX-style macro |
+| `DrawPauseFade` | main | 40/54 | reloads after a store; volatile or alias forms |
+| `SetComboOpponent` | obstacle | 232/235 | `fmr f29` prologue slot, `stfs lbl_8040A734` should follow `lwz r9,0xeec`; one 0xeec temp loaded before both stores |
+| `WeaponInCode` | obstacle | 195/208 | f30/f31 swap between the first `AnimListFrame` result and the clamp constant; the new do-while dimension over the clamp `if`s, or a MAX-style macro |
 
-Deferred, not attempted: podrace `fn_80146194`, `Shop_UpdateMenu`, `fn_8014ECEC`,
-`fn_80146B8C`, `fn_8014BBE0`, `Shop_DrawSubMenuTitle`, `fn_80146F20`,
+Deferred, not attempted: podrace `ShipDropCoins`, `Shop_UpdateMenu`, `PodRaceAReset`,
+`CalcSplinePointFromDist`, `IsShopItemBuyable`, `Shop_DrawSubMenuTitle`, `ChrisExtraBoltCollision`,
 `Shop_DrawCodeBuyFeedback` and `BuyShopItem`. Main's queue also has `Menu_FullReset`,
-`Menu_ResetAndReturn`, `fn_8009D5D0`, `fn_8009DCE8`, `fn_8009E174`, `fn_8009E310`,
-`fn_8009ED84` and `fn_8009FB78` unresolved.
+`Menu_ResetAndReturn`, `fn_8009D5D0`, `fn_8009DCE8`, `InitPauseRender`, `fn_8009E310`,
+`ReadPad` and `MainProcess` unresolved.
 
 Next leads:
 

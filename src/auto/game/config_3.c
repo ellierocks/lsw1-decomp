@@ -3,6 +3,101 @@
 
 #include "game/gamemenu.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/nutrig.h"
+#include "lsw/world.h"
+#include "lsw/config.h"
+#include "lsw/effects.h"
+#include "lsw/game.h"
+#include "lsw/gameflags.h"
+#include "lsw/gameids.h"
+#include "lsw/nualign.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/nustring.h"
+
+/* Retail .rodata 0x801AA410..0x801ABA48 (before ConfigureCutScene) */
+static const char unk_801AA410[] = "playtype=twist";
+
+static const char unk_801AA420[] = "playtype=circle";
+
+static const char unk_801AA430[] = "playtype=pivot";
+
+static const char unk_801AA440[] = "playtype=in";
+
+static const char unk_801AA44C[] = "levels\\status\\status.txt";
+
+static const u32 unk_801AA468[2] __attribute__((section(".rodata"))) = { 0x25732E74, 0x78740000 };
+
+static const char unk_801AA470[] = "mipmapmode=";
+
+static const char unk_801AA47C[] = "fix_strobing_anims";
+
+static const char unk_801AA490[] = "other_level=";
+
+static const char unk_801AA4A0[] = "waterripple_life=";
+
+static const char unk_801AA4B4[] = "waterripple_endcol_a=";
+
+static const char unk_801AA4CC[] = "waterripple_endcol_b=";
+
+static const char unk_801AA4E4[] = "waterripple_endcol_g=";
+
+static const char unk_801AA4FC[] = "waterripple_endcol_r=";
+
+static const char unk_801AA514[] = "waterripple_startcol_a=";
+
+static const char unk_801AA52C[] = "waterripple_startcol_b=";
+
+static const char unk_801AA544[] = "waterripple_startcol_g=";
+
+static const char unk_801AA55C[] = "waterripple_startcol_r=";
+
+static const u32 unk_801AA574[6] = { 0x7573655F, 0x666F6700, 0x2E677261, 0, 0x2E6F626A, 0 };
+
+static const char unk_801AA58C[] = "cam_tilt=";
+
+static const char unk_801AA598[] = "burnout_flare=";
+
+static const char unk_801AA5A8[] = "burnout_intensity=";
+
+static const char unk_801AA5BC[] = "burnout_threshold=";
+
+static const char unk_801AA5D0[] = "flat_terrain";
+
+static const u32 unk_801AA5E0[2] __attribute__((section(".rodata"))) = { 0x6D657461, 0x6C000000 };
+
+static const char unk_801AA5E8[] = "space_based";
+
+static const char unk_801AA5F4[] = "reflect_range=";
+
+static const char unk_801AA604[] = "blobshadow_fadefar=";
+
+static const char unk_801AA618[] = "blobshadow_fadenear=";
+
+static const char unk_801AA630[] = "blobshadow_alpha=";
+
+static const char unk_801AA644[] = "farclip_hack=";
+
+static const char unk_801AA654[] = "camang_seek=";
+
+static const char unk_801AA664[] = "campos_seek=";
+
+static const char unk_801AA674[] = "start_z=";
+
+static const char unk_801AA680[] = "start_y=";
+
+static const char unk_801AA68C[] = "start_x=";
+
+static const char unk_801AA698[] = "playtype=default";
+
+static const char unk_801AA6AC[] = "current_speed=";
+
+static const u32 unk_801AA6BC[4] = { 0x666F673D, 0x6F6C6400, 0x666F673D, 0x6E657700 };
+
+static const char lbl_801AA6CC[] = "sfx_default=\"";
+
+static const char lbl_801AA6DC[] = "sfx_default_form=\"";
+
 struct NUCREDITENTRY_s {
     char *text;
     f32 x;
@@ -13,17 +108,17 @@ struct NUCREDITENTRY_s {
     u8 type;
 };
 
-extern s32 fn_800CC764(s32);
+extern s32 EpisodeComplete(s32);
 extern char *lbl_803DF67C[], *lbl_803DF680[], *lbl_803DF684[];
 extern f32 lbl_80409920, lbl_8040A750, lbl_8040B0E4;
 extern u8 lbl_8040B060[];
 extern struct lbl_80409410_s *lbl_80409410;
-extern void CreditBufferAlloc(void **, void **);
-extern void fn_800B9B6C(void);
+extern void LoadCredits(void **, void **);
+extern void ResetStarFieldColours(void);
 extern s32 lbl_804093B4;
 extern f32 lbl_8040B0E0, lbl_8040B0E4, lbl_8040B0E8;
-extern void fn_800A1BD4(void);
-extern void fn_800B9974(f32 *);
+extern void ReadPads(void);
+extern void UpdateTimer(f32 *);
 extern f32 NuRndrHackWaterLevel[];
 extern s32 lbl_80408FE0;
 extern u8 lbl_8040B02C[], lbl_8040B02D[];
@@ -39,8 +134,8 @@ extern s32 NuStrCpy(char *, const char *);
 extern void NuStrCat(char *, const char *);
 extern void fn_80044D20(void);
 extern void fn_80044D4C(void);
-extern void fn_800B9928(f32 *, f32);
-extern void fn_800A1C70(s32);
+extern void ResetTimer(f32 *, f32);
+extern void FinishLoop(s32);
 extern s32 fn_8004901C(s32, const char *, ...);
 struct NUMOVIEENTRY_s {
     const char *name;
@@ -94,9 +189,9 @@ struct lbl_80408DF0_s {
     u8 pad0[0x1C];
     s16 *unk1C;
 };
-extern s32 fn_800092F0(char *, VARIPTR *, VARIPTR, s32);
-extern s32 fn_80009324(s32, char *);
-extern s32 fn_80009408(s32, s32, void **, s32 *);
+extern s32 NuFilePakLoad(char *, VARIPTR *, VARIPTR, s32);
+extern s32 NuFilePakGetItem(s32, char *);
+extern s32 NuFilePakGetItemInfo(s32, s32, void **, s32 *);
 extern void fn_80114AE8(s32, char *, s32 *, s8 *, void *, s32, void *, s32);
 extern struct char_cfg_entry_s lbl_801D2DD0[];
 extern struct lbl_80408DF0_s *lbl_80408DF0;
@@ -172,7 +267,7 @@ again:
 extern s32 FindForceObject(void *, char *, s32);
 extern f32 fn_800077E8(char *);
 extern f32 fn_8000CDFC(void *, void *, s32);
-extern void (*fn_80009948(char *, s32))(char *, ...);
+extern void (*NuErrorProlog(char *, s32))(char *, ...);
 struct nuspline_s {
     s16 len;
     s16 ptSize;
@@ -311,7 +406,7 @@ struct level_before_s {
     struct level_info_sub_s *info;
 };
 extern void *memset();
-extern void fn_80013200(void *, s32);
+extern void NuSpecialSetVisibility(void *, s32);
 struct obs_sub_s {
     u8 pad0[0x1E];
     u8 count1E;
@@ -416,9 +511,9 @@ extern char lbl_801ABA24[];
 extern char lbl_801ABA38[];
 extern char lbl_801AADF8[];
 extern void NuSpecialFind(s32, void *, char *, s32);
-extern s32 fn_800130F4(void *);
+extern s32 NuSpecialExists(void *);
 extern s32 FindGameDebris(s32, char *);
-extern s32 fn_8010B6FC(s32, char *);
+extern s32 FindPartDebris(s32, char *);
 extern f32 fn_8000ED40(f32);
 struct blup_item_s {
     s32 unk0;
@@ -540,20 +635,6 @@ extern char lbl_801ABCE0[];
 extern char lbl_801ABCF0[];
 extern char str_Assert_ConfigureRippleEffects_BufferOverflow[];
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 void ConfigureLevelBeforeLoad(struct level_before_s *arg0)
 {
     s32 isFlag = 0;
@@ -575,15 +656,7 @@ void ConfigureLevelBeforeLoad(struct level_before_s *arg0)
     }
 }
 
-
-
-
-
-
-
-
-
-void fn_8010CCA0(const u8 *text)
+void LC_other_level(const u8 *text)
 {
     char name[128];
     char *buffer;
@@ -635,12 +708,1752 @@ void fn_8010CCA0(const u8 *text)
     }
 }
 
+#define FILE_NAME "ngc_obj/../config.c"
+#define IS_DIGIT(c) ((c) >= '0' && (c) <= '9')
+#define IS_LETTER(c) (((c) >= 'a' && (c) <= 'z') || ((c) >= 'A' && (c) <= 'Z'))
 
+extern int NuStrLen_(char *s) asm("NuStrLen");
+extern void AddLevelSfx(worldinfo_s *world, NUVEC *position, char *name, int id) asm("fn_800E3928");
+extern int GetSfxId(char *name) asm("PauseMenu_HandleEntry1");
+extern char *NuStrIStr_(char *text, char *pattern) asm("NuStrIStr");
+extern int NuStrCpy_(char *out, char *in) asm("NuStrCpy");
+extern int FindCutScene_(char *wanted) asm("FindCutScene");
+extern NUGSPLINE *NuSplineFind_(NUGSCENE *scene, char *name) asm("NuSplineFind");
+extern AREADATA AData[22] asm("lbl_801DC074");
+extern LEVELDATA LData[LEVEL_COUNT] asm("lbl_801D68E0");
+extern int NuStrICmp_(char *a, char *b) asm("NuStrICmp");
+extern NUVEC *NuSpecialGetDrawPos(NUHSPECIAL *handle);
+extern worldinfo_s *LWORLD asm("lbl_80409414");
+extern TURRET_s *CreateTurret(TURRETSYS_s *sys, char *name, int group);
+extern TURRETSYS_s *CreateTurretSys(unsigned int *buffer, unsigned int *end, void *scene);
+extern int NuSpecialFind_(NUGSCENE *scene, NUHSPECIAL *handle, char *name, int warn) asm("NuSpecialFind");
+extern float NuFsqrt_(float x) asm("NuFsqrt");
+extern void NuVecAdd_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecAdd");
+extern void NuSpecialGetBounds(NUHSPECIAL *handle, NUVEC *min, NUVEC *max);
+extern NUINSTANIM *NuSpecialGetInstAnim(NUHSPECIAL *handle);
+extern float NuFabs(float x) asm("fn_8000ED40");
+extern CUTDATA CutData[] asm("lbl_801DF4E0");
+extern void ResetObstacleBits(OBSTACLE_s *obstacle);
+extern CONFIGCOMMAND_s LevelConfigList[] asm("lbl_801DEC64");
+extern char ConfigBuffer[] asm("lbl_803ED4E0");
+extern volatile LEVELDATA *config_LDATA asm("lbl_8040B250");
+extern worldinfo_s *config_WORLDINFO asm("lbl_8040B254");
+extern ErrorFunction *NuDebugMsgProlog(char *file, int line);
+extern char *setting_text asm("lbl_80409930");
+extern char *getsettingf_ptr asm("lbl_8040A754");
+extern int NuAToI_(char *s) asm("NuAToI");
+extern float NuAToF(char *s) asm("fn_800077E8");
 
+static inline FORCE_INLINE int ExtractConfigString(char *name, char *text, int size) {
+    int n = 0;
 
+    while (n < size && text[n] != '"') {
+        if (IS_LETTER(text[n]) || IS_DIGIT(text[n]) || text[n] == '_') {
+            name[n] = text[n];
+            n++;
+        } else {
+            break;
+        }
+    }
+    name[n] = 0;
+    return n;
+}
 
+static inline FORCE_INLINE int ExtractConfigText(char *name, char *text, int size) {
+    int n;
 
-void fn_80114874(char *arg0, char *arg1, u32 *arg2)
+    for (n = 0; n < size && text[n] != '"'; n++) {
+        if (!IS_LETTER(text[n]) && !IS_DIGIT(text[n]) && text[n] != '_' && text[n] != ' ') {
+            break;
+        }
+        name[n] = text[n];
+    }
+    name[n] = 0;
+    return n;
+}
+
+static inline FORCE_INLINE int read_name(char *text, char *name, int size) {
+    return ExtractConfigString(name, text, size);
+}
+
+static inline int OnItsOwn(char *at, char *word) {
+    int i;
+    char c;
+
+    for (i = 0; i < 2; i++) {
+        c = at[i == 0 ? -1 : NuStrLen_(word)];
+        if (c >= 'a' && c <= 'z') {
+            return 0;
+        }
+        if (c >= 'A' && c <= 'Z') {
+            return 0;
+        }
+        if (c >= '0' && c <= '9') {
+            return 0;
+        }
+        if (c == '_') {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static inline void LC_backb_bottom(int value, float unused) {
+    config_LDATA->view.back_b_bottom = value;
+}
+
+static inline void LC_backg_bottom(int value, float unused) {
+    config_LDATA->view.back_g_bottom = value;
+}
+
+static inline void LC_backr_bottom(int value, float unused) {
+    config_LDATA->view.back_r_bottom = value;
+}
+
+static inline void LC_backb_top(int value, float unused) {
+    config_LDATA->view.back_b_top = value;
+    config_LDATA->view.back_b_bottom = value;
+}
+
+static inline void LC_backg_top(int value, float unused) {
+    config_LDATA->view.back_g_top = value;
+    config_LDATA->view.back_g_bottom = value;
+}
+
+static inline void LC_backr_top(int value, float unused) {
+
+    config_LDATA->view.back_r_top = value;
+    config_LDATA->view.back_g_bottom = value;
+}
+
+static inline void LC_foga(int value, float unused) {
+    if (value > 127) {
+        value = 127;
+    }
+    config_LDATA->view.fog_a = value;
+}
+
+static inline void LC_fogb(int value, float unused) {
+    config_LDATA->view.fog_b = value;
+}
+
+static inline void LC_fogg(int value, float unused) {
+    config_LDATA->view.fog_g = value;
+}
+
+static inline void LC_fogr(int value, float unused) {
+    config_LDATA->view.fog_r = value;
+}
+
+static inline void LC_fogfar(int number, float value) {
+    config_LDATA->view.fog_far = value;
+}
+
+static inline void LC_fognear(int number, float value) {
+    config_LDATA->view.fog_near = value;
+}
+
+static inline void LC_nearclip(int number, float value) {
+    if (value < 0.001f) {
+        value = 0.001f;
+    } else if (value > 1.0f) {
+        value = 1.0f;
+    }
+    config_LDATA->view.near_clip = value;
+}
+
+static inline void LC_farclip(int number, float value) {
+    if (value < 10.0f) {
+        value = 10.0f;
+    } else if (value > 20000.0f) {
+        value = 20000.0f;
+    }
+    config_LDATA->view.far_clip = value;
+}
+
+static inline int IntFromString(char *text, int *value) {
+    char number[32];
+    int n = 0;
+
+    while (IS_DIGIT(text[n]) || (n == 0 && text[n] == '-')) {
+        number[n] = text[n];
+        n++;
+    }
+    if (n == 0) {
+        return 0;
+    }
+    number[n] = 0;
+    *value = NuAToI_(number);
+    return n;
+}
+
+static inline int GetSettingI(char *text, char *name, int *value) {
+    char *start;
+    int x;
+
+    start = setting_text = NuStrIStr_(text, name);
+    if (start) {
+        start += NuStrLen_(name);
+        if (IntFromString(start, &x)) {
+            *value = x;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+static inline int ExtractMultipleInts(char *text, int *values, int count) {
+    int n;
+    int i = 0;
+
+again:
+    if (i < count) {
+        n = IntFromString(text, &values[i]);
+        if (n) {
+            i++;
+            text += n;
+            if (*text == ',') {
+                text++;
+                goto again;
+            }
+        }
+    }
+    return i;
+}
+
+static inline int FloatFromString(char *text, float *value) {
+    char number[32];
+    int n = 0;
+    int point = 0;
+
+    while (IS_DIGIT(text[n]) || (text[n] == '.' && !point) || (n == 0 && text[n] == '-')) {
+        if (text[n] == '.') {
+            point = 1;
+        }
+        number[n] = text[n];
+        n++;
+    }
+    if (n == 0) {
+        return 0;
+    }
+    number[n] = 0;
+    *value = NuAToF(number);
+    return n;
+}
+
+static inline int GetSettingF(char *text, char *name, float *value) {
+    char *start;
+    float x;
+
+    start = setting_text = NuStrIStr_(text, name);
+    if (start) {
+        getsettingf_ptr = start;
+        start += NuStrLen_(name);
+        if (FloatFromString(start, &x)) {
+            *value = x;
+        }
+        return 1;
+    }
+    getsettingf_ptr = 0;
+    return 0;
+}
+
+static inline int ExtractMultipleFloats(char *text, float *values, int count) {
+    int n;
+    int i = 0;
+
+again:
+    if (i < count) {
+        n = FloatFromString(text, &values[i]);
+        if (n) {
+            i++;
+            text += n;
+            if (*text == ',') {
+                text++;
+                goto again;
+            }
+        }
+    }
+    return i;
+}
+
+static inline char *FindPreviousString(char *text, char *first, char *word) {
+    int length = NuStrLen_(word);
+    int n = length - 1;
+
+    while (n >= 0 && text >= first) {
+        if (*text == word[n]) {
+            n--;
+        } else {
+            n = length - 1;
+        }
+        text--;
+    }
+    if (n < 0) {
+        return text + 1;
+    }
+    return 0;
+}
+
+static inline int StringWithin(char *text, char *first, char *start, char *end) {
+    int before;
+    int beforeend;
+    int after;
+    int afterend;
+
+    before = (int)FindPreviousString(text, first, start);
+    beforeend = (int)FindPreviousString(text, first, end);
+    after = (int)NuStrIStr_(text, start);
+    afterend = (int)NuStrIStr_(text, end);
+    if (before && (!beforeend || beforeend <= before) && afterend && (!after || after >= afterend)) {
+        return 1;
+    }
+    return 0;
+}
+
+void ConfigureLevelAfterLoad(worldinfo_s *world) {
+    char *names[4] = {lbl_801AA6CC, lbl_801AA6DC, "sfx_default_switch=\"", "sfx_default_null=\""};
+    char start[64];
+    char end[64];
+    char name[128];
+    char key[64];
+    char flag[64];
+    OBSTACLEOBJ objects[255];
+    NUVEC first = {0.0f, 0.0f, 0.0f};
+    NUVEC second = {0.0f, 0.0f, 0.0f};
+    NUVEC corner;
+    NUVEC low;
+    NUVEC high;
+    float numbers[16];
+    int links[16];
+    NUHSPECIAL special;
+    int number;
+    float value;
+    int index;
+    int n;
+    int i;
+    int loaded;
+    char *last;
+    char saved;
+    int length;
+    int count;
+    int valid;
+    int boxes;
+    float ratio;
+    float scale;
+    char *at;
+    char *text;
+    char *cursor;
+    char *next;
+    char *found;
+    char *buffer;
+    CONFIGCOMMAND_s *command;
+    OBSTACLE_s *obstacle;
+    EQUIVALENTOBJECT *same;
+    TELEPORT *teleport;
+    TURRET_s *turret;
+    DOOR_s *door;
+
+    NuDebugMsgProlog(FILE_NAME, 2072)("ConfigureLevel()");
+    config_WORLDINFO = world;
+    config_LDATA = world->level_data;
+    if (world->level_data->flags & LEVELFLAG_CONFIGURED) {
+        loaded = 1;
+    } else {
+        loaded = 0;
+    }
+
+    if (world->config_size > 0) {
+        buffer = ConfigBuffer;
+        command = LevelConfigList;
+        while (command->name) {
+            cursor = NuStrIStr_(buffer, command->name);
+            if (cursor && !StringWithin(cursor, buffer, "sock_start", "sock_end")
+                    && !StringWithin(cursor, buffer, "obstacle_start", "obstacle_end")
+                    && !StringWithin(cursor, buffer, "door_start", "door_end")
+                    && !StringWithin(cursor, buffer, "doortrigger_start", "doortrigger_end")
+                    && !StringWithin(cursor, buffer, "teleport_start", "teleport_end")
+                    && !StringWithin(cursor, buffer, "zipup_start", "zipup_end")
+                    && !StringWithin(cursor, buffer, "turret_start", "turret_end")
+                    && !StringWithin(cursor, buffer, "blowup_start", "blowup_end")
+                    && !StringWithin(cursor, buffer, "settings_start", "settings_end")) {
+                cursor += NuStrLen_(command->name);
+                if (command->flags & CONFIGF_TEXT) {
+                    command->function((int)cursor, 0.0f);
+                } else if (command->flags & CONFIGF_INT) {
+                    if (IntFromString(cursor, &number)) {
+                        command->function(number, 0.0f);
+                    }
+                } else if (command->flags & CONFIGF_FLOAT) {
+                    if (FloatFromString(cursor, &value)) {
+                        command->function(0, value);
+                    }
+                } else {
+                    command->function(0, 0.0f);
+                }
+            }
+            command++;
+        }
+        if (world->level_data->blob_shadow_fade_near > world->level_data->blob_shadow_fade_far) {
+            world->level_data->blob_shadow_fade_near = world->level_data->blob_shadow_fade_far;
+        }
+
+        if (!loaded) {
+            NuStrCpy_(start, "settings_start=");
+            NuStrCpy_(end, "settings_end");
+            at = NuStrIStr_(buffer, start);
+            if (at) {
+                cursor = at + NuStrLen_(start);
+                next = NuStrIStr_(cursor, start);
+                last = NuStrIStr_(cursor, end);
+                if (last && (!next || next >= last)) {
+                    n = IntFromString(cursor, &index);
+                    if (!n) {
+                        goto nosettings;
+                    }
+                    index--;
+                    cursor += n;
+                    saved = *last;
+                    *last = 0;
+                    if (GetSettingF(cursor, "farclip=", &value)) {
+                        LC_farclip(0, value);
+                    }
+                    if (GetSettingF(cursor, "nearclip=", &value)) {
+                        LC_nearclip(0, value);
+                    }
+                    if (GetSettingF(cursor, "fognear=", &value)) {
+                        LC_fognear(0, value);
+                    }
+                    if (GetSettingF(cursor, "fogfar=", &value)) {
+                        LC_fogfar(0, value);
+                    }
+                    if (GetSettingI(cursor, "fogr=", &n)) {
+                        LC_fogr(n, 0.0f);
+                    }
+                    if (GetSettingI(cursor, "fogg=", &n)) {
+                        LC_fogg(n, 0.0f);
+                    }
+                    if (GetSettingI(cursor, "fogb=", &n)) {
+                        LC_fogb(n, 0.0f);
+                    }
+                    if (GetSettingI(cursor, "foga=", &n)) {
+                        LC_foga(n, 0.0f);
+                    }
+                    if (GetSettingI(cursor, "backr_top=", &n)) {
+                        LC_backr_top(n, 0.0f);
+                    }
+                    if (GetSettingI(cursor, "backg_top=", &n)) {
+                        LC_backg_top(n, 0.0f);
+                    }
+                    if (GetSettingI(cursor, "backb_top=", &n)) {
+                        LC_backb_top(n, 0.0f);
+                    }
+                    if (GetSettingI(cursor, "backr_bottom=", &n)) {
+                        LC_backr_bottom(n, 0.0f);
+                    }
+                    if (GetSettingI(cursor, "backg_bottom=", &n)) {
+                        LC_backg_bottom(n, 0.0f);
+                    }
+                    if (GetSettingI(cursor, "backb_bottom=", &n)) {
+                        LC_backb_bottom(n, 0.0f);
+                    }
+                    *last = saved;
+                    at = last + NuStrLen_(end);
+                } else {
+                nosettings:
+                    at += NuStrLen_(start);
+                }
+            }
+        }
+
+        obstacle = (OBSTACLE_s *)world->memory_pos;
+        world->obstacles = obstacle;
+        NuStrCpy_(start, "obstacle_start");
+        NuStrCpy_(end, "obstacle_end");
+        at = buffer;
+    nextobstacle:
+        if (world->nobstacles != MAX_OBSTACLES) {
+            at = NuStrIStr_(at, start);
+            if (at) {
+                cursor = at + NuStrLen_(start);
+                text = cursor;
+                next = NuStrIStr_(cursor, start);
+                last = NuStrIStr_(cursor, end);
+                if (last && (!next || next >= last)) {
+                    saved = *last;
+                    *last = 0;
+                    obstacle->count = 0;
+                    NuStrCpy_(key, "obj=\"");
+
+                    length = NuStrLen_(key);
+                nextobject:
+                    if (obstacle->count < 255) {
+                        objects[obstacle->count].flags = 0;
+                        found = NuStrIStr_(cursor, key);
+                        if (found) {
+                            n = read_name(found + length, name, 31);
+                            if (n > 0) {
+                                if (NuSpecialFind_(world->scene, &special, name, 1)) {
+                                    objects[obstacle->count].special = special;
+                                    obstacle->count++;
+                                    valid = 1;
+                                } else {
+                                    valid = 0;
+                                }
+                                cursor = found + length + n + 1;
+                                if (valid) {
+                                nextflag:
+                                    NuStrCpy_(flag, ",no_collision");
+                                    if (NuStrIStr_(cursor, flag) == cursor) {
+                                        objects[obstacle->count - 1].flags |= OBSTOBJ_NO_COLLISION;
+                                        cursor += NuStrLen_(flag);
+                                        goto nextflag;
+                                    }
+                                    NuStrCpy_(flag, ",ter_collision");
+                                    if (NuStrIStr_(cursor, flag) == cursor) {
+                                        objects[obstacle->count - 1].flags |= OBSTOBJ_TER_COLLISION;
+                                        cursor += NuStrLen_(flag);
+                                        goto nextflag;
+                                    }
+                                    NuStrCpy_(flag, ",stop");
+                                    if (NuStrIStr_(cursor, flag) == cursor) {
+                                        objects[obstacle->count - 1].flags |= OBSTOBJ_STOP;
+                                        cursor += NuStrLen_(flag);
+                                        goto nextflag;
+                                    }
+                                    NuStrCpy_(flag, ",trigger");
+                                    if (NuStrIStr_(cursor, flag) == cursor) {
+                                        objects[obstacle->count - 1].flags |= OBSTOBJ_TRIGGER;
+                                        cursor += NuStrLen_(flag);
+                                        goto nextflag;
+                                    }
+                                    NuStrCpy_(flag, ",anim_trigger");
+                                    if (NuStrIStr_(cursor, flag) == cursor) {
+                                        objects[obstacle->count - 1].flags |= OBSTOBJ_ANIM_TRIGGER;
+                                        cursor += NuStrLen_(flag);
+                                        goto nextflag;
+                                    }
+                                    NuStrCpy_(flag, ",cam_follow");
+                                    if (NuStrIStr_(cursor, flag) == cursor) {
+                                        objects[obstacle->count - 1].flags |= OBSTOBJ_CAM_FOLLOW;
+                                        cursor += NuStrLen_(flag);
+                                        goto nextflag;
+                                    }
+                                    NuStrCpy_(flag, ",shove");
+                                    if (NuStrIStr_(cursor, flag) == cursor) {
+                                        objects[obstacle->count - 1].flags |= OBSTOBJ_SHOVE;
+                                        cursor += NuStrLen_(flag);
+                                        goto nextflag;
+                                    }
+                                }
+                            } else {
+                                cursor = found + n;
+                            }
+                            goto nextobject;
+                        }
+                    }
+
+                    obstacle->flags = 0;
+                    obstacle->name[0] = 0;
+                    obstacle->ter_type = -1;
+                    obstacle->sfx_open = -1;
+                    obstacle->sfx_open1 = -1;
+                    obstacle->sfx_close = -1;
+                    obstacle->sfx_locked = -1;
+                    obstacle->sfx_animating = -1;
+                    obstacle->sfx_animating_reverse = -1;
+                    obstacle->lock_spline = 0;
+                    obstacle->camera_spline = 0;
+                    obstacle->cam_start_time = 0.0f;
+                    obstacle->cam_end_time = 0.0f;
+                    obstacle->cam_blend_in_time = 1.0f;
+                    obstacle->cam_blend_out_time = 1.0f;
+                    obstacle->range = 1.0f;
+                    obstacle->range_sqr = obstacle->range * obstacle->range;
+                    obstacle->door_close_delay = 0.0f;
+                    obstacle->type = OBSTACLETYPE_NONE;
+                    obstacle->magnet_spline = 0;
+                    obstacle->unused88 = 3.0f;
+                    obstacle->timer = 0.0f;
+                    obstacle->trigger_sock = -1;
+                    obstacle->cut_scene = -1;
+                    obstacle->chain = -1;
+                    obstacle->chain_phase = 1;
+                    obstacle->next_phase = -1;
+                    obstacle->interface_chain = -1;
+                    obstacle->interface_phase = 1;
+                    ResetObstacleBits(obstacle);
+
+                    if (NuStrIStr_(text, "any_contact")) {
+                        obstacle->flags |= OBST_ANY_CONTACT;
+                    }
+                    if (NuStrIStr_(text, "non_tiptoe")) {
+                        obstacle->flags |= OBST_NON_TIPTOE;
+                    }
+                    if (NuStrIStr_(text, "no_player_collision")) {
+                        obstacle->flags |= OBST_NO_PLAYER_COLLISION;
+                    }
+                    if (NuStrIStr_(text, "sfx_loop")) {
+                        obstacle->flags |= OBST_SFX_LOOP;
+                    }
+                    if (NuStrIStr_(text, "locked")) {
+                        obstacle->flags |= OBST_LOCKED;
+                    }
+                    if (NuStrIStr_(text, "lock=interface")) {
+                        obstacle->flags |= OBST_LOCK_INTERFACE;
+                    }
+                    if (NuStrIStr_(text, "check_ground")) {
+                        obstacle->flags |= OBST_CHECK_GROUND;
+                    }
+                    if (NuStrIStr_(text, "stay_open")) {
+                        obstacle->flags |= OBST_STAY_OPEN;
+                    }
+                    found = NuStrIStr_(text, "droid");
+                    if (found && OnItsOwn(found, "droid")) {
+                        obstacle->flags |= OBST_DROID;
+                    }
+                    if (NuStrIStr_(text, "protocol")) {
+                        obstacle->flags |= OBST_DROID | OBST_PROTOCOL;
+                    }
+                    if (NuStrIStr_(text, "dooranim_waitoff")) {
+                        obstacle->flags |= OBST_DOORANIM_WAITOFF;
+                    }
+                    if (NuStrIStr_(text, "auto_start")) {
+                        obstacle->flags |= OBST_AUTO_START;
+                    }
+                    if (NuStrIStr_(text, "players_only")) {
+                        obstacle->flags |= OBST_PLAYERS_ONLY;
+                    }
+                    if (NuStrIStr_(text, "active_players_only")) {
+                        obstacle->flags |= OBST_ACTIVE_PLAYERS_ONLY;
+                    }
+                    if (NuStrIStr_(text, "players_1_and_2_only")) {
+                        obstacle->flags |= OBST_PLAYERS_1_AND_2_ONLY;
+                    }
+                    if (NuStrIStr_(text, "relock")) {
+                        obstacle->flags |= OBST_RELOCK;
+                    }
+                    if (NuStrIStr_(text, "all_players")) {
+                        obstacle->flags |= OBST_ALL_PLAYERS;
+                    }
+                    if (NuStrIStr_(text, "force_complete")) {
+                        obstacle->flags |= OBST_FORCE_COMPLETE;
+                    }
+                    if (NuStrIStr_(text, "no_camera_trigger")) {
+                        obstacle->flags |= OBST_NO_CAMERA_TRIGGER;
+                    }
+                    if (NuStrIStr_(text, "door_become_normal")) {
+                        obstacle->flags |= OBST_DOOR_BECOME_NORMAL;
+                    }
+
+                    if (NuStrIStr_(text, "type=door")) {
+                        obstacle->type = OBSTACLETYPE_DOOR;
+                    } else if (NuStrIStr_(text, "type=gadget")) {
+                        obstacle->type = OBSTACLETYPE_GADGET;
+                    }
+                    if (GetSettingI(text, "ter_type=", &n) && n >= 0) {
+                        obstacle->ter_type = n;
+                    }
+                    obstacle->name[0] = 0;
+                    NuStrCpy_(key, "name=\"");
+                    found = NuStrIStr_(text, key);
+                    if (found) {
+                        n = ExtractConfigString(name, found + NuStrLen_(key), 15);
+                        if (n > 0) {
+                            NuStrCpy_(obstacle->name, name);
+                        }
+                    }
+                    NuStrCpy_(key, "sfx=\"");
+                    found = NuStrIStr_(text, key);
+                    if (found && ExtractConfigText(name, found + NuStrLen_(key), 31) > 0) {
+                        if (NuStrICmp_(name, "null") == 0) {
+                            obstacle->sfx_open = OBSTSFX_NULL;
+                        } else {
+                            obstacle->sfx_open = GetSfxId(name);
+                        }
+                    }
+                    NuStrCpy_(key, "sfx_open=\"");
+                    found = NuStrIStr_(text, key);
+                    if (found && ExtractConfigText(name, found + NuStrLen_(key), 31) > 0) {
+                        if (NuStrICmp_(name, "null") == 0) {
+                            obstacle->sfx_open = OBSTSFX_NULL;
+                        } else {
+                            obstacle->sfx_open = GetSfxId(name);
+                        }
+                    }
+                    NuStrCpy_(key, "sfx_open1=\"");
+                    found = NuStrIStr_(text, key);
+                    if (found && ExtractConfigText(name, found + NuStrLen_(key), 31) > 0) {
+                        obstacle->sfx_open1 = GetSfxId(name);
+                    }
+                    NuStrCpy_(key, "sfx_close=\"");
+                    found = NuStrIStr_(text, key);
+                    if (found && ExtractConfigText(name, found + NuStrLen_(key), 31) > 0) {
+                        if (NuStrICmp_(name, "null") == 0) {
+                            obstacle->sfx_close = OBSTSFX_NULL;
+                        } else {
+                            obstacle->sfx_close = GetSfxId(name);
+                        }
+                    }
+                    NuStrCpy_(key, "sfx_locked=\"");
+                    found = NuStrIStr_(text, key);
+                    if (found && ExtractConfigText(name, found + NuStrLen_(key), 31) > 0) {
+                        obstacle->sfx_locked = GetSfxId(name);
+                    }
+                    NuStrCpy_(key, "sfx_animating=\"");
+                    found = NuStrIStr_(text, key);
+                    if (found && ExtractConfigText(name, found + NuStrLen_(key), 31) > 0) {
+                        obstacle->sfx_animating = GetSfxId(name);
+                    }
+                    NuStrCpy_(key, "sfx_animating_reverse=\"");
+                    found = NuStrIStr_(text, key);
+                    if (found && ExtractConfigText(name, found + NuStrLen_(key), 31) > 0) {
+                        obstacle->sfx_animating_reverse = GetSfxId(name);
+                    }
+
+                    NuStrCpy_(key, "camera_spline=\"");
+                    found = NuStrIStr_(text, key);
+                    if (found) {
+                        n = ExtractConfigString(name, found + NuStrLen_(key), 31);
+                        if (n > 0) {
+                            obstacle->camera_spline = NuSplineFind_(world->scene, name);
+                            if (obstacle->camera_spline && obstacle->camera_spline->len != 2) {
+                                obstacle->camera_spline = 0;
+                            }
+                        }
+                    }
+                    if (GetSettingF(text, "cam_start_time=", &value) && value >= 0.0f) {
+                        obstacle->cam_start_time = obstacle->cam_end_time = value;
+                    }
+                    if (GetSettingF(text, "cam_end_time=", &value) && value >= obstacle->cam_start_time) {
+                        obstacle->cam_end_time = value;
+                    }
+                    if (GetSettingF(text, "cam_blend_in_time=", &value) && value >= 0.0f) {
+                        obstacle->cam_blend_in_time = value;
+                    }
+                    if (GetSettingF(text, "cam_blend_out_time=", &value) && value >= 0.0f) {
+                        obstacle->cam_blend_out_time = value;
+                    }
+
+                    if (GetSettingF(text, "range=", &value)) {
+                        if (value < 0.0f) {
+                            value = 0.0f;
+                        }
+                        obstacle->range = value;
+                        obstacle->range_sqr = obstacle->range * obstacle->range;
+                    }
+                    if (GetSettingF(text, "door_close_delay=", &value)) {
+                        obstacle->door_close_delay = NuFabs(value);
+                    }
+                    NuStrCpy_(key, "lock_spline=\"");
+                    found = NuStrIStr_(text, key);
+                    if (found) {
+                        n = ExtractConfigString(name, found + NuStrLen_(key), 31);
+                        if (n > 0) {
+                            obstacle->lock_spline = NuSplineFind_(world->scene, name);
+                            if (obstacle->lock_spline && obstacle->lock_spline->len != 2) {
+                                obstacle->lock_spline = 0;
+                            }
+                        }
+                    }
+                    NuStrCpy_(key, "magnet_spline=\"");
+                    found = NuStrIStr_(text, key);
+                    if (found) {
+                        n = ExtractConfigString(name, found + NuStrLen_(key), 31);
+                        if (n > 0) {
+                            obstacle->magnet_spline = NuSplineFind_(world->scene, name);
+                            if (obstacle->magnet_spline && obstacle->magnet_spline->len < 2) {
+                                obstacle->magnet_spline = 0;
+                            }
+                        }
+                    }
+                    if (NuStrIStr_(text, "on_anim_start")) {
+                        obstacle->flags |= OBST_ON_ANIM_START;
+                    }
+                    if (NuStrIStr_(text, "reset_anims")) {
+                        obstacle->flags |= OBST_RESET_ANIMS;
+                    }
+
+                    NuStrCpy_(key, "cut_scene=\"");
+                    found = NuStrIStr_(text, key);
+                    if (found) {
+                        n = ExtractConfigString(name, found + NuStrLen_(key), 63);
+                        if (n > 0) {
+                            n = 0;
+                            while (n < NCUTS && obstacle->cut_scene == -1) {
+                                if (NuStrIStr_(CutData[n].file, name)) {
+                                    obstacle->cut_scene = n;
+                                } else {
+                                    n++;
+                                }
+                            }
+                        }
+                    }
+                    NuStrCpy_(key, "trigger_sock=");
+                    found = NuStrIStr_(text, key);
+                    if (found && ExtractMultipleFloats(found + NuStrLen_(key), numbers, 2) == 2) {
+                        n = numbers[0];
+                        if (n >= 0 && n < SOCK_COUNT && world->socks->rails[n].exists && numbers[1] >= 0.0f) {
+                            obstacle->trigger_sock = n;
+                            obstacle->trigger_sock_pos = numbers[1];
+                        }
+                    }
+                    NuStrCpy_(key, "chain=");
+                    found = NuStrIStr_(text, key);
+                    if (found) {
+                        count = ExtractMultipleInts(found + NuStrLen_(key), links, 3);
+                        if (count >= 2 && links[0] >= 1 && links[0] <= CHAIN_COUNT && links[1] >= 1
+                            && links[1] <= CHAIN_PHASES) {
+                            obstacle->chain = links[0] - 1;
+                            obstacle->chain_phase = links[1] - 1;
+                            if (count >= 3 && links[2] >= 1 && links[2] <= CHAIN_PHASES) {
+                                obstacle->next_phase = links[2] - 1;
+                            }
+                        }
+                    }
+                    NuStrCpy_(key, "chain_interface=");
+                    found = NuStrIStr_(text, key);
+                    if (found) {
+                        count = ExtractMultipleInts(found + NuStrLen_(key), links, 2);
+                        if (count == 2 && links[0] >= 1 && links[0] <= CHAIN_COUNT && links[1] >= 1
+                            && links[1] <= CHAIN_PHASES) {
+                            obstacle->interface_chain = links[0] - 1;
+                            obstacle->interface_phase = links[1] - 1;
+                        }
+                    }
+                    if (GetSettingF(text, "start_wait=", &value)) {
+                        obstacle->start_wait = NuFabs(value);
+                    }
+                    *last = saved;
+                    at = last + NuStrLen_(end);
+
+                    obstacle->size = sizeof(OBSTACLE_s) + (obstacle->count - 1) * sizeof(OBSTACLEOBJ);
+                    obstacle->state = 0;
+                    ratio = 0.0f;
+                    boxes = 0;
+                    for (n = 0; n < obstacle->count; n++) {
+                        obstacle->objects[n].special = objects[n].special;
+                        obstacle->objects[n].anim = NuSpecialGetInstAnim(&obstacle->objects[n].special);
+                        obstacle->objects[n].flags = objects[n].flags;
+                        NuSpecialGetBounds(&objects[n].special, &low, &high);
+                        obstacle->objects[n].centre.x = (low.x + high.x) * 0.5f;
+                        obstacle->objects[n].centre.y = (low.y + high.y) * 0.5f;
+                        obstacle->objects[n].centre.z = (low.z + high.z) * 0.5f;
+                        obstacle->objects[n].radius = high.x - obstacle->objects[n].centre.x;
+                        if (obstacle->objects[n].radius != 0.0f) {
+                            scale = (high.y - obstacle->objects[n].centre.y) / obstacle->objects[n].radius;
+                        } else {
+                            scale = 0.0f;
+                        }
+                        if (ratio == 0.0f) {
+                            ratio = scale;
+                        }
+                        obstacle->objects[n].height = obstacle->objects[n].radius * scale;
+                        NuVecAdd_(&obstacle->objects[n].centre, &obstacle->objects[n].centre,
+                            NuSpecialGetDrawPos(&obstacle->objects[n].special));
+                        if (!(obstacle->objects[n].flags & OBSTOBJ_NO_COLLISION)) {
+                            corner.x = obstacle->objects[n].centre.x - obstacle->objects[n].radius;
+                            corner.y = obstacle->objects[n].centre.y - obstacle->objects[n].height;
+                            corner.z = obstacle->objects[n].centre.z - obstacle->objects[n].radius;
+                            if (boxes > 0) {
+                                if (corner.x < first.x) {
+                                    first.x = corner.x;
+                                }
+                                if (corner.y < first.y) {
+                                    first.y = corner.y;
+                                }
+                                if (corner.z < first.z) {
+                                    first.z = corner.z;
+                                }
+                            } else {
+                                first = corner;
+                            }
+                            corner.x = obstacle->objects[n].centre.x + obstacle->objects[n].radius;
+                            corner.y = obstacle->objects[n].centre.y + obstacle->objects[n].height;
+                            corner.z = obstacle->objects[n].centre.z + obstacle->objects[n].radius;
+                            if (boxes > 0) {
+                                if (corner.x > second.x) {
+                                    second.x = corner.x;
+                                }
+                                if (corner.y > second.y) {
+                                    second.y = corner.y;
+                                }
+                                if (corner.z > second.z) {
+                                    second.z = corner.z;
+                                }
+                            } else {
+                                second = corner;
+                            }
+                            boxes++;
+                        }
+                    }
+                    if (!boxes) {
+                        first.x = obstacle->objects[0].centre.x - obstacle->objects[0].radius;
+                        first.y = obstacle->objects[0].centre.y - obstacle->objects[0].height;
+                        first.z = obstacle->objects[0].centre.z - obstacle->objects[0].radius;
+                        second.x = obstacle->objects[0].centre.x + obstacle->objects[0].radius;
+                        second.y = obstacle->objects[0].centre.y + obstacle->objects[0].height;
+                        second.z = obstacle->objects[0].centre.z + obstacle->objects[0].radius;
+                    }
+
+                    obstacle->pos.x = (first.x + second.x) * 0.5f;
+                    obstacle->pos.y = (first.y + second.y) * 0.5f;
+                    obstacle->pos.z = (first.z + second.z) * 0.5f;
+                    obstacle->radius = second.x - obstacle->pos.x;
+                    if (second.y - obstacle->pos.y > obstacle->radius) {
+                        obstacle->radius = second.y - obstacle->pos.y;
+                    }
+                    if (second.z - obstacle->pos.z > obstacle->radius) {
+                        obstacle->radius = second.z - obstacle->pos.z;
+                    }
+                    obstacle->radius = NuFsqrt_(obstacle->radius * obstacle->radius + obstacle->radius *
+                    obstacle->radius
+                        + obstacle->radius * obstacle->radius);
+                    if (obstacle->sfx_open != -1) {
+                        AddLevelSfx(world, &obstacle->pos, 0, obstacle->sfx_open);
+                    }
+                    if (obstacle->sfx_open1 != -1) {
+                        AddLevelSfx(world, &obstacle->pos, 0, obstacle->sfx_open1);
+                    }
+                    if (obstacle->sfx_close != -1) {
+                        AddLevelSfx(world, &obstacle->pos, 0, obstacle->sfx_close);
+                    }
+                    if (obstacle->sfx_locked != -1) {
+                        AddLevelSfx(world, &obstacle->pos, 0, obstacle->sfx_locked);
+                    }
+                    if (obstacle->sfx_animating != -1) {
+                        AddLevelSfx(world, &obstacle->pos, 0, obstacle->sfx_animating);
+                    }
+                    if (obstacle->sfx_animating_reverse != -1) {
+                        AddLevelSfx(world, &obstacle->pos, 0, obstacle->sfx_animating_reverse);
+                    }
+                    obstacle = NEXT_OBSTACLE(obstacle);
+                    world->nobstacles++;
+                } else {
+                    at += NuStrLen_(start);
+                }
+                goto nextobstacle;
+            }
+        }
+        if (world->nobstacles > 0) {
+            world->memory_pos = ALIGN16(obstacle);
+        } else {
+            world->obstacles = 0;
+        }
+
+        same = (EQUIVALENTOBJECT *)world->memory_pos;
+        world->equivalentobjects = same;
+        NuStrCpy_(start, "equivalentobject_start");
+        NuStrCpy_(end, "equivalentobject_end");
+        at = buffer;
+    nextsame:
+        if (world->nequivalentobjects != MAX_EQUIVALENTOBJECTS) {
+            at = NuStrIStr_(at, start);
+            if (at) {
+                cursor = at + NuStrLen_(start);
+                next = NuStrIStr_(cursor, start);
+                last = NuStrIStr_(cursor, end);
+                if (last && (!next || next >= last)) {
+                    saved = *last;
+                    *last = 0;
+                    same->nobjs = 0;
+                    NuStrCpy_(key, "obj=\"");
+                    length = NuStrLen_(key);
+                nextsameobject:
+                    if (same->nobjs < 64) {
+                        objects[same->nobjs].flags = 0;
+                        found = NuStrIStr_(cursor, key);
+                        if (found) {
+                            n = read_name(found + length, name, 31);
+                            if (n > 0) {
+                                if (NuSpecialFind_(world->scene, &special, name, 1)) {
+                                    objects[same->nobjs].special = special;
+                                    same->nobjs++;
+                                }
+                                cursor = found + length + n + 1;
+                            } else {
+                                cursor = found + n;
+                            }
+                            goto nextsameobject;
+                        }
+                    }
+                    *last = saved;
+                    at = last + NuStrLen_(end);
+                    same->size = sizeof(EQUIVALENTOBJECT) + (same->nobjs - 1) * sizeof(NUHSPECIAL);
+                    for (n = 0; n < same->nobjs; n++) {
+                        same->objs[n] = objects[n].special;
+                    }
+                    same = NEXT_EQUIVALENTOBJECT(same);
+                    world->nequivalentobjects++;
+                } else {
+                    at += NuStrLen_(start);
+                }
+                goto nextsame;
+            }
+        }
+        if (world->nequivalentobjects > 0) {
+            world->memory_pos = ALIGN16(same);
+        } else {
+            world->equivalentobjects = 0;
+        }
+
+        teleport = (TELEPORT *)world->memory_pos;
+        world->teleports = teleport;
+        at = buffer;
+        NuStrCpy_(start, "teleport_start");
+        NuStrCpy_(end, "teleport_end");
+    nextteleport:
+        at = NuStrIStr_(at, start);
+        if (at) {
+            cursor = at + NuStrLen_(start);
+            next = NuStrIStr_(cursor, start);
+            last = NuStrIStr_(cursor, end);
+            if (last && (!next || next >= last)) {
+                saved = *last;
+                *last = 0;
+                NuStrCpy_(key, "spline=\"");
+                found = NuStrIStr_(cursor, key);
+                if (found) {
+                    n = ExtractConfigString(name, found + NuStrLen_(key), 31);
+                    if (n > 0) {
+                        teleport->spline = NuSplineFind_(world->scene, name);
+                        if (teleport->spline && teleport->spline->len == 4) {
+                            teleport->duration = 5.0f;
+                            teleport->flags = 0;
+                            if (GetSettingF(cursor, "duration=", &value) && value > 0.0f) {
+                                teleport->duration = value;
+                            }
+                            if (GetSettingF(cursor, "range=", &value)) {
+                                teleport->flags |= TELEPORTF_RANGE;
+                                teleport->range = value * value;
+                            }
+                            if (NuStrIStr_(cursor, "1_way")) {
+                                teleport->flags |= TELEPORTF_ONE_WAY;
+                            }
+                            memset(&teleport->obj, 0, sizeof(teleport->obj));
+                            NuStrCpy_(key, "obj=\"");
+                            found = NuStrIStr_(cursor, key);
+                            if (found) {
+                                n = ExtractConfigString(name, found + NuStrLen_(key), 31);
+                                if (n > 0) {
+                                    NuSpecialFind_(world->scene, &teleport->obj, name, 1);
+                                }
+                            }
+                            teleport++;
+                            world->nteleports++;
+                        }
+                    }
+                }
+                *last = saved;
+                at = last + NuStrLen_(end);
+            } else {
+                at += NuStrLen_(start);
+            }
+            goto nextteleport;
+        }
+        if (world->nteleports > 0) {
+            world->memory_pos = ALIGN16(teleport);
+        } else {
+            world->teleports = 0;
+        }
+
+        at = buffer;
+        NuStrCpy_(start, "turret_start");
+        NuStrCpy_(end, "turret_end");
+    nextturret:
+        at = NuStrIStr_(at, start);
+        if (at) {
+            if (!LWORLD->turretsys) {
+                LWORLD->turretsys = CreateTurretSys(&LWORLD->memory_pos, &LWORLD->memory_end, LWORLD->scene);
+            }
+            cursor = at + NuStrLen_(start);
+            next = NuStrIStr_(cursor, start);
+            last = NuStrIStr_(cursor, end);
+            if (last && (!next || next >= last)) {
+                saved = *last;
+                *last = 0;
+                NuStrCpy_(key, "obj=\"");
+                found = NuStrIStr_(cursor, key);
+                if (found) {
+                    n = ExtractConfigString(name, found + NuStrLen_(key), 31);
+                    if (n > 0) {
+                        turret = CreateTurret(LWORLD->turretsys, name, 0);
+                        if (turret) {
+                            NuStrCpy_(key, "name=\"");
+                            found = NuStrIStr_(cursor, key);
+                            if (found) {
+                                n = ExtractConfigString(name, found + NuStrLen_(key), 15);
+                                if (n > 0) {
+                                    NuStrCpy_(turret->name, name);
+                                }
+                            }
+
+                            if (GetSettingF(cursor, "view_range=", &value)) {
+                                turret->view_range = value;
+                            }
+                            if (GetSettingF(cursor, "fire_range=", &value)) {
+                                turret->fire_range = value;
+                            }
+                            if (GetSettingF(cursor, "fire_interval=", &value)) {
+                                turret->fire_interval = value;
+                            }
+
+                            if (GetSettingI(buffer, "hitpoints=", &n)) {
+                                turret->hit_points = n;
+                            }
+                            if (GetSettingF(cursor, "fire_offset_x=", &value)) {
+                                turret->fire_offset[0].x = value;
+                            }
+                            if (GetSettingF(cursor, "fire_offset_y=", &value)) {
+                                turret->fire_offset[0].y = value;
+                            }
+                            if (GetSettingF(cursor, "fire_offset_z=", &value)) {
+                                turret->fire_offset[0].z = value;
+                            }
+                            if (NuStrIStr_(cursor, "can_hit_platforms")) {
+                                turret->flags |= TURRETF_CAN_HIT_PLATFORMS;
+                            }
+                            if (GetSettingF(cursor, "fire_offset2_x=", &value)) {
+                                turret->fire_offset[1].x = value;
+                                turret->flags |= TURRETF_TWO_BARRELS;
+                            }
+                            if (GetSettingF(cursor, "fire_offset2_y=", &value)) {
+                                turret->fire_offset[1].y = value;
+                                turret->flags |= TURRETF_TWO_BARRELS;
+                            }
+                            if (GetSettingF(cursor, "fire_offset2_z=", &value)) {
+                                turret->fire_offset[1].z = value;
+                                turret->flags |= TURRETF_TWO_BARRELS;
+                            }
+
+                            if (NuStrIStr_(cursor, "inactive")) {
+                                turret->flags |= TURRETF_INACTIVE;
+                            }
+                            if (NuStrIStr_(cursor, "predictive")) {
+                                turret->flags |= TURRETF_PREDICTIVE;
+                            }
+                            if (NuStrIStr_(cursor, "no_x_rot")) {
+                                turret->flags |= TURRETF_NO_X_ROT;
+                            }
+                            if (NuStrIStr_(cursor, "snap_rot")) {
+                                turret->flags |= TURRETF_SNAP_ROT;
+                            }
+                            if (GetSettingF(cursor, "range_x_rot=", &value)) {
+                                turret->max_x_rot = (float)(value * 0.5f) * DEGREES_TO_ANGLE;
+                                turret->min_x_rot = -(int)((float)(value * 0.5f) * DEGREES_TO_ANGLE);
+                            }
+                            if (GetSettingF(cursor, "min_x_rot=", &value)) {
+                                turret->min_x_rot = value * DEGREES_TO_ANGLE;
+                            }
+                            if (GetSettingF(cursor, "max_x_rot=", &value)) {
+                                turret->max_x_rot = value * DEGREES_TO_ANGLE;
+                            }
+                            if (GetSettingF(cursor, "range_y_rot=", &value)) {
+                                turret->max_y_rot = (float)(value * 0.5f) * DEGREES_TO_ANGLE;
+                                turret->min_y_rot = -(int)((float)(value * 0.5f) * DEGREES_TO_ANGLE);
+                            }
+                            if (GetSettingF(cursor, "min_y_rot=", &value)) {
+                                turret->min_y_rot = value * DEGREES_TO_ANGLE;
+                            }
+                            if (GetSettingF(cursor, "max_y_rot=", &value)) {
+                                turret->max_y_rot = value * DEGREES_TO_ANGLE;
+                            }
+                            if (GetSettingF(cursor, "disabled_rot_x=", &value)) {
+                                turret->disabled_rot_x = value * DEGREES_TO_ANGLE;
+                            }
+                            if (GetSettingF(cursor, "disabled_rot_y=", &value)) {
+                                turret->disabled_rot_y = value * DEGREES_TO_ANGLE;
+                            }
+                            if (NuStrIStr_(cursor, "disables")) {
+                                turret->flags |= TURRETF_DISABLES;
+                            }
+
+                            if (NuStrIStr_(cursor, "TUSKENRAIDER")) {
+                                turret->bolt_type = BOLT_TUSKENRAIDER;
+                            } else if (NuStrIStr_(cursor, "SPACESHIP")) {
+                                turret->bolt_type = BOLT_SPACESHIP;
+                            } else if (NuStrIStr_(cursor, "BADGUY")) {
+                                turret->bolt_type = BOLT_BADGUY;
+                            }
+                            turret->sfx_fire = -1;
+                            NuStrCpy_(key, "sfx_fire=\"");
+                            found = NuStrIStr_(cursor, key);
+                            if (found && ExtractConfigText(name, found + NuStrLen_(key), 31) > 0) {
+                                turret->sfx_fire = GetSfxId(name);
+                                if (turret->sfx_fire != -1) {
+                                    AddLevelSfx(world, NuSpecialGetDrawPos(&turret->special), 0, turret->sfx_fire);
+                                }
+                            }
+                            turret->start_hit_points = turret->hit_points;
+                            turret->start_flags = turret->flags;
+                        }
+                    }
+                }
+                *last = saved;
+                at = last + NuStrLen_(end);
+            } else {
+                at += NuStrLen_(start);
+            }
+            goto nextturret;
+        }
+
+        if (world->scene) {
+            world->memory_pos = ALIGN4(world->memory_pos);
+            door = (DOOR_s *)world->memory_pos;
+            world->doors = door;
+            at = buffer;
+            NuStrCpy_(start, "door_start");
+            NuStrCpy_(end, "door_end");
+        nextdoor:
+            at = NuStrIStr_(at, start);
+            if (at) {
+                cursor = at + NuStrLen_(start);
+                text = cursor;
+                next = NuStrIStr_(cursor, start);
+                last = NuStrIStr_(cursor, end);
+                if (last && (!next || next >= last)) {
+                    saved = *last;
+                    *last = 0;
+                    NuStrCpy_(key, "spline=\"");
+                    found = NuStrIStr_(cursor, key);
+                    if (found) {
+                        n = ExtractConfigString(name, found + NuStrLen_(key), 127);
+                        cursor += n;
+                        if (n > 0) {
+                            NuStrCpy_(door->name, name);
+                            door->spline = NuSplineFind_(world->scene, door->name);
+                            if (door->spline && door->spline->len >= 4) {
+                                i = 0;
+                                while (i < world->ndoors && world->doors[i].spline != door->spline) {
+                                    i++;
+                                }
+                                if (i == world->ndoors) {
+
+                                    NuStrCpy_(key, "level=\"");
+                                    found = NuStrIStr_(text, key);
+                                    if (found) {
+                                        n = ExtractConfigString(name, found + NuStrLen_(key), 127);
+                                        if (n > 0) {
+                                            door->level = -1;
+                                            door->area = -1;
+                                            door->episode = -1;
+                                            door->cut_scene = -1;
+                                            if (NuStrICmp_(name, "map") == 0) {
+                                                door->level = LEVEL_MAP;
+                                            } else {
+                                                i = 0;
+                                                while (i < LEVEL_COUNT && door->level == -1) {
+                                                    if (NuStrICmp_(LData[i].file, name) == 0) {
+                                                        door->level = i;
+                                                    } else {
+                                                        i++;
+                                                    }
+                                                }
+                                            }
+                                            if (door->level != -1) {
+                                                door->area = LData[door->level].area;
+                                                door->episode = door->area != -1 ? AData[door->area].episode : -1;
+                                                door->next_sock = -1;
+                                                door->cam_spline = 0;
+                                                door->cam_spline_name[0] = 0;
+                                                door->cam_wait = 0.0f;
+                                                door->cam_blend_time = 1.0f;
+                                                door->flags = 0;
+
+                                                NuStrCpy_(key, "cam_spline=\"");
+                                                found = NuStrIStr_(text, key);
+                                                if (found) {
+                                                    n = ExtractConfigString(name, found + NuStrLen_(key), 31);
+                                                    if (n > 0) {
+                                                        door->cam_spline = NuSplineFind_(world->scene, name);
+                                                        if (door->cam_spline) {
+                                                            if (door->cam_spline->len != 2) {
+                                                                door->cam_spline = 0;
+                                                            }
+                                                        } else {
+                                                            NuStrCpy_(door->cam_spline_name, name);
+                                                        }
+                                                    }
+                                                }
+                                                if (GetSettingF(text, "cam_wait=", &value) && value > 0.0f) {
+                                                    door->cam_wait = value;
+                                                }
+                                                if (GetSettingF(text, "cam_blend_time=", &value) && value > 0.0f) {
+                                                    door->cam_blend_time = value;
+                                                }
+                                                if (GetSettingI(text, "next_sock=", &n) && n >= 0 && n < SOCK_COUNT) {
+                                                    door->next_sock = n;
+                                                }
+                                                if (NuStrIStr_(text, "1_way")) {
+                                                    door->flags |= DOORF_ONE_WAY;
+                                                }
+                                                if (NuStrIStr_(text, "cam_lookatplayers")) {
+                                                    door->flags |= DOORF_CAM_LOOKATPLAYERS;
+                                                }
+                                                if (NuStrIStr_(text, "do_not_use")) {
+                                                    door->flags |= DOORF_DO_NOT_USE;
+                                                }
+                                                NuStrCpy_(key, "cut_scene=\"");
+                                                found = NuStrIStr_(text, key);
+                                                if (found) {
+                                                    n = ExtractConfigString(name, found + NuStrLen_(key), 127);
+                                                    if (n > 0) {
+                                                        door->cut_scene = FindCutScene_(name);
+                                                    }
+                                                }
+                                                door++;
+                                                world->ndoors++;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    *last = saved;
+                    at = last + NuStrLen_(end);
+                } else {
+                    at += NuStrLen_(start);
+                }
+                goto nextdoor;
+            }
+            if (world->ndoors > 0) {
+                world->memory_pos = ALIGN16(door);
+            } else {
+                world->doors = 0;
+            }
+        }
+
+        for (i = 0; i < 4; i++) {
+            world->force_sfx[i] = -1;
+        }
+        at = buffer;
+        NuStrCpy_(start, "default_sfx_start");
+        NuStrCpy_(end, "default_sfx_end");
+    nextsounds:
+        at = NuStrIStr_(at, start);
+        if (at) {
+            cursor = at + NuStrLen_(start);
+            next = NuStrIStr_(cursor, start);
+            last = NuStrIStr_(cursor, end);
+            if (last && (!next || next >= last)) {
+                saved = *last;
+                *last = 0;
+                for (i = 0; i < 4; i++) {
+                    if (i != 3) {
+                        NuStrCpy_(key, names[i]);
+                        found = NuStrIStr_(cursor, key);
+                        if (found) {
+                            n = ExtractConfigString(name, found + NuStrLen_(key), 31);
+                            if (n > 0) {
+                                world->force_sfx[i] = GetSfxId(name);
+                            }
+                        }
+                        if (world->force_sfx[i] != -1) {
+                            AddLevelSfx(world, 0, 0, world->force_sfx[i]);
+                        }
+                    }
+                }
+                *last = saved;
+                at = last + NuStrLen_(end);
+            } else {
+                at += NuStrLen_(start);
+            }
+            goto nextsounds;
+        }
+    }
+
+    world->level_data->flags |= LEVELFLAG_CONFIGURED;
+    for (n = 0; n < world->ncutscenes; n++) {
+        if (world->level_data->blob_shadow_fade_near > world->level_data->blob_shadow_fade_far) {
+            world->level_data->blob_shadow_fade_near = world->level_data->blob_shadow_fade_far;
+        }
+        if (world->cutscenes[n].info->blobshadow_alpha == 0xFF) {
+            world->cutscenes[n].info->blobshadow_alpha = world->level_data->blob_shadow_alpha;
+        }
+        if (world->cutscenes[n].info->blobshadow_fadenear < 0.0f) {
+            world->cutscenes[n].info->blobshadow_fadenear = world->level_data->blob_shadow_fade_near;
+        }
+        if (world->cutscenes[n].info->blobshadow_fadefar < 0.0f) {
+            world->cutscenes[n].info->blobshadow_fadefar = world->level_data->blob_shadow_fade_far;
+        }
+        if (world->cutscenes[n].info->reflect_range < 0.0f) {
+            world->cutscenes[n].info->reflect_range = world->level_data->reflect_range;
+        }
+    }
+}
+
+static const char unk_801AAE9C[] = "sfx_hurt=";
+
+static const char unk_801AAEA8[] = "sfx_die=";
+
+static const char unk_801AAEB4[] = "turn_rate=";
+
+static const char unk_801AAEC0[] = "podengine_damage_2=";
+
+static const char unk_801AAED4[] = "podengine_damage=";
+
+static const char unk_801AAEE8[] = "thingy_locator=";
+
+static const char unk_801AAEF8[] = "lowres_swapdist=";
+
+static const char unk_801AAF0C[] = "mediumres_swapdist=";
+
+static const char unk_801AAF20[] = "min_viewheight=";
+
+static const char unk_801AAF30[] = "max_viewheight=";
+
+static const char unk_801AAF40[] = "heardistance=";
+
+static const char unk_801AAF50[] = "viewrange=";
+
+static const char unk_801AAF5C[] = "cloak_down_angle=";
+
+static const char unk_801AAF70[] = "cloak_up_angle=";
+
+static const char unk_801AAF80[] = "variant=jedistarfighterep3";
+
+static const char unk_801AAF9C[] = "variant=republicgunship";
+
+static const char unk_801AAFB4[] = "variant=naboostarfighter";
+
+static const char unk_801AAFD0[] = "variant=anakinspod";
+
+static const char unk_801AAFE4[] = "variant=battle";
+
+static const char unk_801AAFF4[] = "variant=clone";
+
+static const char unk_801AB004[] = "variant=macewindu";
+
+static const char unk_801AB018[] = "variant=anakin";
+
+static const char unk_801AB028[] = "variant=padme";
+
+static const char unk_801AB038[] = "variant=obiwankenobi";
+
+static const char unk_801AB050[] = "no_offpath_respawn";
+
+static const char unk_801AB064[] = "cannotbigjump";
+
+static const u32 unk_801AB074[2] __attribute__((section(".rodata"))) = { 0x67756E67, 0x616E0000 };
+
+static const char unk_801AB07C[] = "headmovement2";
+
+static const char unk_801AB08C[] = "headrotrate=";
+
+static const char unk_801AB09C[] = "maxheadtilt=";
+
+static const char unk_801AB0AC[] = "maxheadturn=";
+
+static const char unk_801AB0BC[] = "coinvalue=";
+
+static const char unk_801AB0C8[] = "hover_time=";
+
+static const char unk_801AB0D4[] = "blobshadow_size=";
+
+static const char unk_801AB0E8[] = "jump_speed_double=";
+
+static const char unk_801AB0FC[] = "non_stick";
+
+static const u32 unk_801AB108[2] __attribute__((section(".rodata"))) = { 0x6A657470, 0x61636B00 };
+
+static const char unk_801AB110[] = "dontpush";
+
+static const char unk_801AB11C[] = "big_vehicle";
+
+static const char unk_801AB128[] = "can_shoot_offscreen";
+
+static const char unk_801AB13C[] = "can_open_doors";
+
+static const char unk_801AB14C[] = "complex_shadow";
+
+static const u32 unk_801AB15C[3] = { 0x706F6400, 0x6E657574, 0x72616C00 };
+
+static const char unk_801AB168[] = "orientate";
+
+static const u32 unk_801AB174[2] __attribute__((section(".rodata"))) = { 0x73706865, 0x72650000 };
+
+static const char unk_801AB17C[] = "untargetable";
+
+static const u32 unk_801AB18C[2] __attribute__((section(".rodata"))) = { 0x7A697075, 0x70000000 };
+
+static const char unk_801AB194[] = "teleport";
+
+static const char unk_801AB1A0[] = "high_jump";
+
+static const u32 unk_801AB1AC[2] __attribute__((section(".rodata"))) = { 0x626C6173, 0x74657200 };
+
+static const char unk_801AB1B4[] = "astromech";
+
+static const char unk_801AB1C0[] = "heavy_robot";
+
+static const u32 unk_801AB1CC[4] = { 0x6A656469, 0, 0x62616464, 0x69650000 };
+
+static const char unk_801AB1DC[] = "rocket_locator_2=";
+
+static const char unk_801AB1F0[] = "rocket_locator=";
+
+static const char unk_801AB200[] = "slam_jumpspeed=";
+
+static const char unk_801AB210[] = "lunge_jumpspeed=";
+
+static const char unk_801AB224[] = "lunge_speed=";
+
+static const char unk_801AB234[] = "hit_points=";
+
+static const char unk_801AB240[] = "streak_time=";
+
+static const char unk_801AB250[] = "streak_a=";
+
+static const char unk_801AB25C[] = "streak_b=";
+
+static const char unk_801AB268[] = "streak_g=";
+
+static const char unk_801AB274[] = "streak_r=";
+
+static const char unk_801AB280[] = "bsa_default=off";
+
+static const char unk_801AB290[] = "bsa_default=on";
+
+static const char unk_801AB2A0[] = "acceleration=";
+
+static const char unk_801AB2B0[] = "jump_2_speed=";
+
+static const char unk_801AB2C0[] = "jump_speed=";
+
+static const char unk_801AB2CC[] = "slam_gravity=";
+
+static const char unk_801AB2DC[] = "lunge_gravity=";
+
+static const char unk_801AB2EC[] = "water_gravity=";
+
+static const char unk_801AB2FC[] = "air_gravity=";
+
+static const char unk_801AB30C[] = "backwards_factor=";
+
+static const char unk_801AB320[] = "run_speed=";
+
+static const char unk_801AB32C[] = "walk_speed=";
+
+static const char unk_801AB338[] = "tiptoe_speed=";
+
+static const char unk_801AB348[] = "max_speed=";
+
+static const char unk_801AB354[] = "min_speed=";
+
+static const char unk_801AB360[] = "stop_speed=";
+
+static const char unk_801AB36C[] = "cloak_joint2=";
+
+static const char unk_801AB37C[] = "cloak_joint=";
+
+static const char unk_801AB38C[] = "head_joint=";
+
+static const char unk_801AB398[] = "head_locator=";
+
+static const char unk_801AB3A8[] = "tag_locator=";
+
+static const char unk_801AB3B8[] = "plasma_bolt_locator=";
+
+static const char unk_801AB3D0[] = "shield_hit_points=";
+
+static const char unk_801AB3E4[] = "shield_locator=";
+
+static const char unk_801AB3F4[] = "weapon_shoot_locator_2=";
+
+static const char unk_801AB40C[] = "weapon_shoot_locator_1=";
+
+static const char unk_801AB424[] = "weapon_shoot_locator=";
+
+static const char unk_801AB43C[] = "weapon_locator_4=";
+
+static const char unk_801AB450[] = "weapon_locator_3=";
+
+static const char unk_801AB464[] = "weapon_locator_2=";
+
+static const char unk_801AB478[] = "weapon_locator_1=";
+
+static const char unk_801AB48C[] = "weapon_locator=";
+
+static const char unk_801AB49C[] = "collision_locator=";
+
+static const u32 unk_801AB4B0[10] = { 0x7363616C, 0x653D0000, 0x6D617879, 0x3D000000, 0x6D696E79, 0x3D000000, 0x72616469, 0x75733D00, 0x6D617373, 0x3D000000 };
+
+static const char unk_801AB4D8[] = "effect_start";
+
+static const char unk_801AB4E8[] = "effect_end";
+
+static const char unk_801AB4F4[] = "deb_name=\"";
+
+static const char unk_801AB500[] = "condition=on_ground";
+
+static const char unk_801AB514[] = "condition=under_water";
+
+static const char unk_801AB52C[] = "condition=above_water";
+
+static const char unk_801AB544[] = "condition=intersect_water";
+
+static const u32 unk_801AB560[4] = { 0x696E5F6F, 0x6E6C7900, 0x6E6F745F, 0x696E0000 };
+
+static const char unk_801AB570[] = "player_only";
+
+static const char unk_801AB57C[] = "num_particles=";
+
+static const u32 unk_801AB58C[12] = { 0x6672616D, 0x653D0000, 0x6672616D, 0x65323D00, 0x72616E64, 0x6F6D3D00, 0x72756D62, 0x6C653D00, 0x62757A7A, 0x3D000000, 0x6A756464, 0x65723D00 };
+
+static const char unk_801AB5BC[] = "timing=constant";
+
+static const char unk_801AB5CC[] = "timing=between";
+
+static const char unk_801AB5DC[] = "particles_per_frame=";
+
+static const char unk_801AB5F4[] = "particles_per_second=";
+
+static const char unk_801AB60C[] = "locators=";
+
+static const u32 unk_801AB618[4] = { 0x7366785F, 0x32640000, 0x766F6C75, 0x6D653D00 };
+
+static const char unk_801AB628[] = "surfaces=non_solid";
+
+static const char unk_801AB63C[] = "at_ter_surface";
+
+static const char unk_801AB64C[] = "at_obj_bottom";
+
+static const char unk_801AB65C[] = "at_locator_average";
+
+static const char unk_801AB670[] = "at_ter_layer";
+
+static const char unk_801AB680[] = "min_mode=xz_speed";
+
+static const char unk_801AB694[] = "min_mode=xyz_speed";
+
+static const char unk_801AB6A8[] = "max_mode=xz_speed";
+
+static const char unk_801AB6BC[] = "max_mode=xyz_speed";
+
+static const char unk_801AB6D0[] = "min_val=";
+
+static const char unk_801AB6DC[] = "max_val=";
+
+static const char unk_801AB6E8[] = "at_obj_speed";
+
+static const char unk_801AB6F8[] = "left_footprint";
+
+static const char unk_801AB708[] = "right_footprint";
+
+static const char unk_801AB718[] = "use_locator_matrix";
+
+static const char unk_801AB72C[] = "bits_on=";
+
+static const char unk_801AB738[] = "bits_off=";
+
+static const u32 unk_801AB744[3] = { 0x3F800000, 0, 0x437F0000 };
+
+static const char unk_801AB750[] = "anim_start";
+
+static const char unk_801AB75C[] = "anim_end";
+
+static const char unk_801AB768[] = "layers_special=";
+
+static const char unk_801AB778[] = "layers_high=";
+
+static const char unk_801AB788[] = "layers_medium=";
+
+static const char unk_801AB798[] = "layers_low=";
+
+static const char unk_801AB7A4[] = "layers_dead=";
+
+static const char unk_801AB7B4[] = "shadow_locators=";
+
+static const char unk_801AB7C8[] = "streak_%i_locators=";
+
+static const char unk_801AB7DC[] = "anim_start=\"";
+
+static const u32 unk_801AB7EC[6] = { 0x6273613D, 0x6F6E0000, 0x6273613D, 0x6F666600, 0x66707365, 0x633D0000 };
+
+static const char unk_801AB804[] = "blend_in=";
+
+static const char unk_801AB810[] = "blend_out=";
+
+static const char unk_801AB81C[] = "speedmul_speed=";
+
+static const char unk_801AB82C[] = "speedmul_maxfps=";
+
+static const char unk_801AB840[] = "cycle=on";
+
+static const char unk_801AB84C[] = "cycle=off";
+
+static const char unk_801AB858[] = "type=normal";
+
+static const char unk_801AB864[] = "type=idle";
+
+static const char unk_801AB870[] = "translate";
+
+static const char unk_801AB87C[] = "can_play_backwards";
+
+static const char unk_801AB890[] = "footsteps";
+
+static const char unk_801AB89C[] = "minreps=";
+
+static const char unk_801AB8A8[] = "maxreps=";
+
+static const char unk_801AB8B4[] = "no_headturn";
+
+static const char unk_801AB8C0[] = "headturn_off";
+
+static const u32 unk_801AB8D0[4] = { 0x73706565, 0x643D0000, 0x6672616D, 0x65313D00 };
+
+static const char unk_801AB8E0[] = "frame_hit=";
+
+static const char unk_801AB8EC[] = "frame_end=";
+
+static const u32 unk_801AB8F8[4] = { 0x6672616D, 0x65333D00, 0x6672616D, 0x65343D00 };
+
+static const char unk_801AB908[] = "priority=";
+
+static const u32 unk_801AB914[3] = { 0, 0x3F800000, 0x3F000000 };
+
+static const char unk_801AB920[] = "chars\\charstxt.fpk";
+
+static const u32 unk_801AB934[7] = { 0x63686172, 0x735C0000, 0x5C000000, 0x2E747874, 0, 0x726F7461, 0x74653D00 };
+
+static const char unk_801AB950[] = "go_through_door=";
+
+static const u32 unk_801AB964[2] __attribute__((section(".rodata"))) = { 0x6C6F6F70, 0x696E6700 };
+
+static const char unk_801AB96C[] = "replace_players";
+
+static const char unk_801AB97C[] = "cam_only";
+
+static const char unk_801AB988[] = "new_mode";
+
+static const char unk_801AB994[] = "wipe_out";
+
+static const char unk_801AB9A0[] = "snap_out";
+
+static const char unk_801AB9AC[] = "deb_page=character";
+
+static const char unk_801AB9C0[] = "deb_page=level";
+
+static const char unk_801AB9D0[] = "render_group=";
+
+static const char unk_801AB9E0[] = "draw_world";
+
+static const u32 unk_801AB9EC[2] __attribute__((section(".rodata"))) = { 0x6E6F5F66, 0x6F670000 };
+
+static const char unk_801AB9F4[] = "lock_fog=off";
+
+static const char unk_801ABA04[] = "lock_fog=on";
+
+static const char unk_801ABA10[] = "sfx_start";
+
+static const u32 unk_801ABA1C[2] __attribute__((section(".rodata"))) = { 0x7366785F, 0x656E6400 };
+
+static const char unk_801ABA24[] = "next_cut_scene=\"";
+
+static const char unk_801ABA38[] = "goto_level=\"";
+
+void ConfigureModelLayers(char *arg0, char *arg1, u32 *arg2)
 {
     s32 values[16];
     char *p;
@@ -662,10 +2475,6 @@ void fn_80114874(char *arg0, char *arg1, u32 *arg2)
     }
 }
 
-
-
-
-
 void ConfigureAllCharacters(s32 arg0)
 {
     char path[256];
@@ -683,7 +2492,7 @@ void ConfigureAllCharacters(s32 arg0)
             VARIPTR bufEnd;
             bufEnd = lbl_80408F8C;
             bufStart.intaddr = bufEnd.intaddr - 0x100000;
-            fpk = fn_800092F0(str_Path_CharsTxtFpk, &bufStart, bufEnd, 4);
+            fpk = NuFilePakLoad(str_Path_CharsTxtFpk, &bufStart, bufEnd, 4);
         }
     } else {
         fpk = 0;
@@ -698,9 +2507,9 @@ void ConfigureAllCharacters(s32 arg0)
             NuStrCat(path, entry->name);
             NuStrCat(path, str_Extension_Txt);
             if (fpk != 0) {
-                s32 handle = fn_80009324(fpk, path);
+                s32 handle = NuFilePakGetItem(fpk, path);
                 if (handle != 0) {
-                    if (fn_80009408(fpk, handle, &fileData, &fileSize) != 0) {
+                    if (NuFilePakGetItemInfo(fpk, handle, &fileData, &fileSize) != 0) {
                         fn_80114AE8(i, NULL, &lbl_80408F6C, &lbl_80408F70, entry->unk10, 1, fileData, fileSize);
                     }
                 }
@@ -712,370 +2521,6 @@ void ConfigureAllCharacters(s32 arg0)
         }
     }
 }
-
-
-
-
-
-
-/* Retail .rodata 0x801AA410..0x801ABA48 (before ConfigureCutScene) */
-static const char unk_801AA410[] = "playtype=twist";
-static const char unk_801AA420[] = "playtype=circle";
-static const char unk_801AA430[] = "playtype=pivot";
-static const char unk_801AA440[] = "playtype=in";
-static const char unk_801AA44C[] = "levels\\status\\status.txt";
-static const u32 unk_801AA468[2] __attribute__((section(".rodata"))) = { 0x25732E74, 0x78740000 };
-static const char unk_801AA470[] = "mipmapmode=";
-static const char unk_801AA47C[] = "fix_strobing_anims";
-static const char unk_801AA490[] = "other_level=";
-static const char unk_801AA4A0[] = "waterripple_life=";
-static const char unk_801AA4B4[] = "waterripple_endcol_a=";
-static const char unk_801AA4CC[] = "waterripple_endcol_b=";
-static const char unk_801AA4E4[] = "waterripple_endcol_g=";
-static const char unk_801AA4FC[] = "waterripple_endcol_r=";
-static const char unk_801AA514[] = "waterripple_startcol_a=";
-static const char unk_801AA52C[] = "waterripple_startcol_b=";
-static const char unk_801AA544[] = "waterripple_startcol_g=";
-static const char unk_801AA55C[] = "waterripple_startcol_r=";
-static const u32 unk_801AA574[6] = { 0x7573655F, 0x666F6700, 0x2E677261, 0, 0x2E6F626A, 0 };
-static const char unk_801AA58C[] = "cam_tilt=";
-static const char unk_801AA598[] = "burnout_flare=";
-static const char unk_801AA5A8[] = "burnout_intensity=";
-static const char unk_801AA5BC[] = "burnout_threshold=";
-static const char unk_801AA5D0[] = "flat_terrain";
-static const u32 unk_801AA5E0[2] __attribute__((section(".rodata"))) = { 0x6D657461, 0x6C000000 };
-static const char unk_801AA5E8[] = "space_based";
-static const char unk_801AA5F4[] = "reflect_range=";
-static const char unk_801AA604[] = "blobshadow_fadefar=";
-static const char unk_801AA618[] = "blobshadow_fadenear=";
-static const char unk_801AA630[] = "blobshadow_alpha=";
-static const char unk_801AA644[] = "farclip_hack=";
-static const char unk_801AA654[] = "camang_seek=";
-static const char unk_801AA664[] = "campos_seek=";
-static const char unk_801AA674[] = "start_z=";
-static const char unk_801AA680[] = "start_y=";
-static const char unk_801AA68C[] = "start_x=";
-static const char unk_801AA698[] = "playtype=default";
-static const char unk_801AA6AC[] = "current_speed=";
-static const u32 unk_801AA6BC[4] = { 0x666F673D, 0x6F6C6400, 0x666F673D, 0x6E657700 };
-static const char unk_801AA6CC[] = "sfx_default=\"";
-static const char unk_801AA6DC[] = "sfx_default_form=\"";
-static const char unk_801AA6F0[] = "sfx_default_switch=\"";
-static const char unk_801AA708[] = "sfx_default_null=\"";
-static const char *const unk_801AA71C[4] = { unk_801AA6CC, unk_801AA6DC, unk_801AA6F0, unk_801AA708 };
-static const char unk_801AA72C[] = "ngc_obj/../config.c";
-static const char unk_801AA740[] = "ConfigureLevel()";
-static const char unk_801AA754[] = "sock_start";
-static const char unk_801AA760[] = "sock_end";
-static const char unk_801AA76C[] = "obstacle_start";
-static const char unk_801AA77C[] = "obstacle_end";
-static const char unk_801AA78C[] = "door_start";
-static const char unk_801AA798[] = "door_end";
-static const char unk_801AA7A4[] = "doortrigger_start";
-static const char unk_801AA7B8[] = "doortrigger_end";
-static const char unk_801AA7C8[] = "teleport_start";
-static const char unk_801AA7D8[] = "teleport_end";
-static const char unk_801AA7E8[] = "zipup_start";
-static const char unk_801AA7F4[] = "zipup_end";
-static const char unk_801AA800[] = "turret_start";
-static const char unk_801AA810[] = "turret_end";
-static const char unk_801AA81C[] = "blowup_start";
-static const char unk_801AA82C[] = "blowup_end";
-static const char unk_801AA838[] = "settings_start";
-static const char unk_801AA848[] = "settings_end";
-static const char unk_801AA858[] = "settings_start=";
-static const char unk_801AA868[] = "farclip=";
-static const char unk_801AA874[] = "nearclip=";
-static const char unk_801AA880[] = "fognear=";
-static const u32 unk_801AA88C[10] = { 0x666F6766, 0x61723D00, 0x666F6772, 0x3D000000, 0x666F6767, 0x3D000000, 0x666F6762, 0x3D000000, 0x666F6761, 0x3D000000 };
-static const char unk_801AA8B4[] = "backr_top=";
-static const char unk_801AA8C0[] = "backg_top=";
-static const char unk_801AA8CC[] = "backb_top=";
-static const char unk_801AA8D8[] = "backr_bottom=";
-static const char unk_801AA8E8[] = "backg_bottom=";
-static const char unk_801AA8F8[] = "backb_bottom=";
-static const u32 unk_801AA908[2] __attribute__((section(".rodata"))) = { 0x6F626A3D, 0x22000000 };
-static const char unk_801AA910[] = ",no_collision";
-static const char unk_801AA920[] = ",ter_collision";
-static const u32 unk_801AA930[2] __attribute__((section(".rodata"))) = { 0x2C73746F, 0x70000000 };
-static const char unk_801AA938[] = ",trigger";
-static const char unk_801AA944[] = ",anim_trigger";
-static const char unk_801AA954[] = ",cam_follow";
-static const u32 unk_801AA960[2] __attribute__((section(".rodata"))) = { 0x2C73686F, 0x76650000 };
-static const char unk_801AA968[] = "any_contact";
-static const char unk_801AA974[] = "non_tiptoe";
-static const char unk_801AA980[] = "no_player_collision";
-static const char unk_801AA994[] = "sfx_loop";
-static const u32 unk_801AA9A0[2] __attribute__((section(".rodata"))) = { 0x6C6F636B, 0x65640000 };
-static const char unk_801AA9A8[] = "lock=interface";
-static const char unk_801AA9B8[] = "check_ground";
-static const char unk_801AA9C8[] = "stay_open";
-static const u32 unk_801AA9D4[2] __attribute__((section(".rodata"))) = { 0x64726F69, 0x64000000 };
-static const char unk_801AA9DC[] = "protocol";
-static const char unk_801AA9E8[] = "dooranim_waitoff";
-static const char unk_801AA9FC[] = "auto_start";
-static const char unk_801AAA08[] = "players_only";
-static const char unk_801AAA18[] = "active_players_only";
-static const char unk_801AAA2C[] = "players_1_and_2_only";
-static const u32 unk_801AAA44[2] __attribute__((section(".rodata"))) = { 0x72656C6F, 0x636B0000 };
-static const char unk_801AAA4C[] = "all_players";
-static const char unk_801AAA58[] = "force_complete";
-static const char unk_801AAA68[] = "no_camera_trigger";
-static const char unk_801AAA7C[] = "door_become_normal";
-static const char unk_801AAA90[] = "type=door";
-static const char unk_801AAA9C[] = "type=gadget";
-static const char unk_801AAAA8[] = "ter_type=";
-static const u32 unk_801AAAB4[6] = { 0x6E616D65, 0x3D220000, 0x7366783D, 0x22000000, 0x6E756C6C, 0 };
-static const char unk_801AAACC[] = "sfx_open=\"";
-static const char unk_801AAAD8[] = "sfx_open1=\"";
-static const char unk_801AAAE4[] = "sfx_close=\"";
-static const char unk_801AAAF0[] = "sfx_locked=\"";
-static const char unk_801AAB00[] = "sfx_animating=\"";
-static const char unk_801AAB10[] = "sfx_animating_reverse=\"";
-static const char unk_801AAB28[] = "camera_spline=\"";
-static const char unk_801AAB38[] = "cam_start_time=";
-static const char unk_801AAB48[] = "cam_end_time=";
-static const char unk_801AAB58[] = "cam_blend_in_time=";
-static const char unk_801AAB6C[] = "cam_blend_out_time=";
-static const u32 unk_801AAB80[2] __attribute__((section(".rodata"))) = { 0x72616E67, 0x653D0000 };
-static const char unk_801AAB88[] = "door_close_delay=";
-static const char unk_801AAB9C[] = "lock_spline=\"";
-static const char unk_801AABAC[] = "magnet_spline=\"";
-static const char unk_801AABBC[] = "on_anim_start";
-static const char unk_801AABCC[] = "reset_anims";
-static const char unk_801AABD8[] = "cut_scene=\"";
-static const char unk_801AABE4[] = "trigger_sock=";
-static const u32 unk_801AABF4[2] __attribute__((section(".rodata"))) = { 0x63686169, 0x6E3D0000 };
-static const char unk_801AABFC[] = "chain_interface=";
-static const char unk_801AAC10[] = "start_wait=";
-static const char unk_801AAC1C[] = "equivalentobject_start";
-static const char unk_801AAC34[] = "equivalentobject_end";
-static const char unk_801AAC4C[] = "spline=\"";
-static const char unk_801AAC58[] = "duration=";
-static const u32 unk_801AAC64[2] __attribute__((section(".rodata"))) = { 0x315F7761, 0x79000000 };
-static const char unk_801AAC6C[] = "view_range=";
-static const char unk_801AAC78[] = "fire_range=";
-static const char unk_801AAC84[] = "fire_interval=";
-static const char unk_801AAC94[] = "hitpoints=";
-static const char unk_801AACA0[] = "fire_offset_x=";
-static const char unk_801AACB0[] = "fire_offset_y=";
-static const char unk_801AACC0[] = "fire_offset_z=";
-static const char unk_801AACD0[] = "can_hit_platforms";
-static const char unk_801AACE4[] = "fire_offset2_x=";
-static const char unk_801AACF4[] = "fire_offset2_y=";
-static const char unk_801AAD04[] = "fire_offset2_z=";
-static const char unk_801AAD14[] = "inactive";
-static const char unk_801AAD20[] = "predictive";
-static const char unk_801AAD2C[] = "no_x_rot";
-static const char unk_801AAD38[] = "snap_rot";
-static const char unk_801AAD44[] = "range_x_rot=";
-static const char unk_801AAD54[] = "min_x_rot=";
-static const char unk_801AAD60[] = "max_x_rot=";
-static const char unk_801AAD6C[] = "range_y_rot=";
-static const char unk_801AAD7C[] = "min_y_rot=";
-static const char unk_801AAD88[] = "max_y_rot=";
-static const char unk_801AAD94[] = "disabled_rot_x=";
-static const char unk_801AADA4[] = "disabled_rot_y=";
-static const char unk_801AADB4[] = "disables";
-static const char unk_801AADC0[] = "TUSKENRAIDER";
-static const char unk_801AADD0[] = "SPACESHIP";
-static const u32 unk_801AADDC[2] __attribute__((section(".rodata"))) = { 0x42414447, 0x55590000 };
-static const char unk_801AADE4[] = "sfx_fire=\"";
-static const u32 unk_801AADF0[3] = { 0x6C657665, 0x6C3D2200, 0x6D617000 };
-static const char unk_801AADFC[] = "cam_spline=\"";
-static const char unk_801AAE0C[] = "cam_wait=";
-static const char unk_801AAE18[] = "cam_blend_time=";
-static const char unk_801AAE28[] = "next_sock=";
-static const char unk_801AAE34[] = "cam_lookatplayers";
-static const char unk_801AAE48[] = "do_not_use";
-static const char unk_801AAE54[] = "default_sfx_start";
-static const char unk_801AAE68[] = "default_sfx_end";
-static const u32 unk_801AAE78[9] = { 0, 0x41200000, 0x469C4000, 0x3A83126F, 0x3F800000, 0x40400000, 0x3F000000, 0x40A00000, 0x43360B61 };
-static const char unk_801AAE9C[] = "sfx_hurt=";
-static const char unk_801AAEA8[] = "sfx_die=";
-static const char unk_801AAEB4[] = "turn_rate=";
-static const char unk_801AAEC0[] = "podengine_damage_2=";
-static const char unk_801AAED4[] = "podengine_damage=";
-static const char unk_801AAEE8[] = "thingy_locator=";
-static const char unk_801AAEF8[] = "lowres_swapdist=";
-static const char unk_801AAF0C[] = "mediumres_swapdist=";
-static const char unk_801AAF20[] = "min_viewheight=";
-static const char unk_801AAF30[] = "max_viewheight=";
-static const char unk_801AAF40[] = "heardistance=";
-static const char unk_801AAF50[] = "viewrange=";
-static const char unk_801AAF5C[] = "cloak_down_angle=";
-static const char unk_801AAF70[] = "cloak_up_angle=";
-static const char unk_801AAF80[] = "variant=jedistarfighterep3";
-static const char unk_801AAF9C[] = "variant=republicgunship";
-static const char unk_801AAFB4[] = "variant=naboostarfighter";
-static const char unk_801AAFD0[] = "variant=anakinspod";
-static const char unk_801AAFE4[] = "variant=battle";
-static const char unk_801AAFF4[] = "variant=clone";
-static const char unk_801AB004[] = "variant=macewindu";
-static const char unk_801AB018[] = "variant=anakin";
-static const char unk_801AB028[] = "variant=padme";
-static const char unk_801AB038[] = "variant=obiwankenobi";
-static const char unk_801AB050[] = "no_offpath_respawn";
-static const char unk_801AB064[] = "cannotbigjump";
-static const u32 unk_801AB074[2] __attribute__((section(".rodata"))) = { 0x67756E67, 0x616E0000 };
-static const char unk_801AB07C[] = "headmovement2";
-static const char unk_801AB08C[] = "headrotrate=";
-static const char unk_801AB09C[] = "maxheadtilt=";
-static const char unk_801AB0AC[] = "maxheadturn=";
-static const char unk_801AB0BC[] = "coinvalue=";
-static const char unk_801AB0C8[] = "hover_time=";
-static const char unk_801AB0D4[] = "blobshadow_size=";
-static const char unk_801AB0E8[] = "jump_speed_double=";
-static const char unk_801AB0FC[] = "non_stick";
-static const u32 unk_801AB108[2] __attribute__((section(".rodata"))) = { 0x6A657470, 0x61636B00 };
-static const char unk_801AB110[] = "dontpush";
-static const char unk_801AB11C[] = "big_vehicle";
-static const char unk_801AB128[] = "can_shoot_offscreen";
-static const char unk_801AB13C[] = "can_open_doors";
-static const char unk_801AB14C[] = "complex_shadow";
-static const u32 unk_801AB15C[3] = { 0x706F6400, 0x6E657574, 0x72616C00 };
-static const char unk_801AB168[] = "orientate";
-static const u32 unk_801AB174[2] __attribute__((section(".rodata"))) = { 0x73706865, 0x72650000 };
-static const char unk_801AB17C[] = "untargetable";
-static const u32 unk_801AB18C[2] __attribute__((section(".rodata"))) = { 0x7A697075, 0x70000000 };
-static const char unk_801AB194[] = "teleport";
-static const char unk_801AB1A0[] = "high_jump";
-static const u32 unk_801AB1AC[2] __attribute__((section(".rodata"))) = { 0x626C6173, 0x74657200 };
-static const char unk_801AB1B4[] = "astromech";
-static const char unk_801AB1C0[] = "heavy_robot";
-static const u32 unk_801AB1CC[4] = { 0x6A656469, 0, 0x62616464, 0x69650000 };
-static const char unk_801AB1DC[] = "rocket_locator_2=";
-static const char unk_801AB1F0[] = "rocket_locator=";
-static const char unk_801AB200[] = "slam_jumpspeed=";
-static const char unk_801AB210[] = "lunge_jumpspeed=";
-static const char unk_801AB224[] = "lunge_speed=";
-static const char unk_801AB234[] = "hit_points=";
-static const char unk_801AB240[] = "streak_time=";
-static const char unk_801AB250[] = "streak_a=";
-static const char unk_801AB25C[] = "streak_b=";
-static const char unk_801AB268[] = "streak_g=";
-static const char unk_801AB274[] = "streak_r=";
-static const char unk_801AB280[] = "bsa_default=off";
-static const char unk_801AB290[] = "bsa_default=on";
-static const char unk_801AB2A0[] = "acceleration=";
-static const char unk_801AB2B0[] = "jump_2_speed=";
-static const char unk_801AB2C0[] = "jump_speed=";
-static const char unk_801AB2CC[] = "slam_gravity=";
-static const char unk_801AB2DC[] = "lunge_gravity=";
-static const char unk_801AB2EC[] = "water_gravity=";
-static const char unk_801AB2FC[] = "air_gravity=";
-static const char unk_801AB30C[] = "backwards_factor=";
-static const char unk_801AB320[] = "run_speed=";
-static const char unk_801AB32C[] = "walk_speed=";
-static const char unk_801AB338[] = "tiptoe_speed=";
-static const char unk_801AB348[] = "max_speed=";
-static const char unk_801AB354[] = "min_speed=";
-static const char unk_801AB360[] = "stop_speed=";
-static const char unk_801AB36C[] = "cloak_joint2=";
-static const char unk_801AB37C[] = "cloak_joint=";
-static const char unk_801AB38C[] = "head_joint=";
-static const char unk_801AB398[] = "head_locator=";
-static const char unk_801AB3A8[] = "tag_locator=";
-static const char unk_801AB3B8[] = "plasma_bolt_locator=";
-static const char unk_801AB3D0[] = "shield_hit_points=";
-static const char unk_801AB3E4[] = "shield_locator=";
-static const char unk_801AB3F4[] = "weapon_shoot_locator_2=";
-static const char unk_801AB40C[] = "weapon_shoot_locator_1=";
-static const char unk_801AB424[] = "weapon_shoot_locator=";
-static const char unk_801AB43C[] = "weapon_locator_4=";
-static const char unk_801AB450[] = "weapon_locator_3=";
-static const char unk_801AB464[] = "weapon_locator_2=";
-static const char unk_801AB478[] = "weapon_locator_1=";
-static const char unk_801AB48C[] = "weapon_locator=";
-static const char unk_801AB49C[] = "collision_locator=";
-static const u32 unk_801AB4B0[10] = { 0x7363616C, 0x653D0000, 0x6D617879, 0x3D000000, 0x6D696E79, 0x3D000000, 0x72616469, 0x75733D00, 0x6D617373, 0x3D000000 };
-static const char unk_801AB4D8[] = "effect_start";
-static const char unk_801AB4E8[] = "effect_end";
-static const char unk_801AB4F4[] = "deb_name=\"";
-static const char unk_801AB500[] = "condition=on_ground";
-static const char unk_801AB514[] = "condition=under_water";
-static const char unk_801AB52C[] = "condition=above_water";
-static const char unk_801AB544[] = "condition=intersect_water";
-static const u32 unk_801AB560[4] = { 0x696E5F6F, 0x6E6C7900, 0x6E6F745F, 0x696E0000 };
-static const char unk_801AB570[] = "player_only";
-static const char unk_801AB57C[] = "num_particles=";
-static const u32 unk_801AB58C[12] = { 0x6672616D, 0x653D0000, 0x6672616D, 0x65323D00, 0x72616E64, 0x6F6D3D00, 0x72756D62, 0x6C653D00, 0x62757A7A, 0x3D000000, 0x6A756464, 0x65723D00 };
-static const char unk_801AB5BC[] = "timing=constant";
-static const char unk_801AB5CC[] = "timing=between";
-static const char unk_801AB5DC[] = "particles_per_frame=";
-static const char unk_801AB5F4[] = "particles_per_second=";
-static const char unk_801AB60C[] = "locators=";
-static const u32 unk_801AB618[4] = { 0x7366785F, 0x32640000, 0x766F6C75, 0x6D653D00 };
-static const char unk_801AB628[] = "surfaces=non_solid";
-static const char unk_801AB63C[] = "at_ter_surface";
-static const char unk_801AB64C[] = "at_obj_bottom";
-static const char unk_801AB65C[] = "at_locator_average";
-static const char unk_801AB670[] = "at_ter_layer";
-static const char unk_801AB680[] = "min_mode=xz_speed";
-static const char unk_801AB694[] = "min_mode=xyz_speed";
-static const char unk_801AB6A8[] = "max_mode=xz_speed";
-static const char unk_801AB6BC[] = "max_mode=xyz_speed";
-static const char unk_801AB6D0[] = "min_val=";
-static const char unk_801AB6DC[] = "max_val=";
-static const char unk_801AB6E8[] = "at_obj_speed";
-static const char unk_801AB6F8[] = "left_footprint";
-static const char unk_801AB708[] = "right_footprint";
-static const char unk_801AB718[] = "use_locator_matrix";
-static const char unk_801AB72C[] = "bits_on=";
-static const char unk_801AB738[] = "bits_off=";
-static const u32 unk_801AB744[3] = { 0x3F800000, 0, 0x437F0000 };
-static const char unk_801AB750[] = "anim_start";
-static const char unk_801AB75C[] = "anim_end";
-static const char unk_801AB768[] = "layers_special=";
-static const char unk_801AB778[] = "layers_high=";
-static const char unk_801AB788[] = "layers_medium=";
-static const char unk_801AB798[] = "layers_low=";
-static const char unk_801AB7A4[] = "layers_dead=";
-static const char unk_801AB7B4[] = "shadow_locators=";
-static const char unk_801AB7C8[] = "streak_%i_locators=";
-static const char unk_801AB7DC[] = "anim_start=\"";
-static const u32 unk_801AB7EC[6] = { 0x6273613D, 0x6F6E0000, 0x6273613D, 0x6F666600, 0x66707365, 0x633D0000 };
-static const char unk_801AB804[] = "blend_in=";
-static const char unk_801AB810[] = "blend_out=";
-static const char unk_801AB81C[] = "speedmul_speed=";
-static const char unk_801AB82C[] = "speedmul_maxfps=";
-static const char unk_801AB840[] = "cycle=on";
-static const char unk_801AB84C[] = "cycle=off";
-static const char unk_801AB858[] = "type=normal";
-static const char unk_801AB864[] = "type=idle";
-static const char unk_801AB870[] = "translate";
-static const char unk_801AB87C[] = "can_play_backwards";
-static const char unk_801AB890[] = "footsteps";
-static const char unk_801AB89C[] = "minreps=";
-static const char unk_801AB8A8[] = "maxreps=";
-static const char unk_801AB8B4[] = "no_headturn";
-static const char unk_801AB8C0[] = "headturn_off";
-static const u32 unk_801AB8D0[4] = { 0x73706565, 0x643D0000, 0x6672616D, 0x65313D00 };
-static const char unk_801AB8E0[] = "frame_hit=";
-static const char unk_801AB8EC[] = "frame_end=";
-static const u32 unk_801AB8F8[4] = { 0x6672616D, 0x65333D00, 0x6672616D, 0x65343D00 };
-static const char unk_801AB908[] = "priority=";
-static const u32 unk_801AB914[3] = { 0, 0x3F800000, 0x3F000000 };
-static const char unk_801AB920[] = "chars\\charstxt.fpk";
-static const u32 unk_801AB934[7] = { 0x63686172, 0x735C0000, 0x5C000000, 0x2E747874, 0, 0x726F7461, 0x74653D00 };
-static const char unk_801AB950[] = "go_through_door=";
-static const u32 unk_801AB964[2] __attribute__((section(".rodata"))) = { 0x6C6F6F70, 0x696E6700 };
-static const char unk_801AB96C[] = "replace_players";
-static const char unk_801AB97C[] = "cam_only";
-static const char unk_801AB988[] = "new_mode";
-static const char unk_801AB994[] = "wipe_out";
-static const char unk_801AB9A0[] = "snap_out";
-static const char unk_801AB9AC[] = "deb_page=character";
-static const char unk_801AB9C0[] = "deb_page=level";
-static const char unk_801AB9D0[] = "render_group=";
-static const char unk_801AB9E0[] = "draw_world";
-static const u32 unk_801AB9EC[2] __attribute__((section(".rodata"))) = { 0x6E6F5F66, 0x6F670000 };
-static const char unk_801AB9F4[] = "lock_fog=off";
-static const char unk_801ABA04[] = "lock_fog=on";
-static const char unk_801ABA10[] = "sfx_start";
-static const u32 unk_801ABA1C[2] __attribute__((section(".rodata"))) = { 0x7366785F, 0x656E6400 };
-static const char unk_801ABA24[] = "next_cut_scene=\"";
-static const char unk_801ABA38[] = "goto_level=\"";
 
 void ConfigureCutScene(s32 arg0, s32 arg1, s32 arg2, char *arg3)
 {
@@ -1173,30 +2618,38 @@ void ConfigureCutScene(s32 arg0, s32 arg1, s32 arg2, char *arg3)
     }
 }
 
-
-
-
-
-
-
-/* Retail .rodata 0x801ABA50..0x801ABB58 (between ConfigureCutScene and ConfigureBlupUps) */
+/* Retail .rodata 0x801ABA50..0x801ABB58 (between ConfigureCutScene and ConfigureBlowUps) */
 static const char unk_801ABA50[] = "force_name=\"";
+
 static const u32 unk_801ABA60[3] = { 0x2C6F6666, 0, 0x2C6F6E00 };
+
 static const char unk_801ABA6C[] = ",obstacle_trigger";
+
 static const char unk_801ABA80[] = ",force_trigger";
+
 static const char unk_801ABA90[] = "part_effect_name=\"";
+
 static const char unk_801ABAA4[] = "player_speed=";
+
 static const char unk_801ABAB4[] = "magnitude=";
+
 static const char unk_801ABAC0[] = "gravity=";
+
 static const char unk_801ABACC[] = "no_terrain";
+
 static const char unk_801ABAD8[] = "add_within_bounds=";
+
 static const char unk_801ABAEC[] = "add_explosion";
+
 static const char unk_801ABAFC[] = "add_push_explosion";
+
 static const char unk_801ABB10[] = "explode_radius=";
+
 static const u32 unk_801ABB20[2] __attribute__((section(".rodata"))) = { 0x6D696E69, 0x6B697400 };
+
 static const char unk_801ABB28[] = "Ran out of buffer space in ConfigureBlupUps.";
 
-s32 ConfigureBlupUps(struct level_blup_s *arg0, char *arg1)
+s32 ConfigureBlowUps(struct level_blup_s *arg0, char *arg1)
 {
     char startTag[64];
     char endTag[64];
@@ -1290,7 +2743,7 @@ loop:
                                 } else {
                                     NuSpecialFind(arg0->scene, &blup->items[blup->itemCount], name, 1);
                                 }
-                                if (fn_800130F4(&blup->items[blup->itemCount]) != 0) {
+                                if (NuSpecialExists(&blup->items[blup->itemCount]) != 0) {
                                     blup->size += 0x10;
                                     blup->itemCount++;
                                 }
@@ -1321,7 +2774,7 @@ loop:
                         found = NuStrIStr(blockStart, key);
                         if (found != NULL) {
                             if (cfg_parse_ident_space(found + NuStrLen(key), name, 32) > 0) {
-                                blup->partEffect = fn_8010B6FC(arg0->partMgr, name);
+                                blup->partEffect = FindPartDebris(arg0->partMgr, name);
                             }
                         }
 
@@ -1386,16 +2839,59 @@ loop:
         arg0->blupups = NULL;
     }
     if (arg0->bufCur > arg0->bufEnd) {
-        fn_80009948(lbl_801AA72C, 0x1526)(str_Assert_ConfigureBlupUps_BufferOverflow);
+        NuErrorProlog(lbl_801AA72C, 0x1526)(str_Assert_ConfigureBlupUps_BufferOverflow);
     }
     return 1;
 }
 
+/* Retail .rodata 0x801ABB68..0x801ABD30 (between ConfigureBlowUps and ConfigureRippleEffects) */
+static const u32 unk_801ABB68[2] __attribute__((section(".rodata"))) = { 0x646F6F72, 0x3D220000 };
 
+static const char unk_801ABB70[] = "trigger=\"";
 
+static const char unk_801ABB7C[] = "no_finish";
 
+static const char unk_801ABB88[] = "freeplay_count=";
 
+static const char unk_801ABB98[] = "Ran out of buffer space in ConfigureDoorTriggers.";
 
+static const u32 unk_801ABBCC[2] __attribute__((section(".rodata"))) = { 0x666F7263, 0x653D2200 };
+
+static const char unk_801ABBD4[] = "trigger_chain=";
+
+static const char unk_801ABBE4[] = "Ran out of buffer space in ConfigureZipUps.";
+
+static const char unk_801ABC10[] = "rippleeffects_start";
+
+static const char unk_801ABC24[] = "rippleeffects_end";
+
+static const char unk_801ABC38[] = "texture_name=\"";
+
+static const char unk_801ABC48[] = "effect_type=\"";
+
+static const char unk_801ABC58[] = "start_colour_r=";
+
+static const char unk_801ABC68[] = "start_colour_g=";
+
+static const char unk_801ABC78[] = "start_colour_b=";
+
+static const char unk_801ABC88[] = "start_colour_a=";
+
+static const char unk_801ABC98[] = "end_colour_r=";
+
+static const char unk_801ABCA8[] = "end_colour_g=";
+
+static const char unk_801ABCB8[] = "end_colour_b=";
+
+static const char unk_801ABCC8[] = "end_colour_a=";
+
+static const u32 unk_801ABCD8[2] __attribute__((section(".rodata"))) = { 0x6C696665, 0x3D000000 };
+
+static const char unk_801ABCE0[] = "start_radius=";
+
+static const char unk_801ABCF0[] = "end_radius=";
+
+static const char unk_801ABCFC[] = "Ran out of buffer space in ConfigureRippleEffects.";
 
 s32 ConfigureDoorTriggers(struct level_door_s *arg0, char *arg1)
 {
@@ -1494,7 +2990,7 @@ loop:
                                 door->unk8 = val;
                                 for (i = door->unk8; i < door->triggerCount; i++) {
                                     for (j = 0; j < door->triggers[i]->count1E; j++) {
-                                        fn_80013200(&door->triggers[i]->items[j], 0);
+                                        NuSpecialSetVisibility(&door->triggers[i]->items[j], 0);
                                     }
                                 }
                                 door->triggerCount = door->unk8;
@@ -1520,7 +3016,7 @@ loop:
         arg0->doors = NULL;
     }
     if (arg0->bufCur > arg0->bufEnd) {
-        fn_80009948(lbl_801AA72C, 0x15C3)(str_Assert_ConfigureDoorTriggers_BufferOverflow);
+        NuErrorProlog(lbl_801AA72C, 0x15C3)(str_Assert_ConfigureDoorTriggers_BufferOverflow);
     }
     return 1;
 }
@@ -1606,40 +3102,10 @@ loop:
         arg0->zipups = NULL;
     }
     if (arg0->bufCur > arg0->bufEnd) {
-        fn_80009948(lbl_801AA72C, 0x1628)(str_Assert_ConfigureZipUps_BufferOverflow);
+        NuErrorProlog(lbl_801AA72C, 0x1628)(str_Assert_ConfigureZipUps_BufferOverflow);
     }
     return 1;
 }
-
-
-
-
-
-/* Retail .rodata 0x801ABB68..0x801ABD30 (between ConfigureBlupUps and ConfigureRippleEffects) */
-static const u32 unk_801ABB68[2] __attribute__((section(".rodata"))) = { 0x646F6F72, 0x3D220000 };
-static const char unk_801ABB70[] = "trigger=\"";
-static const char unk_801ABB7C[] = "no_finish";
-static const char unk_801ABB88[] = "freeplay_count=";
-static const char unk_801ABB98[] = "Ran out of buffer space in ConfigureDoorTriggers.";
-static const u32 unk_801ABBCC[2] __attribute__((section(".rodata"))) = { 0x666F7263, 0x653D2200 };
-static const char unk_801ABBD4[] = "trigger_chain=";
-static const char unk_801ABBE4[] = "Ran out of buffer space in ConfigureZipUps.";
-static const char unk_801ABC10[] = "rippleeffects_start";
-static const char unk_801ABC24[] = "rippleeffects_end";
-static const char unk_801ABC38[] = "texture_name=\"";
-static const char unk_801ABC48[] = "effect_type=\"";
-static const char unk_801ABC58[] = "start_colour_r=";
-static const char unk_801ABC68[] = "start_colour_g=";
-static const char unk_801ABC78[] = "start_colour_b=";
-static const char unk_801ABC88[] = "start_colour_a=";
-static const char unk_801ABC98[] = "end_colour_r=";
-static const char unk_801ABCA8[] = "end_colour_g=";
-static const char unk_801ABCB8[] = "end_colour_b=";
-static const char unk_801ABCC8[] = "end_colour_a=";
-static const u32 unk_801ABCD8[2] __attribute__((section(".rodata"))) = { 0x6C696665, 0x3D000000 };
-static const char unk_801ABCE0[] = "start_radius=";
-static const char unk_801ABCF0[] = "end_radius=";
-static const char unk_801ABCFC[] = "Ran out of buffer space in ConfigureRippleEffects.";
 
 s32 ConfigureRippleEffects(struct level_ripple_s *arg0, char *arg1)
 {
@@ -1790,17 +3256,31 @@ loop:
     }
 
     if (arg0->bufCur > arg0->bufEnd) {
-        fn_80009948(lbl_801AA72C, 0x173F)(str_Assert_ConfigureRippleEffects_BufferOverflow);
+        NuErrorProlog(lbl_801AA72C, 0x173F)(str_Assert_ConfigureRippleEffects_BufferOverflow);
     }
     return 1;
 }
 
+/* Retail .rodata 0x801ABD3C..0x801ABDE8 (between ConfigureRippleEffects and ConfigureTubes) */
+static const char unk_801ABD3C[] = "forcesfx_start";
 
+static const char unk_801ABD4C[] = "forcesfx_end";
 
+static const char unk_801ABD5C[] = "forcename=\"";
 
+static const char unk_801ABD68[] = "processsfx=\"";
 
+static const char unk_801ABD78[] = "completesfx=\"";
 
+static const char unk_801ABD88[] = "returnsfx=\"";
 
+static const char unk_801ABD94[] = "tube_start";
+
+static const char unk_801ABDA0[] = "tube_end";
+
+static const char unk_801ABDAC[] = "trigger_force=\"";
+
+static const char unk_801ABDBC[] = "Ran out of buffer space in ConfigureTubes.";
 
 s32 ConfigureForceSfx(struct level_forcesfx_s *arg0, char *arg1)
 {
@@ -1937,18 +3417,6 @@ loop:
     return 1;
 }
 
-/* Retail .rodata 0x801ABD3C..0x801ABDE8 (between ConfigureRippleEffects and ConfigureTubes) */
-static const char unk_801ABD3C[] = "forcesfx_start";
-static const char unk_801ABD4C[] = "forcesfx_end";
-static const char unk_801ABD5C[] = "forcename=\"";
-static const char unk_801ABD68[] = "processsfx=\"";
-static const char unk_801ABD78[] = "completesfx=\"";
-static const char unk_801ABD88[] = "returnsfx=\"";
-static const char unk_801ABD94[] = "tube_start";
-static const char unk_801ABDA0[] = "tube_end";
-static const char unk_801ABDAC[] = "trigger_force=\"";
-static const char unk_801ABDBC[] = "Ran out of buffer space in ConfigureTubes.";
-
 s32 ConfigureTubes(struct level_cfg_s *arg0, char *arg1)
 {
     char startTag[64];
@@ -2044,11 +3512,19 @@ loop:
         arg0->tubes = NULL;
     }
     if (arg0->bufCur > arg0->bufEnd) {
-        fn_80009948(lbl_801AA72C, 0x1981)(str_Assert_ConfigureTubes_BufferOverflow);
+        NuErrorProlog(lbl_801AA72C, 0x1981)(str_Assert_ConfigureTubes_BufferOverflow);
     }
     return 1;
 }
 
+/* Retail .rodata 0x801ABDEC..0x801ABE28 (after ConfigureTubes) */
+static const char unk_801ABDEC[] = "sfxremove_start";
+
+static const char unk_801ABDFC[] = "sfxremove_end";
+
+static const char unk_801ABE0C[] = "COINTOTAL";
+
+static const u32 unk_801ABE18[4] = { 0x4C455645, 0x4C000000, 0x4E4F534F, 0x554E4400 };
 
 s32 ConfigureSfxRemove(u8 *arg0, char *text)
 {
@@ -2102,7 +3578,6 @@ loop:
     return 1;
 }
 
-
 s32 fn_8011A83C(s32 *argc, char ***argv)
 {
     lbl_8040B258 = 0;
@@ -2129,7 +3604,6 @@ s32 fn_8011A83C(s32 *argc, char ***argv)
     return 1;
 }
 
-
 void LoadLevelConfigFile(struct lbl_80409410_s *level)
 {
     char path[128];
@@ -2147,12 +3621,6 @@ void LoadLevelConfigFile(struct lbl_80409410_s *level)
         lbl_803ED4E0[size] = '\0';
     }
 }
-
-/* Retail .rodata 0x801ABDEC..0x801ABE28 (after ConfigureTubes) */
-static const char unk_801ABDEC[] = "sfxremove_start";
-static const char unk_801ABDFC[] = "sfxremove_end";
-static const char unk_801ABE0C[] = "COINTOTAL";
-static const u32 unk_801ABE18[4] = { 0x4C455645, 0x4C000000, 0x4E4F534F, 0x554E4400 };
 
 extern char lbl_801AB4D8[];
 extern char lbl_801AB4E8[];
@@ -2227,8 +3695,6 @@ struct anim_effect_entry_s {
 extern const f32 lbl_801AB744[];
 extern const f32 lbl_801AB748[];
 extern const f32 lbl_801AB74C[];
-
-
 
 void ExtractAnimEffectEntries(char *text, struct anim_effect_info_s *info, s16 animIdx, struct anim_effect_entry_s *entries, s32 *entryCount)
 {

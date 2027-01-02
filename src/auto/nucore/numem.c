@@ -34,27 +34,27 @@ extern struct memexternal_s* lbl_80407AA8;
 extern void* lbl_80407AAC;
 extern s32 lbl_80407AB0;
 extern s32 lbl_80407AB4;
-void fn_80008CD8(void* heap, void* block);
+void NuHeapFree(void* heap, void* block);
 void free(void* block);
 s32 memcmp(void* a, void* b, u32 size);
 struct numem_guard_s { s32 a, b, c; };
 extern struct numem_guard_s lbl_801B0640[];
 extern struct numem_guard_s lbl_801B0650[];
-void* fn_80008E54(void* heap, s32 size, s32 align);
+void* NuHeapAllocAligned(void* heap, s32 size, s32 align);
 void* malloc(s32 size);
 u32 strlen(char* s);
 void* memset(void* p, s32 v, u32 size);
 char* strcpy(char* dst, char* src);
-void (*fn_80009948(char* file, s32 line))();
-void (*fn_80009970(char* file, s32 line))();
+void (*NuErrorProlog(char* file, s32 line))();
+void (*NuDebugMsgProlog(char* file, s32 line))();
 /* Retail lbl_8018D3E8 (0x54 bytes: __FILE__ followed by stripped NuMemAlloc message). */
 static const char lbl_8018D3E8[0x54] = "../nu2api.legogc/nucore/ngc_obj/../numem.c\0\0NuMemAlloc : Failed to alloc %d bytes!";
 static const char lbl_8018D43C[] = "Warning - alloc > 32MB %d @ %d";
-void NuMemAllocFn(struct numem_req_s* req)
+void NuFParDestroy(struct numem_req_s* req)
 {
     s32 size = req->size;
     req->result = 0;
-    fn_80005764(size);
+    NuFileClose(size);
 }
 
 
@@ -65,7 +65,7 @@ void* NuMemAlloc(s32 size, char* file, s32 line)
     u8* result;
     s32 end;
     if (size <= 0) {
-        fn_80009948((char*)lbl_8018D3E8, 0x1a4)("Alloc failed %d requested at : %s (%d)", size, file, line);
+        NuErrorProlog((char*)lbl_8018D3E8, 0x1a4)("Alloc failed %d requested at : %s (%d)", size, file, line);
     }
     if (lbl_80407AA8) {
         lbl_80407AA8->ptr->addr = (lbl_80407AA8->ptr->addr + 15) & ~15;
@@ -74,7 +74,7 @@ void* NuMemAlloc(s32 size, char* file, s32 line)
             lbl_80407AA8->ptr->bytes = result + size;
             return result;
         }
-        fn_80009948((char*)lbl_8018D3E8, 0x1b9)("External memory alloc of %d bytes failed at: %s (%d).", size, file, line);
+        NuErrorProlog((char*)lbl_8018D3E8, 0x1b9)("External memory alloc of %d bytes failed at: %s (%d).", size, file, line);
 failed:
         return 0;
     }
@@ -88,15 +88,15 @@ failed:
         return cursor;
     }
     if (lbl_80407AAC) {
-        block = fn_80008E54(lbl_80407AAC, strlen(file) + size + 0x2d, 4);
+        block = NuHeapAllocAligned(lbl_80407AAC, strlen(file) + size + 0x2d, 4);
     } else {
         block = malloc(strlen(file) + size + 0x2d);
     }
     result = (u8*)block;
     end = block == 0;
     if (end) {
-        fn_80009970((char*)lbl_8018D3E8, 0x1d1)("Alloc failed %d requested at : %s (%d)", size, file, line);
-        fn_80009948((char*)lbl_8018D3E8, 0x1d2)("Alloc failed %d requested at : %s (%d)", size, file, line);
+        NuDebugMsgProlog((char*)lbl_8018D3E8, 0x1d1)("Alloc failed %d requested at : %s (%d)", size, file, line);
+        NuErrorProlog((char*)lbl_8018D3E8, 0x1d2)("Alloc failed %d requested at : %s (%d)", size, file, line);
     } else {
         struct numem_guard_s* tail;
         payload = (u8*)(block + 1);
@@ -119,7 +119,7 @@ failed:
     if (end > lbl_80407AB0) lbl_80407AB0 = end;
     if (end > lbl_80407AB4) lbl_80407AB4 = end;
     if (end > 0x2000000) {
-        fn_80009970((char*)lbl_8018D3E8, 0x1fa)(lbl_8018D43C, size, result);
+        NuDebugMsgProlog((char*)lbl_8018D3E8, 0x1fa)(lbl_8018D43C, size, result);
     }
     return result;
 }
@@ -129,21 +129,21 @@ void NuMemFree(void* data, char* file, s32 line)
 {
     struct numem_block_s* block;
     if (lbl_80407AA8) {
-        fn_80009948((char*)lbl_8018D3E8, 0x268)("cannot free while memexternal active");
+        NuErrorProlog((char*)lbl_8018D3E8, 0x268)("cannot free while memexternal active");
     }
     if (!data) {
-        fn_80009970((char*)lbl_8018D3E8, 0x26b)("Invalid Free attempted at : %s (%d)", file, line);
+        NuDebugMsgProlog((char*)lbl_8018D3E8, 0x26b)("Invalid Free attempted at : %s (%d)", file, line);
     } else {
         block = (struct numem_block_s*)((u8*)data - 0x20);
         if (memcmp((u8*)data + block->size, lbl_801B0650, 12)) {
-            fn_80009970((char*)lbl_8018D3E8, 0x273)("Mem Block tail overwritten %s (%d)", file, line);
+            NuDebugMsgProlog((char*)lbl_8018D3E8, 0x273)("Mem Block tail overwritten %s (%d)", file, line);
         }
         if (memcmp((u8*)data - 12, lbl_801B0640, 12)) {
-            fn_80009970((char*)lbl_8018D3E8, 0x277)("Mem Block header overwritten %s (%d)", file, line);
+            NuDebugMsgProlog((char*)lbl_8018D3E8, 0x277)("Mem Block header overwritten %s (%d)", file, line);
         }
         if (!block->next) {
             if (!block->prev) {
-                fn_80009970((char*)lbl_8018D3E8, 0x27a)("Attempted to free already free memory %s (%d)", file, line);
+                NuDebugMsgProlog((char*)lbl_8018D3E8, 0x27a)("Attempted to free already free memory %s (%d)", file, line);
             }
             if (!block->next) goto unlinked;
         }
@@ -161,7 +161,7 @@ unlinked:
             lbl_80407A9C = remaining;
         }
         if (lbl_80407AAC) {
-            fn_80008CD8(lbl_80407AAC, block);
+            NuHeapFree(lbl_80407AAC, block);
         } else {
             free(block);
         }
@@ -183,17 +183,17 @@ void NuTexAnimProgAssembleEnd(s32 minimumSize)
     while (block) {
         name = (char*)block + block->size + 0x2c;
         if (block->size >= minimumSize) {
-            fn_80009970((char*)lbl_8018D3E8, 0x2c6)("Mem block not released %s(%d)[CNT:%d] ->%d bytes", name, block->line, block->serial, block->size);
+            NuDebugMsgProlog((char*)lbl_8018D3E8, 0x2c6)("Mem block not released %s(%d)[CNT:%d] ->%d bytes", name, block->line, block->serial, block->size);
         }
         if (block->next == (struct numem_block_s*)0xfefefefe) {
-            fn_80009948((char*)lbl_8018D3E8, 0x2c9)("Next memlist pointer is duff");
+            NuErrorProlog((char*)lbl_8018D3E8, 0x2c9)("Next memlist pointer is duff");
         }
         if (block->next && block->next->next == (struct numem_block_s*)0xfefefefe) {
-            fn_80009948((char*)lbl_8018D3E8, 0x2cd)("Next but one memlist pointer is duff");
+            NuErrorProlog((char*)lbl_8018D3E8, 0x2cd)("Next but one memlist pointer is duff");
         }
         block = block->next;
     }
-    fn_80009970((char*)lbl_8018D3E8, 0x2d1)("Total allocated memory %d", lbl_80407A9C);
+    NuDebugMsgProlog((char*)lbl_8018D3E8, 0x2d1)("Total allocated memory %d", lbl_80407A9C);
 }
 
 /* Stripped strings and extra TU data (0x8018D674..0x8018D840; unreferenced). */

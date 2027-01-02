@@ -1,8 +1,19 @@
 #include "types.h"
 #include "numath/numath.h"
 
+#include "lsw/nu2compiler.h"
+#include "lsw/nucameratypes.h"
+#include "lsw/nutrig.h"
+#include "lsw/terraintypes.h"
+#include "lsw/terrain.h"
 
 typedef struct HVQM4AudioNode HVQM4AudioNode;
+
+/* Retail .rodata before ReadTerrain's pool: the VuMath.h header copy that opens this TU (rodata_layout.py placeholders). */
+static const char unk_80194C48[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+
+static const char unk_80194C70[] = "VuMtxInitRot NOT fully implemented!";
+
 struct HVQM4AudioNode {
     HVQM4AudioNode* nextFree;
     HVQM4AudioNode* nextSend;
@@ -144,41 +155,16 @@ extern s32 lbl_804083B0;
 extern s32 lbl_8040A604;
 extern s32 lbl_8040A608;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 void HVQM4BufaSetFree(HVQM4AudioQueue*, HVQM4AudioNode*);
 HVQM4AudioNode* HVQM4BufaGetSend(HVQM4AudioQueue*);
 HVQM4VideoNode* HVQM4BufvGetDisp(HVQM4VideoQueue*);
 
-
 s32 fn_8004A578(s32, s32 *);
 extern s32 lbl_80408378;
 
-
-
 void fn_80049A10(void*);
 
-
-
-
-
 s32 fn_8004BC1C(HVQM4DvdStream*);
-
-
 
 f32 NuCosApprox(s32);
 f32 NuSinApprox(s32);
@@ -373,27 +359,10 @@ u8 lbl_802B1504[0x64] __attribute__((section(".bss")));
 u8 lbl_802B1568[0xC] __attribute__((section(".bss")));
 u8 lbl_802B1574[0x64] __attribute__((section(".bss")));
 
-s32 fn_80052590(terrainpoly_s *, f32, f32, f32, f32);
-void fn_80052CAC(void);
-
+s32 HitPoly(terrainpoly_s *, f32, f32, f32, f32);
 s32 fn_8000AE18(f32, f32);
 
-
-
-
-
-
-
-
-
-
 s32 fn_8004B8F0(s32, s32, HVQM4DvdStream*);
-
-
-
-
-
-
 
 static inline void unlinkFreeVideoNode(HVQM4VideoNode* node)
 {
@@ -401,13 +370,10 @@ static inline void unlinkFreeVideoNode(HVQM4VideoNode* node)
     node->nextFree->prevFree = node->prevFree;
 }
 
-
-
 void* NuFmvNgc_Alloc(s32);
 void* memset();
 void DCFlushRange(void*, u32);
 s32 DVDOpen(const char*, void*);
-
 
 extern s16 lbl_801BA620[];
 extern s16 lbl_801BA820[];
@@ -415,23 +381,16 @@ extern s16 lbl_801BAA20[];
 extern s16 lbl_801BAC20[];
 extern u8 lbl_801BAE20[];
 
+void TerrainMoveImpactData(void);
 
-
-
-void fn_8005592C(void);
-
-
-extern void (*fn_80009948(char *file, s32 line))(char *, ...);
+extern void (*NuErrorProlog(char *file, s32 line))(char *, ...);
 extern u8 *lbl_804083A4;
 extern u8 *lbl_8040A5F0;
-
 
 extern u8 *lbl_8040A594;
 extern s32 lbl_8040A5A0;
 
-
 extern u32 lbl_8040AE6C;
-
 
 typedef struct NUTERRAINPLANARADJUSTMENT_s {
     struct nuvec_s vector;
@@ -440,8 +399,6 @@ typedef struct NUTERRAINPLANARADJUSTMENT_s {
 } TerrainPlanarAdjustment;
 
 extern TerrainPlanarAdjustment *lbl_8040A5C0;
-
-
 
 typedef struct TerrainFileChunk {
     s16 chunk_count;
@@ -481,21 +438,17 @@ typedef struct TerrSet {
     u16 file_version;
 } TerrSet;
 
-extern void (*fn_80009970(char *file, s32 line))(char *, ...);
+extern void (*NuDebugMsgProlog(char *file, s32 line))(char *, ...);
 extern s32 NuFileLoadBuffer(char *path, void *buf, s32 max_size);
 extern char *strcpy(char *dst, const char *src);
 extern char *strcat(char *dst, const char *src);
 extern void *lbl_8040A5EC;
 
-
-
 extern s32 lbl_8040AE54;
 extern s32 lbl_8040AE58;
 extern void fn_8002782C(s32 color, f32 x0, f32 y0, f32 z0, f32 x1, f32 y1, f32 z1);
 
-
 extern void NuVec4MtxTransformVU0(struct nuvec4_s *dst, struct nuvec4_s *src, struct numtx_s *m);
-
 
 typedef struct TerrainSkinBone_s {
     struct numtx_s m;
@@ -542,7 +495,6 @@ static inline struct nuvec_s terrain_cross(struct nuvec_s *a, struct nuvec_s *b)
     return r;
 }
 
-
 typedef struct HVQM4RecHeader {
     u16 type;
     u16 format;
@@ -551,10 +503,12 @@ typedef struct HVQM4RecHeader {
 extern void VIWaitForRetrace(void);
 extern s32 fn_80049DC0(HVQM4PlayerState* player, u32 format, void* data);
 extern s32 HVQM4DecSoundDecode(void* sound, HVQM4RecHeader* rec, u32 samples, const u8* src, s32 track, void* dst);
-extern void fn_8004F164(void);
-extern void fn_800533F8(void);
-extern void fn_800559FC(void);
-extern void fn_80055C64(void *, void *, void *);
+extern void DerotateMovementVector(void);
+int HitTerrain(void);
+
+extern void TerrainImpactNorm(void);
+void TerrainImpact(NUVEC *out_pos, NUVEC *vel, unsigned char *ground_flags);
+
 extern s32 lbl_8040A5C4;
 /* Prototypes: definitions follow in retail .text order. */
 void HVQM4PlayerExBufvSetBusyFlag(u8* a, s32 b);
@@ -581,8 +535,8 @@ s32 fn_8004B3EC(HVQM4VideoQueue* queue);
 s32 fn_8004BCB8(HVQM4DvdStream* stream);
 s32 fn_8004BCD8(void *arg0);
 void fn_8004BDD0(void *arg0);
-void fn_8004F164(void);
-void fn_8004F590(void *arg0);
+void DerotateMovementVector(void);
+void DeRotatePoint(void *arg0);
 s32 HVQM4PlayerExControlCheckNormal(void *arg0);
 void HVQM4BufaSetSend(void *arg0, void *arg1);
 void HVQM4BufvSetDisp(void *arg0, void *arg1);
@@ -600,26 +554,22 @@ HVQM4VideoNode* HVQM4BufvGetFree(HVQM4VideoQueue* queue);
 s32 fn_8004BC1C(HVQM4DvdStream* stream);
 HVQM4DvdStream* fn_8004B79C(const char* path, void (*onStatusChange)(s32, s32, s32), s32 callbackArg0, s32 callbackArg1);
 void fn_8004BE2C(u8* src, u32* dst, u32 width, u32 height);
-s32 fn_8005241C(terrainvec_s *p, f32 r);
-s32 fn_80052224(s32 idx);
-s32 fn_80056A38(u8 *flags);
+s32 CheckSphereTer(terrainvec_s *p, f32 r);
+s32 CheckSphere(s32 idx);
+s32 TerrainImpactPlatform(u8 *flags);
 void fn_8005A338(u8 **cursor, u8 **limit);
-void fn_8005592C(void);
-void fn_800559FC(void);
-void fn_80058F04(const struct nuvec_s *axis, struct nuvec_s *offset);
+void TerrainMoveImpactData(void);
+void TerrainImpactNorm(void);
+void TerrainSideClamp(const struct nuvec_s *axis, struct nuvec_s *offset);
 s32 fn_8005A160(s32 index);
 s32 ReadTerrain(char *base_path, s32 first_group, s16 **buffer, TerrSet *terrain);
-void fn_8004F240(terrainpoly_s *poly);
+void DeRotateTerrain(terrainpoly_s *poly);
 void fn_8004DB9C(terrainpoly_s *poly, s32 nodeIdx);
 void fn_8004DE90(terrainpoly_s *poly, s32 nodeIdx);
 void SkinPlatform(TerrainSkinGroup *group, u8 *buffer, TerrainSkin *info);
 s32 fn_80049F24(HVQM4PlayerState* player, HVQM4GopHeader* gop);
 s32 fn_8004A2AC(HVQM4PlayerState* player);
-s32 fn_80058FD8(void);
-
-/* Retail .rodata before ReadTerrain's pool: the VuMath.h header copy that opens this TU (rodata_layout.py placeholders). */
-static const char unk_80194C48[] = "../nu2api.legogc/numath/ngc/VuMath.h";
-static const char unk_80194C70[] = "VuMtxInitRot NOT fully implemented!";
+s32 TerrShapeSideStep(void);
 static const char lbl_80194C94[] = "../gameapi.legogc/gamelib/ngc_obj/../terrain.c";
 static const char lbl_80194CC4[] = "store adv (%d)";
 static const char lbl_80194CD4[] __attribute__((section(".rodata"))) = ".ctr";
@@ -639,17 +589,17 @@ s32 ReadTerrain(char *base_path, s32 first_group, s16 **buffer, TerrSet *terrain
 
     loaded = 0;
     lbl_8040A5EC = (void *)loaded;
-    fn_80009970(lbl_80194C94, 0x5D1)(lbl_80194CC4, buffer);
+    NuDebugMsgProlog(lbl_80194C94, 0x5D1)(lbl_80194CC4, buffer);
 
     strcpy(path, base_path);
     strcat(path, lbl_80194CD4);
     loaded = NuFileLoadBuffer(path, *buffer, 0x7FFFFFFF);
-    fn_80009970(lbl_80194C94, 0x5D9)(lbl_80194CDC, path, loaded);
+    NuDebugMsgProlog(lbl_80194C94, 0x5D9)(lbl_80194CDC, path, loaded);
     if (loaded == 0) {
         strcpy(path, base_path);
         strcat(path, lbl_80194CF0);
         loaded = NuFileLoadBuffer(path, *buffer, 0x7FFFFFFF);
-        fn_80009970(lbl_80194C94, 0x5F6)(lbl_80194CDC, path, loaded);
+        NuDebugMsgProlog(lbl_80194C94, 0x5F6)(lbl_80194CDC, path, loaded);
         if (loaded == 0) {
             return -1;
         }
@@ -662,7 +612,7 @@ s32 ReadTerrain(char *base_path, s32 first_group, s16 **buffer, TerrSet *terrain
 
     for (i = 0; i < chunks[0].chunk_count; i++) {
         if (chunks[i].field_0x16 == 0x1CA) {
-            fn_80009970(lbl_80194C94, 0x606)(lbl_80194CF8, path);
+            NuDebugMsgProlog(lbl_80194C94, 0x606)(lbl_80194CF8, path);
         }
     }
 
@@ -748,14 +698,204 @@ chunk_next:
 
 /* fn_8005A338's message; retail emits it right after ReadTerrain's pool. */
 static const char lbl_80194D84[] = "TerrTempMemory Buffer to TOO big";
+
 /* Retail .rodata before fn_8004DB9C's pool: stripped data (rodata_layout.py placeholders). */
 static const char unk_80194DA8[] = "maxterlist is smaller than maxter it should be at least as big";
+
 static const char unk_80194DE8[] = "Buffer too small";
+
 static const char unk_80194DFC[] = "Terrain buffer overflow";
+
 static const char unk_80194E14[] = "out of range instance for platform availble for scene  %s!!!!!!!!!!!!!******";
+
 static const char unk_80194E64[] = "no graphical scene to go with platforms availble for scene  %s!!!!!!!!!!!!!******";
+
 static const char unk_80194EB8[] = "insuffecient platforms availble for scene  %s!!!!!!!!!!!!!******";
-static const u32 unk_80194EFC[15] = { 0, 0x4D3EBC20, 0xCD3EBC20, 0x3F34FDF4, 0, 0x43300000, 0x80000000, 0x3F000000, 0, 0x4D3EBC20, 0xCD3EBC20, 0x3E800000, 0x3EB33333, 0x3F800000, 0x3F000000 };
+
+/* Retail .rodata 0x80194EFC..0x80194F28 (stripped/unmatched pool). */
+static const u32 unk_80194EFC[11] = {
+    0, 0x4D3EBC20, 0xCD3EBC20, 0x3F34FDF4, 0, 0x43300000, 0x80000000, 0x3F000000,
+    0, 0x4D3EBC20, 0xCD3EBC20,
+};
+
+#define BOUNCE_FRAMES 128
+#define BOUNCE_PUSH_FRAMES 4
+#define CAMERA_X(side, side_part, ahead, ahead_part) \
+    (global_camera.mtx._00 * (side) * (side_part) + global_camera.mtx._20 * (ahead) * (ahead_part))
+#define CAMERA_Z(side, side_part, ahead, ahead_part) \
+    (global_camera.mtx._02 * (side) * (side_part) + global_camera.mtx._22 * (ahead) * (ahead_part))
+#define SPRING(y, tension) ((NuFabs(y) * (-(y)) * (tension) * 0.5f) - ((y) * (tension)))
+
+extern TERRSET *CurTerr asm("lbl_8040AE4C");
+extern float NuFabs(float x) asm("fn_8000ED40");
+extern NUCAMERA global_camera asm("lbl_80313268");
+extern float TerrPlatRange asm("lbl_804083B4");
+extern int cntrots asm("lbl_8040AE50");
+extern int PlatCodeCallback asm("lbl_8040A584");
+extern TERPLATCALLBACK PlatCallback[] asm("lbl_802B1374");
+
+void TerrainPlatformNewUpdate(void) {
+    int i;
+    short *grid_ptr;
+    float min_x;
+    float max_x;
+    float min_z;
+    float max_z;
+    float corner;
+
+    if (CurTerr) {
+        int j;
+
+        for (j = 0; j < TERR_TRACKS; j++) {
+            if (CurTerr->tracks[j].id) {
+                if (CurTerr->tracks[j].plat_time > 0) {
+                    CurTerr->tracks[j].plat_time--;
+                }
+                if (CurTerr->tracks[j].wall_time > 0) {
+                    CurTerr->tracks[j].wall_time--;
+                }
+            }
+        }
+        for (j = 0; j < TERR_CACHES; j++) {
+            if (CurTerr->cache[j].age > 0) {
+                CurTerr->cache[j].age--;
+            }
+        }
+    }
+
+    for (i = 0; i < PlatCodeCallback; i++) {
+        PlatCallback[i].func(PlatCallback[i].arg);
+    }
+    PlatCodeCallback = 0;
+    cntrots = 0;
+    if (!CurTerr) {
+        return;
+    }
+
+    min_x = CAMERA_X(-TerrPlatRange, 0.25f, -TerrPlatRange, 0.25f);
+    max_x = CAMERA_X(-TerrPlatRange, 0.25f, -TerrPlatRange, 0.25f);
+    min_z = CAMERA_Z(-TerrPlatRange, 0.25f, -TerrPlatRange, 0.25f);
+    max_z = CAMERA_Z(-TerrPlatRange, 0.25f, -TerrPlatRange, 0.25f);
+
+    corner = CAMERA_X(-TerrPlatRange, 0.35f, TerrPlatRange, 1.0f);
+    if (corner < min_x) {
+        min_x = corner;
+    }
+    if (corner > max_x) {
+        max_x = corner;
+    }
+    corner = CAMERA_Z(-TerrPlatRange, 0.35f, TerrPlatRange, 1.0f);
+    if (corner < min_z) {
+        min_z = corner;
+    }
+    if (corner > max_z) {
+        max_z = corner;
+    }
+
+    corner = CAMERA_X(TerrPlatRange, 0.35f, TerrPlatRange, 1.0f);
+    if (corner < min_x) {
+        min_x = corner;
+    }
+    if (corner > max_x) {
+        max_x = corner;
+    }
+    corner = CAMERA_Z(TerrPlatRange, 0.35f, TerrPlatRange, 1.0f);
+    if (corner < min_z) {
+        min_z = corner;
+    }
+    if (corner > max_z) {
+        max_z = corner;
+    }
+
+    corner = CAMERA_X(TerrPlatRange, 0.25f, -TerrPlatRange, 0.25f);
+    if (corner < min_x) {
+        min_x = corner;
+    }
+    if (corner > max_x) {
+        max_x = corner;
+    }
+    corner = CAMERA_Z(TerrPlatRange, 0.25f, -TerrPlatRange, 0.25f);
+    if (corner < min_z) {
+        min_z = corner;
+    }
+    if (corner > max_z) {
+        max_z = corner;
+    }
+
+    min_x += global_camera.mtx._30 - 1.0f;
+    max_x += global_camera.mtx._30 + 1.0f;
+    min_z += global_camera.mtx._32 - 1.0f;
+    max_z += global_camera.mtx._32 + 1.0f;
+
+    CurTerr->cam_min.x = min_x;
+    CurTerr->cam_max.x = max_x;
+    CurTerr->cam_min.z = min_z;
+    CurTerr->cam_max.z = max_z;
+    CurTerr->num_active_plats = 0;
+
+    grid_ptr = &CurTerr->grid_indices[CurTerr->cells[PLATFORM_CELL].start];
+    for (i = 0; i < CurTerr->cells[PLATFORM_CELL].count; i++, grid_ptr++) {
+        TERRSITU *item = &CurTerr->items[*grid_ptr];
+
+        if (CurTerr->platforms[item->inst_id].inst_flags && !(*CurTerr->platforms[item->inst_id].inst_flags & 2)) {
+            continue;
+        }
+        if (!item->type) {
+            continue;
+        }
+        if (CurTerr->platforms[item->inst_id].mtx != 0) {
+            if (CurTerr->platforms[item->inst_id].bounce_cnt != 0) {
+
+                if (CurTerr->platforms[item->inst_id].bounce_cnt > BOUNCE_FRAMES - BOUNCE_PUSH_FRAMES) {
+                    CurTerr->platforms[item->inst_id].bounce_speed +=
+                        CurTerr->platforms[item->inst_id].bounce_gravity -
+                        (CurTerr->platforms[item->inst_id].bounce_speed * CurTerr->platforms[item->inst_id].bounce_damping);
+                } else {
+                    CurTerr->platforms[item->inst_id].bounce_speed +=
+                        -CurTerr->platforms[item->inst_id].bounce_speed * CurTerr->platforms[item->inst_id].bounce_damping;
+                }
+                CurTerr->platforms[item->inst_id].bounce_speed +=
+                    SPRING(CurTerr->platforms[item->inst_id].bounce_y,
+                        CurTerr->platforms[item->inst_id].bounce_tension);
+                CurTerr->platforms[item->inst_id].bounce_y += CurTerr->platforms[item->inst_id].bounce_speed;
+                CurTerr->platforms[item->inst_id].bounce_cnt--;
+                CurTerr->platforms[item->inst_id].mtx->_31 += CurTerr->platforms[item->inst_id].bounce_y;
+            }
+            item->pos.x = CurTerr->platforms[item->inst_id].mtx->_30;
+            item->pos.y = CurTerr->platforms[item->inst_id].mtx->_31;
+            item->pos.z = CurTerr->platforms[item->inst_id].mtx->_32;
+        }
+
+        if (CurTerr->platforms[item->inst_id].stood_on) {
+            CurTerr->platforms[item->inst_id].bounce_cnt = BOUNCE_FRAMES;
+        }
+        CurTerr->platforms[item->inst_id].stood_on = 0;
+        CurTerr->platforms[item->inst_id].callback = 0;
+
+        if (CurTerr->platforms[item->inst_id].rotates) {
+
+            if (item->pos.x - item->radius > max_x ||
+                  item->pos.x + item->radius < min_x ||
+                  item->pos.z - item->radius > max_z ||
+                  item->pos.z + item->radius < min_z) {
+                continue;
+            }
+            if (CurTerr->num_active_plats < TERR_ACTIVE_PLATS) {
+                CurTerr->active_plats[CurTerr->num_active_plats++] = *grid_ptr;
+            }
+        } else {
+            if (item->pos.x + item->min.x > max_x ||
+                  item->pos.x + item->max.x < min_x ||
+                  item->pos.z + item->min.z > max_z ||
+                  item->pos.z + item->max.z < min_z) {
+                continue;
+            }
+            if (CurTerr->num_active_plats < TERR_ACTIVE_PLATS) {
+                CurTerr->active_plats[CurTerr->num_active_plats++] = *grid_ptr;
+            }
+        }
+    }
+}
 
 void fn_8004DB9C(terrainpoly_s *poly, s32 nodeIdx)
 {
@@ -827,6 +967,7 @@ void fn_8004DB9C(terrainpoly_s *poly, s32 nodeIdx)
             poly->normal2.z * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[3].z));
     }
 }
+
 /* Retail .rodata before fn_8004DE90's pool: stripped data (rodata_layout.py placeholders). */
 static const u32 unk_80194F50[4] = { 0x477FFF00, 0, 0x43300000, 0x80000000 };
 
@@ -960,6 +1101,7 @@ void fn_8004DE90(terrainpoly_s *poly, s32 nodeIdx)
         lbl_8040AE4C->nodes[nodeIdx].origin.y + v[0].y + n.y,
         lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z + n.z);
 }
+
 /* Retail .rodata before fn_8004E434's pool: stripped data (rodata_layout.py placeholders). */
 static const u32 unk_80194F78[6] = { 0, 0x3ECCCCCD, 0x477FFF00, 0, 0x43300000, 0x80000000 };
 
@@ -1159,16 +1301,66 @@ void SkinPlatform(TerrainSkinGroup *group, u8 *buffer, TerrainSkin *info)
     out->shape_count = out->marker = -1;
     group->data = buffer;
 }
-void fn_8004F164(void)
+extern int TerrainUpadteCnt asm("lbl_8040A57C");
+extern SKINMEMINFO *SkinMemInfo asm("lbl_8040A56C");
+extern PLATSKININFO *PlatSkinInfo asm("lbl_8040A568");
+extern int PlatSkinMaxSize asm("lbl_8040A574");
+extern unsigned char *PlatSkinMem asm("lbl_8040A570");
+extern void SkinPlatform_(TERRSITU *item, unsigned char *mem, PLATSKININFO *skin) asm("SkinPlatform");
+extern int PlatSkinMaxStore asm("lbl_8040A580");
+extern int PlatSkinCnt asm("lbl_8040A578");
+
+void TerrainSkinAllocate(TERRSITU *item) {
+    int slot;
+    int i;
+    int oldest;
+
+    if (-1 - item->inst_id < PlatSkinCnt) {
+        TerrainUpadteCnt++;
+        if (item->data) {
+            slot = PlatSkinInfo[-1 - item->inst_id].slot;
+        } else {
+            slot = 0;
+            if (SkinMemInfo[0].skin != -1) {
+                oldest = SkinMemInfo[0].time;
+                for (i = 1; i < PlatSkinMaxStore; i++) {
+                    if (SkinMemInfo[i].skin == -1) {
+                        slot = i;
+                        break;
+                    }
+                    if (SkinMemInfo[i].time < oldest) {
+                        oldest = SkinMemInfo[i].time;
+                        slot = i;
+                    }
+                }
+            }
+            if (SkinMemInfo[slot].skin >= 0) {
+                CurTerr->items[PlatSkinInfo[SkinMemInfo[slot].skin].item_idx].data = 0;
+                for (i = 0; i < TERR_CACHES; i++) {
+                    CurTerr->cache[i].age = 0;
+                }
+            }
+
+            item->data = PlatSkinInfo[-1 - item->inst_id].data;
+            PlatSkinInfo[-1 - item->inst_id].slot = slot;
+            SkinMemInfo[slot].skin = -1 - item->inst_id;
+            SkinPlatform_(item, PlatSkinMem + slot * PlatSkinMaxSize, &PlatSkinInfo[-1 - item->inst_id]);
+        }
+        SkinMemInfo[slot].time = TerrainUpadteCnt;
+    }
+}
+
+void DerotateMovementVector(void)
 {
   lbl_8040AE5C->rotationY = (f32)fn_8000AE18(lbl_8040AE5C->delta.x, lbl_8040AE5C->delta.z);
   lbl_8040AE5C->rotationX = (f32)fn_8000AE18(-lbl_8040AE5C->delta.y, NuFsqrt(lbl_8040AE5C->delta.x * lbl_8040AE5C->delta.x + lbl_8040AE5C->delta.z * lbl_8040AE5C->delta.z));
   lbl_8040AE5C->len = NuFsqrt(lbl_8040AE5C->delta.z * lbl_8040AE5C->delta.z + (lbl_8040AE5C->delta.x * lbl_8040AE5C->delta.x + lbl_8040AE5C->delta.y * lbl_8040AE5C->delta.y));
 }
-/* Retail .rodata before fn_8004F240's pool: stripped data (rodata_layout.py placeholders). */
+
+/* Retail .rodata before DeRotateTerrain's pool: stripped data (rodata_layout.py placeholders). */
 static const u32 unk_80194FD8[1] __attribute__((section(".rodata"))) = { 0x47800000 };
 
-void fn_8004F240(terrainpoly_s *poly)
+void DeRotateTerrain(terrainpoly_s *poly)
 {
     volatile f32 distBefore[4];
     volatile f32 distAfter[4];
@@ -1253,7 +1445,7 @@ void fn_8004F240(terrainpoly_s *poly)
                    lbl_8040AE5C->local_verts[3].y * lbl_8040AE5C->local_verts[3].y +
                    lbl_8040AE5C->local_verts[3].z * lbl_8040AE5C->local_verts[3].z;
 }
-void fn_8004F590(void *arg0)
+void DeRotatePoint(void *arg0)
 {
   f32 temp_f11;
   f32 *new_var3;
@@ -1284,10 +1476,936 @@ void fn_8004F590(void *arg0)
   *((f32 *) (((s8 *) arg0) + 8)) = (f32) ((((temp_f12 + (*new_var)) - (*new_var3)) * temp_f29) + (temp_f13_2 * temp_f30));
   *((f32 *) (((s8 *) arg0) + 4)) = (f32) ((((temp_f12 + (*new_var)) - (*new_var3)) * temp_f30) - (temp_f13_2 * temp_f29));
 }
-/* Retail .rodata before fn_80052224's pool: stripped data (rodata_layout.py placeholders). */
-static const u32 unk_80194FE0[25] = { 0, 0x3F800000, 0x40000000, 0, 0x3DCCCCCD, 0x3D4CCCCD, 0x3FC00000, 0x3F800000, 0x40000000, 0, 0x3DCCCCCD, 0x3D4CCCCD, 0x3FC00000, 0x3F000000, 0x3727C5AC, 0x477FFF00, 0x47800000, 0xC9F42400, 0x49F42400, 0, 0x477FFF00, 0x3F800000, 0x2B8CBCCC, 0, 0x3F800000 };
 
-s32 fn_80052224(s32 idx) {
+static inline short InsideLineF(float px, float py, float x1, float y1, float x2, float y2) {
+    if ((px - x1) * (y2 - y1) + (py - y1) * (x1 - x2) < 0.0f) {
+        return 0;
+    }
+    return 1;
+}
+
+short InsidePolLines(float px, float py, float pz, float ax, float ay, float az,
+                   float bx, float by, float bz, NUVEC *norm) {
+    if (NuFabs(norm->y) >= NuFabs(norm->x) && NuFabs(norm->y) >= NuFabs(norm->z)) {
+        if (norm->y < 0.0f) {
+            if (InsideLineF(px, pz, 0.0f, 0.0f, ax, az) &&
+                InsideLineF(px, pz, bx, bz, 0.0f, 0.0f) &&
+                InsideLineF(px, pz, ax, az, bx, bz)) {
+                return 1;
+            }
+        } else {
+            if (InsideLineF(px, pz, ax, az, 0.0f, 0.0f) &&
+                InsideLineF(px, pz, 0.0f, 0.0f, bx, bz) &&
+                InsideLineF(px, pz, bx, bz, ax, az)) {
+                return 1;
+            }
+        }
+    } else if (NuFabs(norm->x) >= NuFabs(norm->y) && NuFabs(norm->x) >= NuFabs(norm->z)) {
+        if (norm->x < 0.0f) {
+            if (InsideLineF(py, pz, ay, az, 0.0f, 0.0f) &&
+                InsideLineF(py, pz, 0.0f, 0.0f, by, bz) &&
+                InsideLineF(py, pz, by, bz, ay, az)) {
+                return 1;
+            }
+        } else {
+            if (InsideLineF(py, pz, 0.0f, 0.0f, ay, az) &&
+                InsideLineF(py, pz, by, bz, 0.0f, 0.0f) &&
+                InsideLineF(py, pz, ay, az, by, bz)) {
+                return 1;
+            }
+        }
+    } else {
+        if (norm->z < 0.0f) {
+            if (InsideLineF(py, px, 0.0f, 0.0f, ay, ax) &&
+                InsideLineF(py, px, by, bx, 0.0f, 0.0f) &&
+                InsideLineF(py, px, ay, ax, by, bx)) {
+                return 1;
+            }
+        } else {
+            if (InsideLineF(py, px, ay, ax, 0.0f, 0.0f) &&
+                InsideLineF(py, px, 0.0f, 0.0f, by, bx) &&
+                InsideLineF(py, px, by, bx, ay, ax)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+/* Retail .rodata 0x80194FE4..0x80194FFC (stripped/unmatched pool). */
+static const u32 unk_80194FE4[6] = { 0x3F800000, 0x40000000, 0, 0x3DCCCCCD, 0x3D4CCCCD, 0x3FC00000 };
+
+#define CACHE_FRAMES 8
+#define CACHE_FREE_FRAMES 6
+#define BOX_MARGIN 0.05f
+#define LOAD_CORNER(corner) \
+    v[corner].x = face->v[corner].x; \
+    v[corner].y = face->v[corner].y; \
+    v[corner].z = face->v[corner].z; \
+    v[corner].w = 0.0f
+#define CLOSE_FACE_LIST(owner)                                                                                  \
+    list_head[0] = count;                                                                                            \
+    list_head[1] = owner;                                                                                            \
+    list_head = (short *)list;                                                                                       \
+    list = (TERTYPE **)(list_head + 2)
+#define FACE_NORMAL_(face, which, a, b, c, length) \
+    v[0].x = (face).v[b].x - (face).v[a].x; \
+    v[0].y = (face).v[b].y - (face).v[a].y; \
+    v[0].z = (face).v[b].z - (face).v[a].z; \
+    v[1].x = (face).v[c].x - (face).v[a].x; \
+    v[1].y = (face).v[c].y - (face).v[a].y; \
+    v[1].z = (face).v[c].z - (face).v[a].z; \
+    (face).norm[which] = TerCrossProduct(&v[0], &v[1]); \
+    length = 1.0f / NuFsqrt_((face).norm[which].x * (face).norm[which].x + (face).norm[which].y * (face).norm[which].y + \
+        (face).norm[which].z * (face).norm[which].z); \
+    (face).norm[which].x *= length; \
+    (face).norm[which].y *= length; \
+    (face).norm[which].z *= length
+
+extern void NuScratchRelease(void);
+extern void ShowTerrPoly(TERTYPE *face, short item_idx) asm("fn_8004DB9C");
+extern int TerrShowPolys asm("lbl_80408390");
+extern TERTYPE *ScaleTerrain asm("lbl_8040A5BC");
+extern float NuFsqrt_(float x) asm("NuFsqrt");
+extern void ShowPlatPoly(TERTYPE *face, short item_idx) asm("fn_8004DE90");
+extern void NuVec4MtxTransformVU0_(NUVEC4 *out, NUVEC4 *v, NUMTX *mtx) asm("NuVec4MtxTransformVU0");
+extern void NuVec4MtxTransformVU0x3(NUVEC4 *result, NUVEC4 *, NUMTX *);
+extern short NuTerrPlatsOff asm("lbl_8040A5FC");
+extern TERSEARCH *TerI asm("lbl_8040AE5C");
+extern void TerrainSkinAllocate(TERRSITU *item);
+extern void *NuScratchAlloc32(int size);
+extern int TerrShowCount asm("lbl_8040AE54");
+
+static inline NUVEC TerCrossProduct(NUVEC4 *a, NUVEC4 *b) {
+    NUVEC res;
+
+    res.x = a->y * b->z - a->z * b->y;
+    res.y = a->z * b->x - a->x * b->z;
+    res.z = a->x * b->y - a->y * b->x;
+    return res;
+}
+
+void NewScanRot(NUVEC *pos, int mask) {
+    NUVEC centre;
+    int made;
+    NUVEC4 *v;
+    TERRSITU *piece;
+    TERGROUP *head;
+    TERTYPE *face;
+    TERTYPE **list;
+    TERTYPE **end;
+    TERTYPE **in;
+    short *list_head;
+    short *from;
+    short *grid_ptr;
+    float minx;
+    float maxx;
+    float minz;
+    float maxz;
+    float left;
+    float right;
+    float front;
+    float back;
+    float length;
+    int count;
+    int faces;
+    int found;
+    int oldest;
+    int i;
+    int j;
+    int k;
+    int which;
+
+    made = 0;
+    TerrShowCount = 0;
+    v = (NUVEC4 *)(((int)NuScratchAlloc32(sizeof(*v) * 13) + 31) & 0xFFFFFFF0);
+    centre = *pos;
+    oldest = -1;
+    j = 0x7FFFFFFF;
+    found = -1;
+
+    for (i = 0; i < TERR_CACHES; i++) {
+        if (CurTerr->cache[i].age > 0 && centre.x + 1.0f - CurTerr->cache[i].pos.x < 2.0f &&
+            centre.z + 1.0f - CurTerr->cache[i].pos.z < 2.0f && centre.x + 1.0f - CurTerr->cache[i].pos.x > 0.0f &&
+            centre.z + 1.0f - CurTerr->cache[i].pos.z > 0.0f) {
+            found = i;
+            break;
+        }
+        if (CurTerr->cache[i].age < j) {
+            j = CurTerr->cache[i].age;
+            oldest = i;
+        }
+    }
+    if (found >= 0) {
+
+        list_head = (short *)TerI->scan_buf;
+        CurTerr->cache[found].age = CACHE_FRAMES;
+        maxx = centre.x + 0.1f;
+        maxz = centre.z + 0.1f;
+        minx = centre.x - 0.1f;
+        minz = centre.z - 0.1f;
+        list = (TERTYPE **)&((short *)TerI->scan_buf)[2];
+        end = list + TERR_SCAN_SLOTS - 4;
+        count = 0;
+        from = (short *)CurTerr->cache[found].polys;
+        while (from[0] > 0) {
+            which = from[1];
+            piece = &CurTerr->items[which];
+            in = (TERTYPE **)(from + 2);
+            if (maxx >= piece->min.x && maxz >= piece->min.z && minx <= piece->max.x && minz < piece->max.z
+                && piece->type != TERR_OFF) {
+                right = maxx - piece->pos.x;
+                front = maxz - piece->pos.z;
+                left = minx - piece->pos.x;
+                back = minz - piece->pos.z;
+                for (i = from[0]; i > 0; i--, in++) {
+                    face = *in;
+                    if (right >= face->min_x && left < face->max_x && front >= face->min_z && back < face->max_z) {
+                        if (TerrShowPolys) {
+                            ShowTerrPoly(face, which);
+                        }
+                        if (list < end && (!face->extra || (face->extra & mask))) {
+                            *list++ = face;
+                            count++;
+                        }
+                    }
+                }
+                if (count) {
+                    CLOSE_FACE_LIST(which);
+                    count = 0;
+                }
+                from = (short *)in;
+            } else {
+                from = (short *)(in + from[0]);
+            }
+        }
+    } else {
+
+        if (CurTerr->cache[oldest].age < CACHE_FREE_FRAMES) {
+            list = (TERTYPE **)&CurTerr->cache[oldest].polys[1];
+            list_head = (short *)CurTerr->cache[oldest].polys;
+            maxx = centre.x + 1.0f;
+            maxz = centre.z + 1.0f;
+            minx = centre.x - 1.0f;
+            minz = centre.z - 1.0f;
+        } else {
+            list = (TERTYPE **)&((short *)TerI->scan_buf)[2];
+            list_head = (short *)TerI->scan_buf;
+            maxx = centre.x + 0.1f;
+            maxz = centre.z + 0.1f;
+            minx = centre.x - 0.1f;
+            minz = centre.z - 0.1f;
+        }
+        end = list + TERR_SCAN_SLOTS - 4;
+        count = 0;
+        for (k = 0; k < CurTerr->num_cells; k++) {
+            if (maxx >= CurTerr->cells[k].min_x && maxz >= CurTerr->cells[k].min_z && minx <= CurTerr->cells[k].max_x
+                && minz <= CurTerr->cells[k].max_z) {
+                grid_ptr = CurTerr->grid_indices + CurTerr->cells[k].start;
+                for (j = 0; j < CurTerr->cells[k].count; j++, grid_ptr++) {
+                    piece = &CurTerr->items[*grid_ptr];
+                    if (maxx >= piece->min.x && maxz >= piece->min.z && minx <= piece->max.x && minz < piece->max.z
+                        && piece->type != TERR_OFF) {
+                        right = maxx - piece->pos.x;
+                        front = maxz - piece->pos.z;
+                        left = minx - piece->pos.x;
+                        back = minz - piece->pos.z;
+                        if (piece->inst_id < 0) {
+                            TerrainSkinAllocate(piece);
+                        }
+                        head = (TERGROUP *)piece->data;
+                        while (head->id >= 0) {
+                            face = (TERTYPE *)(head + 1);
+                            faces = head->num_polys;
+                            if (right >= head->min_x && left < head->max_x) {
+                                if (front >= head->min_z && back < head->max_z) {
+                                    for (; faces > 0; faces--, face++) {
+                                        if (right >= face->min_x && left < face->max_x && front >= face->min_z
+                                            && back < face->max_z) {
+                                            if (TerrShowPolys) {
+                                                ShowTerrPoly(face, *grid_ptr);
+                                            }
+                                            if (list < end) {
+                                                *list++ = face;
+                                                count++;
+                                            }
+                                        }
+                                    }
+                                    head = (TERGROUP *)face;
+                                } else {
+                                    head = (TERGROUP *)(face + faces);
+                                }
+                            } else {
+                                head = (TERGROUP *)(face + faces);
+                            }
+                        }
+                        if (count) {
+                            CLOSE_FACE_LIST(*grid_ptr);
+                            count = 0;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (CACHE_FREE_FRAMES > CurTerr->cache[oldest].age) {
+            CurTerr->cache[oldest].age = CACHE_FRAMES;
+            CurTerr->cache[oldest].pos.x = pos->x;
+            CurTerr->cache[oldest].pos.z = pos->z;
+            list_head[0] = 0;
+            list_head[1] = 0;
+            list_head = (short *)TerI->scan_buf;
+            maxx = centre.x + 0.1f;
+            maxz = centre.z + 0.1f;
+            minx = centre.x - 0.1f;
+            minz = centre.z - 0.1f;
+            list = (TERTYPE **)&((short *)TerI->scan_buf)[2];
+            end = list + TERR_SCAN_SLOTS - 4;
+            count = 0;
+            from = (short *)CurTerr->cache[oldest].polys;
+            while (0 < from[0]) {
+                which = from[1];
+                piece = &CurTerr->items[which];
+                in = (TERTYPE **)(from + 2);
+                if (maxx >= piece->min.x && maxz >= piece->min.z && minx <= piece->max.x && minz < piece->max.z
+                    && piece->type != TERR_OFF) {
+                    right = maxx - piece->pos.x;
+                    front = maxz - piece->pos.z;
+                    left = minx - piece->pos.x;
+                    back = minz - piece->pos.z;
+                    for (i = from[0]; i > 0; i--, in++) {
+                        face = *in;
+                        if (right >= face->min_x && left < face->max_x && front >= face->min_z && back < face->max_z) {
+                            if (TerrShowPolys) {
+                                ShowTerrPoly(face, which);
+                            }
+                            if (list < end && (!face->extra || (face->extra & mask))) {
+                                *list++ = face;
+                                count++;
+                            }
+                        }
+                    }
+                    if (count) {
+                        CLOSE_FACE_LIST(which);
+                        count = 0;
+                    }
+                    from = (short *)in;
+                } else {
+                    from = (short *)(in + from[0]);
+                }
+            }
+        }
+    }
+
+    if (!NuTerrPlatsOff) {
+        k = PLATFORM_CELL;
+        minx -= BOX_MARGIN;
+        maxx += BOX_MARGIN;
+        minz -= BOX_MARGIN;
+        maxz += BOX_MARGIN;
+
+        if (minx > CurTerr->cam_min.x && maxx < CurTerr->cam_max.x && minz > CurTerr->cam_min.z
+            && maxz < CurTerr->cam_max.z) {
+            grid_ptr = CurTerr->active_plats;
+            j = CurTerr->num_active_plats;
+        } else {
+            grid_ptr = CurTerr->grid_indices + CurTerr->cells[k].start;
+            j = CurTerr->cells[k].count;
+        }
+        for (; j > 0; j--, grid_ptr++) {
+            piece = &CurTerr->items[*grid_ptr];
+            if (CurTerr->platforms[piece->inst_id].mtx) {
+                if (CurTerr->platforms[piece->inst_id].mtx->_30 > CurTerr->platforms[piece->inst_id].old_mtx.m[3][0]) {
+                    left = minx - piece->pos.x;
+                    right = maxx + ((CurTerr->platforms[piece->inst_id].mtx->_30 - CurTerr->platforms[piece->inst_id].old_mtx.m[3][0]) * 1.5f) - piece->pos.x;
+                } else {
+                    right = maxx - piece->pos.x;
+                    left = minx + ((CurTerr->platforms[piece->inst_id].mtx->_30 - CurTerr->platforms[piece->inst_id].old_mtx.m[3][0]) * 1.5f) - piece->pos.x;
+                }
+                if (CurTerr->platforms[piece->inst_id].mtx->_32 > CurTerr->platforms[piece->inst_id].old_mtx.m[3][2]) {
+                    back = minz - piece->pos.z;
+                    front = maxz + ((CurTerr->platforms[piece->inst_id].mtx->_32 - CurTerr->platforms[piece->inst_id].old_mtx.m[3][2]) * 1.5f) - piece->pos.z;
+                } else {
+                    front = maxz - piece->pos.z;
+                    back = minz + ((CurTerr->platforms[piece->inst_id].mtx->_32 - CurTerr->platforms[piece->inst_id].old_mtx.m[3][2]) * 1.5f) - piece->pos.z;
+                }
+            } else {
+                right = maxx - piece->pos.x;
+                left = minx - piece->pos.x;
+                front = maxz - piece->pos.z;
+                back = minz - piece->pos.z;
+            }
+            if (CurTerr->platforms[piece->inst_id].rotates) {
+
+                length = (((maxx + minx) * 0.5f - piece->pos.x) * ((maxx + minx) * 0.5f - piece->pos.x)) +
+                    (((maxz + minz) * 0.5f - piece->pos.z) * ((maxz + minz) * 0.5f - piece->pos.z));
+                if (piece->type != TERR_OFF && length < ((piece->radius + 0.00001f) * (piece->radius + 0.00001f)) &&
+                    (!CurTerr->platforms[piece->inst_id].inst_flags
+                        || (*CurTerr->platforms[piece->inst_id].inst_flags & 2))) {
+                    head = (TERGROUP *)piece->data;
+                    while (head->id >= 0) {
+                        faces = head->num_polys;
+                        face = (TERTYPE *)(head + 1);
+                        for (; faces > 0; faces--, face++) {
+                            if (list < end && (!face->extra || (face->extra & mask))) {
+                                LOAD_CORNER(0);
+                                LOAD_CORNER(1);
+                                LOAD_CORNER(2);
+                                NuVec4MtxTransformVU0x3(v, v, CurTerr->platforms[piece->inst_id].mtx);
+                                if (face->norm[1].y < NO_SECOND_TRIANGLE - 1.0f) {
+                                    LOAD_CORNER(3);
+                                    NuVec4MtxTransformVU0_(&v[3], &v[3], CurTerr->platforms[piece->inst_id].mtx);
+                                } else {
+                                    v[3] = v[2];
+                                }
+                                if ((v[0].x > left || v[1].x > left || v[2].x > left || v[3].x > left) &&
+                                    (v[0].x < right || v[1].x < right || v[2].x < right || v[3].x < right) &&
+                                    (v[0].z > back || v[1].z > back || v[2].z > back || v[3].z > back) &&
+                                    (v[0].z < front || v[1].z < front || v[2].z < front || v[3].z < front)) {
+                                    if (TerrShowPolys) {
+                                        ShowPlatPoly(face, *grid_ptr);
+                                    }
+                                    *(int *)&ScaleTerrain[made].surface = *(int *)&face->surface;
+                                    ScaleTerrain[made].v[0].x = v[0].x;
+                                    ScaleTerrain[made].v[0].y = v[0].y;
+                                    ScaleTerrain[made].v[0].z = v[0].z;
+                                    ScaleTerrain[made].v[1].x = v[1].x;
+                                    ScaleTerrain[made].v[1].y = v[1].y;
+                                    ScaleTerrain[made].v[1].z = v[1].z;
+                                    ScaleTerrain[made].v[2].x = v[2].x;
+                                    ScaleTerrain[made].v[2].y = v[2].y;
+                                    ScaleTerrain[made].v[2].z = v[2].z;
+                                    if (face->norm[1].y < NO_SECOND_TRIANGLE - 1.0f) {
+                                        ScaleTerrain[made].v[3].x = v[3].x;
+                                        ScaleTerrain[made].v[3].y = v[3].y;
+                                        ScaleTerrain[made].v[3].z = v[3].z;
+                                        FACE_NORMAL_(ScaleTerrain[made], 1, 3, 1, 2, length);
+                                    } else {
+                                        ScaleTerrain[made].norm[1].y = NO_SECOND_TRIANGLE;
+                                    }
+                                    FACE_NORMAL_(ScaleTerrain[made], 0, 0, 2, 1, length);
+                                    *list = &ScaleTerrain[made];
+                                    list++;
+                                    count++;
+                                    made++;
+                                }
+                            }
+                        }
+                        head = (TERGROUP *)face;
+                    }
+                    if (count) {
+                        CLOSE_FACE_LIST(*grid_ptr);
+                        count = 0;
+                    }
+                }
+            } else if (right >= piece->min.x && front >= piece->min.z && left <= piece->max.x && back < piece->max.z &&
+                piece->type != TERR_OFF && (!CurTerr->platforms[piece->inst_id].inst_flags ||
+                (*CurTerr->platforms[piece->inst_id].inst_flags & 2))) {
+                head = (TERGROUP *)piece->data;
+                while (head->id >= 0) {
+                    faces = head->num_polys;
+                    face = (TERTYPE *)(head + 1);
+                    if (right >= head->min_x && left < head->max_x) {
+                        if (front >= head->min_z && back < head->max_z) {
+                            for (; faces > 0; faces--, face++) {
+                                if (right >= face->min_x && left < face->max_x && front >= face->min_z
+                                    && back < face->max_z) {
+                                    if (TerrShowPolys) {
+                                        ShowTerrPoly(face, *grid_ptr);
+                                    }
+                                    if (list < end && (!face->extra || (face->extra & mask))) {
+                                        *list++ = face;
+                                        count++;
+                                    }
+                                }
+                            }
+                            head = (TERGROUP *)face;
+                        } else {
+                            head = (TERGROUP *)(face + faces);
+                        }
+                    } else {
+                        head = (TERGROUP *)(face + faces);
+                    }
+                }
+                if (count) {
+                    CLOSE_FACE_LIST(*grid_ptr);
+                    count = 0;
+                }
+            }
+        }
+    }
+
+    NuScratchRelease();
+    list_head[0] = 0;
+    list_head[1] = 0;
+}
+
+#define SIDE_UP 1
+#define SIDE_DOWN 2
+
+extern TERTYPE *ShadPoly asm("lbl_8040A5A4");
+extern NUVEC ShadNorm asm("lbl_80348074");
+extern short shadhit asm("lbl_8040A5DC");
+extern short castnum asm("lbl_8040A5D4");
+extern TERTYPE *ShadRoofPoly asm("lbl_8040A5AC");
+extern float ShadRoofY asm("lbl_8040AE68");
+extern short castroofnum asm("lbl_8040A5D8");
+extern NUVEC ShadRoofNorm asm("lbl_8038E598");
+extern short shadroofhit asm("lbl_8040A5E0");
+extern TERTYPE *EShadPoly asm("lbl_8040A5A8");
+extern NUVEC EShadNorm asm("lbl_8038E58C");
+extern float EShadY asm("lbl_8040AE64");
+extern short eshadhit asm("lbl_8040A5DE");
+extern short ecastnum asm("lbl_8040A5D6");
+extern TERTYPE *EShadRoofPoly asm("lbl_8040A5B0");
+extern float EShadRoofY asm("lbl_8040AE60");
+extern short ecastroofnum asm("lbl_8040A5DA");
+extern NUVEC EShadRoofNorm asm("lbl_8038E580");
+extern short eshadroofhit asm("lbl_8040A5E2");
+
+float NewCast(NUVEC *pos, float max_height, float roof_height) {
+    NUVEC below_norm;
+    NUVEC above_norm;
+    NUVEC e_below_norm;
+    NUVEC e_above_norm;
+    TERTYPE *below_poly;
+    TERTYPE *above_poly;
+    TERTYPE *e_below_poly;
+    TERTYPE *e_above_poly;
+    TERTYPE *poly;
+    TERSCANSLOT *poly_ptr;
+    short *hdr_ptr;
+    float below_y;
+    float above_y;
+    float e_below_y;
+    float e_above_y;
+    float x;
+    float y;
+    float z;
+    short above_item;
+    short e_above_item;
+    int item_idx;
+    int poly_count;
+    int hit;
+    int in_first_tri;
+
+    below_y = -NO_GROUND;
+    below_poly = 0;
+    above_y = NO_GROUND;
+    above_poly = 0;
+    e_below_y = -NO_GROUND;
+    e_below_poly = 0;
+    e_above_y = NO_GROUND;
+    e_above_poly = 0;
+    in_first_tri = 0;
+    castnum = above_item = -1;
+    ecastnum = e_above_item = -1;
+    z = 0.0f;
+    hdr_ptr = (short *)TerI->scan_buf;
+    while (hdr_ptr[0] > 0) {
+        item_idx = hdr_ptr[1];
+        x = pos->x - CurTerr->items[item_idx].pos.x;
+        z = pos->z - CurTerr->items[item_idx].pos.z;
+        poly_ptr = (TERSCANSLOT *)(hdr_ptr + 2);
+        for (poly_count = hdr_ptr[0]; poly_count > 0; poly_count--, poly_ptr++) {
+            poly = poly_ptr->poly;
+
+            if (poly->norm[1].y > NO_SECOND_TRIANGLE - 1.0f) {
+                hit = 0;
+                if (poly->norm[0].y > 0.0f) {
+                    if (InsideLineF(x, z, poly->v[1].x, poly->v[1].z, poly->v[0].x, poly->v[0].z) &&
+                        InsideLineF(x, z, poly->v[0].x, poly->v[0].z, poly->v[2].x, poly->v[2].z) &&
+                        InsideLineF(x, z, poly->v[2].x, poly->v[2].z, poly->v[1].x, poly->v[1].z)) {
+                        hit = SIDE_UP;
+                    }
+                } else if (poly->norm[0].y < 0.0f) {
+                    if (InsideLineF(x, z, poly->v[0].x, poly->v[0].z, poly->v[1].x, poly->v[1].z) &&
+                        InsideLineF(x, z, poly->v[2].x, poly->v[2].z, poly->v[0].x, poly->v[0].z) &&
+                        InsideLineF(x, z, poly->v[1].x, poly->v[1].z, poly->v[2].x, poly->v[2].z)) {
+                        hit = SIDE_DOWN;
+                    }
+                }
+                if (hit) {
+                    y = (poly->norm[0].x * (x - poly->v[0].x) + poly->norm[0].z * (z - poly->v[0].z)) / -poly->norm[0].y
+                    +
+                        (poly->v[0].y + CurTerr->items[item_idx].pos.y);
+
+                    if (poly->extra) {
+                        if (y <= pos->y && y > e_below_y && hit == SIDE_UP) {
+                            e_below_poly = poly;
+                            e_below_y = y;
+                            e_below_norm = poly->norm[0];
+                            ecastnum = item_idx;
+                        } else if (y > pos->y && y <= e_above_y && (y != e_above_y
+                            || poly->norm[0].y < e_above_norm.y)) {
+                            e_above_poly = poly;
+                            e_above_y = y;
+                            e_above_norm = poly->norm[0];
+                            e_above_item = item_idx;
+                        }
+                    } else {
+                        if (y <= pos->y && y > below_y && hit == SIDE_UP) {
+                            below_poly = poly;
+                            below_y = y;
+                            below_norm = poly->norm[0];
+                            castnum = item_idx;
+                        } else if (y > pos->y && y <= above_y && (y != above_y || poly->norm[0].y < above_norm.y)) {
+                            above_poly = poly;
+                            above_y = y;
+                            above_norm = poly->norm[0];
+                            above_item = item_idx;
+                        }
+                    }
+                }
+            } else {
+
+                hit = 0;
+                if (poly->norm[0].y > 0.0f) {
+                    in_first_tri = InsideLineF(x, z, poly->v[2].x, poly->v[2].z, poly->v[1].x, poly->v[1].z);
+                    if (in_first_tri) {
+                        if (InsideLineF(x, z, poly->v[1].x, poly->v[1].z, poly->v[0].x, poly->v[0].z) &&
+                            InsideLineF(x, z, poly->v[0].x, poly->v[0].z, poly->v[2].x, poly->v[2].z)) {
+                            hit = SIDE_UP;
+                        }
+                    } else {
+                        if (InsideLineF(x, z, poly->v[3].x, poly->v[3].z, poly->v[1].x, poly->v[1].z) &&
+                            InsideLineF(x, z, poly->v[2].x, poly->v[2].z, poly->v[3].x, poly->v[3].z)) {
+                            hit = SIDE_UP;
+                        }
+                    }
+                } else if (poly->norm[0].y < 0.0f) {
+                    in_first_tri = InsideLineF(x, z, poly->v[1].x, poly->v[1].z, poly->v[2].x, poly->v[2].z);
+                    if (in_first_tri) {
+                        if (InsideLineF(x, z, poly->v[0].x, poly->v[0].z, poly->v[1].x, poly->v[1].z) &&
+                            InsideLineF(x, z, poly->v[2].x, poly->v[2].z, poly->v[0].x, poly->v[0].z)) {
+                            hit = SIDE_DOWN;
+                        }
+                    } else {
+                        if (InsideLineF(x, z, poly->v[1].x, poly->v[1].z, poly->v[3].x, poly->v[3].z) &&
+                            InsideLineF(x, z, poly->v[3].x, poly->v[3].z, poly->v[2].x, poly->v[2].z)) {
+                            hit = SIDE_DOWN;
+                        }
+                    }
+                }
+                if (hit) {
+                    if (in_first_tri || poly->norm[1].y == 0.0f) {
+                        y = (poly->norm[0].x * (x - poly->v[0].x) + poly->norm[0].z * (z - poly->v[0].z)) /
+                        -poly->norm[0].y +
+                            (poly->v[0].y + CurTerr->items[item_idx].pos.y);
+                        if (poly->extra) {
+                            if (y <= pos->y && y > e_below_y && hit == SIDE_UP) {
+                                e_below_poly = poly;
+                                e_below_y = y;
+                                e_below_norm = poly->norm[0];
+                                ecastnum = item_idx;
+                            } else if (y > pos->y && y <= e_above_y && (y != e_above_y
+                                || poly->norm[0].y < e_above_norm.y)) {
+                                e_above_poly = poly;
+                                e_above_y = y;
+                                e_above_norm = poly->norm[0];
+                                e_above_item = item_idx;
+                            }
+                        } else {
+                            if (y <= pos->y && y > below_y && hit == SIDE_UP) {
+                                below_poly = poly;
+                                below_y = y;
+                                below_norm = poly->norm[0];
+                                castnum = item_idx;
+                            } else if (y > pos->y && y <= above_y && (y != above_y || poly->norm[0].y < above_norm.y)) {
+                                above_poly = poly;
+                                above_y = y;
+                                above_norm = poly->norm[0];
+                                above_item = item_idx;
+                            }
+                        }
+                    } else {
+                        y = (poly->norm[1].x * (x - poly->v[3].x) + poly->norm[1].z * (z - poly->v[3].z)) /
+                        -poly->norm[1].y +
+                            (poly->v[3].y + CurTerr->items[item_idx].pos.y);
+                        if (poly->extra) {
+                            if (y <= pos->y && y > e_below_y && hit == SIDE_UP) {
+                                e_below_poly = poly;
+                                e_below_y = y;
+                                e_below_norm = poly->norm[1];
+                                ecastnum = item_idx;
+                            } else if (y > pos->y && y <= e_above_y && (y != e_above_y
+                                || poly->norm[1].y < e_above_norm.y)) {
+                                e_above_poly = poly;
+                                e_above_y = y;
+                                e_above_norm = poly->norm[1];
+                                e_above_item = item_idx;
+                            }
+                        } else {
+                            if (y <= pos->y && y > below_y && hit == SIDE_UP) {
+                                below_poly = poly;
+                                below_y = y;
+                                below_norm = poly->norm[1];
+                                castnum = item_idx;
+                            } else if (y > pos->y && y <= above_y && (y != above_y || poly->norm[1].y < above_norm.y)) {
+                                above_poly = poly;
+                                above_y = y;
+                                above_norm = poly->norm[1];
+                                above_item = item_idx;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        hdr_ptr = (short *)poly_ptr;
+    }
+
+    if (e_above_y < NO_GROUND && e_above_norm.y < 0.0f && e_above_y < pos->y + roof_height) {
+        if (above_y < NO_GROUND && above_norm.y < 0.0f && above_y < pos->y + roof_height && above_y < e_above_y) {
+            EShadRoofY = NO_GROUND;
+            EShadRoofPoly = 0;
+        } else {
+            eshadroofhit = 1;
+            EShadRoofY = e_above_y;
+            EShadRoofNorm.x = e_above_norm.x;
+            EShadRoofNorm.y = e_above_norm.y;
+            EShadRoofNorm.z = e_above_norm.z;
+            EShadRoofPoly = e_above_poly;
+            ecastroofnum = e_above_item;
+        }
+    } else {
+        EShadRoofY = NO_GROUND;
+        EShadRoofPoly = 0;
+    }
+
+    if (e_above_y < NO_GROUND && e_above_norm.y > 0.0f && e_above_y < pos->y + roof_height) {
+        if (above_y < NO_GROUND && above_norm.y < 0.0f && above_y < pos->y + roof_height && above_y < e_above_y) {
+            eshadhit = TERR_FOUND_NONE;
+            EShadY = NO_GROUND;
+            EShadNorm.y = 1.0f;
+            EShadPoly = 0;
+        } else {
+            eshadhit = TERR_FOUND_ABOVE;
+            EShadY = e_above_y;
+            EShadNorm.x = e_above_norm.x;
+            EShadNorm.y = e_above_norm.y;
+            EShadNorm.z = e_above_norm.z;
+            EShadPoly = e_above_poly;
+            ecastnum = e_above_item;
+        }
+    } else if (e_below_y > -NO_GROUND) {
+        if (below_y > -NO_GROUND && below_y > e_below_y) {
+            eshadhit = TERR_FOUND_NONE;
+            EShadY = NO_GROUND;
+            EShadNorm.y = 1.0f;
+            EShadPoly = 0;
+        } else {
+            eshadhit = TERR_FOUND_BELOW;
+            EShadY = e_below_y;
+            EShadNorm.x = e_below_norm.x;
+            EShadNorm.y = e_below_norm.y;
+            EShadNorm.z = e_below_norm.z;
+            EShadPoly = e_below_poly;
+        }
+    } else {
+        eshadhit = TERR_FOUND_NONE;
+        EShadY = NO_GROUND;
+        EShadNorm.y = 1.0f;
+        EShadPoly = 0;
+    }
+
+    if (above_y < NO_GROUND && above_norm.y < 0.0f && above_y < pos->y + roof_height) {
+        shadroofhit = 1;
+        ShadRoofY = above_y;
+        ShadRoofNorm.x = above_norm.x;
+        ShadRoofNorm.y = above_norm.y;
+        ShadRoofNorm.z = above_norm.z;
+        ShadRoofPoly = above_poly;
+        castroofnum = above_item;
+    } else {
+        ShadRoofY = NO_GROUND;
+        ShadRoofPoly = 0;
+    }
+
+    if (above_y < NO_GROUND && above_norm.y > 0.0f && above_y < pos->y + max_height) {
+        shadhit = TERR_FOUND_ABOVE;
+        pos->y = above_y;
+        ShadNorm.x = above_norm.x;
+        ShadNorm.y = above_norm.y;
+        ShadNorm.z = above_norm.z;
+        ShadPoly = above_poly;
+        castnum = above_item;
+    } else if (below_y > -NO_GROUND) {
+        shadhit = TERR_FOUND_BELOW;
+        ShadNorm.x = below_norm.x;
+        ShadNorm.y = below_norm.y;
+        ShadNorm.z = below_norm.z;
+        ShadPoly = below_poly;
+        pos->y = below_y;
+    } else {
+        shadhit = TERR_FOUND_NONE;
+        pos->y = NO_GROUND;
+        ShadNorm.y = 1.0f;
+        ShadPoly = 0;
+    }
+    return 0.0f;
+}
+
+#define SIN16_(angle) NuSinApprox_((int)(angle))
+#define COS16_(angle) NuCosApprox_((int)(angle))
+
+extern float NuFpDiv(float a, float b) asm("NuFdiv");
+extern void NuVecCross_(NUVEC *out, NUVEC *a, NUVEC *b) asm("NuVecCross");
+extern float NuCosApprox_(int angle) asm("NuCosApprox");
+extern float NuSinApprox_(int angle) asm("NuSinApprox");
+
+static inline void RotateVec(NUVEC *src, NUVEC *dst) {
+    float z;
+
+    z = src->y * SIN16_(TerI->rot_x) + src->z * COS16_(TerI->rot_x);
+    dst->y = src->y * COS16_(TerI->rot_x) - src->z * SIN16_(TerI->rot_x);
+    dst->z = z * COS16_(TerI->rot_y) - src->x * SIN16_(TerI->rot_y);
+    dst->x = z * SIN16_(TerI->rot_y) + src->x * COS16_(TerI->rot_y);
+}
+
+int CheckCylinder(int from, int to, int *vert_mask, int clear_mask) {
+    NUVEC perp;
+    NUVEC edge;
+    NUVEC side;
+    NUVEC v;
+    float d;
+    float s;
+    float perp_dist_sqr;
+    float edge_len;
+    float hit_z;
+    float half_chord;
+
+    if ((TerI->rot_v[from].x > TerI->y_offset && TerI->rot_v[to].x > TerI->y_offset) ||
+        (TerI->rot_v[from].x < -TerI->y_offset && TerI->rot_v[to].x < -TerI->y_offset) ||
+        (TerI->rot_v[from].y > TerI->y_offset && TerI->rot_v[to].y > TerI->y_offset) ||
+        (TerI->rot_v[from].y < -TerI->y_offset && TerI->rot_v[to].y < -TerI->y_offset) ||
+        (TerI->rot_v[from].z < -TerI->y_offset && TerI->rot_v[to].z < -TerI->y_offset) ||
+        (TerI->rot_v[from].z > TerI->y_offset + TerI->move_len
+            && TerI->rot_v[to].z > TerI->y_offset + TerI->move_len)) {
+        *vert_mask &= clear_mask;
+        return 0;
+    }
+
+    edge.x = TerI->rot_v[to].x - TerI->rot_v[from].x;
+    edge.y = TerI->rot_v[to].y - TerI->rot_v[from].y;
+    d = edge.x * edge.x + edge.y * edge.y;
+    if (d < 1e-12f) {
+        if ((TerI->rot_v[from].z <= 0.0f && TerI->rot_v[to].z >= 0.0f) ||
+            (TerI->rot_v[from].z >= 0.0f && TerI->rot_v[to].z <= 0.0f)) {
+            d = TerI->rot_v[to].x * TerI->rot_v[to].x + TerI->rot_v[to].y * TerI->rot_v[to].y;
+            if (d <= TerI->radius_sqr) {
+                d = NuFsqrt_(d);
+                if (d - TerI->y_offset < TerI->hit_time) {
+                    perp.x = -TerI->rot_v[to].x;
+                    perp.y = -TerI->rot_v[to].y;
+                    perp.z = 0.0f;
+                    RotateVec(&perp, &perp);
+                    if (perp.x * TerI->test_poly->norm[0].x + perp.y * TerI->test_poly->norm[0].y +
+                        perp.z * TerI->test_poly->norm[0].z > 0.0f) {
+                        TerI->hit_time = d - TerI->y_offset;
+                        d = NuFpDiv(1.0f, d);
+                        TerI->hit_type = TERR_HIT_EDGE | TERR_HIT_INSIDE;
+                        TerI->hit_norm.x = -TerI->rot_v[to].x * d;
+                        TerI->hit_norm.y = -TerI->rot_v[to].y * d;
+                        TerI->hit_norm.z = 0.0f;
+                        return 1;
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+
+    s = TerI->rot_v[from].x * edge.y - TerI->rot_v[from].y * edge.x;
+    if (s * s > TerI->radius_sqr * d) {
+        *vert_mask &= clear_mask;
+        return 0;
+    }
+
+    perp_dist_sqr = s * NuFpDiv(s, d);
+    edge.z = TerI->rot_v[to].z - TerI->rot_v[from].z;
+    edge_len = NuFsqrt_(edge.x * edge.x + edge.y * edge.y + edge.z * edge.z);
+    d = NuFpDiv(1.0f, edge_len);
+    edge.x *= d;
+    edge.y *= d;
+    edge.z *= d;
+
+    perp.x = -edge.y;
+    perp.y = edge.x;
+    s = perp.x * perp.x + perp.y * perp.y;
+
+    v.x = -TerI->rot_v[from].x;
+    v.y = -TerI->rot_v[from].y;
+    v.z = -TerI->rot_v[from].z;
+    NuVecCross_(&v, &v, &edge);
+
+    hit_z = -NuFpDiv(v.x * perp.x + v.y * perp.y, s);
+    side.x = perp.y * edge.z;
+    side.y = -(perp.x * edge.z);
+    side.z = perp.x * edge.y - perp.y * edge.x;
+    s = NuFsqrt_(side.x * side.x + side.y * side.y + side.z * side.z);
+    side.z = NuFpDiv(side.z, s);
+
+    half_chord = NuFpDiv(NuFsqrt_(TerI->radius_sqr - perp_dist_sqr), side.z);
+    if (half_chord < 0.0f) {
+        hit_z += half_chord;
+    } else {
+        hit_z -= half_chord;
+    }
+
+    if (hit_z >= 0.0f && hit_z <= TerI->move_len) {
+        s = edge.x * -TerI->rot_v[from].x + edge.y * -TerI->rot_v[from].y + edge.z * (hit_z - TerI->rot_v[from].z);
+        if (s > 0.0f && s <= edge_len) {
+            if (NuFpDiv(hit_z, TerI->move_len) < TerI->hit_time) {
+                TerI->hit_type = TERR_HIT_EDGE;
+                TerI->hit_time = NuFpDiv(hit_z, TerI->move_len);
+                TerI->hit_norm.x = -(TerI->rot_v[from].x + edge.x * s);
+                TerI->hit_norm.y = -(TerI->rot_v[from].y + edge.y * s);
+                TerI->hit_norm.z = hit_z - (TerI->rot_v[from].z + edge.z * s);
+                *vert_mask &= clear_mask;
+                return 1;
+            }
+            *vert_mask &= clear_mask;
+            return 0;
+        }
+    }
+
+    if ((TerI->rot_v[from].z >= -TerI->y_offset || TerI->rot_v[to].z >= -TerI->y_offset) &&
+        (TerI->rot_v[from].z <= TerI->y_offset || TerI->rot_v[to].z <= TerI->y_offset)) {
+        d = -edge.x * TerI->rot_v[from].x - edge.y * TerI->rot_v[from].y - edge.z * TerI->rot_v[from].z;
+        s = edge.x * (TerI->rot_v[to].x - TerI->rot_v[from].x) +
+            edge.y * (TerI->rot_v[to].y - TerI->rot_v[from].y) +
+            edge.z * (TerI->rot_v[to].z - TerI->rot_v[from].z);
+        if (d < 0.0f || d > s) {
+            return 0;
+        }
+
+        edge.x = edge.x * d + TerI->rot_v[from].x;
+        edge.y = edge.y * d + TerI->rot_v[from].y;
+        edge.z = edge.z * d + TerI->rot_v[from].z;
+        d = edge.x * edge.x + edge.y * edge.y + edge.z * edge.z;
+        if (d < TerI->radius_sqr) {
+            d = NuFsqrt_(d);
+            if (d - TerI->y_offset < TerI->hit_time) {
+                RotateVec(&edge, &perp);
+                if (perp.x * TerI->test_poly->norm[0].x + perp.y * TerI->test_poly->norm[0].y +
+                    perp.z * TerI->test_poly->norm[0].z < 0.0f) {
+                    TerI->hit_time = d - TerI->y_offset;
+                    TerI->hit_type = TERR_HIT_EDGE | TERR_HIT_INSIDE;
+                    d = 1.0f / d;
+                    TerI->hit_norm.x = -edge.x * d;
+                    TerI->hit_norm.y = -edge.y * d;
+                    TerI->hit_norm.z = -edge.z * d;
+                    return 1;
+                }
+            }
+        }
+    }
+
+    return 0;
+}
+
+s32 CheckSphere(s32 idx) {
     f32 d_sq;
     f32 dz;
     f32 t;
@@ -1340,7 +2458,7 @@ s32 fn_80052224(s32 idx) {
     }
     return 0;
 }
-s32 fn_8005241C(terrainvec_s *p, f32 r) {
+s32 CheckSphereTer(terrainvec_s *p, f32 r) {
     f32 sum_r;
     f32 r_sq;
     f32 d_sq;
@@ -1385,12 +2503,15 @@ s32 fn_8005241C(terrainvec_s *p, f32 r) {
     }
     return 0;
 }
-s32 fn_8004F6B8(terrainvec_s *, f32, f32, f32, f32, f32, f32, f32, f32, f32);
-s32 fn_80051908(s32, s32, s32 *, s32);
+short InsidePolLines(float px, float py, float pz, float ax, float ay, float az, float bx, float by, float bz,
+    NUVEC *norm);
+
+int CheckCylinder(int from, int to, int *vert_mask, int clear_mask);
+
 extern const f32 lbl_80195054[];
 extern const f32 lbl_80195058[];
 
-s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2) {
+s32 HitPoly(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2) {
     terrainvec_s candidate;
     f32 lastZ;
     s32 edgeMask;
@@ -1455,9 +2576,9 @@ s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2)
         originX1 = poly->verts[0].x;
         originY1 = poly->verts[0].y;
         lastZ = poly->verts[2].z - originZ1;
-        if (fn_8004F6B8(&poly->normal, candidate.x, candidate.y, candidate.z,
-                poly->verts[1].x - originX1, poly->verts[1].y - originY1, poly->verts[1].z - originZ1,
-                poly->verts[2].x - originX1, poly->verts[2].y - originY1, lastZ) != 0) {
+        if (InsidePolLines(candidate.x, candidate.y, candidate.z, poly->verts[1].x - originX1,
+            poly->verts[1].y - originY1, poly->verts[1].z - originZ1, poly->verts[2].x - originX1,
+            poly->verts[2].y - originY1, lastZ, &poly->normal) != 0) {
             best = lbl_8040AE5C->best_t;
             if (t <= best) {
                 lbl_8040AE5C->type = start1 > lbl_80195054[0] ? 1 : 0x11;
@@ -1501,9 +2622,9 @@ s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2)
             originX2 = poly->verts[3].x;
             originY2 = poly->verts[3].y;
             lastZ = poly->verts[1].z - originZ2;
-            if ((fn_8004F6B8(&poly->normal2, candidate.x, candidate.y, candidate.z,
-                poly->verts[2].x - originX2, poly->verts[2].y - originY2, poly->verts[2].z - originZ2,
-                poly->verts[1].x - originX2, poly->verts[1].y - originY2, lastZ) != 0) && (t < lbl_8040AE5C->best_t)) {
+            if ((InsidePolLines(candidate.x, candidate.y, candidate.z, poly->verts[2].x - originX2,
+                poly->verts[2].y - originY2, poly->verts[2].z - originZ2, poly->verts[1].x - originX2,
+                poly->verts[1].y - originY2, lastZ, &poly->normal2) != 0) && (t < lbl_8040AE5C->best_t)) {
                 lbl_8040AE5C->type = start2 > lbl_80195054[0] ? 1 : 0x11;
                 lbl_8040AE5C->best_t = t;
                 lbl_8040AE5C->norm.x = poly->normal2.x;
@@ -1520,21 +2641,21 @@ s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2)
     if (lbl_8040AE5C->rad != lbl_80195054[0]) {
         lbl_8040AE5C->poly = poly;
         edgeMask = 0xF;
-        fn_8004F240(poly);
+        DeRotateTerrain(poly);
         minEdge1 = -lbl_8040AE5C->rad;
         if (start1 >= minEdge1) {
-            if (fn_80051908(0, 1, &edgeMask, 0xC) != 0) {
+            if (CheckCylinder(0, 1, &edgeMask, 0xC) != 0) {
                 hit |= 1;
                 lbl_8040AE5C->pad89 = 1;
                 lbl_8040AE5C->unk35 = poly->unk63 & 1;
             }
-            if (fn_80051908(2, 0, &edgeMask, 0xA) != 0) {
+            if (CheckCylinder(2, 0, &edgeMask, 0xA) != 0) {
                 hit |= 1;
                 lbl_8040AE5C->pad89 = 3;
                 lbl_8040AE5C->unk35 = poly->unk63 & 1;
             }
         }
-        if (fn_80051908(1, 2, &edgeMask, 9) != 0) {
+        if (CheckCylinder(1, 2, &edgeMask, 9) != 0) {
             hit |= 1;
             lbl_8040AE5C->pad89 = 2;
             edgeFlags = poly->unk63;
@@ -1543,17 +2664,17 @@ s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2)
         if (poly->normal2.y < lbl_80195058[0]) {
             minEdge2 = -lbl_8040AE5C->rad;
             if (start2 >= minEdge2) {
-                if (fn_80051908(1, 3, &edgeMask, 5) != 0) {
+                if (CheckCylinder(1, 3, &edgeMask, 5) != 0) {
                     hit |= 1;
                     lbl_8040AE5C->pad89 = 4;
                     lbl_8040AE5C->unk35 = ((u8) poly->unk63 >> 1U) & 1;
                 }
-                if (fn_80051908(3, 2, &edgeMask, 3) != 0) {
+                if (CheckCylinder(3, 2, &edgeMask, 3) != 0) {
                     hit |= 1;
                     lbl_8040AE5C->pad89 = 5;
                     lbl_8040AE5C->unk35 = ((u8) poly->unk63 >> 1U) & 1;
                 }
-                if ((edgeMask & 8) && (fn_80052224(3) != 0)) {
+                if ((edgeMask & 8) && (CheckSphere(3) != 0)) {
                     hit = 1;
                     lbl_8040AE5C->unk35 = ((u8) poly->unk63 >> 1U) & 1;
                 }
@@ -1561,17 +2682,17 @@ s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2)
         }
         minVertex = -lbl_8040AE5C->rad;
         if (start1 >= minVertex) {
-            if ((edgeMask & 1) && (fn_80052224(0) != 0)) {
+            if ((edgeMask & 1) && (CheckSphere(0) != 0)) {
                 hit = 1;
                 lbl_8040AE5C->unk35 = poly->unk63 & 1;
             }
-            if ((edgeMask & 2) && (fn_80052224(1) != 0)) {
+            if ((edgeMask & 2) && (CheckSphere(1) != 0)) {
                 vertexFlags1 = poly->unk63;
                 hit = 1;
                 lbl_8040AE5C->unk35 = (vertexFlags1 & 1) | ((vertexFlags1 & 2) >> 1);
             }
         }
-        if ((edgeMask & 4) && (fn_80052224(2) != 0)) {
+        if ((edgeMask & 4) && (CheckSphere(2) != 0)) {
             vertexFlags2 = poly->unk63;
             hit = 1;
             lbl_8040AE5C->unk35 = (vertexFlags2 & 1) | ((vertexFlags2 & 2) >> 1);
@@ -1588,7 +2709,449 @@ s32 fn_80052590(terrainpoly_s *poly, f32 start1, f32 end1, f32 start2, f32 end2)
     return hit;
 }
 
-void fn_8005592C(void)
+/* Retail .rodata 0x80195058..0x8019505C (stripped/unmatched pool). */
+static const u32 unk_80195058[1] __attribute__((section(".rodata"))) = { 0x47800000 };
+
+#define WALL_SPLINE_RANGE 64.0f
+#define WALL_SPLINE_TOLERANCE 0.0005f
+
+extern TERWALLPOINT *WallSplList asm("lbl_8040A5B4");
+extern unsigned char TerrWallTab[4] asm("lbl_8040A59C");
+extern unsigned char TerrWallInfo asm("lbl_8040A598");
+extern float NuVecNorm_(NUVEC *out, NUVEC *v) asm("NuVecNorm");
+extern int WallSplCount asm("lbl_8040A5B8");
+
+int HitWallSpline(void) {
+    NUVEC norm;
+    NUVEC edge;
+    NUVEC pt;
+    float hit;
+    float d_start;
+    float d_end;
+    float t;
+    float along;
+    float d;
+    float dist_sq;
+    int i;
+
+    norm.y = 0.0f;
+    if (!WallSplCount) {
+        return 0;
+    }
+    hit = 0.0f;
+    for (i = 0; i < WallSplCount; i += 2) {
+
+        if (NuFabs(TerI->pos.x - WallSplList[i].pos.x) < WALL_SPLINE_RANGE
+            && NuFabs(TerI->pos.z - WallSplList[i].pos.z) < WALL_SPLINE_RANGE) {
+            norm.x = WallSplList[i + 1].pos.z - WallSplList[i].pos.z;
+            norm.z = WallSplList[i].pos.x - WallSplList[i + 1].pos.x;
+            NuVecNorm_(&norm, &norm);
+            d_end = norm.x * (TerI->pos.x + TerI->move.x - WallSplList[i].pos.x) +
+                norm.z * (TerI->pos.z + TerI->move.z - WallSplList[i].pos.z) - TerI->y_offset;
+            d_start = (norm.x * (TerI->pos.x - WallSplList[i].pos.x)) + norm.z * (TerI->pos.z - WallSplList[i].pos.z) - TerI->y_offset;
+            if ((d_end < 0.0f || d_start < 0.0f) && d_start > -TerI->y_offset) {
+                edge.x = WallSplList[i + 1].pos.x - WallSplList[i].pos.x;
+                edge.z = WallSplList[i + 1].pos.z - WallSplList[i].pos.z;
+                if (d_start < 0.0f) {
+                    t = d_start;
+                    pt.x = TerI->pos.x - norm.x * t - TerI->y_offset * norm.x;
+                    pt.z = TerI->pos.z - norm.z * t - TerI->y_offset * norm.z;
+                } else {
+                    t = d_start / (d_start - d_end);
+                    pt.x = TerI->pos.x + TerI->move.x * t - TerI->y_offset * norm.x;
+                    pt.z = TerI->pos.z + TerI->move.z * t - TerI->y_offset * norm.z;
+                }
+                along = (edge.x * (pt.x - WallSplList[i].pos.x)) + (edge.z * (pt.z - WallSplList[i].pos.z));
+
+                if (along >= -0.00005f) {
+                    d = -edge.x * (pt.x - WallSplList[i + 1].pos.x) - edge.z * (pt.z - WallSplList[i + 1].pos.z);
+                    if (d >= -0.00005f && t < TerI->hit_time) {
+                        if (d_start > 0.0f) {
+                            TerI->hit_type = TERR_HIT_FACE;
+                        } else {
+                            TerI->hit_type = TERR_HIT_FACE | TERR_HIT_INSIDE;
+                        }
+                        TerI->hit_time = t;
+                        TerI->hit_norm.x = norm.x;
+                        TerI->hit_norm.y = norm.y;
+                        TerI->hit_norm.z = norm.z;
+                        TerI->hit_item = -1;
+                        hit = 1.0f;
+                        TerI->wall_hit = TERR_KIND_ALWAYS_WALL;
+                        TerI->hit_poly = 0;
+                        TerrWallInfo = 1;
+                        TerrWallTab[0] = WallSplList[i].surface;
+                        TerrWallTab[1] = WallSplList[i].extra;
+                    }
+                }
+            }
+
+            along = (TerI->y_offset + 0.005f + TerI->move_xz_len) * (TerI->y_offset + 0.005f + TerI->move_xz_len);
+            if (NuFabs(WallSplList[i].pos.x - TerI->pos.x) < WALL_SPLINE_RANGE) {
+                if (NuFabs(WallSplList[i].pos.z - TerI->pos.z) < WALL_SPLINE_RANGE &&
+                    (WallSplList[i].pos.x - TerI->pos.x) * (WallSplList[i].pos.x - TerI->pos.x) +
+                    (WallSplList[i].pos.z - TerI->pos.z) * (WallSplList[i].pos.z - TerI->pos.z) < along) {
+                    edge.x = TerI->move.x;
+                    edge.y = 0.0f;
+                    edge.z = TerI->move.z;
+                    NuVecNorm_(&edge, &edge);
+                    along = (edge.x * (WallSplList[i].pos.x - TerI->pos.x)) + (edge.z * (WallSplList[i].pos.z - TerI->pos.z));
+                    if (along >= 0.0f) {
+                        pt.x = TerI->pos.x + edge.x * along;
+                        pt.z = TerI->pos.z + edge.z * along;
+                        if ((TerI->y_offset + WALL_SPLINE_TOLERANCE) * (TerI->y_offset + WALL_SPLINE_TOLERANCE) >=
+                            (WallSplList[i].pos.x - pt.x) * (WallSplList[i].pos.x - pt.x) +
+                            (WallSplList[i].pos.z - pt.z) * (WallSplList[i].pos.z - pt.z)) {
+                            d = NuFsqrt_(TerI->y_offset * TerI->y_offset -
+                                (WallSplList[i].pos.x - pt.x) * (WallSplList[i].pos.x - pt.x) -
+                                (WallSplList[i].pos.z - pt.z) * (WallSplList[i].pos.z - pt.z));
+                            along -= d;
+
+                            if (along >= -WALL_SPLINE_TOLERANCE
+                                && along * along <= TerI->move.x * TerI->move.x + TerI->move.z * TerI->move.z) {
+                                d = NuFsqrt_(TerI->move.x * TerI->move.x + TerI->move.z * TerI->move.z);
+                                d = NuFpDiv(along, d);
+                                if (d < 0.0f) {
+                                    d = 0.0f;
+                                }
+                                if (d < TerI->hit_time) {
+                                    norm.x = TerI->pos.x + edge.x * along - WallSplList[i].pos.x;
+                                    norm.z = TerI->pos.z + edge.z * along - WallSplList[i].pos.z;
+                                    NuVecNorm_(&norm, &norm);
+                                    TerI->hit_type = TERR_HIT_FACE;
+                                    TerI->hit_time = d;
+                                    TerI->hit_norm.x = norm.x;
+                                    TerI->hit_norm.y = norm.y;
+                                    TerI->hit_norm.z = norm.z;
+                                    TerI->wall_hit = TERR_KIND_ALWAYS_WALL;
+                                    TerI->hit_item = -1;
+                                    TerI->hit_poly = 0;
+                                    hit = 1.0f;
+                                    TerrWallInfo = 1;
+                                    TerrWallTab[0] = WallSplList[i].surface;
+                                    TerrWallTab[1] = WallSplList[i].extra;
+                                }
+                            } else {
+
+                                dist_sq = (WallSplList[i].pos.x - TerI->pos.x) * (WallSplList[i].pos.x - TerI->pos.x) +
+                                    (WallSplList[i].pos.z - TerI->pos.z) * (WallSplList[i].pos.z - TerI->pos.z);
+                                if ((TerI->y_offset + WALL_SPLINE_TOLERANCE) * (TerI->y_offset + WALL_SPLINE_TOLERANCE) >= dist_sq) {
+                                    norm.x = TerI->pos.x - WallSplList[i].pos.x;
+                                    norm.z = TerI->pos.z - WallSplList[i].pos.z;
+                                    NuVecNorm_(&norm, &norm);
+                                    TerI->hit_type = TERR_HIT_FACE | TERR_HIT_INSIDE;
+                                    TerI->hit_time = NuFsqrt_(dist_sq) - TerI->y_offset - WALL_SPLINE_TOLERANCE;
+                                    TerI->hit_norm.x = norm.x;
+                                    TerI->hit_norm.y = norm.y;
+                                    TerI->hit_norm.z = norm.z;
+                                    TerI->wall_hit = TERR_KIND_ALWAYS_WALL;
+                                    TerI->hit_item = -1;
+                                    TerI->hit_poly = 0;
+                                    hit = 1.0f;
+                                    TerrWallInfo = 1;
+                                    TerrWallTab[0] = WallSplList[i].surface;
+                                    TerrWallTab[1] = WallSplList[i].extra;
+                                }
+                            }
+                        } else {
+
+                            dist_sq = (WallSplList[i].pos.x - TerI->pos.x) * (WallSplList[i].pos.x - TerI->pos.x) +
+                                (WallSplList[i].pos.z - TerI->pos.z) * (WallSplList[i].pos.z - TerI->pos.z);
+                            if ((TerI->y_offset + WALL_SPLINE_TOLERANCE) * (TerI->y_offset + WALL_SPLINE_TOLERANCE) >= dist_sq) {
+                                norm.x = TerI->pos.x - WallSplList[i].pos.x;
+                                norm.z = TerI->pos.z - WallSplList[i].pos.z;
+                                NuVecNorm_(&norm, &norm);
+                                TerI->hit_type = TERR_HIT_FACE | TERR_HIT_INSIDE;
+                                TerI->hit_time = NuFsqrt_(dist_sq) - TerI->y_offset - WALL_SPLINE_TOLERANCE;
+                                TerI->hit_norm.x = norm.x;
+                                TerI->hit_norm.y = norm.y;
+                                TerI->hit_norm.z = norm.z;
+                                TerI->wall_hit = TERR_KIND_ALWAYS_WALL;
+                                TerI->hit_item = -1;
+                                TerI->hit_poly = 0;
+                                hit = 1.0f;
+                                TerrWallInfo = 1;
+                                TerrWallTab[0] = WallSplList[i].surface;
+                                TerrWallTab[1] = WallSplList[i].extra;
+                            }
+                        }
+                    } else {
+
+                        dist_sq = (WallSplList[i].pos.x - TerI->pos.x) * (WallSplList[i].pos.x - TerI->pos.x) +
+                            (WallSplList[i].pos.z - TerI->pos.z) * (WallSplList[i].pos.z - TerI->pos.z);
+                        if ((TerI->y_offset + WALL_SPLINE_TOLERANCE) * (TerI->y_offset + WALL_SPLINE_TOLERANCE) >= dist_sq) {
+                            norm.x = TerI->pos.x - WallSplList[i].pos.x;
+                            norm.z = TerI->pos.z - WallSplList[i].pos.z;
+                            NuVecNorm_(&norm, &norm);
+                            TerI->hit_type = TERR_HIT_FACE | TERR_HIT_INSIDE;
+                            TerI->hit_time = NuFsqrt_(dist_sq) - TerI->y_offset - WALL_SPLINE_TOLERANCE;
+                            TerI->hit_norm.x = norm.x;
+                            TerI->hit_norm.y = norm.y;
+                            TerI->hit_norm.z = norm.z;
+                            TerI->wall_hit = TERR_KIND_ALWAYS_WALL;
+                            TerI->hit_item = -1;
+                            TerI->hit_poly = 0;
+                            hit = 1.0f;
+                            TerrWallInfo = 1;
+                            TerrWallTab[0] = WallSplList[i].surface;
+                            TerrWallTab[1] = WallSplList[i].extra;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    TerI->unclamped_hit_time = TerI->hit_time;
+    if (TerI->hit_time < 0.0f) {
+        TerI->hit_time = 0.0f;
+    }
+    return hit;
+}
+
+#define NO_HIT_TIME 999.9f
+
+extern short *TerrOverRideScan asm("lbl_8040A5F4");
+extern int plathitid asm("lbl_8040A5D0");
+extern TERSPHERE SphereData[] asm("lbl_802B13B4");
+extern int CheckSphereTer_(NUVEC *point, float radius) asm("CheckSphereTer");
+extern void DeRotatePoint_(NUVEC *pt) asm("DeRotatePoint");
+extern int curSphereter asm("lbl_8040A588");
+extern int PlatCrush asm("lbl_8040A5CC");
+extern int HitPoly_(float d0_start, float d0_end, float d1_start, float d1_end, TERTYPE *face) asm("HitPoly");
+extern int HitWallSpline_(void) asm("HitWallSpline");
+extern int abs(int value);
+
+int HitTerrain(void) {
+    NUVEC pt;
+    float d0_start = 0.0f;
+    float d0_end = 0.0f;
+    float d1_start = 0.0f;
+    float d1_end = 0.0f;
+    float radius;
+    TERSCANSLOT *scan_ptr;
+    TERSCANSLOT *poly_ptr;
+    TERTYPE *poly;
+    int hit;
+    int check_poly;
+    int i;
+
+    if (!TerrOverRideScan) {
+        scan_ptr = TerI->scan_buf;
+    } else {
+        scan_ptr = (TERSCANSLOT *)TerrOverRideScan;
+    }
+    radius = TerI->y_offset;
+    hit = 0;
+    TerI->wall_hit = 0;
+    TerI->hit_type = TERR_HIT_NONE;
+    TerI->hit_time = NO_HIT_TIME;
+    TerI->hit_item = -1;
+    HitWallSpline_();
+    TerI->move_xz_len = NuFsqrt_(TerI->move.x * TerI->move.x + TerI->move.z * TerI->move.z);
+again:
+    while (scan_ptr->hdr.count > 0) {
+
+        TerI->rel_pos.x = TerI->pos.x - CurTerr->items[scan_ptr->hdr.item_idx].pos.x;
+        TerI->rel_pos.y = TerI->pos.y - CurTerr->items[scan_ptr->hdr.item_idx].pos.y;
+        TerI->rel_pos.z = TerI->pos.z - CurTerr->items[scan_ptr->hdr.item_idx].pos.z;
+        TerI->rel_end.x = TerI->pos.x + TerI->move.x - CurTerr->items[scan_ptr->hdr.item_idx].pos.x;
+        TerI->rel_end.y = TerI->pos.y + TerI->move.y - CurTerr->items[scan_ptr->hdr.item_idx].pos.y;
+        TerI->rel_end.z = TerI->pos.z + TerI->move.z - CurTerr->items[scan_ptr->hdr.item_idx].pos.z;
+        poly_ptr = scan_ptr + 1;
+        for (i = scan_ptr->hdr.count; i > 0; i--) {
+            poly = poly_ptr->poly;
+            check_poly = 0;
+
+            d0_end = (poly->norm[0].x * (TerI->rel_end.x - poly->v[0].x) + poly->norm[0].y * (TerI->rel_end.y -
+            poly->v[0].y)) +
+                poly->norm[0].z * (TerI->rel_end.z - poly->v[0].z) - radius - TerI->plane_bias;
+            if (d0_end < 0.0f) {
+                d0_start = poly->norm[0].x * (TerI->rel_pos.x - poly->v[0].x) +
+                    poly->norm[0].y * (TerI->rel_pos.y - poly->v[0].y) + poly->norm[0].z * (TerI->rel_pos.z -
+                    poly->v[0].z) -
+                    radius;
+                if (d0_start > -radius) {
+                    check_poly = 1;
+                }
+            }
+            if (poly->norm[1].y < NO_SECOND_TRIANGLE) {
+                d1_end = poly->norm[1].x * (TerI->rel_end.x - poly->v[3].x) + poly->norm[1].y * (TerI->rel_end.y -
+                poly->v[3].y) +
+                    (poly->norm[1].z * (TerI->rel_end.z - poly->v[3].z)) - radius - TerI->plane_bias;
+                if (d1_end < 0.0f) {
+                    d1_start = poly->norm[1].x * (TerI->rel_pos.x - poly->v[3].x) +
+                        (poly->norm[1].y * (TerI->rel_pos.y - poly->v[3].y)) + (poly->norm[1].z * (TerI->rel_pos.z -
+                        poly->v[3].z)) -
+                        radius;
+                    if (d1_start > -radius) {
+                        check_poly = 1;
+                    }
+                }
+            }
+            if (check_poly && HitPoly_(d0_start, d0_end, d1_start, d1_end, poly)) {
+                hit = 1;
+                TerI->hit_item = scan_ptr->hdr.item_idx;
+
+                if (TerI->hit_type & TERR_HIT_INSIDE) {
+                    if (TerI->hit_poly->scan_flags & TERR_CRUSH) {
+                        PlatCrush = TerI->hit_poly->surface + 1;
+                    }
+                }
+            }
+            poly_ptr++;
+        }
+        scan_ptr = poly_ptr;
+    }
+
+    if (scan_ptr->hdr.count < 0) {
+        while (scan_ptr->hdr.count < 0) {
+            scan_ptr += abs(scan_ptr->hdr.count) + 1;
+        }
+        goto again;
+    }
+
+    for (i = 0; i < curSphereter; i++) {
+        pt = SphereData[i].pos;
+        pt.y = pt.y * TerI->sphere_y_scale - TerI->y_offset * TerI->sphere_y_off_scale;
+        DeRotatePoint_(&pt);
+        hit |= CheckSphereTer_(&pt, SphereData[i].radius);
+    }
+    if (TerI->hit_type && TerI->hit_item != -1) {
+        if (CurTerr->items[TerI->hit_item].type == TERR_PLATFORM) {
+            plathitid = CurTerr->items[TerI->hit_item].inst_id;
+        }
+    }
+    TerrOverRideScan = 0;
+    return hit;
+}
+
+/* Retail .rodata 0x80195084..0x80195090 (stripped/unmatched pool). */
+static const u32 unk_80195084[3] = { 0, 0x4479F99A, 0x47800000 };
+
+extern int platinrange asm("lbl_8040A5E8");
+extern void *ScaleTerrainT1 asm("lbl_804083A0");
+extern int ScanWallsOnly asm("lbl_8040839C");
+
+void fn_80053860(int platforms, int mask, int without) {
+    int kind[2];
+    TERWALLSPLINE *box;
+    short *list_head;
+    int j;
+    float minx;
+    float maxx;
+    float miny;
+    float maxy;
+    float maxz;
+    float minz;
+    float reach;
+    int faces;
+    int i;
+
+    ScanWallsOnly = 0;
+    ScaleTerrain = ScaleTerrainT1;
+    platinrange = 0;
+    TerI->unused86 = -1;
+    list_head = ((short *)TerI->scan_buf);
+    switch (TerI->scan_mode) {
+    default:
+
+        reach = NuFsqrt_(TerI->move.x * TerI->move.x + TerI->move.y * TerI->move.y + TerI->move.z * TerI->move.z);
+        reach += TerI->y_offset + 0.1f;
+        maxx = TerI->pos.x + BOX_MARGIN + reach;
+        maxy = TerI->pos.y + BOX_MARGIN + reach * TerI->sphere_y_off_scale;
+        maxz = TerI->pos.z + BOX_MARGIN + reach;
+        minx = TerI->pos.x - BOX_MARGIN - reach;
+        miny = TerI->pos.y - BOX_MARGIN - reach * TerI->sphere_y_off_scale;
+        minz = TerI->pos.z - BOX_MARGIN - reach;
+        break;
+    case TERR_SCAN_RAY:
+        if (TerI->move.x > 0.0f) {
+            minx = TerI->pos.x - 0.02f - TerI->y_offset;
+            maxx = TerI->pos.x + TerI->move.x + 0.02f + TerI->y_offset;
+        } else {
+            minx = TerI->pos.x + TerI->move.x - 0.02f - TerI->y_offset;
+            maxx = TerI->pos.x + 0.02f + TerI->y_offset;
+        }
+        if (TerI->move.y > 0.0f) {
+            miny = TerI->pos.y - 0.02f - TerI->y_offset;
+            maxy = TerI->pos.y + TerI->move.y + 0.02f + TerI->y_offset;
+        } else {
+            miny = TerI->pos.y + TerI->move.y - 0.02f - TerI->y_offset;
+            maxy = TerI->pos.y + 0.02f + TerI->y_offset;
+        }
+        if (TerI->move.z > 0.0f) {
+            minz = TerI->pos.z - 0.02f - TerI->y_offset;
+            maxz = TerI->pos.z + TerI->move.z + 0.02f + TerI->y_offset;
+        } else {
+            minz = TerI->pos.z + TerI->move.z - 0.02f - TerI->y_offset;
+            maxz = TerI->pos.z + 0.02f + TerI->y_offset;
+        }
+        reach = (minx - maxx) * (minx - maxx) + (miny - maxy) * (miny - maxy) + (minz - maxz) * (minz - maxz);
+        reach = NuFsqrt_(reach);
+        break;
+    }
+    if (TerI->sphere_y_off_scale > 1.0f) {
+        reach += TerI->y_offset * (TerI->sphere_y_off_scale - 1.0f);
+    }
+    list_head[0] = 0;
+    list_head[1] = 0;
+    minx -= 0.02f;
+    minz -= 0.02f;
+    maxx += 0.02f;
+    maxz += 0.02f;
+    WallSplCount = 0;
+    box = CurTerr->wall_splines;
+    for (; box; box = ((TERWALLSPLINE **)box)[-1]) {
+        if (!box->extra || (box->extra & mask)) {
+            kind[0] = box->surface;
+            kind[1] = box->extra;
+            for (i = 0; i < box->count; i += TERR_BOX_POINTS) {
+
+                if (box->pts[i].y != TERR_NO_BOX) {
+                    if (box->pts[i + 1].y >= minx && box->pts[i].y <= maxx && box->pts[i + 3].y >= minz
+                        && box->pts[i + 2].y <= maxz) {
+                        faces = i + TERR_BOX_POINTS;
+                        if (faces > box->count) {
+                            faces = box->count;
+                        }
+                    } else {
+                        faces = 0;
+                    }
+                } else {
+                    faces = box->count;
+                }
+                for (j = i; j < faces; j++) {
+                    if (((box->pts[j].x >= minx && box->pts[j + 1].x <= maxx) ||
+                        (box->pts[j + 1].x >= minx && box->pts[j].x <= maxx)) &&
+                        ((box->pts[j].z >= minz && box->pts[j + 1].z <= maxz) ||
+                        (box->pts[j + 1].z >= minz && box->pts[j].z <= maxz)) && WallSplCount < 64) {
+                        WallSplList[WallSplCount].pos = box->pts[j];
+                        WallSplList[WallSplCount].surface = kind[0];
+                        WallSplList[WallSplCount].extra = kind[1];
+                        WallSplList[WallSplCount].scan_flags = 0;
+                        WallSplList[WallSplCount].wall_flags = 0;
+                        WallSplCount++;
+                        WallSplList[WallSplCount].pos = box->pts[j + 1];
+                        WallSplList[WallSplCount].surface = kind[0];
+                        WallSplList[WallSplCount].extra = kind[1];
+                        WallSplList[WallSplCount].scan_flags = 0;
+                        WallSplList[WallSplCount].wall_flags = 0;
+                        WallSplCount++;
+                    }
+                }
+            }
+        }
+    }
+    TerrOverRideScan = 0;
+}
+
+/* Retail .rodata 0x801950A4..0x801950CC (stripped/unmatched pool). */
+static const u32 unk_801950A4[10] = {
+    0x3DCCCCCD, 0x3D4CCCCD, 0, 0x3CA3D70A, 0x3F800000, 0x477FFF00, 0x47800000, 0x3F000000,
+    0x4F000000, 0x4F000000,
+};
+
+void TerrainMoveImpactData(void)
 {
     s32 mode = lbl_8040AE5C->type;
     terrainpoly_s *source;
@@ -1641,10 +3204,8 @@ void fn_8005592C(void)
     lbl_8040A594 = lbl_802B1504;
     lbl_8040A5A0 = index;
 }
-/* Retail .rodata before fn_800559FC's pool: stripped data (rodata_layout.py placeholders). */
-static const u32 unk_80195058[29] = { 0x47800000, 0, 0x42800000, 0xB851B717, 0x3F800000, 0x3BA3D70A, 0x3A03126F, 0xBA03126F, 0, 0x4479F99A, 0x47800000, 0, 0x4479F99A, 0x47800000, 0x3DCCCCCD, 0x3D4CCCCD, 0, 0x3CA3D70A, 0x4F000000, 0x3DCCCCCD, 0x3D4CCCCD, 0, 0x3CA3D70A, 0x3F800000, 0x477FFF00, 0x47800000, 0x3F000000, 0x4F000000, 0x4F000000 };
 
-void fn_800559FC(void)
+void TerrainImpactNorm(void)
 {
     terrainscan_s *motion;
     terrainvec_s *direction;
@@ -1659,7 +3220,7 @@ void fn_800559FC(void)
     f32 z;
     f32 unit;
 
-    fn_8005592C();
+    TerrainMoveImpactData();
     switch ((s32)lbl_8040AE5C->type) {
         case 4:
         case 20:
@@ -1712,17 +3273,283 @@ void fn_800559FC(void)
             return;
     }
 }
-/* Retail .rodata before fn_80056A38's pool: stripped data (rodata_layout.py placeholders). */
-static const u32 unk_801950D0[15] = { 0, 0x3F34FDF4, 0x3F733333, 0x3F7AE148, 0x3F8CCCCD, 0xBF8CCCCD, 0x3AC49BA6, 0x3A1D4952, 0x3A6BEDFA, 0x399D4952, 0x3E800000, 0x3F866666, 0x3B656042, 0x3EB33333, 0x3C23D70A };
 
-s32 fn_80056A38(u8 *flags)
+#define DEFLECT_MARGIN 0.0003f
+#define PUSH_OUT 0.0035f
+#define ALWAYS_WALL 1.1f
+#define NEVER_WALL -1.1f
+#define TRACK_FRAMES 4
+#define AGAINST(norm, v) (((norm)->x * -(v)->x) + ((norm)->y * -(v)->y) + ((norm)->z * -(v)->z))
+
+extern int *TerImpactDataCount asm("lbl_8040A604");
+extern TERIMPACTDATA *TerImpactData asm("lbl_804083B0");
+extern int TerImpactDataMax asm("lbl_8040A608");
+extern TERTRACK *CurTrackInfo asm("lbl_8040A590");
+extern int terrhitflags asm("lbl_8040AE6C");
+extern NUVEC TerrWallNorm asm("lbl_8038E5A4");
+extern float wallover asm("lbl_8040A5F8");
+extern void TerrainMoveImpactData_(void) asm("TerrainMoveImpactData");
+extern float TerrWallDeflectYScale asm("lbl_8040A600");
+
+static inline void FullDeflect(NUVEC *norm, NUVEC *v, NUVEC *out) {
+    float dot;
+
+    dot = AGAINST(norm, v);
+    dot += DEFLECT_MARGIN;
+    out->x = norm->x * dot + v->x;
+    out->y = norm->y * dot + v->y;
+    out->z = norm->z * dot + v->z;
+}
+
+static inline TERTRACK *AllocTerrId(void) {
+    int i;
+
+    if (!CurTerr) {
+        return 0;
+    }
+    for (i = 0; i < TERR_TRACKS; i++) {
+        if (!CurTerr->tracks[i].id) {
+            return &CurTerr->tracks[i];
+        }
+    }
+    return 0;
+}
+
+static inline void PlatformConnect(void *track_id, NUVEC *move, NUVEC *vel, int plat_idx) {
+    if (CurTrackInfo) {
+        CurTrackInfo->plat_idx = plat_idx;
+        CurTrackInfo->plat_time = TRACK_FRAMES;
+        CurTrackInfo->flags |= TERTRACK_ON_PLATFORM;
+    } else {
+        CurTrackInfo = AllocTerrId();
+        if (CurTrackInfo) {
+            CurTrackInfo->id = track_id;
+            CurTrackInfo->flags |= TERTRACK_ON_PLATFORM;
+            CurTrackInfo->plat_idx = plat_idx;
+            CurTrackInfo->plat_time = TRACK_FRAMES;
+            move->y = 0.0f;
+            vel->y = 0.0f;
+        }
+    }
+    castnum = CurTerr->platforms[plat_idx].terr_idx;
+}
+
+static inline void FullDeflectSmallY(NUVEC *norm, NUVEC *v, NUVEC *out) {
+    float dot;
+
+    dot = AGAINST(norm, v);
+    dot += DEFLECT_MARGIN;
+    out->x = norm->x * dot + v->x;
+    out->y = norm->y * dot * TerrWallDeflectYScale + v->y;
+    out->z = norm->z * dot + v->z;
+}
+
+void TerrainImpact(NUVEC *out_pos, NUVEC *vel, unsigned char *ground_flags) {
+    float wall_thresh;
+
+    wall_thresh = 0.0f;
+    TerrainMoveImpactData_();
+
+    if (TerI->hit_type != TERR_HIT_NONE) {
+        if (TerI->hit_poly != 0) {
+            wall_thresh = TerI->hit_norm.x * TerI->hit_poly->norm[0].x +
+                         TerI->hit_norm.y * TerI->hit_poly->norm[0].y +
+                         TerI->hit_norm.z * TerI->hit_poly->norm[0].z;
+        } else {
+            wall_thresh = TERR_WALL_SLOPE;
+        }
+
+        if (TerI->hit_item != -1 && CurTerr->items[TerI->hit_item].type == TERR_PLATFORM) {
+            if ((TerI->hit_type & TERR_HIT_KIND) > TERR_HIT_FACE && wall_thresh < 0.95f) {
+                wall_thresh = 0.98f;
+            } else {
+                wall_thresh = TERR_WALL_SLOPE;
+            }
+        } else {
+            if (TerI->wall_hit != 0) {
+                wall_thresh = ALWAYS_WALL;
+            } else {
+                wall_thresh = NEVER_WALL;
+            }
+        }
+
+        if (TerI->hit_item >= 0 && (TerI->hit_poly->wall_flags & TERR_KIND_MASK) == TERR_KIND_ALWAYS_WALL) {
+            TerI->pos.x += TerI->hit_norm.x * 0.0015f;
+            TerI->pos.z += TerI->hit_norm.z * 0.0015f;
+            wall_thresh = ALWAYS_WALL;
+        }
+        if (wallover != 0.0f) {
+            wall_thresh = wallover;
+        }
+    }
+
+    switch (TerI->hit_type) {
+    case TERR_HIT_NONE:
+        ground_flags[0] = 0;
+        out_pos->x = TerI->pos.x + TerI->move.x;
+        out_pos->y = (TerI->pos.y + TerI->move.y) * TerI->sphere_y_off_scale - TerI->y_offset * TerI->sphere_y_off_scale;
+        out_pos->z = TerI->pos.z + TerI->move.z;
+        TerI->was_inside = 0;
+        break;
+
+    case TERR_HIT_EDGE:
+    case TERR_HIT_CORNER:
+    case TERR_HIT_SPHERE:
+        if (TerI->hit_item < 0 || (TerI->hit_poly->wall_flags & TERR_KIND_MASK) != TERR_KIND_ALWAYS_WALL) {
+            wall_thresh = TERR_WALL_SLOPE;
+        }
+
+    case TERR_HIT_FACE: {
+
+        TerI->hit_time -= TerI->hit_time_bias;
+        if (TerI->hit_time < 0.0f) {
+            TerI->hit_time = 0.0f;
+        }
+
+        TerI->pos.x += TerI->move.x * TerI->hit_time;
+        TerI->pos.y += TerI->move.y * TerI->hit_time;
+        TerI->pos.z += TerI->move.z * TerI->hit_time;
+        TerI->move.x -= TerI->move.x * TerI->hit_time;
+        TerI->move.y -= TerI->move.y * TerI->hit_time;
+        TerI->move.z -= TerI->move.z * TerI->hit_time;
+
+        if (TerI->world_norm.y < wall_thresh) {
+            ground_flags[0] = 0;
+            terrhitflags |= TERR_TOUCH_WALL;
+            if (TerI->hit_item == -1 || CurTerr->items[TerI->hit_item].type != TERR_PLATFORM) {
+                terrhitflags |= TERR_TOUCH_WALL_FIXED;
+            }
+
+            TerI->pos.x += TerI->hit_norm.x * 0.0006f;
+            TerI->pos.z += TerI->hit_norm.z * 0.0006f;
+            TerI->move.x += TerI->hit_norm.x * 0.0006f;
+            TerI->move.z += TerI->hit_norm.z * 0.0006f;
+            vel->x += TerI->hit_norm.x * 0.0009f;
+            vel->z += TerI->hit_norm.z * 0.0009f;
+
+            FullDeflect(&TerI->hit_norm, &TerI->move, &TerI->move);
+            FullDeflectSmallY(&TerI->world_norm, vel, vel);
+
+            if (CurTrackInfo == 0) {
+                CurTrackInfo = AllocTerrId();
+                CurTrackInfo->id = TerI->track_id;
+                CurTrackInfo->flags = 0;
+                CurTrackInfo->plat_idx = 0;
+                CurTrackInfo->plat_time = 0;
+            }
+            CurTrackInfo->wall_time = TRACK_FRAMES;
+            CurTrackInfo->wall_norm = TerI->world_norm;
+            TerrWallNorm = TerI->world_norm;
+        } else {
+
+            FullDeflect(&TerI->hit_norm, &TerI->move, &TerI->move);
+            FullDeflect(&TerI->world_norm, vel, vel);
+            terrhitflags |= TERR_TOUCH_GROUND;
+            ground_flags[0] = 1;
+            ground_flags[1] = 1;
+            TerI->pos.y += TerI->hit_norm.y * DEFLECT_MARGIN;
+            if (TerI->hit_item != -1 && CurTerr->items[TerI->hit_item].type == TERR_PLATFORM) {
+                CurTerr->platforms[CurTerr->items[TerI->hit_item].inst_id].stood_on = 1;
+            }
+        }
+        TerI->was_inside = 0;
+        break;
+    }
+
+    case TERR_HIT_EDGE | TERR_HIT_INSIDE:
+    case TERR_HIT_CORNER | TERR_HIT_INSIDE:
+    case TERR_HIT_SPHERE | TERR_HIT_INSIDE:
+        wall_thresh = TERR_WALL_SLOPE;
+
+    case TERR_HIT_FACE | TERR_HIT_INSIDE: {
+        NUVEC norm;
+        NUVEC along;
+        float len;
+
+        norm = TerI->hit_norm;
+        if (TerI->was_inside) {
+            if (TerI->inside_norm.x * norm.x + TerI->inside_norm.y * norm.y + TerI->inside_norm.z * norm.z < 0.0f) {
+                FullDeflect(&norm, &TerI->inside_norm, &along);
+                len = along.x * norm.x + along.y * norm.y + along.z * norm.z;
+                if (len > 0.25f) {
+                    norm.x = along.x / len;
+                    norm.y = along.y / len;
+                    norm.z = along.z / len;
+                }
+            }
+        }
+        if (TerI->world_norm.y < wall_thresh) {
+            TerI->pos.x += norm.x * (PUSH_OUT - TerI->unclamped_hit_time * 1.05f);
+            TerI->pos.y += norm.y * (PUSH_OUT - TerI->unclamped_hit_time * 1.05f);
+            TerI->pos.z += norm.z * (PUSH_OUT - TerI->unclamped_hit_time * 1.05f);
+            TerI->move.x += norm.x * (PUSH_OUT - TerI->unclamped_hit_time * 0.35f);
+            TerI->move.y += norm.y * (PUSH_OUT - TerI->unclamped_hit_time * 0.35f);
+            TerI->move.z += norm.z * (PUSH_OUT - TerI->unclamped_hit_time * 0.35f);
+            ground_flags[0] = 1;
+
+            FullDeflect(&norm, &TerI->move, &TerI->move);
+            FullDeflectSmallY(&TerI->world_norm, vel, vel);
+
+            if (CurTrackInfo == 0) {
+                CurTrackInfo = AllocTerrId();
+                CurTrackInfo->id = TerI->track_id;
+                CurTrackInfo->flags = 0;
+                CurTrackInfo->plat_idx = 0;
+                CurTrackInfo->plat_time = 0;
+            }
+            CurTrackInfo->wall_time = TRACK_FRAMES;
+            CurTrackInfo->wall_norm = TerI->world_norm;
+        } else {
+            TerI->pos.x += norm.x * (PUSH_OUT - TerI->unclamped_hit_time * 1.05f);
+            TerI->pos.y += norm.y * (PUSH_OUT - TerI->unclamped_hit_time * 1.05f);
+            TerI->pos.z += norm.z * (PUSH_OUT - TerI->unclamped_hit_time * 1.05f);
+            TerI->pos.y += norm.y * 0.01f;
+            TerI->move.y += norm.y * 0.01f;
+            FullDeflect(&norm, &TerI->move, &TerI->move);
+            FullDeflect(&TerI->world_norm, vel, vel);
+        }
+        TerI->was_inside = 1;
+        TerI->inside_norm = TerI->hit_norm;
+        break;
+    }
+    }
+
+    if (TerI->hit_type != TERR_HIT_NONE && TerI->hit_type < TERR_HIT_INSIDE &&
+        TerI->hit_item != -1 &&
+        CurTerr->items[TerI->hit_item].type == TERR_PLATFORM &&
+        TerI->world_norm.y >= wall_thresh) {
+        PlatformConnect(TerI->track_id, &TerI->move, vel,
+            CurTerr->items[TerI->hit_item].inst_id);
+    }
+
+    if (TerImpactData && *TerImpactDataCount < TerImpactDataMax && TerI->hit_type) {
+        TerImpactData[*TerImpactDataCount].pos.x = TerI->pos.x - TerI->hit_norm.x * TerI->y_offset;
+        TerImpactData[*TerImpactDataCount].pos.y = (TerI->pos.y - TerI->hit_norm.y * TerI->y_offset) * TerI->sphere_y_off_scale;
+        TerImpactData[*TerImpactDataCount].pos.z = TerI->pos.z - TerI->hit_norm.z * TerI->y_offset;
+        TerImpactData[*TerImpactDataCount].norm = TerI->hit_norm;
+        if (TerI->hit_poly) {
+            TerImpactData[*TerImpactDataCount].surface[0] = TerI->hit_poly->surface;
+            TerImpactData[*TerImpactDataCount].surface[1] = TerI->hit_poly->extra;
+            TerImpactData[*TerImpactDataCount].surface[2] = TerI->hit_poly->scan_flags;
+            TerImpactData[*TerImpactDataCount].surface[3] = TerI->hit_poly->wall_flags;
+        } else if (TerrWallInfo) {
+            TerImpactData[*TerImpactDataCount].surface[0] = TerrWallTab[0];
+            TerImpactData[*TerImpactDataCount].surface[1] = TerrWallTab[1];
+            TerImpactData[*TerImpactDataCount].surface[2] = 0;
+            TerImpactData[*TerImpactDataCount].surface[3] = 0;
+        }
+        (*TerImpactDataCount)++;
+    }
+}
+
+s32 TerrainImpactPlatform(u8 *flags)
 {
     terrainscan_s *motion;
     f32 scale;
     f32 threshold;
     s32 mode;
 
-    fn_8005592C();
+    TerrainMoveImpactData();
     motion = lbl_8040AE5C;
     mode = motion->type;
     switch (mode) {
@@ -1764,10 +3591,647 @@ s32 fn_80056A38(u8 *flags)
     }
     return 1;
 }
-/* Retail .rodata before fn_80058F04's pool: stripped data (rodata_layout.py placeholders). */
-static const u32 unk_80195118[29] = { 0x3C23D70A, 0x3FDD70A4, 0x3F800000, 0x3FA66666, 0x3C23D70A, 0x3F68F5C3, 0, 0x477FFF00, 0x47800000, 0x3CCCCCCD, 0xBD4CCCCD, 0x3A83126F, 0x49F42400, 0xBC03126F, 0x3B23D70A, 0, 0x3F800000, 0xC0000000, 0x3F000000, 0x3F34FDF4, 0x3B23D70A, 0xBF333333, 0x399D4952, 0x3F4CCCCD, 0x3F400000, 0x3F800000, 0, 0, 0x3F800000 };
 
-void fn_80058F04(const struct nuvec_s *axis, struct nuvec_s *offset)
+extern int TerrainImpactPlatform_(unsigned char *ground_flags) asm("TerrainImpactPlatform");
+extern void TerrainImpactNorm_(void) asm("TerrainImpactNorm");
+extern int HitTerrain_(void) asm("HitTerrain");
+extern void DerotateMovementVector_(void) asm("DerotateMovementVector");
+
+int TerrainPlatformMoveCheck(NUVEC *pos, NUVEC *norm, int plat_idx, int resolve, int keep_masked) {
+    NUVEC saved_move;
+    NUVEC saved_hit_norm;
+    NUVEC saved_world_norm;
+    TERSCANSLOT *scan_ptr;
+    int item_idx;
+    short saved_hit_item;
+    short saved_unused86;
+    short saved_hit_type;
+    float saved_hit_time;
+    float saved_unclamped_hit_time;
+    TERTYPE *saved_hit_poly;
+
+    item_idx = CurTerr->platforms[plat_idx].terr_idx;
+    scan_ptr = TerI->plat_scan_start;
+    while (scan_ptr->hdr.count > 0) {
+        if (scan_ptr->hdr.item_idx == item_idx) {
+            scan_ptr->hdr.count = -abs(scan_ptr->hdr.count);
+        }
+        scan_ptr += abs(scan_ptr->hdr.count) + 1;
+    }
+
+    if (pos->y > TerI->pos.y && pos->y < TerI->pos.y + 0.01f) {
+        TerI->pos.y = pos->y;
+    }
+
+    saved_move = TerI->move;
+    saved_hit_item = TerI->hit_item;
+    saved_hit_poly = TerI->hit_poly;
+    saved_hit_type = TerI->hit_type;
+    saved_unused86 = TerI->unused86;
+    saved_hit_time = TerI->hit_time;
+    saved_unclamped_hit_time = TerI->unclamped_hit_time;
+    saved_hit_norm = TerI->hit_norm;
+    saved_world_norm = TerI->world_norm;
+
+    TerI->move.x = pos->x - TerI->pos.x;
+    TerI->move.y = pos->y - TerI->pos.y;
+    TerI->move.z = pos->z - TerI->pos.z;
+    DerotateMovementVector_();
+    HitTerrain_();
+
+    if (resolve != 0 && TerI->hit_type != TERR_HIT_NONE) {
+        TerrainImpactNorm_();
+        TerrainImpactPlatform_(TerI->track_id);
+        if (norm != 0) {
+            *norm = TerI->hit_norm;
+        }
+        *pos = TerI->pos;
+    }
+
+    TerI->move = saved_move;
+    TerI->hit_item = saved_hit_item;
+    TerI->hit_poly = saved_hit_poly;
+    TerI->unused86 = saved_unused86;
+    TerI->hit_time = saved_hit_time;
+    TerI->unclamped_hit_time = saved_unclamped_hit_time;
+    TerI->hit_norm = saved_hit_norm;
+    TerI->world_norm = saved_world_norm;
+
+    scan_ptr = TerI->plat_scan_start;
+    if (TerI->hit_type < TERR_HIT_INSIDE || keep_masked == 0) {
+        while (scan_ptr->hdr.count != 0) {
+            if (scan_ptr->hdr.item_idx == item_idx) {
+                scan_ptr->hdr.count = abs(scan_ptr->hdr.count);
+            }
+            scan_ptr += abs(scan_ptr->hdr.count) + 1;
+        }
+    }
+
+    if (TerI->hit_type != TERR_HIT_NONE) {
+        TerI->hit_type = saved_hit_type;
+        return 0;
+    }
+    TerI->hit_type = saved_hit_type;
+    return 1;
+}
+
+#define SQUASH_CORNER(corner, from) \
+    ScaleTerrain[made].v[corner].x = (from).x; \
+    ScaleTerrain[made].v[corner].z = (from).z; \
+    ScaleTerrain[made].v[corner].y = ((from).y + piece->pos.y) * TerI->sphere_y_scale - piece->pos.y
+#define SQUASH_NORMAL_(which) \
+    length = 1.0f / NuFsqrt_(face->norm[which].x * face->norm[which].x + \
+        (face->norm[which].y * face->norm[which].y * TerI->sphere_y_scale_sqr) + face->norm[which].z * face->norm[which].z); \
+    ScaleTerrain[made].norm[which].x = face->norm[which].x * length; \
+    ScaleTerrain[made].norm[which].y = face->norm[which].y * TerI->sphere_y_off_scale * length; \
+    ScaleTerrain[made].norm[which].z = face->norm[which].z * length
+
+extern int TerrainPlatformMoveCheck(NUVEC *pos, NUVEC *norm, int plat_idx, int resolve, int keep_masked);
+extern NUVEC4 tertempvec4 asm("lbl_802B14F4");
+extern NUMTX tertempmat asm("lbl_802B14B4");
+extern void NuMtxInvRSS(NUMTX *out, NUMTX *m) asm("fn_8000D364");
+extern void *ScaleTerrainT2 asm("lbl_804083A4");
+
+int TerrainPlatformEmbedded(NUVEC *move) {
+    char hit[2];
+    TERSEARCH *before;
+    TERSEARCH *search;
+    int keep;
+    int made;
+    short *list_head;
+    int plat_idx;
+    TERSEARCH *old;
+    NUVEC4 *v;
+    TERRSITU *piece;
+    TERGROUP *head;
+    TERTYPE *face;
+    TERTYPE **list;
+    void *block;
+    NUVEC *place;
+    float length;
+    float lift;
+    int faces;
+    int count;
+
+    plat_idx = CurTerr->items[TerI->hit_item].inst_id;
+    made = 0;
+    if (CurTerr->platforms[plat_idx].mtx) {
+
+        if (CurTerr->platforms[plat_idx].old_mtx.m[3][0] == CurTerr->platforms[plat_idx].mtx->_30 &&
+            CurTerr->platforms[plat_idx].old_mtx.m[3][1] == CurTerr->platforms[plat_idx].mtx->_31 &&
+            CurTerr->platforms[plat_idx].old_mtx.m[3][2] == CurTerr->platforms[plat_idx].mtx->_32) {
+            if (!CurTerr->platforms[plat_idx].rotates) {
+                return 1;
+            }
+            if (CurTerr->platforms[plat_idx].old_mtx.m[0][0] == CurTerr->platforms[plat_idx].mtx->_00 &&
+                CurTerr->platforms[plat_idx].old_mtx.m[0][1] == CurTerr->platforms[plat_idx].mtx->_01 &&
+                CurTerr->platforms[plat_idx].old_mtx.m[0][2] == CurTerr->platforms[plat_idx].mtx->_02 &&
+                CurTerr->platforms[plat_idx].old_mtx.m[1][0] == CurTerr->platforms[plat_idx].mtx->_10 &&
+                CurTerr->platforms[plat_idx].old_mtx.m[1][1] == CurTerr->platforms[plat_idx].mtx->_11 &&
+                CurTerr->platforms[plat_idx].old_mtx.m[1][2] == CurTerr->platforms[plat_idx].mtx->_12 &&
+                CurTerr->platforms[plat_idx].old_mtx.m[2][0] == CurTerr->platforms[plat_idx].mtx->_20 &&
+                CurTerr->platforms[plat_idx].old_mtx.m[2][1] == CurTerr->platforms[plat_idx].mtx->_21 &&
+                CurTerr->platforms[plat_idx].old_mtx.m[2][2] == CurTerr->platforms[plat_idx].mtx->_22) {
+                return 1;
+            }
+        }
+
+        before = TerI;
+        keep = curSphereter;
+        curSphereter = 0;
+        ScaleTerrain = ScaleTerrainT2;
+        old = search = TerI = NuScratchAlloc32(sizeof(*search));
+        block = NuScratchAlloc32(sizeof(*v) * 13);
+        v = (NUVEC4 *)(((int)block + 31) & 0xFFFFFFF0);
+        TerI->y_offset = before->y_offset;
+        TerI->sphere_y_off_scale = before->sphere_y_off_scale;
+        TerI->inv_sphere_y_scale_sqr = before->inv_sphere_y_scale_sqr;
+        TerI->inv_radius = before->inv_radius;
+        TerI->hit_time_bias = before->hit_time_bias;
+        TerI->sphere_y_scale = before->sphere_y_scale;
+        TerI->plane_bias = before->plane_bias;
+        TerI->radius_sqr = before->radius_sqr;
+        TerI->sphere_y_scale_sqr = before->sphere_y_scale_sqr;
+        TerI->mover_index = before->mover_index;
+        TerI->track_id = before->track_id;
+        TerI->scan_mode = before->scan_mode;
+        TerI->min_move = before->min_move;
+
+        TerI->move.x = (CurTerr->platforms[plat_idx].old_mtx.m[3][0] - CurTerr->platforms[plat_idx].mtx->_30) * 1.73f;
+        TerI->move.y = (CurTerr->platforms[plat_idx].old_mtx.m[3][1] - CurTerr->platforms[plat_idx].mtx->_31) * 1.73f * TerI->sphere_y_scale;
+        TerI->move.z = (CurTerr->platforms[plat_idx].old_mtx.m[3][2] - CurTerr->platforms[plat_idx].mtx->_32) * 1.73f;
+
+        if (CurTerr->platforms[plat_idx].rotates) {
+            NuMtxInvRSS(&tertempmat, &CurTerr->platforms[plat_idx].old_mtx);
+            tertempvec4.x = before->pos.x - CurTerr->platforms[plat_idx].old_mtx.m[3][0];
+            tertempvec4.y = (before->pos.y - TerI->y_offset) * TerI->sphere_y_off_scale - CurTerr->platforms[plat_idx].old_mtx.m[3][1];
+            tertempvec4.z = before->pos.z - CurTerr->platforms[plat_idx].old_mtx.m[3][2];
+            tertempvec4.w = 1.0f;
+            NuVec4MtxTransformVU0_(&tertempvec4, &tertempvec4, &tertempmat);
+            NuVec4MtxTransformVU0_(&tertempvec4, &tertempvec4, CurTerr->platforms[plat_idx].mtx);
+            TerI->move.x = (before->pos.x - tertempvec4.x) * 1.3f;
+            TerI->move.y = (before->pos.y - (tertempvec4.y * TerI->sphere_y_scale + TerI->y_offset)) * 1.3f;
+            TerI->move.z = (before->pos.z - tertempvec4.z) * 1.3f;
+        }
+
+        TerI->move.x -= before->hit_norm.x * 0.01f;
+        TerI->move.y -= before->hit_norm.y * 0.01f;
+        TerI->move.z -= before->hit_norm.z * 0.01f;
+        TerI->pos.x = before->pos.x - TerI->move.x * 0.91f;
+        TerI->pos.y = before->pos.y - TerI->move.y * 0.91f;
+        TerI->pos.z = before->pos.z - TerI->move.z * 0.91f;
+
+        list_head = (short *)TerI->scan_buf;
+        list = (TERTYPE **)&((short *)TerI->scan_buf)[2];
+        count = 0;
+        piece = &CurTerr->items[before->hit_item];
+        head = (TERGROUP *)piece->data;
+        if (TerI->sphere_y_off_scale == 1.0f) {
+            if (CurTerr->platforms[plat_idx].rotates) {
+                while (head->id >= 0) {
+                    faces = head->num_polys;
+                    face = (TERTYPE *)(head + 1);
+                    for (; faces > 0; faces--, face++) {
+                        if (!face->extra) {
+                            LOAD_CORNER(0);
+                            LOAD_CORNER(1);
+                            LOAD_CORNER(2);
+                            NuVec4MtxTransformVU0x3(v, v, CurTerr->platforms[piece->inst_id].mtx);
+                            if (face->norm[1].y < NO_SECOND_TRIANGLE - 1.0f) {
+                                LOAD_CORNER(3);
+                                NuVec4MtxTransformVU0_(&v[3], &v[3], CurTerr->platforms[piece->inst_id].mtx);
+                            } else {
+                                v[3] = v[2];
+                            }
+                            *(int *)&ScaleTerrain[made].surface = *(int *)&face->surface;
+                            ScaleTerrain[made].v[0].x = v[0].x;
+                            ScaleTerrain[made].v[0].z = v[0].z;
+                            ScaleTerrain[made].v[0].y = v[0].y;
+                            ScaleTerrain[made].v[1].x = v[1].x;
+                            ScaleTerrain[made].v[1].z = v[1].z;
+                            ScaleTerrain[made].v[1].y = v[1].y;
+                            ScaleTerrain[made].v[2].x = v[2].x;
+                            ScaleTerrain[made].v[2].z = v[2].z;
+                            ScaleTerrain[made].v[2].y = v[2].y;
+                            if (face->norm[1].y < NO_SECOND_TRIANGLE - 1.0f) {
+                                ScaleTerrain[made].v[3].x = v[3].x;
+                                ScaleTerrain[made].v[3].z = v[3].z;
+                                ScaleTerrain[made].v[3].y = v[3].y;
+                                FACE_NORMAL_(ScaleTerrain[made], 1, 3, 1, 2, length);
+                            } else {
+                                ScaleTerrain[made].norm[1].y = NO_SECOND_TRIANGLE;
+                            }
+                            FACE_NORMAL_(ScaleTerrain[made], 0, 0, 2, 1, length);
+                            *list = &ScaleTerrain[made];
+                            list++;
+                            count++;
+                            made++;
+                        }
+                    }
+                    head = (TERGROUP *)face;
+                }
+            } else {
+                while (head->id >= 0) {
+                    faces = head->num_polys;
+                    face = (TERTYPE *)(head + 1);
+                    for (; faces > 0; faces--, face++) {
+                        if (!face->extra) {
+                            *list++ = face;
+                            count++;
+                        }
+                    }
+                    head = (TERGROUP *)face;
+                }
+            }
+        } else {
+            if (CurTerr->platforms[plat_idx].rotates) {
+                while (head->id >= 0) {
+                    faces = head->num_polys;
+                    face = (TERTYPE *)(head + 1);
+                    for (; faces > 0; faces--, face++) {
+                        if (!face->extra) {
+                            LOAD_CORNER(0);
+                            LOAD_CORNER(1);
+                            LOAD_CORNER(2);
+                            NuVec4MtxTransformVU0x3(v, v, CurTerr->platforms[piece->inst_id].mtx);
+                            if (face->norm[1].y < NO_SECOND_TRIANGLE - 1.0f) {
+                                LOAD_CORNER(3);
+                                NuVec4MtxTransformVU0_(&v[3], &v[3], CurTerr->platforms[piece->inst_id].mtx);
+                            } else {
+                                v[3] = v[2];
+                            }
+                            *(int *)&ScaleTerrain[made].surface = *(int *)&face->surface;
+                            SQUASH_CORNER(0, v[0]);
+                            SQUASH_CORNER(1, v[1]);
+                            SQUASH_CORNER(2, v[2]);
+                            if (face->norm[1].y < NO_SECOND_TRIANGLE - 1.0f) {
+                                SQUASH_CORNER(3, v[3]);
+                                FACE_NORMAL_(ScaleTerrain[made], 1, 3, 1, 2, length);
+                            } else {
+                                ScaleTerrain[made].norm[1].y = NO_SECOND_TRIANGLE;
+                            }
+                            FACE_NORMAL_(ScaleTerrain[made], 0, 0, 2, 1, length);
+                            *list = &ScaleTerrain[made];
+                            list++;
+                            count++;
+                            made++;
+                        }
+                    }
+                    head = (TERGROUP *)face;
+                }
+            } else {
+                while (head->id >= 0) {
+                    faces = head->num_polys;
+                    face = (TERTYPE *)(head + 1);
+                    for (; faces > 0; faces--, face++) {
+                        if (!face->extra) {
+                            *(int *)&ScaleTerrain[made].surface = *(int *)&face->surface;
+                            SQUASH_CORNER(0, face->v[0]);
+                            SQUASH_CORNER(1, face->v[1]);
+                            SQUASH_CORNER(2, face->v[2]);
+                            if (face->norm[1].y < NO_SECOND_TRIANGLE - 1.0f) {
+                                SQUASH_CORNER(3, face->v[3]);
+                                SQUASH_NORMAL_(1);
+                            } else {
+                                ScaleTerrain[made].norm[1].y = NO_SECOND_TRIANGLE;
+                            }
+                            SQUASH_NORMAL_(0);
+                            *list = &ScaleTerrain[made];
+                            list++;
+                            count++;
+                            made++;
+                        }
+                    }
+                    head = (TERGROUP *)face;
+                }
+            }
+        }
+        if (count) {
+            list_head[0] = count;
+            list_head[1] = before->hit_item;
+            list_head = (short *)list;
+        }
+        list_head[0] = 0;
+        list_head[1] = 0;
+        hit[0] = 0;
+        hit[1] = 0;
+
+        DerotateMovementVector_();
+        HitTerrain_();
+        TerrainImpactNorm_();
+        if (TerrainImpactPlatform_(hit)) {
+            NuScratchRelease();
+            NuScratchRelease();
+            ScaleTerrain = ScaleTerrainT1;
+            curSphereter = keep;
+            TerI = before;
+            return 1;
+        }
+
+        search->start_pos = search->pos;
+        TerI->pos.y = old->start_pos.y + 0.025f;
+        TerI->move.x = 0.0f;
+        TerI->move.y = -0.05f;
+        TerI->move.z = 0.0f;
+        DerotateMovementVector_();
+        TerrOverRideScan = ((short *)before->scan_buf);
+        HitTerrain_();
+        place = &old->pos;
+        TerI->pos.y = old->start_pos.y;
+        if (TerI->hit_type != TERR_HIT_NONE && TerI->hit_type < TERR_HIT_INSIDE) {
+            old->start_pos.y = TerI->move.y * TerI->hit_time + TerI->pos.y + 0.001f + 0.025f;
+        } else {
+            old->start_pos.y = NO_GROUND;
+        }
+        hit[0] = 0;
+        TerI = before;
+        if (old->start_pos.y >= NO_GROUND) {
+            old->start_pos.y = old->pos.y;
+        } else {
+            lift = old->start_pos.y - old->pos.y;
+            if (lift < -0.008f) {
+                goto check;
+            }
+            if (lift < 0.01f) {
+                search->pos.y += lift;
+                hit[0] = 1;
+            } else if ((lift - 0.0025f) * (lift - 0.0025f) < old->move.x * old->move.x + old->move.z * old->move.z) {
+                search->pos.y += lift;
+                hit[0] = 1;
+            }
+        }
+
+    check:
+        if (!TerrainPlatformMoveCheck(place, 0, plat_idx, 1, 1)) {
+            hit[0] = 0;
+        }
+        TerI->pos.x = old->pos.x;
+        TerI->pos.y = old->pos.y;
+        TerI->pos.z = old->pos.z;
+        if (hit[0] && CurTerr->items[castnum].type == TERR_PLATFORM) {
+            TerI->track_id[1] = 1;
+            PlatformConnect(before->track_id, &before->move, move, CurTerr->items[castnum].inst_id);
+        } else if (CurTrackInfo) {
+            CurTrackInfo->flags &= ~TERTRACK_ON_PLATFORM;
+        }
+        NuScratchRelease();
+        NuScratchRelease();
+        ScaleTerrain = ScaleTerrainT1;
+        curSphereter = keep;
+        TerI = before;
+        return 0;
+    }
+    return 1;
+}
+
+extern TERTYPE *TerrPoly asm("lbl_8040A594");
+extern float TerConTol asm("lbl_804083AC");
+extern void StorePlatImpact(void);
+
+static inline int FullDeflectTest(NUVEC *norm, NUVEC *src, NUVEC *dst) {
+    float dot;
+
+    dot = AGAINST(norm, src);
+    dot += DEFLECT_MARGIN;
+    dst->x = norm->x * dot + src->x;
+    dst->y = norm->y * dot + src->y;
+    dst->z = norm->z * dot + src->z;
+    if (dot > 0.0f) {
+        return 1;
+    }
+    return 0;
+}
+
+int PlatformChecks(int steps, NUVEC *move) {
+    TERLINE line;
+    unsigned char hit[2];
+    TERSEARCH *before;
+    TERSEARCH *search;
+    TERSEARCH *old;
+    short *from;
+    short *to;
+    float keep;
+    float scale;
+    int count;
+    int plat_idx;
+    int found;
+
+    before = TerI;
+    if (!before->plat_scan_start) {
+        return steps;
+    }
+    if (!((short *)before->plat_scan_start)[0]) {
+        return steps;
+    }
+    if (!CurTrackInfo) {
+        return steps;
+    }
+    if (!CurTrackInfo->plat_time || TerConTol == 0.0f) {
+        return steps;
+    }
+    old = before;
+    search = NuScratchAlloc32(sizeof(*search));
+    TerI = search;
+    from = (short *)before->plat_scan_start;
+    to = ((short *)search->scan_buf);
+
+    while (from[0] > 0) {
+        count = to[0] = from[0];
+        to[1] = from[1];
+        to += 2;
+        from += 2;
+        for (; count > 0; count--) {
+            *to++ = *from++;
+            *to++ = *from++;
+        }
+    }
+    to[0] = 0;
+    to[1] = 0;
+    TerI->y_offset = before->y_offset;
+    TerI->sphere_y_off_scale = before->sphere_y_off_scale;
+    TerI->inv_sphere_y_scale_sqr = before->inv_sphere_y_scale_sqr;
+    TerI->inv_radius = before->inv_radius;
+    TerI->hit_time_bias = before->hit_time_bias;
+    TerI->sphere_y_scale = before->sphere_y_scale;
+    TerI->plane_bias = before->plane_bias;
+    TerI->radius_sqr = before->radius_sqr;
+    TerI->sphere_y_scale_sqr = before->sphere_y_scale_sqr;
+
+    TerI->plat_pos = old->pos;
+    if (CurTrackInfo && (CurTrackInfo->flags & TERTRACK_ON_PLATFORM)) {
+        if (CurTerr->platforms[CurTrackInfo->plat_idx].rotates) {
+            NuMtxInvRSS(&tertempmat, &CurTerr->platforms[CurTrackInfo->plat_idx].old_mtx);
+            tertempvec4.x = before->pos.x - CurTerr->platforms[CurTrackInfo->plat_idx].old_mtx.m[3][0];
+            tertempvec4.y = (before->pos.y - TerI->y_offset) * TerI->sphere_y_off_scale - CurTerr->platforms[CurTrackInfo->plat_idx].old_mtx.m[3][1];
+            tertempvec4.z = before->pos.z - CurTerr->platforms[CurTrackInfo->plat_idx].old_mtx.m[3][2];
+            tertempvec4.w = 1.0f;
+            NuVec4MtxTransformVU0_(&tertempvec4, &tertempvec4, &tertempmat);
+            NuVec4MtxTransformVU0_(&tertempvec4, &tertempvec4, CurTerr->platforms[CurTrackInfo->plat_idx].mtx);
+            TerI->plat_pos.x = tertempvec4.x;
+            TerI->plat_pos.y = tertempvec4.y * TerI->sphere_y_scale + TerI->y_offset;
+            TerI->plat_pos.z = tertempvec4.z;
+        } else {
+            TerI->plat_pos.x += CurTerr->platforms[CurTrackInfo->plat_idx].mtx->_30 - CurTerr->platforms[CurTrackInfo->plat_idx].old_mtx.m[3][0];
+            TerI->plat_pos.y += (CurTerr->platforms[CurTrackInfo->plat_idx].mtx->_31 -
+                CurTerr->platforms[CurTrackInfo->plat_idx].old_mtx.m[3][1]) * before->sphere_y_scale;
+            TerI->plat_pos.z += CurTerr->platforms[CurTrackInfo->plat_idx].mtx->_32 - CurTerr->platforms[CurTrackInfo->plat_idx].old_mtx.m[3][2];
+        }
+    }
+    TerI->pos = TerI->plat_norm = TerI->plat_pos;
+
+    TerI->move.x = 0.0f;
+    TerI->move.z = 0.0f;
+    TerI->pos.y += TerConTol;
+    TerI->move.y = -2.0f * TerConTol;
+    DerotateMovementVector_();
+    keep = TerI->hit_time_bias;
+    TerI->hit_time_bias = 0.0f;
+    HitTerrain_();
+    StorePlatImpact();
+    TerI->hit_time_bias = keep;
+    TerrainImpactNorm_();
+    TerrainImpactPlatform_(hit);
+    if (TerI->hit_type) {
+        ShadNorm = TerI->world_norm;
+    }
+    TerI->plat_pos.y = TerI->pos.y - TerI->y_offset;
+    TerI = before;
+    if (!search->hit_type) {
+        NuScratchRelease();
+        return steps;
+    }
+
+    if (NuFabs(search->plat_norm.y - search->plat_pos.y - before->y_offset) > TerConTol * 0.5f) {
+        NuScratchRelease();
+        return steps;
+    }
+    if (search->hit_norm.y < TERR_WALL_SLOPE) {
+        NuScratchRelease();
+        return steps;
+    }
+    plat_idx = CurTerr->items[search->hit_item].inst_id;
+    if (move->y > TerConTol * 0.5f
+        && move->y > TerConTol * 0.5f + CurTerr->platforms[plat_idx].mtx->_31 - CurTerr->platforms[plat_idx].old_mtx.m[3][1]) {
+        NuScratchRelease();
+        return steps;
+    }
+    if (search->hit_type && search->hit_norm.y >= TERR_WALL_SLOPE && search->hit_item >= 0
+        && CurTerr->items[search->hit_item].type == TERR_PLATFORM) {
+        CurTerr->platforms[CurTerr->items[search->hit_item].inst_id].stood_on = 1;
+    }
+
+    TerI->plat_pos.x = search->plat_pos.x;
+    if (CurTerr->platforms[CurTrackInfo->plat_idx].rotates) {
+        TerI->plat_pos.y = search->plat_pos.y + TerI->y_offset;
+    } else {
+        TerI->plat_pos.y = search->plat_pos.y + TerI->y_offset + 0.0025f;
+    }
+    TerI->plat_pos.z = search->plat_pos.z;
+    line.dir.x = TerI->plat_pos.x - TerI->pos.x;
+    line.dir.y = TerI->plat_pos.y - TerI->pos.y;
+    line.dir.z = TerI->plat_pos.z - TerI->pos.z;
+    line.length = NuFsqrt_(line.dir.x * line.dir.x + line.dir.y * line.dir.y + line.dir.z * line.dir.z);
+    line.dir.x = NuFpDiv(line.dir.x, line.length);
+    line.dir.y = NuFpDiv(line.dir.y, line.length);
+    line.dir.z = NuFpDiv(line.dir.z, line.length);
+    line.start.x = TerI->pos.x;
+    line.start.y = TerI->pos.y;
+    line.start.z = TerI->pos.z;
+
+    found = TerrainPlatformMoveCheck(&TerI->plat_pos, &TerI->plat_norm, plat_idx, 1, 0);
+    if (TerI->hit_type && TerI->hit_item >= 0) {
+        if (CurTerr->items[TerI->hit_item].type == TERR_PLATFORM) {
+            CurTrackInfo->plat_idx = CurTerr->items[TerI->hit_item].inst_id;
+        }
+        if (line.dir.x * TerI->plat_norm.x + line.dir.y * TerI->plat_norm.y + line.dir.z * TerI->plat_norm.z < -0.7f) {
+            found = 1;
+        }
+    }
+    steps--;
+
+    if (!found && steps > 0) {
+        keep = line.dir.x * (TerI->pos.x - line.start.x) + line.dir.y * (TerI->pos.y - line.start.y) + line.dir.z * (TerI->pos.z - line.start.z);
+        if (keep < line.length && FullDeflectTest(&TerI->plat_norm, &line.dir, &TerI->plat_pos)) {
+            scale = line.dir.x * TerI->plat_pos.x + line.dir.y * TerI->plat_pos.y + line.dir.z * TerI->plat_pos.z;
+            if (scale > 0.0f) {
+                scale = (line.length - keep) / scale;
+                if (scale < 0.8f) {
+                    TerI->plat_pos.x = TerI->plat_pos.x * scale + TerI->pos.x;
+                    TerI->plat_pos.y = TerI->plat_pos.y * scale + TerI->pos.y;
+                    TerI->plat_pos.z = TerI->plat_pos.z * scale + TerI->pos.z;
+                }
+            }
+        }
+    }
+
+    if (found) {
+        TerrPoly = search->hit_poly;
+        TerI->pos = TerI->plat_pos;
+        if (move->y < 0.0f) {
+            FullDeflect(&ShadNorm, &TerI->move, &TerI->move);
+            FullDeflect(&ShadNorm, move, move);
+        } else {
+            TerI->move.y *= 0.75f;
+        }
+        TerI->track_id[1] = 1;
+        PlatformConnect(before->track_id, &before->move, move, CurTerr->items[search->hit_item].inst_id);
+    }
+    NuScratchRelease();
+    TerI = before;
+    return steps;
+}
+
+extern TERTYPE PlatImpactTer asm("lbl_802B1574");
+extern NUVEC PlatImpactNorm asm("lbl_802B1568");
+extern int PlatImpactId asm("lbl_8040A5C8");
+
+void StorePlatImpact(void) {
+    NUVEC norm;
+
+    if (TerI->hit_type == TERR_HIT_NONE || TerI->hit_item == -1 ||
+        CurTerr->items[TerI->hit_item].type != TERR_PLATFORM) {
+        return;
+    }
+
+    castnum = TerI->hit_item;
+    norm = TerI->hit_norm;
+    switch (TerI->hit_type) {
+    case TERR_HIT_EDGE:
+    case TERR_HIT_CORNER:
+    case TERR_HIT_SPHERE:
+    case TERR_HIT_EDGE | TERR_HIT_INSIDE:
+    case TERR_HIT_CORNER | TERR_HIT_INSIDE:
+    case TERR_HIT_SPHERE | TERR_HIT_INSIDE:
+        RotateVec(&norm, &norm);
+        if (!(TerI->hit_type & TERR_HIT_INSIDE)) {
+            norm.x *= TerI->inv_radius;
+            norm.y *= TerI->inv_radius;
+            norm.z *= TerI->inv_radius;
+        }
+
+    case TERR_HIT_FACE:
+    case TERR_HIT_FACE | TERR_HIT_INSIDE:
+        if (TerI->sphere_y_off_scale != 1.0f) {
+            float inv_len;
+
+            inv_len = 1.0f / NuFsqrt_(norm.x * norm.x +
+                                    norm.y * norm.y * TerI->inv_sphere_y_scale_sqr +
+                                    norm.z * norm.z);
+            norm.x *= inv_len;
+            norm.y *= TerI->sphere_y_scale * inv_len;
+            norm.z *= inv_len;
+        }
+        PlatImpactId = CurTerr->items[TerI->hit_item].inst_id;
+        PlatImpactNorm = norm;
+        PlatImpactTer = *TerI->hit_poly;
+        break;
+    }
+}
+
+/* Retail .rodata 0x80195180..0x8019518C (stripped/unmatched pool). */
+static const u32 unk_80195180[3] = { 0, 0, 0x3F800000 };
+
+void TerrainSideClamp(const struct nuvec_s *axis, struct nuvec_s *offset)
 {
     TerrainPlanarAdjustment *adjustment = lbl_8040A5C0;
     f32 vectorZ = adjustment->vector.z;
@@ -1803,7 +4267,7 @@ void fn_80058F04(const struct nuvec_s *axis, struct nuvec_s *offset)
     adjustment->vector.x = along * axis->x + across * axis->z;
     adjustment->vector.z = along * axis->z - across * axis->x;
 }
-s32 fn_80058FD8(void)
+s32 TerrShapeSideStep(void)
 {
     terrainvec_s dir;
     s32 sp18[4];
@@ -1864,10 +4328,10 @@ s32 fn_80058FD8(void)
     }
 
     do {
-        fn_8004F164();
-        fn_800533F8();
-        fn_800559FC();
-        fn_80055C64(sp18, sp18, &sp28);
+        DerotateMovementVector();
+        HitTerrain();
+        TerrainImpactNorm();
+        TerrainImpact(sp18, sp18, &sp28);
         lbl_8040A5C4--;
     } while (lbl_8040A5C4 > 0 && lbl_8040AE5C->type != 0);
 
@@ -1882,9 +4346,444 @@ s32 fn_80058FD8(void)
     lbl_8040AE5C->delta.x = lbl_8040AE5C->saved_delta.x;
     lbl_8040AE5C->delta.y = lbl_8040AE5C->saved_delta.y;
     lbl_8040AE5C->delta.z = lbl_8040AE5C->saved_delta.z;
-    fn_80058F04(&dir, &lbl_8040AE5C->start);
+    TerrainSideClamp(&dir, &lbl_8040AE5C->start);
     return 0;
 }
+
+/* Retail .rodata 0x801951A8..0x8019521C (stripped/unmatched pool). */
+static const u32 unk_801951A8[29] = {
+    0xBF800000, 0xBF800000, 0xBF800000, 0x3F800000, 0xBF800000, 0xBF800000, 0x3F800000, 0x3F800000,
+    0xBF800000, 0xBF800000, 0x3F800000, 0xBF800000, 0xBF800000, 0xBF800000, 0x3F800000, 0x3F800000,
+    0xBF800000, 0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000, 0xBF800000, 0x3F800000, 0x3F800000,
+    0x461C4000, 0, 0, 0x399D4952, 0x3ECCCCCD,
+};
+
+#define MOVE_STEPS 6
+
+extern void TerrainImpact_(NUVEC *out_pos, NUVEC *vel, unsigned char *ground_flags) asm("TerrainImpact");
+extern NUVEC TerrImpactNormal asm("lbl_8038E5CC");
+extern NUVEC TerrImpactPos asm("lbl_8038E5C0");
+extern short TerrImpact asm("lbl_8040AE70");
+extern NUVEC4 TerrLastImpact asm("lbl_8038E5B0");
+extern int TerrShapeSideStep_(NUVEC *pos, NUVEC *vel, unsigned char *flags) asm("TerrShapeSideStep");
+extern int TerrShapeAdjCnt asm("lbl_8040A5C4");
+extern int TerrainPlatformEmbedded(NUVEC *move);
+extern int PlatformChecks(int steps, NUVEC *move);
+extern int PadRecPtr(void) asm("fn_80039D28");
+extern void ScanTerrain(int platforms, int mask, int without) asm("fn_80053D70");
+extern int TerrPolyObj asm("lbl_8040A5A0");
+extern TERTYPE TerrPolyInfo asm("lbl_802B1504");
+
+static inline void TerrFlush(void) {
+    TerrShapeAdjCnt = 0;
+}
+
+static inline void NewTerrStoreAnyInfo(void) {
+    if (TerI->hit_poly && TerI->hit_item != -1) {
+        if (TerI->hit_poly->surface != 0) {
+            TerrPolyInfo.surface = TerI->hit_poly->surface;
+        }
+        if (TerI->hit_poly->extra != 0) {
+            TerrPolyInfo.extra = TerI->hit_poly->extra;
+        }
+        if (TerI->hit_poly->scan_flags != 0) {
+            TerrPolyInfo.scan_flags = TerI->hit_poly->scan_flags;
+        }
+        if (TerI->hit_poly->wall_flags != 0) {
+            TerrPolyInfo.wall_flags = TerI->hit_poly->wall_flags;
+        }
+    }
+}
+
+static inline TERTRACK *ScanTerrId(void *id) {
+    int i;
+
+    for (i = 0; i < TERR_TRACKS; i++) {
+        if (CurTerr->tracks[i].id == id) {
+            return &CurTerr->tracks[i];
+        }
+    }
+    return 0;
+}
+
+void NewTerrainScaleYMask(NUVEC *pos, NUVEC *vel, unsigned char *ground_flags, int mover_index,
+                          float min_move, float radius, float y_scale, int snap_down, int flags, int mask) {
+    NUVEC before;
+    float wall_thresh;
+    int steps;
+    int do_impact;
+    short kind;
+
+    TerrPolyInfo.surface = 0;
+    TerrPolyInfo.extra = 0;
+    TerrPolyInfo.scan_flags = 0;
+    TerrPolyInfo.wall_flags = 0;
+    TerrImpact = 0;
+    plathitid = -1;
+    TerrPolyObj = -1;
+    TerrPoly = 0;
+    TerrWallInfo = 0;
+    PlatCrush = 0;
+    terrhitflags = 0;
+    castnum = -1;
+    if (!CurTerr) {
+        TerImpactData = 0;
+        return;
+    }
+    TerrLastImpact.w = 0.0f;
+    CurTrackInfo = ScanTerrId(ground_flags);
+    TerrOverRideScan = 0;
+    TerI = NuScratchAlloc32(sizeof(TERSEARCH));
+
+    TerI->sphere_y_off_scale = y_scale;
+    TerI->sphere_y_scale_sqr = TerI->sphere_y_off_scale * TerI->sphere_y_off_scale;
+    TerI->sphere_y_scale = NuFpDiv(1.0f, y_scale);
+    TerI->inv_sphere_y_scale_sqr = TerI->sphere_y_scale * TerI->sphere_y_scale;
+    TerI->y_offset = radius;
+    TerI->inv_radius = 1.0f / TerI->y_offset;
+    TerI->radius_sqr = TerI->y_offset * TerI->y_offset;
+    TerI->start_pos.x = TerI->pos.x = pos->x;
+    TerI->start_pos.y = TerI->pos.y = pos->y + TerI->y_offset * y_scale;
+    TerI->start_pos.z = TerI->pos.z = pos->z;
+    TerI->start_move.x = TerI->move.x = vel->x;
+    TerI->start_move.y = TerI->move.y = vel->y;
+    TerI->start_move.z = TerI->move.z = vel->z;
+    TerI->mover_index = mover_index;
+    TerI->min_move = min_move;
+    TerI->track_id = ground_flags;
+    TerI->scan_mode = TERR_SCAN_BALL;
+    TerI->hit_time_bias = 0.005f;
+    TerI->plane_bias = 0.000005f;
+    TerI->was_inside = 0;
+    castnum = -1;
+
+    if (flags == 0) {
+        flags = 0;
+    } else {
+        flags = TERR_OPTIONAL;
+    }
+    ScanTerrain(1, mask, flags);
+
+    if (ground_flags[1] && NuFabs(vel->x) < min_move && NuFabs(vel->y) < min_move && NuFabs(vel->z) < min_move
+        && !platinrange) {
+        NuScratchRelease();
+        TerrFlush();
+        terrhitflags |= TERR_TOUCH_GROUND;
+        ShadNorm.x = 0.0f;
+        ShadNorm.y = 1.0f;
+        ShadNorm.z = 0.0f;
+        TerImpactData = 0;
+        return;
+    }
+    TerI->pos.y *= TerI->sphere_y_scale;
+    TerI->move.y *= TerI->sphere_y_scale;
+    ground_flags[0] = 0;
+    ground_flags[1] = 0;
+
+    if (PadRecPtr() < 0x37F) {
+        steps = PlatformChecks(MOVE_STEPS, vel);
+    } else {
+        steps = PlatformChecks(MOVE_STEPS, vel);
+    }
+    do {
+        DerotateMovementVector_();
+        HitTerrain_();
+        TerrainImpactNorm_();
+        StorePlatImpact();
+
+        if (TerI->hit_type <= TERR_HIT_INSIDE || TerI->hit_item == -1
+            || CurTerr->items[TerI->hit_item].type != TERR_PLATFORM) {
+            do_impact = 1;
+        } else {
+            steps--;
+            NewTerrStoreAnyInfo();
+            before = TerI->pos;
+            do_impact = TerrainPlatformEmbedded(vel);
+            if (!do_impact && before.x == TerI->pos.x && before.y == TerI->pos.y && before.z == TerI->pos.z) {
+                do_impact = 1;
+            }
+        }
+        if (do_impact) {
+            steps--;
+
+            if (TerI->hit_type && TerI->hit_item >= 0) {
+                ShadNorm = TerI->world_norm;
+                if (TerI->hit_poly) {
+                    wall_thresh = TerI->hit_norm.x * TerI->hit_poly->norm[0].x + TerI->hit_norm.y *
+                    TerI->hit_poly->norm[0].y +
+                        TerI->hit_norm.z * TerI->hit_poly->norm[0].z;
+                } else {
+                    wall_thresh = TERR_WALL_SLOPE;
+                }
+                if (CurTerr->items[TerI->hit_item].type == TERR_PLATFORM) {
+                    if ((TerI->hit_type & TERR_HIT_KIND) > TERR_HIT_FACE && wall_thresh < 0.95f) {
+                        wall_thresh = 0.98f;
+                    } else {
+                        wall_thresh = TERR_WALL_SLOPE;
+                    }
+                } else {
+                    if (TerI->wall_hit) {
+                        wall_thresh = ALWAYS_WALL;
+                    } else {
+                        wall_thresh = NEVER_WALL;
+                    }
+                }
+                if (wallover != 0.0f) {
+                    wall_thresh = wallover;
+                }
+                if ((TerI->hit_type & TERR_HIT_KIND) != TERR_HIT_FACE) {
+                    wall_thresh = TERR_WALL_SLOPE;
+                }
+                if (TerI->hit_poly && TerI->hit_item >= 0
+                    && (TerI->hit_poly->wall_flags & TERR_KIND_MASK) == TERR_KIND_ALWAYS_WALL) {
+                    TerI->pos.x += TerI->hit_norm.x * 0.001f;
+                    TerI->pos.z += TerI->hit_norm.z * 0.001f;
+                    wall_thresh = ALWAYS_WALL;
+                }
+                if (TerI->world_norm.y >= wall_thresh && CurTerr->items[TerI->hit_item].type == TERR_PLATFORM) {
+                    CurTerr->platforms[CurTerr->items[TerI->hit_item].inst_id].stood_on = 1;
+                }
+            }
+            if (TerrShapeAdjCnt) {
+                if (TerrShapeSideStep_(pos, vel, ground_flags)) {
+                    TerrainImpact_(pos, vel, ground_flags);
+                }
+            } else {
+                TerrainImpact_(pos, vel, ground_flags);
+            }
+            TerrLastImpact.x = TerI->pos.x - TerI->hit_norm.x * TerI->y_offset;
+            TerrLastImpact.y = (TerI->pos.y - TerI->hit_norm.y * TerI->y_offset) * TerI->sphere_y_off_scale;
+            TerrLastImpact.z = TerI->pos.z - TerI->hit_norm.z * TerI->y_offset;
+            TerrLastImpact.w = TerI->hit_type;
+        }
+
+        if (TerI->hit_type) {
+            if (TerI->hit_poly) {
+                kind = TERR_IMPACT_POLY;
+                TerrImpact = kind;
+            } else {
+                kind = TERR_IMPACT_OTHER;
+                TerrImpact = kind;
+            }
+            TerrImpactPos.x = TerI->pos.x - TerI->hit_norm.x * TerI->y_offset;
+            TerrImpactPos.y = (TerI->pos.y - TerI->hit_norm.y * TerI->y_offset) * TerI->sphere_y_off_scale;
+            TerrImpactPos.z = TerI->pos.z - TerI->hit_norm.z * TerI->y_offset;
+            TerrImpactNormal = TerI->world_norm;
+        }
+        if (!TerI->hit_type) {
+            break;
+        }
+    } while (steps > 0 && TerI->hit_norm.x * TerI->hit_norm.x + TerI->hit_norm.y * TerI->hit_norm.y + TerI->hit_norm.z * TerI->hit_norm.z <= 1.5f);
+
+    if (TerI->hit_type) {
+        pos->x = TerI->pos.x;
+        pos->y = TerI->pos.y * TerI->sphere_y_off_scale - TerI->y_offset * TerI->sphere_y_off_scale;
+        pos->z = TerI->pos.z;
+    } else if (steps > 3 && !ground_flags[0] && !ground_flags[1] && snap_down) {
+
+        TerI->pos.x = pos->x;
+        TerI->pos.y = pos->y * TerI->sphere_y_scale + TerI->y_offset + 0.003f;
+        TerI->pos.z = pos->z;
+        TerI->move.x = 0.0f;
+        TerI->move.y = -0.007f;
+        TerI->move.z = 0.0f;
+        DerotateMovementVector_();
+        HitTerrain_();
+        if (TerI->hit_type && (TerI->hit_item < 0
+            || (TerI->hit_poly->wall_flags & TERR_KIND_MASK) != TERR_KIND_ALWAYS_WALL)) {
+            TerrainImpactNorm_();
+            ShadNorm = TerI->world_norm;
+            TerI->start_move.x = vel->x;
+            TerI->start_move.y = vel->y;
+            TerI->start_move.z = vel->z;
+            TerrainImpact_(pos, vel, ground_flags);
+            pos->x = TerI->pos.x;
+            pos->y = TerI->pos.y * TerI->sphere_y_off_scale - TerI->y_offset * TerI->sphere_y_off_scale;
+            pos->z = TerI->pos.z;
+            vel->x = TerI->start_move.x;
+            vel->y = TerI->start_move.y;
+            vel->z = TerI->start_move.z;
+        }
+    }
+    NuScratchRelease();
+    TerrFlush();
+    TerImpactData = 0;
+}
+
+static inline void RayImpact(NUVEC *ray) {
+    TerrainMoveImpactData_();
+
+    switch (TerI->hit_type) {
+    case TERR_HIT_NONE:
+        break;
+    case TERR_HIT_FACE:
+    case TERR_HIT_EDGE:
+    case TERR_HIT_CORNER:
+    case TERR_HIT_SPHERE:
+        TerI->hit_time -= TerI->hit_time_bias;
+        if (TerI->hit_time < 0.0f) {
+            TerI->hit_time = 0.0f;
+        }
+        ray->x = TerI->move.x * TerI->hit_time;
+        ray->y = TerI->move.y * TerI->hit_time;
+        ray->z = TerI->move.z * TerI->hit_time;
+        break;
+    case TERR_HIT_FACE | TERR_HIT_INSIDE:
+    case TERR_HIT_EDGE | TERR_HIT_INSIDE:
+    case TERR_HIT_CORNER | TERR_HIT_INSIDE:
+    case TERR_HIT_SPHERE | TERR_HIT_INSIDE:
+        ray->x = 0.0f;
+        ray->y = 0.0f;
+        ray->z = 0.0f;
+        break;
+    }
+}
+
+int NewRayCast(NUVEC *start, NUVEC *ray, float radius, int flags) {
+    plathitid = -1;
+    TerrPolyObj = -1;
+    TerrPoly = 0;
+    TerrWallInfo = 0;
+    castnum = -1;
+    if (!CurTerr) {
+        return 0;
+    }
+
+    TerI = NuScratchAlloc32(sizeof(TERSEARCH));
+    TerrOverRideScan = 0;
+    TerI->sphere_y_off_scale = 1.0f;
+    TerI->sphere_y_scale_sqr = 1.0f;
+    TerI->sphere_y_scale = 1.0f;
+    TerI->inv_sphere_y_scale_sqr = 1.0f;
+    TerI->y_offset = radius;
+    if (TerI->y_offset == 0.0f) {
+        TerI->inv_radius = 0.0f;
+    } else {
+        TerI->inv_radius = 1.0f / TerI->y_offset;
+    }
+    TerI->radius_sqr = TerI->y_offset * TerI->y_offset;
+    TerI->start_pos.x = TerI->pos.x = start->x;
+    TerI->start_pos.y = TerI->pos.y = start->y;
+    TerI->start_pos.z = TerI->pos.z = start->z;
+    TerI->start_move = TerI->move = *ray;
+    TerI->mover_index = -1;
+    TerI->track_id = 0;
+    TerI->scan_mode = TERR_SCAN_RAY;
+    TerI->hit_time_bias = 0.01f;
+    TerI->plane_bias = 0.00001f;
+
+    if (flags == 0) {
+        flags = 0;
+    } else {
+        flags = TERR_OPTIONAL;
+    }
+    ScanTerrain(1, 0, flags);
+    DerotateMovementVector_();
+    HitTerrain_();
+
+    if (TerI->hit_type != TERR_HIT_NONE) {
+        RayImpact(ray);
+        TerrainImpactNorm_();
+        ShadNorm = TerI->hit_norm;
+    }
+
+    NuScratchRelease();
+    return TerI->hit_type;
+}
+
+/* Retail .rodata 0x8019526C..0x8019529C (stripped/unmatched pool). */
+static const u32 unk_8019526C[12] = {
+    0x3F800000, 0, 0x3C23D70A, 0x3727C5AC, 0x3F800000, 0, 0x3C23D70A, 0x3727C5AC,
+    0x3F800000, 0, 0x3F800000, 0,
+};
+
+int NewPlatInst(NUMTX *mtx, int inst_id) {
+    int i;
+    int plat_idx;
+    int src_idx;
+
+    if (!CurTerr) {
+        return -1;
+    }
+    if (CurTerr->num_grid_entries >= CurTerr->maxterlist) {
+        return -1;
+    }
+    if (CurTerr->num_terr >= CurTerr->maxter) {
+        return -1;
+    }
+    if (!mtx) {
+        return -1;
+    }
+
+    plat_idx = -1;
+    for (i = 0; i < CurTerr->maxplat; i++) {
+        if (CurTerr->platforms[i].mtx == 0) {
+            plat_idx = i;
+            break;
+        }
+    }
+    if (plat_idx == -1) {
+        return -1;
+    }
+
+    src_idx = -1;
+    for (i = 0; i < CurTerr->maxplat; i++) {
+        if (CurTerr->platforms[i].mtx != 0 && CurTerr->platforms[i].inst_id == inst_id) {
+            src_idx = i;
+            break;
+        }
+    }
+    if (src_idx == -1) {
+        return -1;
+    }
+
+    CurTerr->items[CurTerr->num_terr] = CurTerr->items[CurTerr->platforms[src_idx].terr_idx];
+    CurTerr->items[CurTerr->num_terr].inst_id = plat_idx;
+    CurTerr->items[CurTerr->num_terr].type = TERR_PLATFORM;
+    CurTerr->platforms[plat_idx].mtx = mtx;
+    CurTerr->platforms[plat_idx].terr_idx = CurTerr->num_terr;
+    CurTerr->platforms[plat_idx].inst_id = inst_id;
+    CurTerr->platforms[plat_idx].inst_flags = 0;
+    CurTerr->platforms[plat_idx].rotates = CurTerr->platforms[src_idx].rotates;
+    CurTerr->grid_indices[CurTerr->num_grid_entries++] = CurTerr->num_terr;
+    CurTerr->platforms[plat_idx].bounce_gravity = 0.0f;
+    CurTerr->platforms[plat_idx].bounce_y = 0.0f;
+    CurTerr->platforms[plat_idx].bounce_speed = 0.0f;
+    CurTerr->platforms[plat_idx].bounce_damping = 0.0f;
+    CurTerr->platforms[plat_idx].bounce_tension = 0.0f;
+    CurTerr->num_terr++;
+    CurTerr->cells[PLATFORM_CELL].count++;
+
+    return plat_idx;
+}
+
+/* Retail .rodata 0x801952A0..0x801953A8 (stripped/unmatched pool). */
+static const u32 unk_801952A0[66] = {
+    0, 0, 0, 0x3CA3D70A, 0x3D4CCCCD, 0x3FC00000, 0x3F000000, 0x477FFF00,
+    0x3F800000, 0x47800000, 0x4F000000, 0, 0x3CA3D70A, 0x3D4CCCCD, 0x3FC00000, 0x3F000000,
+    0x3F800000, 0x3CA3D70A, 0x3F800000, 0, 0x3F828F5C, 0x3FC00000, 0x3F000000, 0x3F800000,
+    0, 0x49F42400, 0, 0x3F800000, 0x3DCCCCCD, 0x41A00000, 0x42200000, 0x3F800000,
+    0x3F000000, 0x3F4CCCCD, 0, 0x3CA3D70A, 0x3F800000, 0, 0x3F828F5C, 0x3D4CCCCD,
+    0x3FC00000, 0x3F000000, 0x477FFF00, 0x47800000, 0x3F800000, 0, 0x3F800000, 0x3DCCCCCD,
+    0x40000000, 0x40800000, 0, 0x3C23D70A, 0x3727C5AC, 0x4CEB79A3, 0xCCEB79A3, 0,
+    0x477FFF00, 0xBF800000, 0x3F800000, 0x3DCCCCCD, 0, 0x4D3EBC20, 0xCD3EBC20, 0x3F000000,
+    0x43300000, 0x80000000,
+};
+
+static const char unk_801953A8[] = "ERR_NOINSTANCE";
+
+static const char unk_801953B8[] = "ERR_PLATSKINMAX";
+
+static const char unk_801953C8[] = "ERR_INOUT";
+
+static const char unk_801953D4[] = "ERR_MAXTERR";
+
+static const char unk_801953E0[] = "ERR_MAXTERLIST";
+
+static const char unk_801953F0[] = "ERR_NOTERR";
+
+static const char unk_801953FC[] = "ERR_UNKNOWN";
+
 s32 fn_8005A160(s32 index)
 {
     s32 i;
@@ -1962,18 +4861,6 @@ void fn_8005A338(u8 **cursor, u8 **limit)
     regionEnd = fourthStart + 0x600;
     *cursor = regionEnd;
     if (regionEnd > end) {
-        fn_80009948(lbl_80194C94, 0x665)(lbl_80194D84);
+        NuErrorProlog(lbl_80194C94, 0x665)(lbl_80194D84);
     }
 }
-
-/* Retail .rodata 0x801951A8..0x80195408. The 0x1C bytes before this are
- * fn_80058F04 / fn_80058FD8 pools; nothing in the built TU emitted the rest
- * (rodata_layout.py placeholders). */
-static const u32 unk_801951A8[128] = { 0xBF800000, 0xBF800000, 0xBF800000, 0x3F800000, 0xBF800000, 0xBF800000, 0x3F800000, 0x3F800000, 0xBF800000, 0xBF800000, 0x3F800000, 0xBF800000, 0xBF800000, 0xBF800000, 0x3F800000, 0x3F800000, 0xBF800000, 0x3F800000, 0x3F800000, 0x3F800000, 0x3F800000, 0xBF800000, 0x3F800000, 0x3F800000, 0x461C4000, 0, 0, 0x399D4952, 0x3ECCCCCD, 0, 0x3F800000, 0x3BA3D70A, 0x36A7C5AC, 0x3F34FDF4, 0x3F733333, 0x3F7AE148, 0x3F8CCCCD, 0xBF8CCCCD, 0x3A83126F, 0, 0x43300000, 0, 0x3FC00000, 0x3B449BA6, 0xBBE56042, 0x3F800000, 0, 0x3C23D70A, 0x3727C5AC, 0x3F800000, 0, 0x3C23D70A, 0x3727C5AC, 0x3F800000, 0, 0x3C23D70A, 0x3727C5AC, 0x3F800000, 0, 0x3F800000, 0, 0, 0, 0, 0, 0x3CA3D70A, 0x3D4CCCCD, 0x3FC00000, 0x3F000000, 0x477FFF00, 0x3F800000, 0x47800000, 0x4F000000, 0, 0x3CA3D70A, 0x3D4CCCCD, 0x3FC00000, 0x3F000000, 0x3F800000, 0x3CA3D70A, 0x3F800000, 0, 0x3F828F5C, 0x3FC00000, 0x3F000000, 0x3F800000, 0, 0x49F42400, 0, 0x3F800000, 0x3DCCCCCD, 0x41A00000, 0x42200000, 0x3F800000, 0x3F000000, 0x3F4CCCCD, 0, 0x3CA3D70A, 0x3F800000, 0, 0x3F828F5C, 0x3D4CCCCD, 0x3FC00000, 0x3F000000, 0x477FFF00, 0x47800000, 0x3F800000, 0, 0x3F800000, 0x3DCCCCCD, 0x40000000, 0x40800000, 0, 0x3C23D70A, 0x3727C5AC, 0x4CEB79A3, 0xCCEB79A3, 0, 0x477FFF00, 0xBF800000, 0x3F800000, 0x3DCCCCCD, 0, 0x4D3EBC20, 0xCD3EBC20, 0x3F000000, 0x43300000, 0x80000000 };
-static const char unk_801953A8[] = "ERR_NOINSTANCE";
-static const char unk_801953B8[] = "ERR_PLATSKINMAX";
-static const char unk_801953C8[] = "ERR_INOUT";
-static const char unk_801953D4[] = "ERR_MAXTERR";
-static const char unk_801953E0[] = "ERR_MAXTERLIST";
-static const char unk_801953F0[] = "ERR_NOTERR";
-static const char unk_801953FC[] = "ERR_UNKNOWN";

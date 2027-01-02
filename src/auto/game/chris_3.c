@@ -4,6 +4,22 @@
 #include "numath/nuvec.h"
 #include "numath/nuvec_ps.h"
 
+#include "lsw/aiscript.h"
+#include "lsw/gametypes.h"
+#include "lsw/nutrig.h"
+#include "lsw/world.h"
+#include "lsw/game.h"
+#include "lsw/gameids.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/nutexanm.h"
+
+/* Retail .rodata 0x801AF088..0x801AF0D4 (stripped/unmatched pool). */
+static const u32 unk_801AF088[19] = {
+    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
+    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
+    0x6D706C65, 0x6D656E74, 0x65642100,
+};
+
 struct fn_80140918_s {
     s32 x;
     s32 y;
@@ -11,8 +27,8 @@ struct fn_80140918_s {
 };
 extern struct fn_80140918_s lbl_801E1774[];
 
-s32 fn_800D875C(s32, s32);
-s32 fn_800D99AC();
+s32 SetHint(s32, s32);
+s32 CurrentHintId();
 extern f32 lbl_80408E9C;
 extern f32 lbl_80409578;
 extern s32 lbl_80409AC0;
@@ -37,7 +53,6 @@ struct CHRISLEVELDATA_s {
     f32 current;
     s32 field63734;
 };
-
 
 struct CHRISACTION_s {
     s32 kind;
@@ -177,7 +192,7 @@ extern struct CHRISPROGRESSCONFIG_s lbl_801DC074[];
 
 s32 NuStrICmp(char *, char *);
 
-s32 fn_800135B0(struct nuhspecial_s *);
+s32 NuSpecialGetInstanceix(struct nuhspecial_s *);
 s32 fn_8005A5F8(s32);
 
 s32 NuSpecialFind(struct nugscn_s *, struct nuhspecial_s *, char *, s32);
@@ -187,8 +202,8 @@ struct CHRISVEC4_s {
     f32 w;
 };
 
-u16 fn_800B9ED4(void);
-void fn_80144D64(struct nuvec_s *start, struct nuvec_s *end, s32 mode, f32 value);
+u16 qrand(void);
+void MakeWingFormation(struct nuvec_s *start, struct nuvec_s *end, s32 mode, f32 value);
 
 s32 fn_8000ABDC(f32 a, f32 b);
 void fn_8000E318(struct numtx_s *matrix, s32 angle);
@@ -197,7 +212,7 @@ void fn_8000E608(struct numtx_s *matrix, s32 angle);
 
 extern char str_SourceFile_Chris[];
 extern char str_Assert_ChrisSLevel_OutOfMem[];
-extern void (*fn_80009948(char *, s32))(char *, ...);
+extern void (*NuErrorProlog(char *, s32))(char *, ...);
 
 s32 NuStrCpy(char *dest, char *source);
 void NuStrCat(char *dest, char *source);
@@ -214,7 +229,7 @@ struct CHRISMINIRUNNERNAMES_s {
     char *names[6];
 };
 extern s32 lbl_8040B0FC;
-struct numtx_s *fn_800133FC(struct nuhspecial_s *);
+struct numtx_s *NuSpecialGetDrawMtx(struct nuhspecial_s *);
 s32 sprintf(char *, const char *, ...);
 extern s32 lbl_804017F8[6];
 extern char lbl_801E17A0[6][5];
@@ -238,12 +253,6 @@ extern char lbl_801AF390[];
 extern f32 lbl_801AF3A4[];
 extern f32 lbl_801AF3A8[];
 void fn_8006DCD4(const char *name, void *pos);
-/* Retail .rodata 0x801AF088..0x801AF0D4 (stripped/unmatched pool). */
-static const u32 unk_801AF088[19] = {
-    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
-    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
-    0x6D706C65, 0x6D656E74, 0x65642100,
-};
 
 static inline struct ChrisBolt *ChrisBolt_Allocate(struct ChrisBoltPool *pool)
 {
@@ -321,8 +330,8 @@ extern f32 lbl_80409B6C;
 void fn_8000DDD0(struct numtx_s *transform, s32 angle);
 void fn_8000E540(struct numtx_s *transform, s32 angle);
 void NuVec4MtxTransformVU0(struct nuvec4_s *dest, struct nuvec4_s *src, struct numtx_s *transform);
-void *fn_80059C44(struct nuvec_s *position, struct nuvec_s *delta, f32 radius, void *context);
-void fn_800B02E0(void *camera, f32 amplitude, f32 duration, f32 speed);
+void *NewRayCast(struct nuvec_s *position, struct nuvec_s *delta, f32 radius, void *context);
+void NewGameCameraShake(void *camera, f32 amplitude, f32 duration, f32 speed);
 void JudderGameCamera(void *camera, s32 mode, s32 flags, f32 duration);
 f32 fn_8000C038(void);
 struct ChrisSplinePoint {
@@ -364,29 +373,7 @@ struct chris_quad_s {
     u8 r, g, b, a;
 };
 
-
-
-
-
-
-
-
-
 void *memset();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* Stand-in for a stripped deferred function: retail emits LoadMiniKit's path strings
  * "levels\\", "\\" and ".gsc" here, before InitMiniKit's, and LoadMiniKit reuses them. */
@@ -417,7 +404,7 @@ void InitMiniKit(struct CHRISMINIKIT_s *kit, u32 *cursor, u32 *limit)
                 sprintf(name, "%s_%s_%.2i", lbl_801DC074[kit->level].file,
                         lbl_801E17A0[variant], index);
                 if (NuSpecialFind(kit->scene, &kit->objects[kit->count].special, name, 1)) {
-                    struct numtx_s *transform = fn_800133FC(&kit->objects[kit->count].special);
+                    struct numtx_s *transform = NuSpecialGetDrawMtx(&kit->objects[kit->count].special);
                     kit->objects[kit->count].transform = *transform;
                     kit->objects[kit->count].variant = variant;
                     kit->objects[kit->count].variantIndex = lbl_804017F8[variant]++;
@@ -427,7 +414,7 @@ void InitMiniKit(struct CHRISMINIKIT_s *kit, u32 *cursor, u32 *limit)
             if (previous == kit->count) {
                 sprintf(name, "%s_%.2i", lbl_801DC074[kit->level].file, index);
                 if (NuSpecialFind(kit->scene, &kit->objects[kit->count].special, name, 1)) {
-                    struct numtx_s *transform = fn_800133FC(&kit->objects[kit->count].special);
+                    struct numtx_s *transform = NuSpecialGetDrawMtx(&kit->objects[kit->count].special);
                     kit->objects[kit->count].transform = *transform;
                     kit->objects[kit->count].variant = 3;
                     kit->count++;
@@ -444,16 +431,14 @@ void InitMiniKit(struct CHRISMINIKIT_s *kit, u32 *cursor, u32 *limit)
     }
 }
 
-
-
 /* Retail .rodata 0x801AF0FC..0x801AF134 (stripped/unmatched pool). */
 static const u32 unk_801AF0FC[14] = {
     0, 0xBDCCCCCD, 0x3F800000, 0x3FC00000, 0xBF800000, 0x47000000, 0x3D4CCCCD, 0xBDCCCCCD,
     0, 0x46800000, 0x3F800000, 0x47800000, 0x43B60000, 0x40000000,
 };
 
-s32 fn_800958F8(void *, s32, void *);
-void *fn_800D5680(void *, void *, void *, s32, s32, s32, s32, f32, f32, f32);
+s32 AddGameDebris(void *, s32, void *);
+void *AddGameMessage(void *, void *, void *, s32, s32, s32, s32, f32, f32, f32);
 void GameMsgUpdate_MiniKit(struct MINIKITMESSAGE_s *msg);
 extern s32 gMinikitTotal;
 extern s32 lbl_80408FE0;
@@ -470,13 +455,13 @@ extern s32 lbl_8040AFB8;
 extern void (*lbl_8040B1C8)(struct MINIKITMESSAGE_s *);
 extern f32 lbl_8040B1E0;
 
-void fn_8014165C(void *arg0)
+void PickupMiniPiece(void *arg0)
 {
     if (*(s32 *)((u8 *)lbl_80409410 + 0x1614) != 0) {
         struct nuvec_s v1 = { 0.0f, lbl_80409AC4 + lbl_80409AD0, 1.0f };
         lbl_8040948C = 0xEA;
         lbl_8040B1C8 = GameMsgUpdate_MiniKit;
-        fn_800D5680(0, arg0, &v1, 0, 0, 0, 0x12D, lbl_8040AFB8 != 0 ? lbl_80409978 : 1.0f, lbl_80409ACC, lbl_80409ABC);
+        AddGameMessage(0, arg0, &v1, 0, 0, 0, 0x12D, lbl_8040AFB8 != 0 ? lbl_80409978 : 1.0f, lbl_80409ACC, lbl_80409ABC);
         lbl_8040B1E0 = lbl_80409ABC + 1.0f;
         if (lbl_803E0298.levels[lbl_804093C8].unk4 < lbl_801DC074[lbl_804093C8].unk33) {
             lbl_803E0298.levels[lbl_804093C8].unk4++;
@@ -491,18 +476,49 @@ void fn_8014165C(void *arg0)
                 }
             }
         }
-        fn_800958F8(*(void **)((u8 *)lbl_80409410 + 0x1B8), 0x11, arg0);
+        AddGameDebris(*(void **)((u8 *)lbl_80409410 + 0x1B8), 0x11, arg0);
         fn_8006DCD4("MK-Pickup", arg0);
     }
 }
 
-/* Retail .rodata 0x801AF148..0x801AF16C (stripped/unmatched pool). */
-static const u32 unk_801AF148[9] = {
-    0x25692F25, 0x69000000, 0x46800000, 0x40800000, 0x3E800000,
-    0x47800000, 0x44E38000, 0, 0x3F800000,
-};
+#define SIN16_(angle) NuSinApprox_((int)(angle))
 
-void fn_80141958(struct CHRISMINIRUNNER_s *runner, u32 *cursor, u32 *end)
+extern float PANEL_MINIKITCOUNTY asm("lbl_80409AD8");
+extern void Text3D(unsigned char *text, float x, float y, float z, float scale_x, float scale_y, float scale_z,
+    int align, unsigned char red, unsigned char green, unsigned char blue);
+extern float PANEL_MINIKITCOUNTSCALE asm("lbl_80409AD4");
+extern worldinfo_s *WORLD asm("lbl_80409410");
+extern float PANEL_MINIKITY asm("lbl_80409AD0");
+extern int DrawPanel3DObjectNoAlpha(float x, float y, float z, float scale_x, float scale_y, float scale_z,
+    unsigned short rot_x, unsigned short rot_y, unsigned short rot_z, NUHSPECIAL *special, int order);
+extern float PANEL_MINIKITSCALE asm("lbl_80409ACC");
+extern float NuSinApprox_(int angle) asm("NuSinApprox");
+extern TIMER_s GlobalTimer asm("lbl_803E8394");
+extern float NuFmod_(float x, float y) asm("NuFmod");
+extern float KITPOS2Y asm("lbl_80409AC8");
+extern float KITPOSY asm("lbl_80409AC4");
+
+void DrawMiniKitCount(float slide, float scale, int number, int total) {
+    char text[32];
+    unsigned short yrot;
+    unsigned short xrot;
+    float height;
+    float size;
+
+    height = KITPOS2Y + (KITPOSY - KITPOS2Y) * SIN16_(slide * NU_QUARTER_TURN);
+    if (WORLD->objects[OBJ_MINI_KIT_PICKUP].obj.display) {
+        yrot = (int)((NuFmod_(GlobalTimer.time, 4.0f) / 4.0f) * NU_TURN);
+        xrot = (int)(SIN16_(yrot * 2) * 1820.0f);
+        size = PANEL_MINIKITSCALE * scale;
+        DrawPanel3DObjectNoAlpha(0.0f, height + PANEL_MINIKITY, 1.0f, size, size, size, xrot, yrot, 0,
+            &WORLD->objects[OBJ_MINI_KIT_PICKUP].obj, 2);
+    }
+    sprintf(text, "%i/%i", number, total);
+    size = PANEL_MINIKITCOUNTSCALE * scale;
+    Text3D(text, 0.0f, height + PANEL_MINIKITCOUNTY, 1.0f, size, size, size, 0, 255, 0, 127);
+}
+
+void LoadSuperKit(struct CHRISMINIRUNNER_s *runner, u32 *cursor, u32 *end)
 {
     char name[0x40];
     struct CHRISMINIRUNNERNAMES_s directions = {{"NegX", "PosX", "NegY", "PosY", "NegZ", "PosZ"}};
@@ -533,7 +549,7 @@ void fn_80141958(struct CHRISMINIRUNNER_s *runner, u32 *cursor, u32 *end)
                     sprintf(name, "mini_runner_%s_%.2i", *direction, number);
                     direction++;
                     if (NuSpecialFind(runner->scene, &runner->objects[i].special, name, 1)) {
-                        struct numtx_s *transform = fn_800133FC(&runner->objects[i].special);
+                        struct numtx_s *transform = NuSpecialGetDrawMtx(&runner->objects[i].special);
                         runner->objects[i].transform = *transform;
                         runner->objects[i].variant = variant;
                         break;
@@ -546,7 +562,6 @@ void fn_80141958(struct CHRISMINIRUNNER_s *runner, u32 *cursor, u32 *end)
         *cursor += lbl_8040B0FC * sizeof(*runner->objects);
     }
 }
-
 
 void LoadMiniKit(struct CHRISMINIKIT_s *kit, s32 level, u32 *cursor, u32 *limit)
 {
@@ -574,8 +589,7 @@ void LoadMiniKit(struct CHRISMINIKIT_s *kit, s32 level, u32 *cursor, u32 *limit)
     }
 }
 
-
-void DebugMenu_HandleEntry4(void)
+void CollectAllMiniKits(void)
 {
     s32 i;
     struct CHRISPROGRESSCONFIG_s *config = lbl_801DC074;
@@ -590,8 +604,7 @@ void DebugMenu_HandleEntry4(void)
     }
 }
 
-
-void Progress_SetSuperkitFlags(void)
+void CollectAllSuperKitPieces(void)
 {
     s32 i;
 
@@ -601,8 +614,7 @@ void Progress_SetSuperkitFlags(void)
     gSuperkitTotal[0] = lbl_8040B0FF;
 }
 
-
-void fn_80141CD8(struct lbl_80409410_s *level)
+void DestroyMiniKit(struct lbl_80409410_s *level)
 {
     struct nugscn_s *scene = level->miniKit.scene;
 
@@ -614,8 +626,7 @@ void fn_80141CD8(struct lbl_80409410_s *level)
     }
 }
 
-
-void fn_80141D20(struct lbl_80409410_s *level)
+void DestroySuperKit(struct lbl_80409410_s *level)
 {
     struct nugscn_s *scene = level->miniRunner.scene;
 
@@ -635,15 +646,14 @@ void GameMsgUpdate_MiniKit(struct MINIKITMESSAGE_s *message)
     message->field7E = (s16)(NuSinApprox((phase & 0xFFFF) * 2) * 1820.0f);
 }
 
-
-void fn_80141DEC(void) {
+void UpdateMiniHint(void) {
     if ((s32) lbl_80409AC0 != -1) {
         if (lbl_8040A794 > 0.0f) {
             lbl_8040A794 -= lbl_80408E9C;
             return;
         }
-        if ((lbl_80409578 == 1.0f) && (fn_800D99AC() == -1)) {
-            fn_800D875C(lbl_80409AC0, 0);
+        if ((lbl_80409578 == 1.0f) && (CurrentHintId() == -1)) {
+            SetHint(lbl_80409AC0, 0);
         }
     }
 }

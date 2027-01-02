@@ -1,6 +1,28 @@
 #include "types.h"
 #include "game/levels.h"
 
+#include "lsw/nudlisttypes.h"
+#include "lsw/nutexanm.h"
+
+/* Retail .rodata 0x8018FBD0..0x8018FC48 (stripped/unmatched pool). */
+static const u32 unk_8018FBD0[30] = {
+    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
+    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
+    0x6D706C65, 0x6D656E74, 0x65642100, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E7533,
+    0x642F6E67, 0x635F6F62, 0x6A2F2E2E, 0x2F6E7574, 0x6578616E, 0x6D2E6300,
+};
+
+static const char lbl_8018FC48[] = "unknown condition code %d";
+
+/* Retail .rodata 0x8018FC64..0x8018FCF0 (stripped/unmatched pool). */
+static const u32 unk_8018FC64[35] = {
+    0x756E6B6E, 0x6F776E20, 0x636F6E64, 0x6974696F, 0x6E202725, 0x73272061, 0x74206C69, 0x6E652025,
+    0x64000000, 0x54657820, 0x416E696D, 0x20417373, 0x656D626C, 0x65722046, 0x6174616C, 0x20457272,
+    0x6F723A20, 0x746F6F20, 0x6D616E79, 0x206C6162, 0x656C7300, 0x54657820, 0x416E696D, 0x20417373,
+    0x656D626C, 0x65722046, 0x6174616C, 0x20457272, 0x6F723A20, 0x746F6F20, 0x6D616E79, 0x20676C6F,
+    0x62616C20, 0x6C616265, 0x6C730000,
+};
+
 /* strings that retail pools ahead of the code's literals (0x8018FC1C..0x8018FCF0) */
 extern const char lbl_8018FC1C[];
 extern const char lbl_8018FC64[];
@@ -9,7 +31,7 @@ extern const char lbl_8018FCB8[];
 
 /* Texture animation types: CrashWOC DWARF (nutexanimprog_s, nutexanimenv_s) with the
  * OpenSaga additions (mask at 0x1B8, code at 0x1BA), both confirmed against the pfta*
- * handlers and fn_80015C88 below. */
+ * handlers and NuTexAnimEnvCreate below. */
 struct nutexanimprog_s {
     struct nutexanimprog_s *succ;   /* 0x000 */
     struct nutexanimprog_s *prev;   /* 0x004 */
@@ -94,24 +116,13 @@ struct nutexanimenv_s {
     u32 dynalloc : 1;               /* 0xE8 */
 };
 extern void NuMemFree(void *p, s32 *file, s32 line);
-extern void NuTexAnimEnvProc(struct nutexanimenv_s *env);
+void NuTexAnimEnvProc(NUTEXANIMENV *env);
+
 extern s32 lbl_8040A30C;
 extern f32 lbl_8040A308;
 extern s16 lbl_8040A310;
 extern void NuStrCpy(char *dst, const char *src);
-extern void *(*fn_80009948(s32 *file, s32 line))(const char *fmt, ...);
-/* Retail .rodata 0x8018FBD0..0x8018FCF0 (stripped/unmatched pool). */
-static const u32 unk_8018FBD0[72] = {
-    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
-    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
-    0x6D706C65, 0x6D656E74, 0x65642100, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E7533,
-    0x642F6E67, 0x635F6F62, 0x6A2F2E2E, 0x2F6E7574, 0x6578616E, 0x6D2E6300, 0x756E6B6E, 0x6F776E20,
-    0x636F6E64, 0x6974696F, 0x6E20636F, 0x64652025, 0x64000000, 0x756E6B6E, 0x6F776E20, 0x636F6E64,
-    0x6974696F, 0x6E202725, 0x73272061, 0x74206C69, 0x6E652025, 0x64000000, 0x54657820, 0x416E696D,
-    0x20417373, 0x656D626C, 0x65722046, 0x6174616C, 0x20457272, 0x6F723A20, 0x746F6F20, 0x6D616E79,
-    0x206C6162, 0x656C7300, 0x54657820, 0x416E696D, 0x20417373, 0x656D626C, 0x65722046, 0x6174616C,
-    0x20457272, 0x6F723A20, 0x746F6F20, 0x6D616E79, 0x20676C6F, 0x62616C20, 0x6C616265, 0x6C730000,
-};
+extern void *(*NuErrorProlog(s32 *file, s32 line))(const char *fmt, ...);
 
 static inline s32 LabTabFind(char *name)
 {
@@ -126,7 +137,7 @@ static inline s32 LabTabFind(char *name)
         }
     }
     if (lbl_8040A2F0 > 63) {
-        fn_80009948((s32 *)lbl_8018FC1C, 0x249)(lbl_8018FC88);
+        NuErrorProlog((s32 *)lbl_8018FC1C, 0x249)(lbl_8018FC88);
     }
     NuStrCpy(lbl_8020A558[lbl_8040A2F0++], name);
     return lbl_8040A2F0 - 1;
@@ -163,7 +174,7 @@ static inline s32 ParGetCCInline(void *fp)
         cc = 5;
         break;
     default:
-        fn_80009948((s32 *)lbl_8018FC1C, 0x22C)(lbl_8018FC64, (char *)fp + 0x30A, *(s32 *)((char *)fp + 0x50C));
+        NuErrorProlog((s32 *)lbl_8018FC1C, 0x22C)(lbl_8018FC64, (char *)fp + 0x30A, *(s32 *)((char *)fp + 0x50C));
         break;
     }
     return cc;
@@ -214,7 +225,7 @@ static inline s32 XDefLabTabFind(char *name)
         }
     }
     if (lbl_8040A2F4 > 255) {
-        fn_80009948((s32 *)lbl_8018FC1C, 0x25E)(lbl_8018FCB8);
+        NuErrorProlog((s32 *)lbl_8018FC1C, 0x25E)(lbl_8018FCB8);
     }
     NuStrCpy(lbl_8020AA98[lbl_8040A2F4++], name);
     return lbl_8040A2F4 - 1;
@@ -239,9 +250,6 @@ extern s32 lbl_8040AD20;
 extern s32 lbl_8040AD24;
 extern s32 lbl_8040AD28;
 extern s32 lbl_8040AD2C;
-
-
-
 
 void fn_80014274(struct nutexanimprog_s *p)
 {
@@ -322,7 +330,7 @@ void fn_800143B8(void *fp)
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = d;
 }
 
-void fn_8001448C(void *fp)
+void pftaWait(void *fp)
 {
     s32 a = NuFParGetInt(fp);
     s32 b = NuFParGetInt(fp);
@@ -331,7 +339,7 @@ void fn_8001448C(void *fp)
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = (s32)((f32)b * 0.016666668f * 4096.0f);
 }
 
-void fn_8001459C(void *fp)
+void pftaRate(void *fp)
 {
     s32 a = NuFParGetInt(fp);
     s32 b = NuFParGetInt(fp);
@@ -340,7 +348,17 @@ void fn_8001459C(void *fp)
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = (s32)((f32)b * 0.016666668f * 4096.0f);
 }
 
+/* Retail .rodata 0x8018FD10..0x8018FDB0 (stripped/unmatched pool). */
+static const u32 unk_8018FD10[40] = {
+    0x78726566, 0, 0x78646566, 0, 0x73637269, 0x70746E61, 0x6D650000, 0x656E6400,
+    0x756E7469, 0x6C746578, 0, 0x72657065, 0x6E640000, 0x72657065, 0x61740000, 0x72657400,
+    0x676F7375, 0x62000000, 0x62746578, 0, 0x676F746F, 0, 0x6C616265, 0x6C000000,
+    0x6F666600, 0x6F6E0000, 0x72617465, 0, 0x77616974, 0, 0x74657861, 0x646A7200,
+    0x74657861, 0x646A0000, 0x74657872, 0, 0x74657800, 0x73637269, 0x70746D61, 0x736B0000,
+};
 
+/* Pool of asm-only fn_80014EC0, NuTexAnimEnvProc (retail .rodata 0x8018FDB0..0x8018FF24). */
+static const char unk_8018FDB0[] = "TexAnimBuffer overflow while reading %s - you're gonna need a bigger buffer!";
 
 void fn_800146AC(void *fp)
 {
@@ -373,7 +391,6 @@ void fn_800148F4(void *fp)
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = idx;
 }
 
-
 /* pftaBtex (opcode 0xB: condition, value, label) with ParGetCC inlined. */
 void pftaBtex(void *fp)
 {
@@ -401,8 +418,6 @@ void fn_80014C5C(void *fp)
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = idx;
 }
 
-
-
 /* pftaUntiltex (opcode 0xF: condition, value) with ParGetCC inlined. */
 void pftaUntiltex(void *fp)
 {
@@ -413,11 +428,276 @@ void pftaUntiltex(void *fp)
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = val;
 }
 
-
 extern void (*lbl_80407B1C)(void);             /* critical section enter */
 extern void (*lbl_80407B20)(void);             /* critical section leave */
 
-void fn_80015BD0(void)
+#define FILE_NAME lbl_8018FC1C
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+
+enum {
+    TA_TEX, TA_TEXRAND, TA_TEXADJ, TA_TEXADJRAND, TA_WAIT, TA_RATE = 7, TA_GOTO = 9, TA_GOSUB, TA_BTEX,
+    TA_RET, TA_REPEAT, TA_REPEND, TA_UNTILTEX, TA_END, TA_XREF
+};
+
+enum { TA_EQ, TA_LT, TA_GT, TA_LE, TA_GE, TA_NE };
+
+extern ErrorFunction *NuErrorProlog_(char *file, int line) asm("NuErrorProlog");
+extern int NuRand(int *state);
+extern void NuMtlChanged() asm("fn_80032AB0");
+extern int nta_iframetime asm("lbl_8040A30C");
+extern int nta_sig_on asm("lbl_8040A2FC");
+extern int nta_sig_off asm("lbl_8040A300");
+extern short nta_script_mask asm("lbl_8040A310");
+extern NuTexAnimList *ntal_first asm("lbl_80407BF4");
+
+static inline void NuTexAnimXCall(int label, NUTEXANIMENV *sender) {
+    NuTexAnimList *node;
+    NUTEXANIM *anim;
+    NUTEXANIMENV *env;
+    NUTEXANIMPROG *prog;
+    int i;
+
+    for (node = ntal_first; node; node = node->next) {
+        for (anim = node->head; anim; anim = anim->succ) {
+            env = anim->env;
+            if (env && env != sender && (prog = env->prog) && prog->xdef_cnt) {
+                for (i = 0; i < prog->xdef_cnt; i++) {
+                    if (prog->xdef_ids[i] == label) {
+                        env->pc = prog->xdef_addrs[i];
+                        env->pause_cnt = 0;
+                        env->ra_ix = 0;
+                        env->rep_ix = 0;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+
+static inline int EvalVars(int texture, int condition, int value) {
+    switch (condition) {
+    case TA_EQ:
+        if (texture == value) {
+            return 1;
+        }
+        break;
+    case TA_LT:
+        if (texture < value) {
+            return 1;
+        }
+        break;
+    case TA_GT:
+        if (texture > value) {
+            return 1;
+        }
+        break;
+    case TA_LE:
+        if (texture <= value) {
+            return 1;
+        }
+        break;
+    case TA_GE:
+        if (texture >= value) {
+            return 1;
+        }
+        break;
+    case TA_NE:
+        if (texture != value) {
+            return 1;
+        }
+        break;
+    default:
+        NuErrorProlog_(FILE_NAME, 510)(lbl_8018FC48, condition);
+        break;
+    }
+    return 0;
+}
+
+void NuTexAnimEnvProc(NUTEXANIMENV *env) {
+    NUTEXANIMPROG *prog = env->prog;
+    int i;
+    int texture;
+    int step;
+    int done = 0;
+    NuTexAnimCode *code;
+    NUMTL *mtl;
+
+    if (!prog || !(short)(prog->scriptmask & nta_script_mask)) {
+        return;
+    }
+    mtl = env->mtl;
+
+    if (nta_sig_off & prog->off_mask) {
+        for (i = 0; i < NTA_SIGNALS; i++) {
+            if ((nta_sig_off & (1U << i)) & prog->off_mask) {
+                env->pc = prog->off_sig[i];
+                env->pause_cnt = 0;
+                env->ra_ix = 0;
+                env->rep_ix = 0;
+                break;
+            }
+        }
+    }
+    if (nta_sig_on & prog->on_mask) {
+        for (i = 0; i < NTA_SIGNALS; i++) {
+            if ((nta_sig_on & (1U << i)) & prog->on_mask) {
+                env->pc = prog->on_sig[i];
+                env->pause_cnt = 0;
+                env->ra_ix = 0;
+                env->rep_ix = 0;
+                break;
+            }
+        }
+    }
+
+    if (env->pause_cnt) {
+        env->pause_cnt -= nta_iframetime;
+    }
+    if (env->pause_cnt <= 0) {
+        code = &prog->code;
+        do {
+            switch (code->words[env->pc]) {
+            case TA_TEX:
+                env->tex_ix = code->words[env->pc + 1];
+                mtl->tid = env->tids[env->tex_ix];
+                NuMtlChanged(mtl);
+                env->pc += 2;
+                env->pause_cnt += env->pause;
+                if (env->pause_r) {
+                    env->pause_cnt += NuRand(0) % env->pause_r;
+                }
+                done = 1;
+                break;
+            case TA_TEXRAND:
+                env->tex_ix = NuRand(0) % code->words[env->pc + 1];
+                mtl->tid = env->tids[env->tex_ix];
+                NuMtlChanged(mtl);
+                env->pc += 2;
+                env->pause_cnt += env->pause;
+                if (env->pause_r) {
+                    env->pause_cnt += NuRand(0) % env->pause_r;
+                }
+                done = 1;
+                break;
+            case TA_TEXADJ:
+                texture = MIN(code->words[env->pc + 3], MAX(code->words[env->pc + 2],
+                    env->tex_ix + code->words[env->pc + 1]));
+                env->tex_ix = texture;
+                mtl->tid = env->tids[texture];
+                NuMtlChanged(mtl);
+                env->pc += 4;
+                env->pause_cnt += env->pause;
+                if (env->pause_r) {
+                    env->pause_cnt += NuRand(0) % env->pause_r;
+                }
+                done = 1;
+                break;
+            case TA_TEXADJRAND:
+                step = code->words[env->pc + 2] - code->words[env->pc + 1] + 1;
+                step = NuRand(0) % step + code->words[env->pc + 1];
+                texture = MIN(code->words[env->pc + 4], MAX(code->words[env->pc + 3], env->tex_ix + step));
+                env->tex_ix = texture;
+                mtl->tid = env->tids[texture];
+                NuMtlChanged(mtl);
+                env->pc += 5;
+                env->pause_cnt += env->pause;
+                if (env->pause_r) {
+                    env->pause_cnt += NuRand(0) % env->pause_r;
+                }
+                done = 1;
+                break;
+            case TA_WAIT:
+                env->pause_cnt += code->words[env->pc + 1];
+                if (code->words[env->pc + 2]) {
+                    env->pause_cnt += NuRand(0) % code->words[env->pc + 2];
+                }
+                env->pc += 3;
+                done = 1;
+                break;
+            case TA_RATE:
+                env->pause = code->words[env->pc + 1];
+                env->pause_r = code->words[env->pc + 2];
+                env->pc += 3;
+                break;
+            case TA_GOTO:
+                env->pc = code->words[env->pc + 1];
+                break;
+            case TA_BTEX:
+                if (EvalVars(env->tex_ix, code->words[env->pc + 1], code->words[env->pc + 2])) {
+                    env->pc = code->words[env->pc + 3];
+                } else {
+                    env->pc += 4;
+                }
+                break;
+            case TA_GOSUB:
+                if (env->ra_ix >= NTA_STACK) {
+                    NuErrorProlog_(FILE_NAME, 1136)("TexAnim Processor Alert: Call Stack Overflow at (%d)", env->pc);
+                }
+                env->ra[env->ra_ix++] = env->pc + 2;
+                env->pc = code->words[env->pc + 1];
+                break;
+            case TA_RET:
+                if (!env->ra_ix) {
+                    NuErrorProlog_(FILE_NAME, 1144)("TexAnim Processor Alert: Call Stack Underflow at (%d)", env->pc);
+                }
+                env->pc = env->ra[--env->ra_ix];
+                break;
+            case TA_REPEAT:
+                if (env->rep_ix >= NTA_STACK) {
+                    NuErrorProlog_(FILE_NAME, 1152)("TexAnim Processor Alert: Too Many Nested Repeat Loops at (%d)",
+                        env->pc);
+                }
+                env->rep_count[env->rep_ix] = code->words[env->pc + 1];
+                if (code->words[env->pc + 2]) {
+                    env->rep_count[env->rep_ix] += NuRand(0) % code->words[env->pc + 2];
+                }
+                env->pc += 3;
+                env->rep_start[env->rep_ix++] = env->pc;
+                break;
+            case TA_REPEND:
+                if (!env->rep_ix) {
+                    NuErrorProlog_(FILE_NAME, 1162)("TexAnim Processor Alert: REPEND without REPEAT at (%d)", env->pc);
+                }
+                if (!env->rep_count[env->rep_ix - 1]) {
+                    env->rep_ix--;
+                    env->pc++;
+                } else {
+                    env->pc = env->rep_start[env->rep_ix - 1];
+                    env->rep_count[env->rep_ix - 1]--;
+                }
+                break;
+            case TA_UNTILTEX:
+                if (!env->rep_ix) {
+                    NuErrorProlog_(FILE_NAME, 1176)("TexAnim Processor Alert: UNTILTEX without REPEAT at (%d)",
+                        env->pc);
+                }
+                if (EvalVars(env->tex_ix, code->words[env->pc + 1], code->words[env->pc + 2])
+                    || !env->rep_count[env->rep_ix - 1]) {
+                    env->pc += 3;
+                    env->rep_ix--;
+                } else {
+                    env->pc = env->rep_start[env->rep_ix - 1];
+                    env->rep_count[env->rep_ix - 1]--;
+                }
+                break;
+            case TA_END:
+                done = 1;
+                break;
+            case TA_XREF:
+                NuTexAnimXCall(code->words[env->pc + 1], env);
+                env->pc += 2;
+                break;
+            }
+        } while (!done);
+    }
+    if (env->pause_cnt < 0) {
+        env->pause_cnt = 0;
+    }
+}
+
+void NuTexAnimProgSysInit(void)
 {
     s32 i;
 
@@ -448,8 +728,7 @@ struct nutexanimprog_s *NuTexAnimProgFind(char *name)
     return p;
 }
 
-
-s32 fn_80015C88(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+s32 NuTexAnimEnvCreate(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     s32 var_r0;
     s32 var_r3;
 
@@ -489,8 +768,6 @@ void NuTexAnimSetSignals(u32 s)
     lbl_8040A300 = x & ~s;
 }
 
-
-
 void fn_80015D60(struct nutexanim_s *nta)
 {
     if (nta->env != NULL && nta->env->dynalloc) {
@@ -501,7 +778,7 @@ void fn_80015D60(struct nutexanim_s *nta)
     }
 }
 
-void fn_80015DD0(struct nutexanim_s *nta)
+void NuTexAnimAddList(struct nutexanim_s *nta)
 {
     struct nutexanimlist_s *entry;
 
@@ -520,7 +797,7 @@ void fn_80015DD0(struct nutexanim_s *nta)
     lbl_80407B20();
 }
 
-void fn_80015E48(struct nutexanim_s *nta)
+void NuTexAnimRemoveList(struct nutexanim_s *nta)
 {
     struct nutexanimlist_s *cur;
 
@@ -544,24 +821,6 @@ void fn_80015E48(struct nutexanim_s *nta)
     lbl_80407B20();
 }
 
-
-/* Retail .rodata 0x8018FD10..0x8018FDB0 (stripped/unmatched pool). */
-static const u32 unk_8018FD10[40] = {
-    0x78726566, 0, 0x78646566, 0, 0x73637269, 0x70746E61, 0x6D650000, 0x656E6400,
-    0x756E7469, 0x6C746578, 0, 0x72657065, 0x6E640000, 0x72657065, 0x61740000, 0x72657400,
-    0x676F7375, 0x62000000, 0x62746578, 0, 0x676F746F, 0, 0x6C616265, 0x6C000000,
-    0x6F666600, 0x6F6E0000, 0x72617465, 0, 0x77616974, 0, 0x74657861, 0x646A7200,
-    0x74657861, 0x646A0000, 0x74657872, 0, 0x74657800, 0x73637269, 0x70746D61, 0x736B0000,
-};
-
-/* Pool of asm-only fn_80014EC0, NuTexAnimEnvProc (retail .rodata 0x8018FDB0..0x8018FF24). */
-static const char unk_8018FDB0[] = "TexAnimBuffer overflow while reading %s - you're gonna need a bigger buffer!";
-static const char unk_8018FE00[] = "TexAnim Processor Alert: Call Stack Overflow at (%d)";
-static const char unk_8018FE38[] = "TexAnim Processor Alert: Call Stack Underflow at (%d)";
-static const char unk_8018FE70[] = "TexAnim Processor Alert: Too Many Nested Repeat Loops at (%d)";
-static const char unk_8018FEB0[] = "TexAnim Processor Alert: REPEND without REPEAT at (%d)";
-static const char unk_8018FEE8[] = "TexAnim Processor Alert: UNTILTEX without REPEAT at (%d)";
-
 void fn_80015EFC(void)
 {
     struct nutexanimlist_s *list;
@@ -579,12 +838,19 @@ void fn_80015EFC(void)
     }
 }
 
+/* Retail .rodata 0x8018FF28..0x8018FF7C (stripped/unmatched pool). */
+static const u32 unk_8018FF28[21] = {
+    0x45800000, 0, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F,
+    0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54,
+    0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100,
+};
+
 void fn_80015F7C(void *fp)
 {
     lbl_8040A2F8->mask = NuFParGetInt(fp);
 }
 
-void fn_80015FA4(void *fp)
+void pftaTex(void *fp)
 {
     s32 tex = NuFParGetInt(fp);
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = 0;
@@ -598,7 +864,7 @@ void fn_80016000(void *fp)
     lbl_8040A2F8->code[lbl_8040A2F8->eop++] = a;
 }
 
-void fn_8001605C(void *fp)
+void pftaTexAdj(void *fp)
 {
     s32 a = NuFParGetInt(fp);
     s32 b = NuFParGetInt(fp);
@@ -623,8 +889,6 @@ void fn_80016154(void *fp)
     lbl_8040A2F8->off_mask |= 1 << sig;
 }
 
-
-
 void fn_8001619C(void *fp)
 {
     s32 idx;
@@ -633,13 +897,6 @@ void fn_8001619C(void *fp)
     idx = LabTabFind((char *)fp + 0x30A);
     lbl_80312D50[idx] = lbl_8040A2F8->eop;
 }
-
-/* Retail .rodata 0x8018FF28..0x8018FF7C (stripped/unmatched pool). */
-static const u32 unk_8018FF28[21] = {
-    0x45800000, 0, 0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F,
-    0x6E67632F, 0x56754D61, 0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54,
-    0x2066756C, 0x6C792069, 0x6D706C65, 0x6D656E74, 0x65642100,
-};
 
 /* .bss: retail range, address order (tools/bss_promote.py) */
 char lbl_8020A558[64][21] __attribute__((section(".bss")));
@@ -650,7 +907,7 @@ extern void *NuFParCreate(const char *fname);
 extern void NuFParPushCom(void *fp, void *comtab);
 extern s32 fn_80006398(void *fp);
 extern s32 NuWaterRender(void *fp);
-extern void NuMemAllocFn(void *fp);
+extern void NuFParDestroy(void *fp);
 extern u8 lbl_801B14E8[];
 
 struct nutexanimprog_load_s {
@@ -679,12 +936,12 @@ typedef union {
     void *voidptr;
     u32 intaddr;
     struct nutexanimprog_load_s *prog;
-} variptr_t;
+} texprogptr_t;
 
-struct nutexanimprog_s *fn_80014EC0(const char *fname, variptr_t *buff, variptr_t *buffend)
+struct nutexanimprog_s *fn_80014EC0(const char *fname, texprogptr_t *buff, texprogptr_t *buffend)
 {
     struct nufpar_min_s *fp;
-    variptr_t p;
+    texprogptr_t p;
     struct nutexanimprog_load_s *prog;
     u32 end;
     s32 i;
@@ -709,7 +966,7 @@ struct nutexanimprog_s *fn_80014EC0(const char *fname, variptr_t *buff, variptr_
         prog = p.prog;
         NuFParPushCom(fp, lbl_801B14E8);
         if ((u32)(prog + 1) >= end) {
-            fn_80009948((s32 *)lbl_8018FC1C, 0x366)(unk_8018FDB0, fname);
+            NuErrorProlog((s32 *)lbl_8018FC1C, 0x366)(unk_8018FDB0, fname);
         }
         if (prog != NULL) {
             for (i = 0; i < 32; i++) {
@@ -735,7 +992,7 @@ struct nutexanimprog_s *fn_80014EC0(const char *fname, variptr_t *buff, variptr_
                 }
             }
             if ((u32)&prog->code[prog->eop] >= end) {
-                fn_80009948((s32 *)lbl_8018FC1C, 0x37A)(unk_8018FDB0, fname);
+                NuErrorProlog((s32 *)lbl_8018FC1C, 0x37A)(unk_8018FDB0, fname);
             }
         }
         tmp = (u32)&p.prog->code[p.prog->eop];
@@ -743,7 +1000,7 @@ struct nutexanimprog_s *fn_80014EC0(const char *fname, variptr_t *buff, variptr_
         if (buff != NULL) {
             buff->intaddr = tmp;
         }
-        NuMemAllocFn(fp);
+        NuFParDestroy(fp);
         fn_80014274((struct nutexanimprog_s *)prog);
         prog->succ = (struct nutexanimprog_load_s *)lbl_80407BF0;
         if (lbl_80407BF0 != NULL) {

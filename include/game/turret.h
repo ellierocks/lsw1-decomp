@@ -11,7 +11,7 @@ struct NUTURRETENTRY_s {
     f32 unk60;
     f32 unk64;
     f32 unk68;
-    s16 unk6C;                   /* fn_801407F8 writes this lookup key */
+    s16 unk6C;                   /* FindTurretPlatIDs writes this lookup key */
     u16 flags;
     u16 initialFlags;
     u8 unk72;

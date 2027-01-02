@@ -110,9 +110,9 @@ moving a boundary, and keep the DOL matching. Three leads fall inside the DP's
 
 | Unit | Current start | DP `start_range` | x86 lead |
 |---|---|---|---|
-| `camera/socksys` | `0x80092E18` | `0x80092E18..0x80095BA0` | 19 pairs through `fn_80095AF8` (ends `0x80095B58`) lie in x86 `apiobject.c`; `fn_80095BA0` loads the SOCK-system string. Start is `0x80095B58` or `0x80095BA0`. |
-| `game/levels` | `0x800AB85C` | `0x800AB85C..0x800C0164` | 42 pairs through `fn_800AC728` lie in x86 `creature.c`, 89 from `0x800C0164` in `levels.c`. Start is after `0x800AC7AC`. |
-| `ai/aisys/aisys` | `0x80085A50` | `0x8007E3CC..0x80085A50` before correction | The audit supports `fn_8008386C` at x86 `0x004E0D00` and gives a partial match for `fn_800838EC` at `0x004E1DA0`. The GC pools settle the boundary below. |
+| `camera/socksys` | `0x80092E18` | `0x80092E18..0x80095BA0` | 19 pairs through `InModelList` (ends `0x80095B58`) lie in x86 `apiobject.c`; `fn_80095BA0` loads the SOCK-system string. Start is `0x80095B58` or `0x80095BA0`. |
+| `game/levels` | `0x800AB85C` | `0x800AB85C..0x800C0164` | 42 pairs through `PortalCreature` lie in x86 `creature.c`, 89 from `0x800C0164` in `levels.c`. Start is after `0x800AC7AC`. |
+| `ai/aisys/aisys` | `0x80085A50` | `0x8007E3CC..0x80085A50` before correction | The audit supports `fn_8008386C` at x86 `0x004E0D00` and gives a partial match for `AIScriptSetState` at `0x004E1DA0`. The GC pools settle the boundary below. |
 
 Checked against GC code:
 
@@ -126,9 +126,9 @@ Checked against GC code:
   user of the `socksys.c` path at `0x8019E0A0`.
 - `game/levels`: **creature.c runs to `0x800AC8C8`.** The
   creature.c `.rodata` (path at `0x8019FA38`) ends before the `VuMath.h` copy at
-  `0x8019FF20`, which opens the next TU. `fn_800AC7AC` is creature.c's last user,
-  and `fn_800AC85C`, which has no literals, is referenced only as a pointer from
-  creature code (`0x800AB774`). `fn_800AC8C8` starts the next literal block, which
+  `0x8019FF20`, which opens the next TU. `StoreInitialOffsetRootFn` is creature.c's last user,
+  and `LoadSingleCharacter`, which has no literals, is referenced only as a pointer from
+  creature code (`0x800AB774`). `UpdateGameCameraShake` starts the next literal block, which
   runs to the `VuMath.h` copy at `0x801A0070` that opens the TU after it.
   The split names that intervening TU `gamecamera.c` based on Mac camera
   pairs including `UpdateGameCameraShake` and `JudderGameCamera`.
@@ -147,9 +147,9 @@ The AI boundary is at `0x80085A50`. `AIScriptParseConditions` uses the
 `0x8019BC48`. The parser, script processor, actions and conditions share this
 pool through `Action_NoShadows`. In particular, `param` at `0x8019BD48`
 is shared by `AIScriptParseConditions`, `AIParamToFloat` and the actions.
-`Base` at `0x8019BD80` is shared by `ScriptKeyword_STATE`, `fn_8007E97C`
+`Base` at `0x8019BD80` is shared by `ScriptKeyword_STATE`, `AIScriptInitConditions`
 and `AIScriptProcessorInit`. The next `VuMath.h` copy at `0x8019C690`
-opens the `aisys.c` pool, and `fn_80085A50` is the first user of its path
+opens the `aisys.c` pool, and `AIPathSysLoad` is the first user of its path
 at `0x8019C6DC`. The editor header copy at `0x8019CAC0` ends that pool.
 The preceding pool at `0x8019BBCC..0x8019BC48` belongs to the TU whose
 header copy starts at `0x8019BB80`. Its text boundary remains provisional.
@@ -242,7 +242,7 @@ at the end of `nutex.c`), and moving that boundary changes the DOL, so it stays.
 Audio's pools then reached retail order up to `0x80198700` (unit offset `0x1D08`). Three
 ProDG facts made that possible. A string literal used by several functions is emitted once,
 in the first user's pool: `".wav"` sits in asm-only `fnAudioSample`'s pool, so
-`fn_8006C748` names that copy. A `const char` array of 8 bytes or less goes to `.sdata`
+`InitSfx` names that copy. A `const char` array of 8 bytes or less goes to `.sdata`
 unless it carries `__attribute__((section(".rodata")))`. Pool entries follow first use, so
 a function whose retail pool lists `0.5f` before `15.0f` computes the `0.5f` store first.
 Audio's range holds two more `VuMath.h` copies, at `0x801986F8` and `0x80198780`. Each opens

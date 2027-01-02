@@ -120,7 +120,7 @@ The same structure is heavily referenced by code around the pause/menu handlers.
 r3 = gMenuDefinitions
 r4 = 0x1C
 r5 = 9
-r6 = fn_800B2E10
+r6 = DrawGameSlots
 r7 = 1
 ```
 
@@ -407,7 +407,7 @@ and installs a new update/draw pair:
 | Selected item type | Update callback | Draw callbacks |
 | --- | --- | --- |
 | `2` code entry | `Shop_UpdateCodes` | `Shop_DrawCodeBuyFeedback`, `Shop_DrawCodes` |
-| other non-code submenu | `Shop_UpdateSubMenu` | `Shop_DrawSubMenu3D`, `fn_8014BE90` |
+| other non-code submenu | `Shop_UpdateSubMenu` | `Shop_DrawSubMenu3D`, `DrawSubItemMenu3D` |
 
 `Shop_UpdateMenu` pops those callback stacks when a callback returns `6`.
 `Shop_UpdateMainMenu` returns `5` when closing the shop and `7` otherwise.

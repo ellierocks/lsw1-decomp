@@ -103,7 +103,7 @@ target and 528 candidate bytes. T3 startup is outside those measurements.
 The CLI test drives claim, deferral, rotation and hard-case extension with a
 fixed clock. It also checks that invalid, future and missing scores cannot
 override the latest usable score. The fast control is a saved score-zero farm
-result, corroborated by the retained `fn_8010CCA0` result and a 57/57 strict
+result, corroborated by the retained `LC_other_level` result and a 57/57 strict
 recheck on main. That function is already counted, so the control contributes
 zero new bytes today. DoorTrigger is the productive hard control.
 

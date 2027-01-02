@@ -12,7 +12,7 @@ extern f32 lbl_8040AF18;
 extern s32 lbl_80408AAC;
 extern u8 lbl_80408A57;
 extern void NuStrCpy(char*, const char*);
-extern void fn_800769B4(u8*, s32, s32);
+extern void DrawMenuEntryEx(u8*, s32, s32);
 extern char *lbl_80408B00, *lbl_80408B10, *lbl_80408B14;
 extern s32 lbl_80408AA0, lbl_80408AA4;
 extern f32 lbl_80408A84;
@@ -74,13 +74,13 @@ void fn_80042EE0(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 void fn_80042F58(s32 arg0);
 void fn_80042F8C(void);
 
-void Menu_ResetStack(void) {
+void MenuReset(void) {
     memset(gMenuStack, 0, 0x8C0);
     (*(s16 *)((s8 *)(gMenuStack) + (0x14))) = -1;
     gMenuDepth = 0;
 }
 
-void fn_80078E90(void *arg0) {
+void MenuRememberCursor(void *arg0) {
     s16 temp_r0;
     void *temp_r11;
     void *temp_r11_2;
@@ -100,7 +100,7 @@ void fn_80078E90(void *arg0) {
 
 void fn_80078EE4(void)
 {
-    fn_8007B298(lbl_803D992C, 0.0f, lbl_8040AF1C - 0.2f, 1.0f, 0.5f, 0.5f, 0.5f, 0, lbl_8040A61B,
+    SmartTextEx(lbl_803D992C, 0.0f, lbl_8040AF1C - 0.2f, 1.0f, 0.5f, 0.5f, 0.5f, 0, lbl_8040A61B,
                 lbl_8040A61F, lbl_8040A623, 1.2f, 1, 0, 0, lbl_80408A54);
 }
 
@@ -217,7 +217,7 @@ void fn_80079198(u8* menu)
         s32 action = lbl_80408AAC;
         *(s32*)(menu + 0x90) = state + 1;
         *(f32*)(menu + 0x9c) = time;
-        fn_800769B4(menu, action, lbl_80408A57);
+        DrawMenuEntryEx(menu, action, lbl_80408A57);
     }
 }
 
@@ -230,36 +230,36 @@ void fn_8007922C(u8* menu)
     if (lbl_8040821C == 1) title = lbl_80408B78;
     else if (lbl_8040821C == 3) title = lbl_80408B84;
     else title = lbl_80408B34;
-    fn_8007B298(title, 0.0f, 0.3f, 1.0f, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0,
+    SmartTextEx(title, 0.0f, 0.3f, 1.0f, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0,
                 lbl_80408A54);
     {
         f32 time = lbl_8040AF18;
         f32 offset = lbl_80408A84;
         s32 action = lbl_80408AB0;
         *(f32*)(menu + 0x9c) = time - offset;
-        fn_800769B4(menu, action, lbl_80408A57);
+        DrawMenuEntryEx(menu, action, lbl_80408A57);
     }
-    fn_800769B4(menu, lbl_80408AAC, lbl_80408A57);
+    DrawMenuEntryEx(menu, lbl_80408AAC, lbl_80408A57);
 }
 
 void fn_80079304(u8* menu)
 {
     f32 one = 1.0f;
     f32 half = 0.5f;
-    fn_8007B298(lbl_80408B1C, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, 1.5f, -1, 0, 0,
+    SmartTextEx(lbl_80408B1C, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, 1.5f, -1, 0, 0,
                 lbl_80408A54);
     {
         f32 time = lbl_8040AF18;
         f32 offset = lbl_80408A84;
         s32 action = lbl_80408AB0;
         *(f32*)(menu + 0x9c) = time - offset;
-        fn_800769B4(menu, action, lbl_80408A57);
+        DrawMenuEntryEx(menu, action, lbl_80408A57);
     }
     {
         f32 time = lbl_8040AF18;
         s32 action = lbl_80408AAC;
         *(f32*)(menu + 0x9c) = time;
-        fn_800769B4(menu, action, lbl_80408A57);
+        DrawMenuEntryEx(menu, action, lbl_80408A57);
     }
 }
 
@@ -267,42 +267,42 @@ void fn_800793C0(void)
 {
     f32 one = 1.0f;
     f32 half = 0.5f;
-    fn_8007B298(lbl_80408B88, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0,
+    SmartTextEx(lbl_80408B88, 0.0f, 0.0f, one, half, half, half, 0, 255, 127, 0, 1.5f, 2, 0, 0,
                 lbl_80408A54);
 }
 
 void fn_80079434(u8* menu)
 {
-    fn_8007B298(lbl_80408B7C, 0.0f, 0.0f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0,
+    SmartTextEx(lbl_80408B7C, 0.0f, 0.0f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.5f, 3, 0, 0,
                 lbl_80408A54);
     {
         f32 time = lbl_8040AF18;
         f32 offset = lbl_80408A84;
         s32 action = lbl_80408AA0;
         *(f32*)(menu + 0x9c) = time - offset;
-        fn_800769B4(menu, action, lbl_80408A57);
+        DrawMenuEntryEx(menu, action, lbl_80408A57);
     }
-    fn_800769B4(menu, lbl_80408AA4, lbl_80408A57);
+    DrawMenuEntryEx(menu, lbl_80408AA4, lbl_80408A57);
 }
 
 void fn_800794E8(u8* menu)
 {
     char buf[0x80];
     sprintf(buf, lbl_80408B70, lbl_80408A68);
-    fn_8007B298(buf, 0.0f, 0.0f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.3f, 3, 0, 0,
+    SmartTextEx(buf, 0.0f, 0.0f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, 1.3f, 3, 0, 0,
                 lbl_80408A54);
     {
         f32 time = lbl_8040AF18;
         f32 offset = lbl_80408A84;
         s32 action = lbl_80408AB0;
         *(f32*)(menu + 0x9c) = time - (offset + offset);
-        fn_800769B4(menu, action, lbl_80408A57);
+        DrawMenuEntryEx(menu, action, lbl_80408A57);
     }
-    fn_800769B4(menu, lbl_80408B74, lbl_80408A57);
-    fn_800769B4(menu, lbl_80408AAC, lbl_80408A57);
+    DrawMenuEntryEx(menu, lbl_80408B74, lbl_80408A57);
+    DrawMenuEntryEx(menu, lbl_80408AAC, lbl_80408A57);
 }
 
-void fn_800795C0(void *arg0)
+void MenuDrawAutoSaveWarning(void *arg0)
 {
   s8 *new_var3;
   s32 new_var4;
@@ -314,7 +314,7 @@ void fn_800795C0(void *arg0)
   new_var3 = (s8 *) arg0;
   new_var2 = new_var3 + 0x9C;
   *((f32 *) new_var2) = (f32) lbl_8040AF18;
-  fn_800769B4(new_var, new_var4, lbl_80408A57);
+  DrawMenuEntryEx(new_var, new_var4, lbl_80408A57);
 }
 
 void fn_80079604(u8* menu)
@@ -330,7 +330,7 @@ void fn_80079604(u8* menu)
         s32 action = lbl_80408AAC;
         *(s32*)(menu + 0x90) = state + 1;
         *(f32*)(menu + 0x9c) = time;
-        fn_800769B4(menu, action, lbl_80408A57);
+        DrawMenuEntryEx(menu, action, lbl_80408A57);
     }
 }
 
@@ -340,15 +340,15 @@ void fn_80079698(u8* menu)
     lbl_8040A618 = 0;
     lbl_8040A61C = 127;
     lbl_8040A620 = 255;
-    fn_8007AC80(lbl_80408B00, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, lbl_80408A57);
+    Text3DEx(lbl_80408B00, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, lbl_80408A57);
     {
         f32 time = lbl_8040AF18;
         f32 offset = lbl_80408A84;
         s32 action = lbl_80408AA0;
         *(f32*)(menu + 0x9c) = time - offset;
-        fn_800769B4(menu, action, lbl_80408A57);
+        DrawMenuEntryEx(menu, action, lbl_80408A57);
     }
-    fn_800769B4(menu, lbl_80408AA4, lbl_80408A57);
+    DrawMenuEntryEx(menu, lbl_80408AA4, lbl_80408A57);
 }
 
 void fn_8007975C(u8* menu)
@@ -357,14 +357,14 @@ void fn_8007975C(u8* menu)
     lbl_8040A618 = 0;
     lbl_8040A61C = 127;
     lbl_8040A620 = 255;
-    fn_8007AC80(lbl_80408B10, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, lbl_80408A57);
+    Text3DEx(lbl_80408B10, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, lbl_80408A57);
     {
         f32 offset = *(f32*)(menu + 0xa8);
         s32 action = lbl_80408AA0;
         *(f32*)(menu + 0x9c) = -0.5f - offset;
-        fn_800769B4(menu, action, lbl_80408A57);
+        DrawMenuEntryEx(menu, action, lbl_80408A57);
     }
-    fn_800769B4(menu, lbl_80408AA4, lbl_80408A57);
+    DrawMenuEntryEx(menu, lbl_80408AA4, lbl_80408A57);
 }
 
 void fn_80079824(u8* menu)
@@ -373,14 +373,14 @@ void fn_80079824(u8* menu)
     lbl_8040A618 = 0;
     lbl_8040A61C = 127;
     lbl_8040A620 = 255;
-    fn_8007AC80(lbl_80408B14, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, lbl_80408A57);
+    Text3DEx(lbl_80408B14, 0.0f, -0.3f, 1.0f, 0.5f, 0.5f, 0.5f, 0, 255, 127, 0, lbl_80408A57);
     {
         f32 offset = *(f32*)(menu + 0xa8);
         s32 action = lbl_80408AA0;
         *(f32*)(menu + 0x9c) = -0.5f - offset;
-        fn_800769B4(menu, action, lbl_80408A57);
+        DrawMenuEntryEx(menu, action, lbl_80408A57);
     }
-    fn_800769B4(menu, lbl_80408AA4, lbl_80408A57);
+    DrawMenuEntryEx(menu, lbl_80408AA4, lbl_80408A57);
 }
 
 void fn_800798EC(u8* menu)

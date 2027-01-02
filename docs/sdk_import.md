@@ -1075,7 +1075,7 @@ Evidence and limits:
   and `AISetStreamTrigger` sat at game addresses `80143828..80144A88` and are now
   `fn_` names; the real AI code starts at `8016FBE4`. In AR, retail `ARInit` is at
   `801705FC` (not `ARAlloc`), `801706C0` is `ARGetBaseAddress` and `801706C8` is
-  `ARGetSize`; the stray `ARGetBaseAddress` at `8013F540` became `fn_8013F540`.
+  `ARGetSize`; the stray `ARGetBaseAddress` at `8013F540` became `GetCoinDataSize`.
   `fn_80165360` is `ProbeBarnacle`. In dvdFatal and dvdidutils the retained
   `fn_` functions and string tables (`Japanese`, `English`, `Europe`) were
   renamed to the donor names, because `strip_unused.py` removes any donor symbol
@@ -1316,7 +1316,7 @@ Hand work, each backed by relocation or size evidence rather than a score:
 - **AXSPB/AXOut neighbours.** Three older names were one slot off: `0x80173BCC` is
   `AXRegisterCallback` (68 bytes), `0x80173C10` is `__AXGetStudio` (12 bytes, called
   by `__AXNextFrame`) and `0x80173C1C` is `__AXPrintStudio` (1,016 bytes). A game
-  function at `0x80140504` had been named `__AXOutNewFrame` and is `fn_80140504` again;
+  function at `0x80140504` had been named `__AXOutNewFrame` and is `HitTurret` again;
   the real one is `0x80173404`.
 - **AXOut `.bss`/`.sbss`.** `lbl_802F8060` (0x4A00) was three donor arrays and is now
   `__AXOutBuffer`, `__AXOutSBuffer` and `__AXDramImage`. The DSP task is 0x50 bytes,
@@ -1634,7 +1634,7 @@ DOL: dvdfs owns `.data 801F5C00..801F5FF0` and `.sdata 8040A068..8040A070`, and 
   `fn_801680CC` is `DVDInit`; the old `DVDInit`, `DVDPrepareStreamAsync` and
   `DVDPrepareStreamAbsAsync` labels are `cbForStateCheckID1`,
   `cbForStateMotorStopped` and `DVDCheckDisk`; and `fn_8016A2B0` is `DVDCancelAsync`.
-  The former `DVDCancelAsync` at `801435B8` (different code) becomes `fn_801435B8`.
+  The former `DVDCancelAsync` at `801435B8` (different code) becomes `StarFighterAlign`.
 - **Source.** Both donors are unchanged copies apart from two defines at the top of
   `dvd.c`. `memcmp` used to map to `Menu_SetupDisplay`; that label was newlib `memcmp`
   and is now the real `memcmp` from [SN runtime](sn_runtime.md). The global `LastState` maps to `LastState_8040A9A8`, because OSResetSW owns

@@ -49,10 +49,10 @@ extern s32 gMenuDepth;
  * (docs/symbol_donors/mac_lsw1_demo_prototypes.tsv); ProDG loads arguments in this
  * order, so a class-sorted prototype schedules the float moves differently
  * (fn_80077038). Nine integer arguments: the last is passed on the stack. */
-void fn_8007B298(char *text, f32 x, f32 y, f32 scale, f32 r, f32 g, f32 b, s32 a7, u8 u8_0, u8 u8_1,
+void SmartTextEx(char *text, f32 x, f32 y, f32 scale, f32 r, f32 g, f32 b, s32 a7, u8 u8_0, u8 u8_1,
                  u8 u8_2, f32 f6, s32 i8, void *p, s32 i10, s32 i11);
 /* Same Mac-demo evidence: the shorter text draw without the scale/flags tail. */
-void fn_8007AC80(char *text, f32 x, f32 y, f32 scale, f32 r, f32 g, f32 b, s32 a7, u8 u8_0,
+void Text3DEx(char *text, f32 x, f32 y, f32 scale, f32 r, f32 g, f32 b, s32 a7, u8 u8_0,
                  u8 u8_1, u8 u8_2, u8 u8_3);
 
 #endif

@@ -166,8 +166,8 @@ extern char lbl_8018E304[];
 extern char lbl_8018E338[];
 extern char lbl_8018E360[];
 extern char lbl_8018E380[];
-void (*fn_80009948(char*, s32))(char*, ...);
-void (*fn_8000995C(char*, s32))(char*, ...);
+void (*NuErrorProlog(char*, s32))(char*, ...);
+void (*NuWarningProlog(char*, s32))(char*, ...);
 void* memset();
 s32 DVDOpen(char*, struct nudvdinfo_s*);
 
@@ -206,13 +206,13 @@ s32 NuRndrTri3d(char* path, s32 mode)
     }
     *dest = 0;
     if (mode == 1 || mode == 2) {
-        fn_80009948(lbl_8018E304, 0x148)(lbl_8018E338);
+        NuErrorProlog(lbl_8018E304, 0x148)(lbl_8018E338);
         OSSignalSemaphore(lbl_80207DC0);
         result = -1;
     } else {
         file = alloc_file();
         if (!file) {
-            fn_80009948(lbl_8018E304, 0x153)(lbl_8018E360);
+            NuErrorProlog(lbl_8018E304, 0x153)(lbl_8018E360);
             OSSignalSemaphore(lbl_80207DC0);
             result = -1;
         } else {
@@ -222,7 +222,7 @@ s32 NuRndrTri3d(char* path, s32 mode)
                 OSSignalSemaphore(lbl_80207DC0);
                 result = file->index;
             } else {
-                fn_8000995C(lbl_8018E304, 0x160)(lbl_8018E380, name);
+                NuWarningProlog(lbl_8018E304, 0x160)(lbl_8018E380, name);
                 file->available = 1;
                 OSSignalSemaphore(lbl_80207DC0);
                 result = -1;
@@ -236,7 +236,7 @@ s32 NuStrLen(char*);
 s32 NuStrCpy(char*, char*);
 void NuStrCat(char*, char*);
 s32 fn_800076E4(char*, char*, s32);
-void fn_80005BC0(struct nufileentry_s*, char*);
+void NuFileReldirFix(struct nufileentry_s*, char*);
 
 s32 fn_8000A268(struct nufileentry_s* device, char* dest, char* path, s32 size)
 {
@@ -270,7 +270,7 @@ s32 fn_8000A268(struct nufileentry_s* device, char* dest, char* path, s32 size)
         if (*src == '/' || *src == '\\') *src = separator;
         src++;
     }
-    fn_80005BC0(device, buffer);
+    NuFileReldirFix(device, buffer);
     if (NuStrLen(buffer) < size) {
         NuStrCpy(dest, buffer);
         return 1;
@@ -345,7 +345,7 @@ s32 fn_80009E94(s32 slot, void *data, s32 size) {
             }
             file->readSize = -1;
             if (DVDReadAsyncPrio(&file->file, data, (u32) directSize, startPosition, fn_8000A760, 2) == 0) {
-                fn_8000995C(lbl_8018E304, 0x2E4)(lbl_8018E3B4, remaining);
+                NuWarningProlog(lbl_8018E304, 0x2E4)(lbl_8018E3B4, remaining);
                 return 0;
             }
             fn_80009D40(file);
@@ -418,7 +418,7 @@ block_42:
             goto loop_21;
             }
         } while (0);
-        fn_8000995C(lbl_8018E304, 0x341)(lbl_8018E3B4, remaining);
+        NuWarningProlog(lbl_8018E304, 0x341)(lbl_8018E3B4, remaining);
         OSSignalSemaphore(lbl_80207DC0);
         return 0;
     }

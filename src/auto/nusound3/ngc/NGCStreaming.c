@@ -99,7 +99,7 @@ extern volatile s32 lbl_804082E0;
 
 extern s32 lbl_804082B4;
 
-extern void (*fn_8000995C(char *, s32))(char *, ...);
+extern void (*NuWarningProlog(char *, s32))(char *, ...);
 /* fn_80047078 initializes 64 records with a 0x14-byte stride. */
 struct stream_voice {
     void *voice;
@@ -232,10 +232,10 @@ static inline void StreamARQCopy(u32 src, u32 dst, u32 len) {
 
     while (lbl_804082D8 != 0) {}
     if (((src + 0x1F) & ~0x1F) != src) {
-        fn_80009948(ngcstreaming_file, 0x149)(unk_801943F4);
+        NuErrorProlog(ngcstreaming_file, 0x149)(unk_801943F4);
     }
     if (((dst + 0x1F) & ~0x1F) != dst) {
-        fn_80009948(ngcstreaming_file, 0x14B)(unk_801943F4);
+        NuErrorProlog(ngcstreaming_file, 0x14B)(unk_801943F4);
     }
     lbl_804082D8 = 1;
     ARQPostRequest(&req, 1, 0, 1, src, dst, len, (void *)fn_80047300);
@@ -330,7 +330,7 @@ void fn_80046500(void) {
                 break;
             }
             if (finished != 0) {
-                fn_8000995C(ngcstreaming_file, 0x1EF)((s32 *)"VOICE0 DROPPED FROM STOP\n");
+                NuWarningProlog(ngcstreaming_file, 0x1EF)((s32 *)"VOICE0 DROPPED FROM STOP\n");
                 AXSetVoiceState(record->voice, 0);
                 AXSetVoiceState(*secondary, 0);
                 AXFreeVoice(record->voice);
@@ -345,11 +345,11 @@ void fn_80046500(void) {
 }
 
 extern s32 OSReceiveMessage(void *, void *, s32);
-extern void fn_80005764(s32);
+extern void NuFileClose(s32);
 extern s32 NuFileOpen(char *, s32);
-extern s32 NuFileClose(char *);
+extern s32 NuFileSize(char *);
 extern void *AXAcquireVoice(s32, void (*)(struct stream_callback *), s32);
-extern void (*fn_80009970(const char *, s32))(const char *, ...);
+extern void (*NuDebugMsgProlog(const char *, s32))(const char *, ...);
 extern void AXSetVoiceType(void *, u16);
 extern void AXSetVoiceAddr(void *, void *);
 extern void AXSetVoiceAdpcm(void *, void *);
@@ -378,13 +378,13 @@ void fn_800466E4(void) {
         struct ax_pb_src_s src;
 
         if (lbl_804082F0 != 0) {
-            fn_80005764(lbl_804082F0);
+            NuFileClose(lbl_804082F0);
             lbl_804082F0 = 0;
         }
         track = lbl_804082C8;
         lbl_804082F0 = NuFileOpen(lbl_8040AE40[track].name, 0);
         if (lbl_804082F0 != 0) {
-            lbl_804082C4 = NuFileClose(lbl_8040AE40[track].name);
+            lbl_804082C4 = NuFileSize(lbl_8040AE40[track].name);
             NuFileRead(lbl_804082F0, lbl_802B0C60, 0xC0);
             for (i = 0; i < 2; i++) {
                 u32 aram;
@@ -426,12 +426,12 @@ void fn_800466E4(void) {
             fn_80046264(1);
             lbl_8040A4EC = AXAcquireVoice(0x1F, fn_8004730C, 0);
             if (lbl_8040A4EC == NULL) {
-                fn_80009970(ngcstreaming_file, 0x25A)("Unable to accquire voice!");
+                NuDebugMsgProlog(ngcstreaming_file, 0x25A)("Unable to accquire voice!");
                 break;
             }
             lbl_8040A4F0 = AXAcquireVoice(0x1F, fn_8004730C, 0);
             if (lbl_8040A4F0 == NULL) {
-                fn_80009970(ngcstreaming_file, 0x260)("Unable to accquire voice!");
+                NuDebugMsgProlog(ngcstreaming_file, 0x260)("Unable to accquire voice!");
                 break;
             }
             ratio = (u32)(((f32)((struct dsp_hdr_s *)lbl_802B0C60)[0].sample_rate / 32000.0f) * 65536.0f);
@@ -554,7 +554,7 @@ void fn_800466E4(void) {
         case 2:
             if (lbl_804082C8 != lbl_804082F4) {
                 lbl_8034C080[((struct stream_callback *)lbl_8040A4EC)->index].state = 5;
-                fn_80005764(lbl_804082F0);
+                NuFileClose(lbl_804082F0);
                 lbl_804082F0 = 0;
                 lbl_804082D4 = 1;
                 if (msg == 2) {
@@ -570,7 +570,7 @@ void fn_800466E4(void) {
             break;
         case 7:
             lbl_8034C080[((struct stream_callback *)lbl_8040A4EC)->index].state = 5;
-            fn_80005764(lbl_804082F0);
+            NuFileClose(lbl_804082F0);
             lbl_804082F4 = -1;
             lbl_804082F0 = 0;
             lbl_804082D4 = 0;
@@ -608,7 +608,7 @@ void fn_800466E4(void) {
         switch (msg) {
         case 7:
             lbl_8034C080[((struct stream_callback *)lbl_8040A4EC)->index].state = 5;
-            fn_80005764(lbl_804082F0);
+            NuFileClose(lbl_804082F0);
             lbl_804082F4 = -1;
             lbl_804082F0 = 0;
             lbl_804082D4 = 0;
@@ -621,7 +621,7 @@ void fn_800466E4(void) {
         break;
     }
     default:
-        fn_80009948(ngcstreaming_file, 0x35D)("unknown state");
+        NuErrorProlog(ngcstreaming_file, 0x35D)("unknown state");
         break;
     }
 }
@@ -646,7 +646,7 @@ void fn_80047078(s32 *p)
         v->status = -59;
     }
     if (!OSCreateThread(lbl_802B0DA0, fn_80047404, 0, lbl_8036E57F, 0x2000, lbl_804082DC, 0))
-        fn_80009948(ngcstreaming_file, 0x3c4)("unable to create music thread");
+        NuErrorProlog(ngcstreaming_file, 0x3c4)("unable to create music thread");
     OSResumeThread(lbl_802B0DA0);
 }
 
@@ -698,7 +698,7 @@ void fn_80047300(void)
 
 void fn_8004730C(struct stream_callback *p)
 {
-    fn_8000995C(ngcstreaming_file, 0x1A8)(ngcstreaming_voice0_dropped);
+    NuWarningProlog(ngcstreaming_file, 0x1A8)(ngcstreaming_voice0_dropped);
     lbl_8034C080[p->index].voice = 0;
     lbl_8034C080[p->index].state = 0;
 }

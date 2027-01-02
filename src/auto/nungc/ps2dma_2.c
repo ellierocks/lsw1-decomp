@@ -33,8 +33,8 @@ extern char lbl_80192E68[];
 
 
 
-extern void (*fn_80009948(char*, s32))();
-extern void (*fn_80009970(char*, s32))();
+extern void (*NuErrorProlog(char*, s32))();
+extern void (*NuDebugMsgProlog(char*, s32))();
 
 typedef struct nudmapart_s {
     f32 x;

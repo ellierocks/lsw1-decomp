@@ -5,7 +5,7 @@
 
 struct NUPICKUP_s {
     char unk0[4];
-    f32 y; /* fn_8013D9FC clamps +0x04. */
+    f32 y; /* ResetAllPickupShadows clamps +0x04. */
     char unk8[0x10];
     s32 link18;
     s32 link1C;
@@ -31,7 +31,7 @@ struct NUPICKUPPOOL_s {
     s32 buffer184; /* fn_8013EF38 aligns and advances the pool buffer. */
     s32 bufferEnd188;
     char unk18C[0x2c];
-    void *effect1B8; /* fn_8013F0AC passes +0x1B8 to the pickup effect helper. */
+    void *effect1B8; /* NewPickupDebris passes +0x1B8 to the pickup effect helper. */
     char unk1BC[0x554];
     s32 state710;
     s32 buffers[2]; /* fn_8013EF38 stores aligned buffer starts. */

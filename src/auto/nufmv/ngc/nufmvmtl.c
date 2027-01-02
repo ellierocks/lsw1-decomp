@@ -116,7 +116,7 @@ void fn_8004856C(void)
     }
 }
 
-s32 (*fn_8000995C(s32 *, s32))();
+s32 (*NuWarningProlog(s32 *, s32))();
 inline s32 NuFmvNgc_Alloc(s32 size)
 {
     s32 allocation;
@@ -126,7 +126,7 @@ inline s32 NuFmvNgc_Alloc(s32 size)
     next = allocation + size;
     lbl_8040A564[0] = next;
     if (next > lbl_8040A560) {
-        fn_8000995C((s32 *)"../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0x6B)((s32 *)"NuFmvNgc_Alloc: Buffer not big enough\n");
+        NuWarningProlog((s32 *)"../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0x6B)((s32 *)"NuFmvNgc_Alloc: Buffer not big enough\n");
     }
     return allocation;
 }
@@ -154,7 +154,7 @@ static u8 lbl_802B1360[0x14] __attribute__((section(".bss")));
 
 extern s32 NuFileOpen(char *, s32);
 extern s32 NuFileRead(s32, void *, s32);
-extern void fn_80005764(s32);
+extern void NuFileClose(s32);
 extern u32 lbl_8040A55C;
 extern void fn_80049A14(void);
 extern void fn_80049AFC(void *, s32, s32);
@@ -195,7 +195,7 @@ s32 fn_8004876C(void) {
         return 0;
     }
     NuFileRead(fp, hdr, 0x20);
-    fn_80005764(fp);
+    NuFileClose(fp);
 
     player = fn_8004A6A4(lbl_802B1260, 4, 0x12, 0x2000, -1, fn_80049AFC, 0, &err);
     lbl_8040A554 = player;
@@ -339,7 +339,7 @@ void fn_80049A10(void)
 }
 
 
-s32 (*fn_80009970(s32 *, s32))();
+s32 (*NuDebugMsgProlog(s32 *, s32))();
 
 void fn_80049A14(void) {
     s32 temp_r3;
@@ -355,10 +355,10 @@ void fn_80049A14(void) {
             goto block_8;
         }
         if (temp_r3 == 0) {
-            fn_80009970((s32 *)"../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0xFD)((s32 *)"no sound data !\n");
+            NuDebugMsgProlog((s32 *)"../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0xFD)((s32 *)"no sound data !\n");
             return;
         }
-        fn_80009948((s32 *)"../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0x100)((s32 *)"audio samples/sec error ! %d\n", temp_r3);
+        NuErrorProlog((s32 *)"../nu2api.legogc/nufmv/ngc/ngc_obj/../nufmvmtl.c", 0x100)((s32 *)"audio samples/sec error ! %d\n", temp_r3);
 block_8:
         lbl_80408364 = 0;
         lbl_8040AE48 = AIRegisterDMACallback(fn_800485EC);
@@ -545,7 +545,7 @@ void *fn_80048E48(char *arg0, u32 *arg1, u32 *arg2) {
     NuFileRead(fp, hdr, 0x80);
     lbl_8040A54C = *(u16 *)(hdr + 0x34);
     lbl_8040A550 = *(u16 *)(hdr + 0x36);
-    fn_80005764(fp);
+    NuFileClose(fp);
 
     base = *arg1;
     lbl_8040A544 = (base + 0x3F) & ~0x3F;

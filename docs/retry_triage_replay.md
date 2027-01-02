@@ -18,10 +18,10 @@ cold-run times to estimate an agent speedup.
 | Target | First defensible route in the activity (UTC, elapsed) | Logged scores / distinct function outputs by then | Whole matching segment |
 | --- | --- | ---: | --- |
 | `fn_80128D58` | 12:01:22, 224 s. Try the typed row/vector edit. The first assembly inspection and typed draft isolated four on-stack row extents. After that edit, map cursor updates before reopening declaration order. | 3 / 3 | 78 scores, 29 outputs, 14.38 s summed scorer time, best 716/989 |
-| `fn_80127FF8` | 12:02:34, 296 s. Answer which offsets feed the native shift/mask and which values are live across the call. The frame and relevant assembly/draft reads were available by then. A concrete native-mask experiment appears at 12:03:13. | 1 / 1 | 70 scores, 36 outputs, 11.09 s summed scorer time, best 479/856 |
-| `fn_8012AD98` | 12:03:37, 379 s. Answer how the first state and connection accesses feed distinct exits. The donor comparison, retail call/branch scan and draft state paths were available. The later wide-guard experiment was justified by the mismatch around the `0x8000` test. | 1 / 1 | 72 scores, 37 outputs, 11.82 s summed scorer time, best 533/993 |
+| `GameCreatureOpponentSelection` | 12:02:34, 296 s. Answer which offsets feed the native shift/mask and which values are live across the call. The frame and relevant assembly/draft reads were available by then. A concrete native-mask experiment appears at 12:03:13. | 1 / 1 | 70 scores, 36 outputs, 11.09 s summed scorer time, best 479/856 |
+| `PreparingForSpecialMove` | 12:03:37, 379 s. Answer how the first state and connection accesses feed distinct exits. The donor comparison, retail call/branch scan and draft state paths were available. The later wide-guard experiment was justified by the mismatch around the `0x8000` test. | 1 / 1 | 72 scores, 37 outputs, 11.82 s summed scorer time, best 533/993 |
 | `fn_8011A83C`, quick | 11:22:50, about 142 s. Try typed token advancement and the chained coin assignment, after reading the clamp and token paths. First recorded score at about 158 s was preliminary; the first strict match was at 167.3 s. | 0 / 0 at decision, 3 / 2 in segment | 304 B historical match |
-| `fn_80064670`, hard | 11:12:07, about 110 s. The park and in-unit struct definition plus retail assembly justify testing a typed copy to slot base plus `0x80`, with a separate offset lifetime. The first typed C attempt was written at 11:12:43. | 0 / 0 | 1,209 scores, 172 errors, distinct outputs unknown, first match at 419.7 s, 192 B historical match |
+| `DebrisPosOrientationMtx`, hard | 11:12:07, about 110 s. The park and in-unit struct definition plus retail assembly justify testing a typed copy to slot base plus `0x80`, with a separate offset lifetime. The first typed C attempt was written at 11:12:43. | 0 / 0 | 1,209 scores, 172 errors, distinct outputs unknown, first match at 419.7 s, 192 B historical match |
 
 The GameAI worktree `91e4d291a4cc11b3` retains the source, `work/hc` diagnostic
 logs and `work/sprint_bench.1796040574.jsonl`. Correlate these with the
@@ -81,10 +81,10 @@ relocations. Strict verdicts include relocation checks.
 | Target | Seed exact instructions | Legacy packet wall | Search wall / CPU | Triage wall / CPU (startup) | Search → triage compiles / distinct outputs | Search → triage strict match within three |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | `fn_80128D58` | 716/989 | 0.318 s | 0.645 / 0.642 s | 0.555 / 0.528 s (0.080 s) | 3/2 → 1/1 | no → no |
-| `fn_80127FF8` | 479/856 | 0.328 s | 0.696 / 0.690 s | 0.915 / 0.884 s (0.090 s) | 3/2 → 1/1 | no → no |
-| `fn_8012AD98` | 533/993 | 0.292 s | 0.631 / 0.630 s | 0.804 / 0.789 s (0.078 s) | 3/3 → 1/1 | no → no |
+| `GameCreatureOpponentSelection` | 479/856 | 0.328 s | 0.696 / 0.690 s | 0.915 / 0.884 s (0.090 s) | 3/2 → 1/1 | no → no |
+| `PreparingForSpecialMove` | 533/993 | 0.292 s | 0.631 / 0.630 s | 0.804 / 0.789 s (0.078 s) | 3/3 → 1/1 | no → no |
 | `fn_8011A83C` | 76/76 | 0.205 s | 0.291 / 0.289 s | 0.430 / 0.421 s (0.104 s) | 1/1 → 1/1 | yes → yes |
-| `fn_80064670` | 8/48 | 0.413 s | 0.901 / 0.896 s | 0.618 / 0.593 s (0.093 s) | 3/1 → 1/1 | no → no |
+| `DebrisPosOrientationMtx` | 8/48 | 0.413 s | 0.901 / 0.896 s | 0.618 / 0.593 s (0.093 s) | 3/1 → 1/1 | no → no |
 | `drawViewFrustrum` (known float-probe positive control) | 79/83 | 0.199 s | 0.413 / 0.409 s | 0.868 / 0.857 s (0.093 s) | 3/2 → 2/2 | no → yes |
 
 Each sampled path did zero repeated bootstrap, build, donor, or task-pack
@@ -122,7 +122,7 @@ hashes are retained in the local replay directory.
   before its first strict score. This tests a fast path with an already good
   candidate. It does not measure discovering that candidate.
 - Hard uses `cf0862e^:src/auto/gamelib/debris.c` (`a28e9ca1fee6`) and
-  `work/hc/fn_80064670/try.c` from 11:12:43 (`9573118ea3bb`).
+  `work/hc/DebrisPosOrientationMtx/try.c` from 11:12:43 (`9573118ea3bb`).
 - Float uses `daa11b5^:src/auto/nu3d/nuportal_gen.c` (`c5227d7303c6`).
 
 ### Budget verified at kickoff

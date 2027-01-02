@@ -266,10 +266,10 @@ static inline void Stream2ARQCopy(u32 src, u32 dst, u32 len) {
 
     while (lbl_8040831C != 0) {}
     if (((src + 0x1F) & ~0x1F) != src) {
-        fn_80009948((char *)unk_801944E4, 0x164)((char *)unk_80194520);
+        NuErrorProlog((char *)unk_801944E4, 0x164)((char *)unk_80194520);
     }
     if (((dst + 0x1F) & ~0x1F) != dst) {
-        fn_80009948((char *)unk_801944E4, 0x166)((char *)unk_80194520);
+        NuErrorProlog((char *)unk_801944E4, 0x166)((char *)unk_80194520);
     }
     lbl_8040831C = 1;
     ARQPostRequest(&req, 1, 0, 1, src, dst, len, (void *)fn_80048534);
@@ -313,11 +313,11 @@ void fn_800476DC(s32 arg0) {
 }
 
 extern s32 OSReceiveMessage(void *, void *, s32);
-extern void fn_80005764(s32);
+extern void NuFileClose(s32);
 extern s32 NuFileOpen(char *, s32);
-extern s32 NuFileClose(char *);
+extern s32 NuFileSize(char *);
 extern void *AXAcquireVoice(s32, void (*)(struct stream_callback *), s32);
-extern void (*fn_80009970(const char *, s32))(const char *, ...);
+extern void (*NuDebugMsgProlog(const char *, s32))(const char *, ...);
 extern void AXSetVoiceType(void *, u16);
 extern void AXSetVoiceAddr(void *, void *);
 extern void AXSetVoiceAdpcm(void *, void *);
@@ -346,13 +346,13 @@ void fn_80047978(void) {
         struct ax_pb_src2_s src;
 
         if (lbl_8040AE44 != 0) {
-            fn_80005764(lbl_8040AE44);
+            NuFileClose(lbl_8040AE44);
             lbl_8040AE44 = 0;
         }
         track = lbl_80408304;
         lbl_8040AE44 = NuFileOpen(lbl_8040AE40[track].name, 0);
         if (lbl_8040AE44 != 0) {
-            lbl_80408300 = NuFileClose(lbl_8040AE40[track].name);
+            lbl_80408300 = NuFileSize(lbl_8040AE40[track].name);
             NuFileRead(lbl_8040AE44, lbl_802B1100, 0xC0);
             for (i = 0; i < 2; i++) {
                 u32 aram;
@@ -394,12 +394,12 @@ void fn_80047978(void) {
             fn_800476DC(1);
             lbl_8040A528 = AXAcquireVoice(0x1F, fn_80048540, 0);
             if (lbl_8040A528 == NULL) {
-                fn_80009970(unk_801944E4, 0x215)("Unable to accquire B_voice!");
+                NuDebugMsgProlog(unk_801944E4, 0x215)("Unable to accquire B_voice!");
                 break;
             }
             lbl_8040A52C = AXAcquireVoice(0x1F, fn_80048540, 0);
             if (lbl_8040A52C == NULL) {
-                fn_80009970(unk_801944E4, 0x21B)("Unable to accquire B_voice!");
+                NuDebugMsgProlog(unk_801944E4, 0x21B)("Unable to accquire B_voice!");
                 break;
             }
             ratio = (u32)(((f32)((struct dsp_hdr2_s *)lbl_802B1100)[0].sample_rate / 32000.0f) * 65536.0f);
@@ -519,7 +519,7 @@ void fn_80047978(void) {
         case 2:
             if (lbl_80408304 != lbl_80408320) {
                 lbl_8034C080[((struct stream_callback *)lbl_8040A528)->index].state = 5;
-                fn_80005764(lbl_8040AE44);
+                NuFileClose(lbl_8040AE44);
                 lbl_8040AE44 = 0;
                 lbl_80408310 = 1;
                 if (msg == 2) {
@@ -536,7 +536,7 @@ void fn_80047978(void) {
             break;
         case 7:
             lbl_8034C080[((struct stream_callback *)lbl_8040A528)->index].state = 5;
-            fn_80005764(lbl_8040AE44);
+            NuFileClose(lbl_8040AE44);
             lbl_80408320 = -1;
             lbl_8040AE44 = 0;
             lbl_80408310 = 0;
@@ -575,7 +575,7 @@ void fn_80047978(void) {
         switch (msg) {
         case 7:
             lbl_8034C080[((struct stream_callback *)lbl_8040A528)->index].state = 5;
-            fn_80005764(lbl_8040AE44);
+            NuFileClose(lbl_8040AE44);
             lbl_80408320 = -1;
             lbl_8040AE44 = 0;
             lbl_80408310 = 0;
@@ -589,7 +589,7 @@ void fn_80047978(void) {
         break;
     }
     default:
-        fn_80009948(unk_801944E4, 0x317)("unknown state");
+        NuErrorProlog(unk_801944E4, 0x317)("unknown state");
         break;
     }
 }

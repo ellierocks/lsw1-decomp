@@ -4,6 +4,18 @@
 #include "numath/nuvec.h"
 #include "numath/nuvec_ps.h"
 
+#include "lsw/gameflags.h"
+#include "lsw/nudlisttypes.h"
+#include "lsw/nuhgobjtypes.h"
+#include "lsw/rippletypes.h"
+
+/* Retail .rodata 0x801AF020..0x801AF06C (stripped/unmatched pool). */
+static const u32 unk_801AF020[19] = {
+    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
+    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
+    0x6D706C65, 0x6D656E74, 0x65642100,
+};
+
 struct fn_80140918_s {
     s32 x;
     s32 y;
@@ -11,8 +23,8 @@ struct fn_80140918_s {
 };
 extern struct fn_80140918_s lbl_801E1774[];
 
-s32 fn_800D875C(s32, s32);
-s32 fn_800D99AC();
+s32 SetHint(s32, s32);
+s32 CurrentHintId();
 extern f32 lbl_801AF204[];
 extern f32 lbl_801AF208[];
 extern f32 lbl_80408E9C;
@@ -39,7 +51,6 @@ struct CHRISLEVELDATA_s {
     f32 current;
     s32 field63734;
 };
-
 
 struct CHRISACTION_s {
     s32 kind;
@@ -179,7 +190,7 @@ extern struct CHRISPROGRESSCONFIG_s lbl_801DC074[];
 
 s32 NuStrICmp(char *, char *);
 
-s32 fn_800135B0(struct nuhspecial_s *);
+s32 NuSpecialGetInstanceix(struct nuhspecial_s *);
 s32 fn_8005A5F8(s32);
 
 s32 NuSpecialFind(struct nugscn_s *, struct nuhspecial_s *, char *, s32);
@@ -189,8 +200,8 @@ struct CHRISVEC4_s {
     f32 w;
 };
 
-u16 fn_800B9ED4(void);
-void fn_80144D64(struct nuvec_s *start, struct nuvec_s *end, s32 mode, f32 value);
+u16 qrand(void);
+void MakeWingFormation(struct nuvec_s *start, struct nuvec_s *end, s32 mode, f32 value);
 
 s32 fn_8000ABDC(f32 a, f32 b);
 void fn_8000E318(struct numtx_s *matrix, s32 angle);
@@ -199,7 +210,7 @@ void fn_8000E608(struct numtx_s *matrix, s32 angle);
 
 extern char str_SourceFile_Chris[];
 extern char str_Assert_ChrisSLevel_OutOfMem[];
-extern void (*fn_80009948(char *, s32))(char *, ...);
+extern void (*NuErrorProlog(char *, s32))(char *, ...);
 
 s32 NuStrCpy(char *dest, char *source);
 void NuStrCat(char *dest, char *source);
@@ -222,7 +233,7 @@ extern const struct CHRISMINIRUNNERNAMES_s lbl_801AF19C;
 extern s32 lbl_8040B0FC;
 extern char str_Path_MiniRunnerScript[];
 extern char str_Format_MiniRunner[];
-struct numtx_s *fn_800133FC(struct nuhspecial_s *);
+struct numtx_s *NuSpecialGetDrawMtx(struct nuhspecial_s *);
 s32 sprintf(char *, const char *, ...);
 extern s32 lbl_804017F8[6];
 extern char lbl_801E17A0[6][5];
@@ -248,12 +259,6 @@ extern char lbl_801AF390[];
 extern f32 lbl_801AF3A4[];
 extern f32 lbl_801AF3A8[];
 void fn_8006DCD4(const char *name, void *pos);
-/* Retail .rodata 0x801AF020..0x801AF06C (stripped/unmatched pool). */
-static const u32 unk_801AF020[19] = {
-    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
-    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
-    0x6D706C65, 0x6D656E74, 0x65642100,
-};
 
 static inline struct ChrisBolt *ChrisBolt_Allocate(struct ChrisBoltPool *pool)
 {
@@ -331,8 +336,8 @@ extern f32 lbl_80409B6C;
 void fn_8000DDD0(struct numtx_s *transform, s32 angle);
 void fn_8000E540(struct numtx_s *transform, s32 angle);
 void NuVec4MtxTransformVU0(struct nuvec4_s *dest, struct nuvec4_s *src, struct numtx_s *transform);
-void *fn_80059C44(struct nuvec_s *position, struct nuvec_s *delta, f32 radius, void *context);
-void fn_800B02E0(void *camera, f32 amplitude, f32 duration, f32 speed);
+void *NewRayCast(struct nuvec_s *position, struct nuvec_s *delta, f32 radius, void *context);
+void NewGameCameraShake(void *camera, f32 amplitude, f32 duration, f32 speed);
 void JudderGameCamera(void *camera, s32 mode, s32 flags, f32 duration);
 f32 fn_8000C038(void);
 struct ChrisSplinePoint {
@@ -373,39 +378,16 @@ struct chris_quad_s {
     u8 r, g, b, a;
 };
 
-
-
-
-
-
-
-
-
 void *memset();
-
-
-
-
-
-
-
-
-
-
-
-
 
 void InitMiniKit(struct CHRISMINIKIT_s *kit, u32 *cursor, u32 *limit);
 
-
-
-void fn_80140918(struct fn_80140918_s* a)
+void SetTurretTarget(struct fn_80140918_s* a)
 {
     lbl_801E1774[0] = *a;
 }
 
-
-void fn_8014093C(struct lbl_80409410_s *level)
+void StoreProgressTurrets(struct lbl_80409410_s *level)
 {
     struct NUTURRET_s *turrets;
     struct NUTURRETENTRY_s *entry;
@@ -429,8 +411,7 @@ void fn_8014093C(struct lbl_80409410_s *level)
     }
 }
 
-
-void fn_801409B4(struct ChrisPool **pool, u32 *buf, s32 unused, s32 count)
+void InitRipples(struct ChrisPool **pool, u32 *buf, s32 unused, s32 count)
 {
     struct ChrisPool *p;
     struct ChrisPoolNode *nodes;
@@ -471,12 +452,104 @@ void fn_801409B4(struct ChrisPool **pool, u32 *buf, s32 unused, s32 count)
     (*pool)->tail = NULL;
 }
 
+extern int erasecount asm("lbl_80409A64");
+extern RIPPLE **eraselist asm("lbl_80409A60");
+extern float FRAMETIME asm("lbl_80408E9C");
 
+static inline void FreeRippleNode(RIPPLESET *set, RIPPLE *ripple) {
+    RIPPLE *unused;
+    RIPPLE *used;
 
+    used = set->newest;
+    unused = set->free;
+    if (set->count > 0) {
 
+        if (ripple->prev) {
+            ripple->prev->next = ripple->next;
+        } else {
+            used = ripple->next;
+        }
+        if (ripple->next) {
+            ripple->next->prev = ripple->prev;
+        }
 
-/* Pool of asm-only fn_80140ACC (retail .rodata 0x801AF06C..0x801AF078). */
-static const u32 unk_801AF06C[3] = { 0, 0x43300000, 0x80000000 };
+        if (!unused) {
+            ripple->prev = ripple;
+            ripple->next = ripple;
+        } else {
+            ripple->next = unused->next;
+            unused->next = ripple;
+            ripple->prev = unused;
+            ripple->next->prev = ripple;
+        }
+        set->count--;
+        set->free = ripple;
+        set->newest = used;
+        if (!set->count) {
+            set->newest = 0;
+            set->oldest = 0;
+        }
+    }
+}
+
+static inline void KillRipple(RIPPLESET *set, RIPPLE *ripple) {
+    if (set && ripple) {
+        if (ripple == set->oldest) {
+            set->oldest = set->oldest->next;
+        }
+        FreeRippleNode(set, ripple);
+    }
+}
+
+void UpdateRippleSet(RIPPLESET *set) {
+    RIPPLE *ripple;
+    RIPPLE *next;
+    float ratio = 0.0f;
+    int i = 0;
+
+    if (set) {
+        ripple = set->newest;
+        for (i = 0; i < set->count; i++) {
+            if (ripple) {
+                next = ripple->next;
+
+                if (ripple->time <= ripple->duration) {
+                    if (ripple->delay > 0.0f) {
+                        ripple->delay -= FRAMETIME;
+                    } else {
+                        ratio = ripple->time / ripple->duration;
+                        if (ripple->flags & RIPPLEF_SIZE) {
+                            ripple->size = ripple->start_size + (ripple->end_size - ripple->start_size) * ratio;
+                        }
+                        if (ripple->flags & RIPPLEF_ALPHA) {
+                            ripple->colour.rgba[3] = ripple->start_colour.rgba[3] + (ripple->end_colour.rgba[3] - ripple->start_colour.rgba[3]) * ratio;
+                        }
+                        if (ripple->flags & RIPPLEF_COLOUR) {
+                            ripple->colour.rgba[0] = ripple->start_colour.rgba[0] + (ripple->end_colour.rgba[0] - ripple->start_colour.rgba[0]) * ratio;
+                            ripple->colour.rgba[1] = ripple->start_colour.rgba[1] + (ripple->end_colour.rgba[1] - ripple->start_colour.rgba[1]) * ratio;
+                            ripple->colour.rgba[2] = ripple->start_colour.rgba[2] + (ripple->end_colour.rgba[2] - ripple->start_colour.rgba[2]) * ratio;
+                        }
+                        if (ripple->flags & RIPPLEF_PLACE) {
+                            ripple->mtx._30 += ripple->velocity.x;
+                            ripple->mtx._31 += ripple->velocity.y;
+                            ripple->mtx._32 += ripple->velocity.z;
+                        }
+                    }
+                    ripple->time += FRAMETIME;
+                } else {
+                    eraselist[erasecount++] = ripple;
+                }
+                ripple = next;
+            }
+        }
+
+        for (i = 0; i < erasecount; i++) {
+            KillRipple(set, eraselist[i]);
+            eraselist[i] = 0;
+        }
+        erasecount = 0;
+    }
+}
 
 s32 fn_80140E78(void *arg0)
 {
@@ -526,7 +599,6 @@ s32 fn_80140E78(void *arg0)
     return NuRndrTriStrip3dClip(v, 4, &mtx, q->mtl);
 }
 
-
 s32 LookupRippleEffectIndex(char *name)
 {
     s32 i;
@@ -539,8 +611,7 @@ s32 LookupRippleEffectIndex(char *name)
     return -1;
 }
 
-
-void fn_801410F4(void *arg0) {
+void DrawRippleSet(void *arg0) {
     s32 var_r30;
     void *var_r31;
 
@@ -558,7 +629,6 @@ void fn_801410F4(void *arg0) {
         }
     }
 }
-
 
 void fn_80141158(struct ChrisPool *pool, const struct numtx_s *transform,
                  const u32 *firstColour, const u32 *lastColour, u16 inputFlags,
